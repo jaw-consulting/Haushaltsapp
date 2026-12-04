@@ -31,6 +31,8 @@ create table public.profiles (
   timezone text not null default 'Europe/Zurich',
   daily_push boolean not null default true,
   weekly_push boolean not null default true,
+  last_daily_on date,  -- vom Versand gesetzt, damit pro Tag nur eine Morgen-Push kommt
+  last_weekly_on date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -625,7 +627,7 @@ $$;
 -- Wochenrückblick (A4): Beitrag pro Person gegenüber dem Zielverhältnis.
 -- Erwarteter Anteil = Gewicht x anwesende Tage, damit Abwesenheit nicht gegen die Person zählt.
 -- Woche = Montag bis Sonntag (Europe/Zurich).
-create function public.weekly_review(p_household_id uuid, p_week_start date)
+create function public.weekly_review_for(p_household_id uuid, p_week_start date)
 returns table (member_id uuid, display_name text, points bigint, done bigint,
                expected_share numeric, actual_share numeric)
 language sql stable security definer set search_path = '' as $$
@@ -643,7 +645,7 @@ language sql stable security definer set search_path = '' as $$
       (select count(*) from public.completions c, w
         where c.member_id = m.id and c.completed_at >= w.t0 and c.completed_at < w.t1) as done
     from public.members m
-    where m.household_id = p_household_id and public.is_member(p_household_id)
+    where m.household_id = p_household_id
   ),
   tot as (
     select nullif(sum(share_weight * present_days), 0) as wsum,
@@ -657,19 +659,33 @@ language sql stable security definer set search_path = '' as $$
   order by b.display_name
 $$;
 
+-- Öffentliche Variante für die App: nur für Mitglieder des Haushalts
+create function public.weekly_review(p_household_id uuid, p_week_start date)
+returns table (member_id uuid, display_name text, points bigint, done bigint,
+               expected_share numeric, actual_share numeric)
+language sql stable security definer set search_path = '' as $$
+  select * from public.weekly_review_for(p_household_id, p_week_start) where public.is_member(p_household_id)
+$$;
+
 -- Ausgleichsvorschlag (A4): drei Wochen in Folge weicht jemand mehr als 10 Prozentpunkte
 -- vom Zielanteil ab (bei 50/50 entspricht das mehr als 60/40). Wochen ohne Erledigtes zählen nicht.
-create function public.balance_alert(p_household_id uuid, p_last_week_start date)
+create function public.balance_alert_for(p_household_id uuid, p_last_week_start date)
 returns boolean
 language sql stable security definer set search_path = '' as $$
   select count(*) = 3 from (
     select wk, bool_or(abs(r.actual_share - r.expected_share) > 0.10) as off
     from generate_series(0, 2) as g(n)
     cross join lateral (select p_last_week_start - 7 * g.n as wk) w
-    cross join lateral public.weekly_review(p_household_id, w.wk) r
+    cross join lateral public.weekly_review_for(p_household_id, w.wk) r
     where r.expected_share is not null and r.actual_share is not null
     group by wk
   ) x where x.off
+$$;
+
+create function public.balance_alert(p_household_id uuid, p_last_week_start date)
+returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_member(p_household_id) and public.balance_alert_for(p_household_id, p_last_week_start)
 $$;
 
 revoke execute on function
@@ -687,10 +703,11 @@ grant execute on function
   public.offer_swap(uuid, boolean), public.take_swap(uuid),
   public.weekly_review(uuid, date), public.balance_alert(uuid, date)
 to authenticated;
--- interne Hilfsfunktionen: nicht direkt über die API aufrufbar
+-- interne Hilfsfunktionen: nicht direkt über die API aufrufbar (nur Versand mit Service-Rolle)
 revoke execute on function
-  public.is_absent(uuid, date), public.pick_substitute(uuid, date, uuid), public.resolve_assignee(uuid, uuid, date)
-from authenticated;
+  public.is_absent(uuid, date), public.pick_substitute(uuid, date, uuid), public.resolve_assignee(uuid, uuid, date),
+  public.weekly_review_for(uuid, date), public.balance_alert_for(uuid, date)
+from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Echtzeit

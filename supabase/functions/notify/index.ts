@@ -1,0 +1,138 @@
+// Edge Function "notify": verschickt Morgen-Push, Wiedererinnerung, Anstupsen und Wochenrückblick.
+// Aufruf alle 15 Minuten über pg_cron (siehe Migration ..._push_versand.sql) mit Header
+// "Authorization: Bearer <CRON_SECRET>". Läuft mit der Service-Rolle und umgeht RLS bewusst.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+import { dailyMessage, isDue, localParts, nudgeMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
+
+const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
+
+const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+  auth: { persistSession: false },
+});
+
+type Outgoing = { to: string; title: string; body: string; data?: Record<string, string>; sound: 'default' };
+
+async function tokensFor(userIds: string[]): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (userIds.length === 0) return map;
+  const { data } = await supabase.from('push_tokens').select('token, user_id').in('user_id', userIds);
+  for (const r of data ?? []) map.set(r.user_id, [...(map.get(r.user_id) ?? []), r.token]);
+  return map;
+}
+
+function toOutgoing(tokens: string[], m: PushMessage): Outgoing[] {
+  return tokens.map((to) => ({ to, title: m.title, body: m.body, data: m.data, sound: 'default' }));
+}
+
+async function send(messages: Outgoing[]): Promise<number> {
+  let sent = 0;
+  for (let i = 0; i < messages.length; i += 100) {
+    const chunk = messages.slice(i, i + 100);
+    const res = await fetch('https://exp.host/--/api/v2/push/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(chunk),
+    });
+    const json = await res.json().catch(() => ({ data: [] }));
+    const tickets: { status: string; details?: { error?: string } }[] = json.data ?? [];
+    const dead = chunk.filter((_, j) => tickets[j]?.details?.error === 'DeviceNotRegistered').map((m) => m.to);
+    if (dead.length) await supabase.from('push_tokens').delete().in('token', dead);
+    sent += tickets.filter((t) => t.status === 'ok').length;
+  }
+  return sent;
+}
+
+async function nudges(): Promise<Outgoing[]> {
+  const { data } = await supabase
+    .from('nudges')
+    .select('id, task_id, to_member:members!nudges_to_member_id_fkey(user_id), task:tasks(title)')
+    .is('sent_at', null)
+    .limit(500);
+  const rows = (data ?? []) as unknown as { id: string; task_id: string; to_member: { user_id: string | null } | null; task: { title: string } | null }[];
+  const tokens = await tokensFor(rows.map((r) => r.to_member?.user_id).filter((x): x is string => !!x));
+  const out = rows.flatMap((r) =>
+    r.to_member?.user_id && r.task ? toOutgoing(tokens.get(r.to_member.user_id) ?? [], nudgeMessage(r.task.title, r.task_id)) : [],
+  );
+  if (rows.length) await supabase.from('nudges').update({ sent_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
+  return out;
+}
+
+async function daily(now: Date): Promise<Outgoing[]> {
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('user_id, reminder_time, timezone, last_daily_on')
+    .eq('daily_push', true);
+  const due = (profiles ?? []).filter((p) => {
+    const l = localParts(now, p.timezone);
+    return isDue(l.minutes, timeToMinutes(p.reminder_time), p.last_daily_on, l.date);
+  });
+  if (due.length === 0) return [];
+  const tokens = await tokensFor(due.map((p) => p.user_id));
+  const out: Outgoing[] = [];
+  for (const p of due) {
+    const today = localParts(now, p.timezone).date;
+    const { data: me } = await supabase.from('members').select('id').eq('user_id', p.user_id);
+    const ids = (me ?? []).map((m) => m.id);
+    if (ids.length) {
+      const { data: tasks } = await supabase
+        .from('tasks')
+        .select('id, title, due_on, overdue_reminded_on')
+        .in('assignee_id', ids)
+        .is('archived_at', null)
+        .is('done_at', null)
+        .lte('due_on', today);
+      const list = tasks ?? [];
+      const todays = list.filter((t) => t.due_on === today).map((t) => t.title);
+      const overdue = list.filter((t) => t.due_on < today && !t.overdue_reminded_on);
+      const msg = dailyMessage(todays, overdue.map((t) => t.title));
+      if (msg) out.push(...toOutgoing(tokens.get(p.user_id) ?? [], msg));
+      if (overdue.length) await supabase.from('tasks').update({ overdue_reminded_on: today }).in('id', overdue.map((t) => t.id));
+    }
+    await supabase.from('profiles').update({ last_daily_on: today }).eq('user_id', p.user_id);
+  }
+  return out;
+}
+
+async function weekly(now: Date): Promise<Outgoing[]> {
+  const { data: profiles } = await supabase.from('profiles').select('user_id, timezone, last_weekly_on').eq('weekly_push', true);
+  const due = (profiles ?? []).filter((p) => {
+    const l = localParts(now, p.timezone);
+    return l.weekday === 0 && isDue(l.minutes, WEEKLY_AT, p.last_weekly_on, l.date);
+  });
+  if (due.length === 0) return [];
+  const tokens = await tokensFor(due.map((p) => p.user_id));
+  const out: Outgoing[] = [];
+  const cache = new Map<string, PushMessage | null>();
+  for (const p of due) {
+    const today = localParts(now, p.timezone).date;
+    const monday = new Date(`${today}T12:00:00Z`);
+    monday.setUTCDate(monday.getUTCDate() - 6);
+    const weekStart = monday.toISOString().slice(0, 10);
+    const { data: hh } = await supabase.from('members').select('household_id').eq('user_id', p.user_id);
+    for (const { household_id } of hh ?? []) {
+      if (!cache.has(household_id)) {
+        const [{ data: rows }, { data: alert }] = await Promise.all([
+          supabase.rpc('weekly_review_for', { p_household_id: household_id, p_week_start: weekStart }),
+          supabase.rpc('balance_alert_for', { p_household_id: household_id, p_last_week_start: weekStart }),
+        ]);
+        cache.set(household_id, weeklyMessage(rows ?? [], !!alert));
+      }
+      const msg = cache.get(household_id);
+      if (msg) out.push(...toOutgoing(tokens.get(p.user_id) ?? [], msg));
+    }
+    await supabase.from('profiles').update({ last_weekly_on: today }).eq('user_id', p.user_id);
+  }
+  return out;
+}
+
+Deno.serve(async (req) => {
+  const secret = Deno.env.get('CRON_SECRET');
+  if (!secret || req.headers.get('Authorization') !== `Bearer ${secret}`) {
+    return new Response('Nicht erlaubt', { status: 401 });
+  }
+  const now = new Date();
+  const messages = [...(await nudges()), ...(await daily(now)), ...(await weekly(now))];
+  const sent = await send(messages);
+  return Response.json({ queued: messages.length, sent });
+});

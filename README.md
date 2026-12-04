@@ -58,3 +58,13 @@ RPC-Funktionen: `create_household`, `create_invitation`, `get_invitation`, `acce
 - RPC: `complete_task`, `undo_completion`, `offer_swap`, `take_swap`, `set_absence`, `end_absence`, `nudge_task`,
   `weekly_review`, `balance_alert`.
 - Punkte: klein 1, mittel 2, gross 3. Zielverhältnis über `members.share_weight` (Erwachsene 1, ohne Login 0).
+
+## Push einrichten (einmalig)
+
+Push-Mitteilungen laufen über Expo Push und die Edge Function `supabase/functions/notify`, die alle 15 Minuten
+Morgen-Push (Zeit pro Person), einmalige Wiedererinnerung an Überfälliges, Anstupsen und den Wochenrückblick
+(Sonntag 19:00) verschickt. Die Texte stehen in `messages.ts` und sind getestet.
+
+1. Expo-Konto anlegen, in `apps/mobile` `npx eas init` ausführen (setzt `extra.eas.projectId` in app.json).
+2. Edge Function `notify` deployen und das Secret `CRON_SECRET` (zufälliger langer Wert) setzen.
+3. `supabase/setup/push_cron.sql` im SQL-Editor ausführen (vorher die zwei Vault-Werte eintragen).
