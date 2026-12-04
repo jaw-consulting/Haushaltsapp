@@ -1,0 +1,50 @@
+# Haushaltsapp
+
+Projektmanagement für den Haushalt: Ämtli & Hauswirtschaft, Bau & Umbau, gemeinsame Sparziele.
+Produktspezifikation und Aufträge werden vom CPO gepflegt; technische Entscheide stehen in `technik.md` im Projektordner.
+
+## Aufbau
+
+```
+apps/mobile     Expo-App (iOS, Android, Web), Expo Router, TypeScript
+supabase/       Migrationen (Postgres, RLS, RPC-Funktionen) und Datenbanktests
+scripts/        Hilfsskripte (z. B. test-db.sh)
+```
+
+Backend: Supabase-Projekt «Haushaltsapp» (Region Zürich, eu-central-2).
+
+## Entwickeln
+
+```bash
+cd apps/mobile
+cp .env.example .env      # Supabase-URL und Publishable Key
+npm install
+npx expo start            # Expo Go / Simulator
+```
+
+Prüfungen:
+
+```bash
+npx eslint src && npx tsc --noEmit && npx vitest run     # App
+PGHOST=… PGPORT=… PGUSER=… ./scripts/test-db.sh           # Datenbank (frisches Postgres 15+ genügt)
+```
+
+`test-db.sh` erstellt eine Testdatenbank, spielt einen kleinen Supabase-Ersatz (`supabase/tests/_supabase_stub.sql`),
+alle Migrationen und danach die Tests ein. Ein Fehlschlag bricht mit `FEHLGESCHLAGEN: …` ab.
+
+## Einmalige Einrichtung in Supabase
+
+1. **E-Mail-Code statt Link:** Authentication → Email Templates → «Magic Link»: im Text `{{ .Token }}` einfügen,
+   z. B. `Dein Anmeldecode: <b>{{ .Token }}</b>`. Die App fragt den 6-stelligen Code ab.
+2. **E-Mail-Versand:** Der eingebaute Versand von Supabase schickt nur wenige Mails pro Stunde und nur an Mitglieder
+   der Supabase-Organisation. Für echte Nutzer einen eigenen SMTP-Dienst eintragen (Authentication → SMTP).
+
+## Datenmodell (Auftrag 1)
+
+- `households`: Name, `enabled_modules` (`chores` immer, `renovation`, `savings`)
+- `members`: Mitglied eines Haushalts; `user_id` leer = Person ohne Login (z. B. Kind); Rolle `admin` oder `member`
+- `invitations`: Token für Link/QR, Ablaufdatum, widerrufbar
+
+Regeln, die die Datenbank durchsetzt: nur Mitglieder sehen ihren Haushalt; nur Admins laden ein, ändern Module und
+verwalten Mitglieder; Ämtli ist nicht abwählbar; jeder Haushalt behält mindestens eine Admin-Person.
+RPC-Funktionen: `create_household`, `create_invitation`, `get_invitation`, `accept_invitation`, `set_my_display_name`.
