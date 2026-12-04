@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { memberName } from '@/components/task-row';
+import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { BudgetBar, useProjectSummaries } from '@/components/project-bits';
 import { Button, Card, Hint, Screen } from '@/components/ui';
@@ -16,6 +17,7 @@ import { useHousehold } from '@/providers/household';
 /** F11: Projekte nach Status, mit Budget und nächstem Termin. */
 export default function Projects() {
   const { members } = useHousehold();
+  const { withPlus } = usePlus();
   const [filter, setFilter] = useState<ProjectStatus | 'active'>('active');
   const projects = useLive<Project>('projects', PROJECT_COLUMNS, (q) => q.is('archived_at', null).order('created_at', { ascending: false }));
   const summaries = useProjectSummaries(projects.rows);
@@ -26,7 +28,8 @@ export default function Projects() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Bau & Umbau' }} />
-      <Button title="Neues Projekt" onPress={() => router.push('/project/edit')} />
+      <PlusNotice />
+      <Button title="Neues Projekt" onPress={withPlus(() => router.push('/project/edit'))} />
       <Chips scroll options={[{ key: 'active', label: 'Laufend' }, ...PROJECT_STATUSES]} value={filter} onChange={(k) => setFilter(k as ProjectStatus | 'active')} />
       {shown.length === 0 && !projects.loading ? <Hint>Keine Projekte. Vom kleinen Regal bis zum Badumbau: alles hat hier Platz.</Hint> : null}
       {shown.map((p) => {

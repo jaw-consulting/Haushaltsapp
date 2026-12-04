@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Accent, Button, Card, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -14,6 +15,7 @@ import { useHousehold } from '@/providers/household';
 
 export default function Savings() {
   const { household } = useHousehold();
+  const { withPlus } = usePlus();
   const theme = useTheme();
   const goals = useLive<SavingsGoal>('savings_goals', GOAL_COLUMNS, (q) => q.is('archived_at', null).order('created_at'));
   const deposits = useLive<{ id: string }>('savings_deposits', 'id');
@@ -39,7 +41,8 @@ export default function Savings() {
           <ThemedText style={{ fontSize: 20, lineHeight: 28 }}>{celebrationText(m.percent, goals.rows.find((g) => g.id === m.goal_id)?.title ?? 'Sparziel')}</ThemedText>
         </Card>
       ))}
-      <Button title="Neues Sparziel" onPress={() => router.push('/savings/edit')} />
+      <PlusNotice />
+      <Button title="Neues Sparziel" onPress={withPlus(() => router.push('/savings/edit'))} />
       {goals.rows.length === 0 && !goals.loading ? <Hint>Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.</Hint> : null}
       {goals.rows.map((g) => {
         const s = summary.find((x) => x.goal_id === g.id);
