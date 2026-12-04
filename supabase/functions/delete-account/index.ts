@@ -1,0 +1,61 @@
+// Edge Function "delete-account" (S9 / D7): löscht das Konto der angemeldeten Person.
+// 1. Belege von Haushalten entfernen, die mit dem Konto ganz verschwinden (sonst bleiben Dateien im Speicher).
+// 2. prepare_account_deletion() als die Person: Admin-Übergabe, Austritt, Haushalte ohne weitere Konten löschen.
+//    Frühere Beiträge bleiben im Haushalt, ohne Personenbezug ("Ehemaliges Mitglied").
+// 3. Login (auth.users) mit der Service-Rolle löschen.
+// Aufruf aus der App mit dem Login-Token (supabase.functions.invoke), JWT-Prüfung bleibt eingeschaltet.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const url = Deno.env.get('SUPABASE_URL')!;
+const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return json({ error: 'Nur POST' }, 405);
+
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: auth, error: authError } = await admin.auth.getUser(jwt);
+  if (authError || !auth.user) return json({ error: 'Nicht angemeldet.' }, 401);
+  const uid = auth.user.id;
+
+  // Haushalte, in denen sonst niemand ein Konto hat: deren Belege verschwinden mit
+  const { data: mine } = await admin.from('members').select('household_id').eq('user_id', uid);
+  const lonely: string[] = [];
+  for (const m of mine ?? []) {
+    const { count } = await admin
+      .from('members')
+      .select('id', { count: 'exact', head: true })
+      .eq('household_id', m.household_id)
+      .not('user_id', 'is', null)
+      .neq('user_id', uid);
+    if ((count ?? 0) === 0) lonely.push(m.household_id);
+  }
+  if (lonely.length > 0) {
+    const { data: files } = await admin.from('attachments').select('storage_path').in('household_id', lonely);
+    const paths = (files ?? []).map((f) => f.storage_path as string);
+    for (let i = 0; i < paths.length; i += 100) {
+      await admin.storage.from('attachments').remove(paths.slice(i, i + 100));
+    }
+  }
+
+  // Als die Person ausführen, damit auth.uid() stimmt
+  const asUser = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    auth: { persistSession: false },
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+  });
+  const { error: prepError } = await asUser.rpc('prepare_account_deletion');
+  if (prepError) return json({ error: prepError.message }, 400);
+
+  const { error: delError } = await admin.auth.admin.deleteUser(uid);
+  if (delError) return json({ error: delError.message }, 500);
+  return json({ ok: true });
+});

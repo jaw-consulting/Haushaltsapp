@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle } from '@/components/controls';
-import { memberName } from '@/components/task-row';
+import { formerName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -52,7 +52,7 @@ export default function History() {
               <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
                 <View style={{ flex: 1 }}>
                   <ThemedText>{tasks.rows.find((t) => t.id === c.task_id)?.title ?? 'Ämtli'}</ThemedText>
-                  <Hint>{memberName(members, c.member_id) ?? 'Ehemaliges Mitglied'}</Hint>
+                  <Hint>{formerName(members, c.member_id)}</Hint>
                 </View>
                 <Pressable onPress={() => toggleThanks(c)} disabled={c.member_id === me?.id} hitSlop={8} accessibilityRole="button" accessibilityLabel="Danke">
                   <ThemedText>{`${mine ? '💛' : '🤍'} ${n || ''}`}</ThemedText>

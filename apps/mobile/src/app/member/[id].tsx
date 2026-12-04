@@ -49,7 +49,10 @@ export default function MemberDetail() {
           onChange={(v) => save({ role: v ? 'admin' : 'member' })}
         />
       ) : (
-        <Hint>Person ohne Login. Kann keine Admin-Rechte erhalten.</Hint>
+        <>
+          <Hint>Person ohne Login. Möchte sie die App selbst nutzen, schick ihr eine persönliche Einladung. Ihr bisheriger Verlauf bleibt erhalten.</Hint>
+          <Button title={`${member.display_name} einladen`} variant="secondary" onPress={() => router.push({ pathname: '/invite', params: { memberId: member.id } })} />
+        </>
       )}
       <ErrorText>{error}</ErrorText>
       {member.id !== me?.id ? <Button title="Aus dem Haushalt entfernen" variant="danger" onPress={remove} /> : null}

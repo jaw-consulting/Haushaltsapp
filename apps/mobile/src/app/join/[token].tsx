@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 import { useHousehold } from '@/providers/household';
 
-type Preview = { household_name: string; expires_at: string; is_valid: boolean; already_member: boolean };
+type Preview = { household_name: string; expires_at: string; is_valid: boolean; already_member: boolean; for_member_name: string | null };
 
 export default function Join() {
   const { token: raw } = useLocalSearchParams<{ token: string }>();
@@ -108,11 +108,21 @@ export default function Join() {
     <Screen>
       <Title>{preview.household_name}</Title>
       <Card>
-        <Hint>Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {daysLeft(preview.expires_at)} Tag(e).</Hint>
+        {preview.for_member_name ? (
+          <Hint>{`Du übernimmst «${preview.for_member_name}» mit allen Ämtli und dem bisherigen Verlauf. Die Einladung gilt noch ${daysLeft(preview.expires_at)} Tag(e).`}</Hint>
+        ) : (
+          <Hint>Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {daysLeft(preview.expires_at)} Tag(e).</Hint>
+        )}
       </Card>
-      <Field label="Dein Name im Haushalt" value={displayName} onChangeText={setDisplayName} placeholder="z. B. Sara" maxLength={50} />
+      <Field
+        label="Dein Name im Haushalt"
+        value={displayName}
+        onChangeText={setDisplayName}
+        placeholder={preview.for_member_name ?? 'z. B. Sara'}
+        maxLength={50}
+      />
       <ErrorText>{error}</ErrorText>
-      <Button title="Beitreten" onPress={accept} loading={busy} disabled={!displayName.trim()} />
+      <Button title="Beitreten" onPress={accept} loading={busy} disabled={!displayName.trim() && !preview.for_member_name} />
     </Screen>
   );
 }

@@ -56,6 +56,12 @@ function RootStack() {
         <Stack.Screen name="add-person" options={{ title: 'Person ohne Login', presentation: 'modal' }} />
         <Stack.Screen name="modules" options={{ title: 'Module' }} />
         <Stack.Screen name="member/[id]" options={{ title: 'Mitglied' }} />
+        <Stack.Screen name="leave" options={{ title: 'Haushalt verlassen', presentation: 'modal' }} />
+        <Stack.Screen name="delete-household" options={{ title: 'Haushalt löschen', presentation: 'modal' }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="delete-account" options={{ title: 'Konto löschen', presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );

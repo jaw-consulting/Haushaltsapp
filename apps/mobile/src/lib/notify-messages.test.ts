@@ -26,6 +26,10 @@ describe('Push-Texte', () => {
     expect(m?.body).toBe('16 Ämtli erledigt. Beitrag: Anna 70 %, Ben 30 %. Seit drei Wochen ist es ungleich verteilt. Vielleicht ein, zwei Ämtli neu verteilen?');
     expect(weeklyMessage([{ display_name: 'A', done: 0, actual_share: null, expected_share: 0.5 }], false)).toBeNull();
   });
+  it('Single-Haushalt bekommt keine Fairness-Übersicht (S7)', () => {
+    const m = weeklyMessage([{ display_name: 'Sam', done: 5, actual_share: 1, expected_share: 1 }], false);
+    expect(m).toEqual({ title: 'Deine Woche', body: '5 Ämtli erledigt. Gut gemacht!', data: { url: '/history' } });
+  });
 });
 
 describe('Sparziel-Feier', () => {

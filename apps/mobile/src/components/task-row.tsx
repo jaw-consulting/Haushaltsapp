@@ -5,12 +5,18 @@ import { CheckCircle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Danger } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import type { Member, Task } from '@/lib/supabase';
 import { dueLabel, dueState, isoDate, repeatLabel } from '@/lib/tasks';
 
 export function memberName(members: Member[], id: string | null): string | null {
   return members.find((m) => m.id === id)?.display_name ?? null;
+}
+
+/** S2: Personen, die nicht mehr im Haushalt sind, erscheinen im Verlauf als "Ehemaliges Mitglied". */
+export function formerName(members: Member[], id: string | null): string {
+  return memberName(members, id) ?? 'Ehemaliges Mitglied';
 }
 
 export function TaskRow({
@@ -25,6 +31,7 @@ export function TaskRow({
   showAssignee?: boolean;
 }) {
   const theme = useTheme();
+  const pending = usePendingTaskIds().has(task.id);
   const today = isoDate(new Date());
   const state = dueState(task.due_on, today);
   const who = memberName(members, task.assignee_id);
@@ -32,6 +39,7 @@ export function TaskRow({
   const parts = [
     showAssignee ? (who ? (standIn ? `${who} für ${standIn}` : who) : 'Noch niemand') : null,
     task.repeat_unit !== 'none' ? repeatLabel(task.repeat_unit, task.repeat_every) : null,
+    pending ? 'wird gesendet' : null,
   ].filter(Boolean);
 
   return (
@@ -40,7 +48,7 @@ export function TaskRow({
       style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
       accessibilityRole="button"
       accessibilityLabel={`${task.title}, ${dueLabel(task.due_on, today)}`}>
-      <CheckCircle checked={!!task.done_at} onPress={() => onComplete(task)} label={`${task.title} erledigt`} />
+      <CheckCircle checked={!!task.done_at || pending} onPress={() => !pending && onComplete(task)} label={`${task.title} erledigt`} />
       <View style={{ flex: 1 }}>
         <ThemedText numberOfLines={2}>{task.title}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
