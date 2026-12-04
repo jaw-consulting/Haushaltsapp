@@ -41,3 +41,11 @@ export async function uploadAttachment(householdId: string, projectId: string, e
   if (error) await supabase.storage.from('attachments').remove([path]);
   return error;
 }
+
+/** Bild aus der Mediathek (z. B. ein Screenshot für Feedback). */
+export async function pickImage(): Promise<PickedFile | null> {
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+  if (r.canceled || !r.assets[0]) return null;
+  const a = r.assets[0];
+  return { uri: a.uri, name: a.fileName ?? 'Bild.jpg', mime: a.mimeType ?? 'image/jpeg', size: a.fileSize ?? 0 };
+}

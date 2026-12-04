@@ -114,3 +114,11 @@ supabase functions deploy delete-account
 - `has_plus(haushalt)`: Plus aktiv. Trigger `plus_required` verhindert **neue** Einträge in Plus-Bereichen ohne Plus: Projekte, Bau-Teilaufgaben, Kosten, Handwerker, Belege (auch Upload in den Speicher), Sparziele, Einzahlungen, weitere Einkaufslisten und deren Einträge. Lesen, Bearbeiten, Abhaken und Löschen bleiben möglich.
 - Mehrere Einkaufslisten: `shopping_lists`, `shopping_items.list_id` (null = Hauptliste, immer gratis).
 - **Noch offen:** Kauf als In-App-Abo (App Store / Google Play). Braucht die Store-Konten; danach setzt ein Server-Webhook `plus_until` und `plus_source = 'store'`.
+
+## Erfolgsmessung, Feedback, Sprache (Auftrag 8)
+
+- **Statistik:** Schema `analytics` (für die App gesperrt). Ereignisse `household_created`, `member_joined`, `first_task` (mit Minuten seit Erstellung), `plus_trial_started`, `plus_converted` und Abhak-Zähler pro Person und Woche. Nur wenn die handelnde Person eingewilligt hat. Keine Titel, Namen, Beträge oder App-IDs; Haushalte/Personen nur als zufällige Kennung, die beim Löschen wegfällt.
+- **Nordstern:** `select * from analytics.north_star;` (Haushalte pro Woche mit mindestens zwei Erwachsenen, die abhaken).
+- **Frage nach 4 Wochen:** `survey_due()` / `answer_survey(1..5 oder null)`, Antworten in `analytics.survey_answers` ohne Personenbezug.
+- **Feedback:** Tabelle `public.feedback` (nur Einfügen für die App), Screenshots im privaten Bucket `feedback`. Lesen im Supabase-Dashboard.
+- **Sprache und Formate:** `src/i18n` (de-CH, Rückfall auf Deutsch), `src/lib/format.ts` (TT.MM.JJJJ, 24 h, Zürcher Zeit), Beträge in CHF, Wochenstart Montag.

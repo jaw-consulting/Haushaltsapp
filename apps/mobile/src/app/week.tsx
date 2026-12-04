@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { addDays, isoDate, weekStart } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { formatDate } from '@/lib/format';
 
 type Row = { member_id: string; display_name: string; points: number; done: number; expected_share: number | null; actual_share: number | null };
 
@@ -42,13 +43,12 @@ export default function Week() {
 
   const adults = rows.filter((r) => r.expected_share !== null);
   const total = adults.reduce((s, r) => s + Number(r.points), 0);
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString('de-CH', { day: 'numeric', month: 'short' });
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Button title="‹" variant="secondary" onPress={() => setStart(addDays(start, -7))} />
-        <ThemedText>{start === thisWeek ? 'Diese Woche' : `${fmt(start)} – ${fmt(addDays(start, 6))}`}</ThemedText>
+        <ThemedText>{start === thisWeek ? 'Diese Woche' : `${formatDate(start)} – ${formatDate(addDays(start, 6))}`}</ThemedText>
         <Button title="›" variant="secondary" disabled={start >= thisWeek} onPress={() => setStart(addDays(start, 7))} />
       </View>
 

@@ -11,6 +11,7 @@ import { friendlyError } from '@/lib/errors';
 import { supabase, type Absence } from '@/lib/supabase';
 import { addDays, daysBetween, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { formatDayShort } from '@/lib/format';
 
 /** A5: Ferien oder krank. Ämtli gehen in dieser Zeit an die anderen und zählen nicht gegen die Person. */
 export default function AbsenceScreen() {
@@ -48,7 +49,7 @@ export default function AbsenceScreen() {
     list.reload();
   }
 
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmt = (iso: string) => formatDayShort(iso);
   const reasonLabel = { vacation: 'Ferien', sick: 'Krank', other: 'Abwesend' } as const;
 
   return (
@@ -90,7 +91,7 @@ function DateStepper({ label, value, onChange, min }: { label: string; value: st
       <ThemedText style={{ width: 40 }}>{label}</ThemedText>
       <Button title="−" variant="secondary" disabled={value <= min} onPress={() => onChange(addDays(value, -1))} />
       <ThemedText style={{ flex: 1, textAlign: 'center' }}>
-        {new Date(value).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' })}
+        {formatDayShort(value)}
       </ThemedText>
       <Button title="+" variant="secondary" onPress={() => onChange(addDays(value, 1))} />
       <Button title="+7" variant="secondary" onPress={() => onChange(addDays(value, 7))} />

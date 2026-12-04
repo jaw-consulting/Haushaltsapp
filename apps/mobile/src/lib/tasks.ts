@@ -69,8 +69,8 @@ export function dueLabel(due: string | null, today: string): string {
   if (diff === -1) return 'Seit gestern fällig';
   if (diff < 0) return `Seit ${-diff} Tagen fällig`;
   const [y, m, d] = due.split('-').map(Number);
-  const wd = WEEKDAYS[new Date(y, m - 1, d).getDay()];
-  return `${wd}, ${d}.${m}.`;
+  const wd = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${wd} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
 }
 
 export type DueState = 'overdue' | 'today' | 'upcoming' | 'none';
