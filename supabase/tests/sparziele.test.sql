@@ -1,5 +1,6 @@
 -- Tests für Auftrag 4 (Sparziele)
 \set ON_ERROR_STOP 1
+set timezone = 'Europe/Zurich'; -- wie die App: "heute" ist Zürcher Datum
 
 create or replace function pg_temp.als(p_user uuid) returns void language plpgsql as $$
 begin

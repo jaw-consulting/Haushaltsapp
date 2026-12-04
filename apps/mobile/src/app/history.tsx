@@ -10,6 +10,7 @@ import { useLive } from '@/hooks/use-live';
 import { supabase, type Completion, type Task, type Thanks } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { formatDayLong } from '@/lib/format';
 
 /** F8 Verlauf: wer hat was erledigt, mit Danke (F9). */
 export default function History() {
@@ -44,7 +45,7 @@ export default function History() {
       {list.rows.length === 0 && !list.loading ? <Hint>Noch nichts erledigt.</Hint> : null}
       {byDay.map(([day, items]) => (
         <View key={day} style={{ gap: Spacing.two }}>
-          <SectionTitle>{day === today ? 'Heute' : new Date(day).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })}</SectionTitle>
+          <SectionTitle>{day === today ? 'Heute' : formatDayLong(day)}</SectionTitle>
           {items.map((c) => {
             const n = thanks.rows.filter((t) => t.completion_id === c.id).length;
             const mine = thanks.rows.some((t) => t.completion_id === c.id && t.member_id === me?.id);

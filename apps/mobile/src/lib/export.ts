@@ -2,6 +2,7 @@
  * D7: Export aller Haushaltsdaten als CSV (pro Bereich eine Datei) und als PDF (ein Bericht).
  * Reine Funktionen, damit sie ohne Gerät testbar sind. CSV mit Semikolon und BOM, damit Excel (de-CH) es direkt öffnet.
  */
+import { formatDate } from './format';
 import { EXPENSE_KINDS } from './projects';
 import { categoryLabel } from './tasks';
 
@@ -24,22 +25,10 @@ export type ExportData = {
 
 export type Section = { key: string; title: string; headers: string[]; rows: string[][] };
 
-/** TT.MM.JJJJ (de-CH). Zeitstempel bekommen die Zürcher Uhrzeit dazu. */
+/** TT.MM.JJJJ (de-CH), Zeitstempel in Zürcher Zeit. */
 export function formatDateCH(value: unknown, withTime = false): string {
   if (value === null || value === undefined || value === '') return '';
-  const s = String(value);
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
-  const d = new Date(s);
-  if (Number.isNaN(d.getTime())) return s;
-  const parts = new Intl.DateTimeFormat('de-CH', {
-    timeZone: 'Europe/Zurich',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
-  }).format(d);
-  return parts.replace(',', '');
+  return formatDate(String(value), withTime);
 }
 
 /** Betrag für CSV: Punkt als Dezimaltrenner, zwei Stellen. */
