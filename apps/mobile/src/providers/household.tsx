@@ -35,10 +35,10 @@ async function fetchHousehold(userId: string | null): Promise<Loaded> {
     .maybeSingle();
   if (!mine) return empty;
   const [{ data: hh }, { data: list }] = await Promise.all([
-    supabase.from('households').select('id, name, enabled_modules, created_at').eq('id', mine.household_id).single(),
+    supabase.from('households').select('id, name, enabled_modules, household_type, created_at').eq('id', mine.household_id).single(),
     supabase
       .from('members')
-      .select('id, household_id, user_id, display_name, role, created_at')
+      .select('id, household_id, user_id, display_name, role, share_weight, created_at')
       .eq('household_id', mine.household_id)
       .order('created_at'),
   ]);
