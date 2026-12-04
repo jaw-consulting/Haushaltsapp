@@ -7,11 +7,14 @@ import { useColorScheme } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { registerForPush } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
+import { useHousehold } from '@/providers/household';
 
 export default function TabsLayout() {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const { session } = useAuth();
+  const { household } = useHousehold();
+  const renovation = !!household?.enabled_modules.includes('renovation');
   const userId = session?.user.id;
 
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
@@ -40,6 +43,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="tasks">
         <NativeTabs.Trigger.Label>Ämtli</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'checklist', selected: 'checklist.checked' }} md="checklist" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="projects" hidden={!renovation}>
+        <NativeTabs.Trigger.Label>Bau</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'hammer', selected: 'hammer.fill' }} md="construction" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="shopping">
         <NativeTabs.Trigger.Label>Einkauf</NativeTabs.Trigger.Label>

@@ -36,7 +36,14 @@
         }
       ],
       "expo-sqlite",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Die Kamera wird gebraucht, um Rechnungen und Offerten zu fotografieren.",
+          "photosPermission": "Fotos werden gebraucht, um Belege an Projekte anzuhängen."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
