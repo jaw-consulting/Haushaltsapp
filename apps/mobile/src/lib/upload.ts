@@ -1,0 +1,43 @@
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+
+import { fileExtension } from './projects';
+import { supabase } from './supabase';
+
+export type PickedFile = { uri: string; name: string; mime: string; size: number };
+
+export async function takePhoto(): Promise<PickedFile | null> {
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) return null;
+  const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6 });
+  if (r.canceled || !r.assets[0]) return null;
+  const a = r.assets[0];
+  return { uri: a.uri, name: a.fileName ?? 'Foto.jpg', mime: a.mimeType ?? 'image/jpeg', size: a.fileSize ?? 0 };
+}
+
+export async function pickFile(): Promise<PickedFile | null> {
+  const r = await DocumentPicker.getDocumentAsync({ type: ['image/*', 'application/pdf'], copyToCacheDirectory: true });
+  if (r.canceled || !r.assets[0]) return null;
+  const a = r.assets[0];
+  return { uri: a.uri, name: a.name, mime: a.mimeType ?? 'application/octet-stream', size: a.size ?? 0 };
+}
+
+/** Lädt eine Datei in den privaten Bucket und legt den Eintrag in `attachments` an. */
+export async function uploadAttachment(householdId: string, projectId: string, expenseId: string | null, file: PickedFile) {
+  const body = await (await fetch(file.uri)).arrayBuffer();
+  const size = file.size || body.byteLength;
+  const path = `${householdId}/${projectId}/${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}.${fileExtension(file.name, file.mime)}`;
+  const up = await supabase.storage.from('attachments').upload(path, body, { contentType: file.mime, upsert: false });
+  if (up.error) return up.error;
+  const { error } = await supabase.from('attachments').insert({
+    household_id: householdId,
+    project_id: projectId,
+    expense_id: expenseId,
+    storage_path: path,
+    file_name: file.name.slice(0, 200),
+    mime_type: file.mime,
+    size_bytes: size,
+  });
+  if (error) await supabase.storage.from('attachments').remove([path]);
+  return error;
+}
