@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle } from '@/components/controls';
+import { usePlus } from '@/components/plus-bits';
 import { memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Accent, Button, Card, ErrorText, Field, HeaderButton, Hint, Screen } from '@/components/ui';
@@ -18,6 +19,7 @@ import { useHousehold } from '@/providers/household';
 export default function GoalDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { household, members, me } = useHousehold();
+  const plus = usePlus();
   const theme = useTheme();
   const goal = useLive<SavingsGoal>('savings_goals', GOAL_COLUMNS, (q) => q.eq('id', id), [id]);
   const deposits = useLive<SavingsDeposit>('savings_deposits', 'id, goal_id, amount, member_id, deposited_on, note', (q) =>
@@ -48,6 +50,7 @@ export default function GoalDetail() {
   async function deposit() {
     if (!household || !value) return;
     setError(null);
+    if (!plus.active) return router.push('/plus');
     const { error } = await supabase.from('savings_deposits').insert({ household_id: household.id, goal_id: g.id, amount: value, member_id: who });
     if (error) return setError(friendlyError(error));
     setAmount('');

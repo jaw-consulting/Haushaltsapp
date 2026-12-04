@@ -3,6 +3,7 @@ import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle, Toast } from '@/components/controls';
 import { BudgetBar, useProjectSummaries } from '@/components/project-bits';
+import { usePlus } from '@/components/plus-bits';
 import { TaskRow, memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, HeaderButton, Hint, Screen } from '@/components/ui';
@@ -16,6 +17,7 @@ import { useHousehold } from '@/providers/household';
 export default function ProjectDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { members } = useHousehold();
+  const { withPlus } = usePlus();
   const project = useLive<Project>('projects', PROJECT_COLUMNS, (q) => q.eq('id', id), [id]);
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('project_id', id).is('archived_at', null).order('due_on', { nullsFirst: false }), [id]);
   const expenses = useLive<Expense>('expenses', 'id, project_id, kind, title, amount, spent_on, contact_id, paid', (q) =>
@@ -78,7 +80,7 @@ export default function ProjectDetail() {
         {open.map((t) => (
           <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
         ))}
-        <Button title="Teilaufgabe hinzufügen" variant="secondary" onPress={() => router.push({ pathname: '/task/edit', params: { projectId: p.id } })} />
+        <Button title="Teilaufgabe hinzufügen" variant="secondary" onPress={withPlus(() => router.push({ pathname: '/task/edit', params: { projectId: p.id } }))} />
         {done.length > 0 ? <Hint>{`${done.length} erledigt: ${done.map((t) => t.title).join(', ')}`}</Hint> : null}
 
         <SectionTitle>Kosten</SectionTitle>
@@ -97,7 +99,7 @@ export default function ProjectDetail() {
             </View>
           </Pressable>
         ))}
-        <Button title="Kosten oder Offerte erfassen" variant="secondary" onPress={() => router.push({ pathname: '/project/expense', params: { projectId: p.id } })} />
+        <Button title="Kosten oder Offerte erfassen" variant="secondary" onPress={withPlus(() => router.push({ pathname: '/project/expense', params: { projectId: p.id } }))} />
 
         <SectionTitle>Belege und Fotos</SectionTitle>
         {attachments.rows.length === 0 ? <Hint>Belege hängst du beim Erfassen der Kosten an.</Hint> : null}
