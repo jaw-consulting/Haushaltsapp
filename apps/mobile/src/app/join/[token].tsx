@@ -1,0 +1,118 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+import { SignInForm } from '@/components/sign-in-form';
+import { Button, Card, ErrorText, Field, Hint, Loading, Screen, Title } from '@/components/ui';
+import { friendlyError } from '@/lib/errors';
+import { daysLeft, parseInviteToken } from '@/lib/invite';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/providers/auth';
+import { useHousehold } from '@/providers/household';
+
+type Preview = { household_name: string; expires_at: string; is_valid: boolean; already_member: boolean };
+
+export default function Join() {
+  const { token: raw } = useLocalSearchParams<{ token: string }>();
+  const token = parseInviteToken(raw ?? '');
+  const { session } = useAuth();
+  const { household, refresh } = useHousehold();
+  const [preview, setPreview] = useState<Preview | null | undefined>(undefined);
+  const [displayName, setDisplayName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session || !token) return;
+    supabase.rpc('get_invitation', { p_token: token }).then(({ data, error }) => {
+      if (error) setError(friendlyError(error));
+      setPreview(((data as Preview[] | null) ?? [])[0] ?? null);
+    });
+  }, [session, token]);
+
+  if (!token) {
+    return (
+      <Screen>
+        <Title>Ungültiger Link</Title>
+        <Hint>Dieser Einladungslink ist unvollständig. Bitte um einen neuen Link.</Hint>
+      </Screen>
+    );
+  }
+
+  if (!session) {
+    return (
+      <Screen>
+        <Title>Du wurdest eingeladen</Title>
+        <Hint>Melde dich an, um dem Haushalt beizutreten.</Hint>
+        <SignInForm />
+      </Screen>
+    );
+  }
+
+  if (preview === undefined && !error) return <Loading />;
+
+  if (!preview) {
+    return (
+      <Screen>
+        <Title>Einladung nicht gefunden</Title>
+        <ErrorText>{error}</ErrorText>
+        <Hint>Prüfe den Link oder bitte um einen neuen.</Hint>
+      </Screen>
+    );
+  }
+
+  if (preview.already_member) {
+    return (
+      <Screen>
+        <Title>Schon dabei</Title>
+        <Hint>Du bist bereits Mitglied von «{preview.household_name}».</Hint>
+        <Button title="Zum Haushalt" onPress={() => router.replace('/')} />
+      </Screen>
+    );
+  }
+
+  if (household) {
+    return (
+      <Screen>
+        <Title>Bereits in einem Haushalt</Title>
+        <Hint>
+          Du gehörst schon zu «{household.name}». Im Moment kann man nur einem Haushalt angehören. Tritt zuerst aus, um
+          «{preview.household_name}» beizutreten.
+        </Hint>
+      </Screen>
+    );
+  }
+
+  if (!preview.is_valid) {
+    return (
+      <Screen>
+        <Title>Einladung abgelaufen</Title>
+        <Hint>Die Einladung zu «{preview.household_name}» gilt nicht mehr. Bitte um einen neuen Link.</Hint>
+      </Screen>
+    );
+  }
+
+  async function accept() {
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.rpc('accept_invitation', { p_token: token, p_display_name: displayName.trim() });
+    if (error) {
+      setBusy(false);
+      setError(friendlyError(error));
+      return;
+    }
+    await refresh();
+    router.replace('/');
+  }
+
+  return (
+    <Screen>
+      <Title>{preview.household_name}</Title>
+      <Card>
+        <Hint>Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {daysLeft(preview.expires_at)} Tag(e).</Hint>
+      </Card>
+      <Field label="Dein Name im Haushalt" value={displayName} onChangeText={setDisplayName} placeholder="z. B. Sara" maxLength={50} />
+      <ErrorText>{error}</ErrorText>
+      <Button title="Beitreten" onPress={accept} loading={busy} disabled={!displayName.trim()} />
+    </Screen>
+  );
+}
