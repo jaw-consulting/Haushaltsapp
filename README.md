@@ -97,3 +97,13 @@ Morgen-Push (Zeit pro Person), einmalige Wiedererinnerung an Überfälliges, Ans
 ```bash
 supabase functions deploy delete-account
 ```
+
+## Datenschutz (Auftrag 6)
+
+- **Standort (D1):** Supabase-Projekt in Zürich (eu-central-2). Edge Functions laufen ebenfalls bei Supabase.
+- **Datensparsam (D2):** gespeichert werden nur E-Mail (in Supabase Auth) und Anzeigename. Kein Tracking durch Dritte, keine Werbe-SDKs.
+- **Gleiche Sicht (D3):** RLS gibt allen Mitgliedern eines Haushalts dieselben Zeilen frei, Admins haben nur zusätzliche Schreibrechte.
+- **Belege (D5):** privater Storage-Bucket `attachments`, Zugriff nur für Mitglieder (Pfad beginnt mit der Haushalts-ID); Supabase verschlüsselt gespeicherte Daten (AES-256) und überträgt nur über TLS.
+- **Export (D7):** Bildschirm «Daten exportieren»: PDF-Bericht und CSV pro Bereich (Semikolon, UTF-8 mit BOM, Daten als TT.MM.JJJJ).
+- **Löschen (D7):** Konto löschen in der App (siehe Sonderfälle). **Backups:** Aufbewahrung im Supabase-Plan höchstens 30 Tage wählen (Pro: 7 Tage). Eigene Datenbank-Dumps nicht länger als 30 Tage behalten.
+- **Statistik (D8):** `profiles.analytics_consent` (null = noch nicht gefragt, Zeitpunkt in `analytics_consent_at`). Die App fragt einmal nach dem Einrichten, Standard ist «nein», abschaltbar unter Einstellungen.

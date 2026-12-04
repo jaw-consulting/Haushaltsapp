@@ -7,6 +7,7 @@ import { useColorScheme } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { useOutboxSync } from '@/hooks/use-outbox';
 import { registerForPush } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 import { useHousehold } from '@/providers/household';
 
@@ -18,6 +19,23 @@ export default function TabsLayout() {
   const renovation = !!household?.enabled_modules.includes('renovation');
   const savings = !!household?.enabled_modules.includes('savings');
   const userId = session?.user.id;
+
+  // D8: einmal nach der Einwilligung zur anonymen Statistik fragen
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    supabase
+      .from('profiles')
+      .select('analytics_consent_at')
+      .eq('user_id', userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (alive && !error && !data?.analytics_consent_at) router.push('/consent');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
 
   // S6: offline Abgehaktes nachschicken (Listen aktualisieren sich per Realtime)
   useOutboxSync();
