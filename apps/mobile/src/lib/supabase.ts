@@ -150,3 +150,18 @@ export type Attachment = {
 };
 
 export const PROJECT_COLUMNS = 'id, household_id, title, description, status, owner_id, starts_on, due_on, budget, currency, archived_at, created_at';
+
+export type SavingsGoal = {
+  id: string;
+  household_id: string;
+  title: string;
+  target_amount: number;
+  target_date: string | null;
+  currency: string;
+  archived_at: string | null;
+  created_at: string;
+};
+export type SavingsDeposit = { id: string; goal_id: string; amount: number; member_id: string | null; deposited_on: string; note: string | null };
+export type SavingsMilestone = { goal_id: string; percent: number; reached_at: string };
+export type SavingsSummary = { goal_id: string; saved: number; progress: number; per_month_needed: number | null; last_milestone: number | null };
+export const GOAL_COLUMNS = 'id, household_id, title, target_amount, target_date, currency, archived_at, created_at';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dailyMessage, isDue, localParts, nudgeMessage, timeToMinutes, weeklyMessage } from '../../../../supabase/functions/notify/messages';
+import { dailyMessage, isDue, localParts, milestoneMessage, nudgeMessage, timeToMinutes, weeklyMessage } from '../../../../supabase/functions/notify/messages';
 
 describe('Push-Texte', () => {
   it('Morgen-Push listet Ämtli und Überfälliges', () => {
@@ -25,6 +25,13 @@ describe('Push-Texte', () => {
     const m = weeklyMessage(rows, true);
     expect(m?.body).toBe('16 Ämtli erledigt. Beitrag: Anna 70 %, Ben 30 %. Seit drei Wochen ist es ungleich verteilt. Vielleicht ein, zwei Ämtli neu verteilen?');
     expect(weeklyMessage([{ display_name: 'A', done: 0, actual_share: null, expected_share: 0.5 }], false)).toBeNull();
+  });
+});
+
+describe('Sparziel-Feier', () => {
+  it('feiert Zwischenstufen und das Ziel', () => {
+    expect(milestoneMessage(50, 'Velo', 'g1')).toEqual({ title: '50 % geschafft! 🎉', body: 'Ihr habt 50 % von «Velo» zusammen.', data: { url: '/savings/g1' } });
+    expect(milestoneMessage(100, 'Velo', 'g1').title).toBe('Sparziel erreicht! 🎉');
   });
 });
 

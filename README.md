@@ -76,3 +76,11 @@ Morgen-Push (Zeit pro Person), einmalige Wiedererinnerung an Überfälliges, Ans
 - `expenses` (Offerte, Rechnung, Einkauf), `attachments` (privater Storage-Bucket `attachments`, Pfad `<haushalt>/<projekt>/<datei>`),
   `contacts` und `project_contacts` (Handwerker).
 - RPC `project_summary`: Offerten, effektive Kosten, offene/erledigte Teilaufgaben, nächster Termin.
+
+## Datenmodell (Auftrag 4: Sparziele)
+
+- `savings_goals` (Zielbetrag, Zieldatum), `savings_deposits` (manuell, nur positive Beträge), `savings_milestones`
+  (25/50/75/100 %, automatisch per Trigger, jede Stufe nur einmal; Push an alle über `notify`).
+- RPC `savings_summary`: Stand, Fortschritt, nötiger Betrag pro Monat bis zum Zieldatum.
+- Module sind pro Haushalt über `households.enabled_modules` geschaltet und in der Datenbank durchgesetzt
+  (Bau- und Sparziel-Inhalte nur bei aktivem Modul). Das ist die Stelle für eine spätere Premium-Freischaltung.

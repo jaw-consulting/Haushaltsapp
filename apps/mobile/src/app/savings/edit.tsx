@@ -1,0 +1,72 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+import { Chips, SectionTitle } from '@/components/controls';
+import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { friendlyError } from '@/lib/errors';
+import { parseMoney } from '@/lib/projects';
+import { supabase, GOAL_COLUMNS, type SavingsGoal } from '@/lib/supabase';
+import { addDays, dueLabel, isoDate } from '@/lib/tasks';
+import { useHousehold } from '@/providers/household';
+
+export default function EditGoal() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { household } = useHousehold();
+  const today = isoDate(new Date());
+  const [title, setTitle] = useState('');
+  const [target, setTarget] = useState('');
+  const [date, setDate] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    supabase
+      .from('savings_goals')
+      .select(GOAL_COLUMNS)
+      .eq('id', id)
+      .single()
+      .then(({ data }) => {
+        const g = data as SavingsGoal | null;
+        if (!g) return;
+        setTitle(g.title);
+        setTarget(String(g.target_amount));
+        setDate(g.target_date);
+      });
+  }, [id]);
+
+  const amount = parseMoney(target);
+
+  async function save() {
+    if (!household || !amount) return;
+    setBusy(true);
+    const row = { household_id: household.id, title: title.trim(), target_amount: amount, target_date: date };
+    const { error } = id ? await supabase.from('savings_goals').update(row).eq('id', id) : await supabase.from('savings_goals').insert(row);
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    router.back();
+  }
+
+  const presets = [addDays(today, 90), addDays(today, 182), addDays(today, 365)];
+  return (
+    <Screen>
+      <Field label="Wofür spart ihr?" value={title} onChangeText={setTitle} placeholder="z. B. Sommerferien" maxLength={80} autoFocus={!id} />
+      <Field label="Zielbetrag in CHF" value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="3000" />
+      {target && !amount ? <ErrorText>Bitte einen Betrag wie 3000 eingeben.</ErrorText> : null}
+      <SectionTitle>Bis wann?</SectionTitle>
+      <Chips
+        options={[
+          { key: 'none', label: 'Ohne Datum' },
+          { key: presets[0], label: 'In 3 Monaten' },
+          { key: presets[1], label: 'In 6 Monaten' },
+          { key: presets[2], label: 'In einem Jahr' },
+          ...(date && !presets.includes(date) ? [{ key: date, label: dueLabel(date, today) }] : []),
+        ]}
+        value={date ?? 'none'}
+        onChange={(k) => setDate(k === 'none' ? null : k)}
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button title="Speichern" onPress={save} loading={busy} disabled={!title.trim() || !amount} />
+    </Screen>
+  );
+}
