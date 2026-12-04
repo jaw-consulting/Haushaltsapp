@@ -45,7 +45,7 @@ function RootStack() {
         <Stack.Screen name="week" options={{ title: 'Eure Woche' }} />
         <Stack.Screen name="areas" options={{ title: 'Ressorts' }} />
         <Stack.Screen name="absence" options={{ title: 'Abwesenheit' }} />
-        <Stack.Screen name="settings" options={{ title: 'Erinnerungen' }} />
+        <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
         <Stack.Screen name="project/[id]" options={{ title: 'Projekt' }} />
         <Stack.Screen name="project/edit" options={{ title: 'Projekt', presentation: 'modal' }} />
         <Stack.Screen name="project/expense" options={{ title: 'Kosten', presentation: 'modal' }} />
@@ -56,6 +56,8 @@ function RootStack() {
         <Stack.Screen name="add-person" options={{ title: 'Person ohne Login', presentation: 'modal' }} />
         <Stack.Screen name="modules" options={{ title: 'Module' }} />
         <Stack.Screen name="member/[id]" options={{ title: 'Mitglied' }} />
+        <Stack.Screen name="consent" options={{ title: 'Statistik', presentation: 'modal', gestureEnabled: false }} />
+        <Stack.Screen name="export" options={{ title: 'Daten exportieren' }} />
         <Stack.Screen name="leave" options={{ title: 'Haushalt verlassen', presentation: 'modal' }} />
         <Stack.Screen name="delete-household" options={{ title: 'Haushalt löschen', presentation: 'modal' }} />
       </Stack.Protected>
