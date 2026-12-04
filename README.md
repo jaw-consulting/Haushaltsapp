@@ -84,3 +84,16 @@ Morgen-Push (Zeit pro Person), einmalige Wiedererinnerung an Überfälliges, Ans
 - RPC `savings_summary`: Stand, Fortschritt, nötiger Betrag pro Monat bis zum Zieldatum.
 - Module sind pro Haushalt über `households.enabled_modules` geschaltet und in der Datenbank durchgesetzt
   (Bau- und Sparziel-Inhalte nur bei aktivem Modul). Das ist die Stelle für eine spätere Premium-Freischaltung.
+
+## Sonderfälle (Auftrag 5)
+
+- **Person ohne Login übernehmen (S1):** `create_member_invitation` erstellt eine persönliche Einladung, die genau einmal gilt. Beim Annehmen wird die bestehende Person mit dem Konto verknüpft, der Verlauf bleibt.
+- **Austritt (S2):** nur über `leave_household(haushalt, neue_admin)`. Feste Ämtli, Ressorts und Projekte gehen an eine Admin-Person, Rotationen laufen weiter. Verlauf bleibt als «Ehemaliges Mitglied». Direktes `delete` auf `members` dürfen nur Admins für andere.
+- **Haushalt löschen:** nur über `delete_household(haushalt, name)` (Name muss stimmen), die App fragt zusätzlich nach.
+- **Gleichzeitig abgehakt (S5):** die App ruft `complete_task_once(task, gesehene_faelligkeit)`; die zweite Person bekommt «Schon erledigt von …».
+- **Kurz offline (S6):** Abhaken ohne Verbindung landet in einer Warteschlange auf dem Gerät (max. 48 Stunden) und wird nachgeschickt.
+- **Konto löschen (S9):** Edge Function `delete-account` (mit JWT-Prüfung) entfernt Belege von Haushalten, die mit dem Konto verschwinden, ruft `prepare_account_deletion()` und löscht danach den Login.
+
+```bash
+supabase functions deploy delete-account
+```

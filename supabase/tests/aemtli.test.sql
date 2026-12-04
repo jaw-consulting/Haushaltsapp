@@ -222,7 +222,7 @@ select pg_temp.erwarte((select count(*) = 0 from public.weekly_review(pg_temp.c(
 select pg_temp.als('10000000-0000-0000-0000-00000000000a');
 delete from members where id = pg_temp.c('finn');
 select pg_temp.erwarte((select rotation_ids = array[pg_temp.c('eva')] from tasks where id = pg_temp.c('abfall')), 'Entfernte Person fällt aus der Rotation');
-select pg_temp.erwarte((select assignment = 'open' and assignee_id is null from tasks where id = pg_temp.c('pflanzen')),
-  'Ämtli einer entfernten Person werden offen');
+select pg_temp.erwarte((select assignment = 'person' and assignee_id = pg_temp.c('eva') from tasks where id = pg_temp.c('pflanzen')),
+  'Feste Ämtli einer entfernten Person gehen an die Admin-Person');
 
 \echo 'ALLE TESTS BESTANDEN'

@@ -1,4 +1,5 @@
 import * as Linking from 'expo-linking';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -10,11 +11,15 @@ import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
 export default function Invite() {
-  const { household } = useHousehold();
+  const { household, members } = useHousehold();
+  // S1: persönliche Einladung übernimmt eine Person ohne Login mitsamt Verlauf
+  const { memberId } = useLocalSearchParams<{ memberId?: string }>();
+  const person = memberId ? members.find((m) => m.id === memberId) : undefined;
   const [invite, setInvite] = useState<{ token: string; expires_at: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function requestInvite() {
+    if (memberId) return supabase.rpc('create_member_invitation', { p_member_id: memberId, p_valid_days: 14 });
     return supabase.rpc('create_invitation', { p_household_id: household!.id, p_valid_days: 7 });
   }
 
@@ -64,11 +69,21 @@ export default function Invite() {
         <View style={{ alignItems: 'center', padding: 16, backgroundColor: '#fff', borderRadius: 12 }}>
           <QRCode value={link} size={220} />
         </View>
-        <Hint>Gültig für {daysLeft(invite.expires_at)} Tage. Alle mit diesem Link können beitreten, bis er abläuft.</Hint>
+        <Hint>
+          {person
+            ? `Gültig für ${daysLeft(invite.expires_at)} Tage und nur einmal. Wer den Link öffnet, übernimmt «${person.display_name}» mit allen Ämtli und dem Verlauf.`
+            : `Gültig für ${daysLeft(invite.expires_at)} Tage. Alle mit diesem Link können beitreten, bis er abläuft.`}
+        </Hint>
       </Card>
       <Button
         title="Link teilen"
-        onPress={() => Share.share({ message: `Tritt unserem Haushalt «${household!.name}» bei: ${link}` })}
+        onPress={() =>
+          Share.share({
+            message: person
+              ? `Hallo ${person.display_name}, hier ist dein Zugang zu unserem Haushalt «${household!.name}»: ${link}`
+              : `Tritt unserem Haushalt «${household!.name}» bei: ${link}`,
+          })
+        }
       />
       <Button title="Link ungültig machen und neuen erstellen" variant="danger" onPress={revoke} />
     </Screen>

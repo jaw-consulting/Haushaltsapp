@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, dueLabel, dueState, repeatLabel, weekStart } from './tasks';
+import { addDays, daysBetween, dueLabel, dueState, repeatLabel, rescueDays, weekStart } from './tasks';
 import { buildTaskRows, templatesFor, TEMPLATES } from './templates';
 
 describe('Datum', () => {
@@ -59,5 +59,16 @@ describe('Vorlagen', () => {
   it('fällt auf "offen" zurück, wenn niemand zum Abwechseln da ist', () => {
     const rows = buildTaskRows('hh', [{ template: TEMPLATES[0], assign: { kind: 'rotate' } }], [], '2026-12-04');
     expect(rows[0].assignment).toBe('open');
+  });
+});
+
+describe('rescueDays (S4)', () => {
+  it('ab drei Tagen überfällig', () => {
+    expect(rescueDays('2026-12-01', '2026-12-04')).toBe(3);
+    expect(rescueDays('2026-12-02', '2026-12-04')).toBe(0);
+  });
+  it('nicht für Erledigtes oder ohne Datum', () => {
+    expect(rescueDays('2026-11-01', '2026-12-04', '2026-12-01T10:00:00Z')).toBe(0);
+    expect(rescueDays(null, '2026-12-04')).toBe(0);
   });
 });

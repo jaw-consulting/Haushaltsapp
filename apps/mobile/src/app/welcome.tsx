@@ -10,7 +10,8 @@ export default function Welcome() {
       <Hint>Erstelle einen neuen Haushalt oder tritt einem bestehenden bei.</Hint>
       <Button title="Neuen Haushalt erstellen" onPress={() => router.push('/create-household')} />
       <Button title="Ich habe eine Einladung" variant="secondary" onPress={() => router.push('/enter-invite')} />
-      <Button title="Abmelden" variant="danger" onPress={() => supabase.auth.signOut()} />
+      <Button title="Abmelden" variant="secondary" onPress={() => supabase.auth.signOut()} />
+      <Button title="Konto löschen" variant="danger" onPress={() => router.push('/delete-account')} />
     </Screen>
   );
 }

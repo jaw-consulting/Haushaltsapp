@@ -3,14 +3,15 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { SectionTitle } from '@/components/controls';
-import { memberName } from '@/components/task-row';
+import { formerName, memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, HeaderButton, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { supabase, TASK_COLUMNS, type Comment, type Completion, type Task, type Thanks } from '@/lib/supabase';
-import { categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel } from '@/lib/tasks';
+import { addDays, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 function formatTime(iso: string) {
@@ -30,6 +31,10 @@ export default function TaskDetail() {
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const done = useComplete(() => {
+    task.reload();
+    history.reload();
+  });
 
   const t = task.rows[0];
   if (!t) return null;
@@ -55,6 +60,17 @@ export default function TaskDetail() {
     task.reload();
     history.reload();
   }
+
+  async function postpone(days: number) {
+    setError(null);
+    const { error } = await supabase.from('tasks').update({ due_on: addDays(today, days) }).eq('id', t.id);
+    if (error) setError(friendlyError(error));
+    else setInfo(days === 1 ? 'Auf morgen verschoben.' : `Um ${days} Tage verschoben.`);
+    task.reload();
+  }
+
+  const late = rescueDays(t.due_on, today, t.done_at);
+  const doer = !members.find((m) => m.id === t.assignee_id)?.user_id ? t.assignee_id : null;
 
   async function addComment() {
     if (!comment.trim() || !household || !me) return;
@@ -88,9 +104,26 @@ export default function TaskDetail() {
         <Hint>{`${categoryLabel(t.category)} · Aufwand ${EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase()}`}</Hint>
       </Card>
 
+      {late > 0 ? (
+        <Card>
+          <ThemedText type="smallBold">{`Seit ${late} Tagen offen`}</ThemedText>
+          <Hint>Passt es gerade nicht? Kein Problem. Such dir aus, was hilft:</Hint>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
+            <Button title="Auf morgen" variant="secondary" onPress={() => postpone(1)} />
+            <Button title="In einer Woche" variant="secondary" onPress={() => postpone(7)} />
+            {mine && !t.swap_offered_by ? (
+              <Button title="Tauschen" variant="secondary" onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')} />
+            ) : null}
+            {t.repeat_unit !== 'none' ? (
+              <Button title="Seltener machen" variant="secondary" onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })} />
+            ) : null}
+          </View>
+        </Card>
+      ) : null}
+
       {!t.done_at ? (
         <View style={{ gap: Spacing.two }}>
-          <Button title="Erledigt" onPress={() => rpc('complete_task', { p_task_id: t.id, p_member_id: !members.find((m) => m.id === t.assignee_id)?.user_id ? t.assignee_id : null }, 'Erledigt. Danke!')} />
+          <Button title="Erledigt" onPress={() => done.complete(t, doer ?? undefined)} />
           {mine && !t.swap_offered_by ? (
             <Button title="Zum Tausch anbieten" variant="secondary" onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')} />
           ) : null}
@@ -106,12 +139,13 @@ export default function TaskDetail() {
         </View>
       ) : null}
       {info ? <Hint>{info}</Hint> : null}
+      {done.toast ? <Hint>{done.toast.message}</Hint> : null}
       <ErrorText>{error}</ErrorText>
 
       <SectionTitle>Kommentare</SectionTitle>
       {comments.rows.map((c) => (
         <View key={c.id}>
-          <ThemedText type="smallBold">{memberName(members, c.member_id) ?? 'Ehemaliges Mitglied'}</ThemedText>
+          <ThemedText type="smallBold">{formerName(members, c.member_id)}</ThemedText>
           <ThemedText>{c.body}</ThemedText>
         </View>
       ))}
@@ -124,7 +158,7 @@ export default function TaskDetail() {
         const n = thanks.rows.filter((x) => x.completion_id === c.id).length;
         return (
           <Hint key={c.id}>
-            {`${formatTime(c.completed_at)} · ${memberName(members, c.member_id) ?? 'Jemand'}${c.recorded_by && c.recorded_by !== c.member_id ? ` (eingetragen von ${memberName(members, c.recorded_by)})` : ''}${n ? ` · 💛 ${n}` : ''}`}
+            {`${formatTime(c.completed_at)} · ${formerName(members, c.member_id)}${c.recorded_by && c.recorded_by !== c.member_id ? ` (eingetragen von ${formerName(members, c.recorded_by)})` : ''}${n ? ` · 💛 ${n}` : ''}`}
           </Hint>
         );
       })}

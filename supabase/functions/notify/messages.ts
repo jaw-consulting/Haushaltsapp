@@ -70,9 +70,13 @@ export function weeklyMessage(rows: WeekRow[], alert: boolean): PushMessage | nu
   const adults = rows
     .filter((r) => r.expected_share !== null && r.actual_share !== null)
     .sort((a, b) => a.display_name.localeCompare(b.display_name, 'de'));
+  // S7: Single-Haushalt ohne Fairness-Teil
+  if (adults.length <= 1) {
+    return { title: 'Deine Woche', body: `${total} Ämtli erledigt. Gut gemacht!`, data: { url: '/history' } };
+  }
   const shares = adults.map((r) => `${r.display_name} ${Math.round(Number(r.actual_share) * 100)} %`).join(', ');
   let body = `${total} Ämtli erledigt.`;
-  if (adults.length > 1) body += ` Beitrag: ${shares}.`;
+  body += ` Beitrag: ${shares}.`;
   if (alert) body += ' Seit drei Wochen ist es ungleich verteilt. Vielleicht ein, zwei Ämtli neu verteilen?';
   else body += ' Danke allen!';
   return { title: 'Eure Woche', body, data: { url: '/week' } };

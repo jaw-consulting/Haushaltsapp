@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+import { useOutboxSync } from '@/hooks/use-outbox';
 import { registerForPush } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
 import { useHousehold } from '@/providers/household';
@@ -17,6 +18,9 @@ export default function TabsLayout() {
   const renovation = !!household?.enabled_modules.includes('renovation');
   const savings = !!household?.enabled_modules.includes('savings');
   const userId = session?.user.id;
+
+  // S6: offline Abgehaktes nachschicken (Listen aktualisieren sich per Realtime)
+  useOutboxSync();
 
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
   useEffect(() => {

@@ -42,7 +42,18 @@ select pg_temp.erwarte((select count(*) = 1 from households), 'Carla sieht nur i
 select pg_temp.erwarte((select count(*) = 0 from members where household_id = (select v::uuid from ctx where k='hh_a')),
   'Carla sieht keine Mitglieder von Haushalt A');
 update households set name = 'gehackt' where id = (select v::uuid from ctx where k='hh_a');
-delete from households where id = (select v::uuid from ctx where k='hh_a');
+do $$ begin
+  begin
+    delete from households where id = (select v::uuid from ctx where k='hh_a');
+    raise exception 'FEHLGESCHLAGEN: Haushalt direkt löschbar';
+  exception when insufficient_privilege then raise notice 'ok: Haushalte nur über delete_household löschbar';
+  end;
+  begin
+    perform public.delete_household((select v::uuid from ctx where k='hh_a'), 'Familie A');
+    raise exception 'FEHLGESCHLAGEN: Carla konnte Haushalt A löschen';
+  exception when insufficient_privilege then raise notice 'ok: Fremde können Haushalt nicht löschen';
+  end;
+end $$;
 delete from members where household_id = (select v::uuid from ctx where k='hh_a');
 do $$ begin
   begin
@@ -170,7 +181,7 @@ do $$ begin
   exception when raise_exception then raise notice 'ok: letzte Admin-Person kann nicht herabgestuft werden';
   end;
   begin
-    delete from members where user_id = auth.uid();
+    perform public.leave_household((select v::uuid from ctx where k='hh_a'));
     raise exception 'FEHLGESCHLAGEN: letzte Admin-Person ausgetreten';
   exception when raise_exception then raise notice 'ok: letzte Admin-Person kann nicht austreten';
   end;
@@ -182,11 +193,20 @@ select pg_temp.erwarte((select role = 'member' from members where user_id = auth
 -- Mitglied tritt aus
 select pg_temp.als('00000000-0000-0000-0000-00000000000a');
 delete from members where user_id = auth.uid();
+select pg_temp.erwarte((select count(*) = 1 from households), 'Austritt per DELETE ist gesperrt');
+select public.leave_household((select v::uuid from ctx where k='hh_a'));
 select pg_temp.erwarte((select count(*) = 0 from households), 'Nach Austritt sieht Anna Haushalt A nicht mehr');
 
 -- 7. Haushalt löschen entfernt alles
 select pg_temp.als('00000000-0000-0000-0000-00000000000c');
-delete from households where id = (select v::uuid from ctx where k='hh_c');
+do $$ begin
+  begin
+    perform public.delete_household((select v::uuid from ctx where k='hh_c'), 'WG X');
+    raise exception 'FEHLGESCHLAGEN: falscher Name akzeptiert';
+  exception when raise_exception then raise notice 'ok: Löschen braucht den richtigen Namen';
+  end;
+end $$;
+select public.delete_household((select v::uuid from ctx where k='hh_c'), ' wg c ');
 reset role;
 select pg_temp.erwarte((select count(*) = 0 from members where household_id = (select v::uuid from ctx where k='hh_c')),
   'Haushalt löschen entfernt auch Mitglieder');
