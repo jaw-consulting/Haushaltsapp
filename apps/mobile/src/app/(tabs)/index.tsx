@@ -1,5 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+
+import HeuteWidget from '@/widgets/heute';
+import { widgetProps } from '@/lib/widget-data';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { GroupHeader, ProgressRing, SectionTitle, Toast } from '@/components/controls';
@@ -55,6 +58,11 @@ export default function Today() {
   );
   const offered = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.is('archived_at', null).not('swap_offered_by', 'is', null));
   const shopping = useLive<ShoppingItem>('shopping_items', 'id, title, checked_at', (q) => q.is('checked_at', null).is('list_id', null));
+  // H7: Widget "Heute" auf dem Startbildschirm aktuell halten (iOS/Android, auf dem Web ohne Wirkung)
+  const widgetKey = JSON.stringify(widgetProps(tasks.rows, members, me?.id ?? null, today));
+  useEffect(() => {
+    if (!tasks.loading) HeuteWidget.updateSnapshot(JSON.parse(widgetKey));
+  }, [widgetKey, tasks.loading]);
   const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
   const recent = useLive<Completion>('completions', 'id, task_id, member_id, points, completed_at', (q) =>
     q.order('completed_at', { ascending: false }).limit(20),
