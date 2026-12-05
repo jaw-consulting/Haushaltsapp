@@ -71,6 +71,7 @@ function RootStack() {
         <Stack.Screen name="project/phase" options={{ title: 'Phase', presentation: 'modal' }} />
         <Stack.Screen name="project/material" options={{ title: 'Material', presentation: 'modal' }} />
         <Stack.Screen name="project/drawing" options={{ title: 'Plan' }} />
+        <Stack.Screen name="quick-add" options={{ title: 'Schnell erfassen', presentation: 'modal' }} />
         <Stack.Screen name="kids/index" options={{ title: 'Kinder-Modus' }} />
         <Stack.Screen name="kids/[member]" options={{ headerShown: false }} />
         <Stack.Screen name="kids/parents" options={{ title: 'Für Eltern' }} />
