@@ -152,13 +152,15 @@ export default function EditTask() {
 
   const memberOptions = members.map((m) => ({
     key: m.id,
-    label: m.display_name,
+    label: m.id === me?.id ? tr('Ich') : m.display_name,
   }));
+  // L2: "Beide" bei zwei Erwachsenen, sonst "Alle"
+  const adultCount = members.filter((m) => m.share_weight > 0).length;
 
   // U5: Wer-Auswahl in einer Reihe: Personen direkt, dazu "Abwechselnd", "Ressort", "Noch offen"
   const whoValue = assignment === 'person' ? assignee : assignment;
   function pickWho(k: string) {
-    if (k === 'rotate' || k === 'area' || k === 'open') {
+    if (k === 'rotate' || k === 'area' || k === 'open' || k === 'all') {
       setAssignment(k);
     } else {
       setAssignment('person');
@@ -168,15 +170,23 @@ export default function EditTask() {
 
   return (
     <Screen>
-      <Field label={tr('Was ist zu tun?')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Bad putzen')} maxLength={80} autoFocus={!id} />
+      <Field
+        label={tr('Was ist zu tun?')}
+        value={title}
+        onChangeText={setTitle}
+        placeholder={tr('z. B. Bad putzen')}
+        maxLength={80}
+        autoFocus={!id}
+      />
 
       <SectionTitle>{tr('Wer macht es?')}</SectionTitle>
       <Chips
         options={[
           ...memberOptions,
           { key: 'rotate', label: tr('Abwechselnd') },
+          ...(adultCount > 1 ? [{ key: 'all', label: adultCount === 2 ? tr('Beide') : tr('Alle') }] : []),
           ...(areas.rows.length > 0 ? [{ key: 'area', label: tr('Ressort') }] : []),
-          { key: 'open', label: tr('Noch offen') },
+          { key: 'open', label: tr('Später') },
         ]}
         value={whoValue}
         onChange={pickWho}
@@ -191,11 +201,12 @@ export default function EditTask() {
           </Hint>
         </>
       ) : null}
+      {assignment === 'all' ? <Hint>{tr('Erscheint bei allen. Wer es erledigt, bekommt die Gutschrift.')}</Hint> : null}
       {assignment === 'area' ? (
         <Chips
           options={areas.rows.map((a) => ({
             key: a.id,
-            label: `${a.name} (${members.find((m) => m.id === a.member_id)?.display_name ?? 'niemand'})`,
+            label: `${a.name} (${members.find((m) => m.id === a.member_id)?.display_name ?? tr('niemand')})`,
           }))}
           value={areaId}
           onChange={setAreaId}
@@ -225,7 +236,12 @@ export default function EditTask() {
         <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>
           {more
             ? tr('Weniger Optionen')
-            : tr('Mehr Optionen ({0}, {1}, {2})', repeatLabel(repeatUnit, repeatEvery), due ? dueLabel(due, today) : tr('ohne Datum'), categoryLabel(category))}
+            : tr(
+                'Mehr Optionen ({0}, {1}, {2})',
+                repeatLabel(repeatUnit, repeatEvery),
+                due ? dueLabel(due, today) : tr('ohne Datum'),
+                categoryLabel(category),
+              )}
         </ThemedText>
       </Pressable>
       {more ? (

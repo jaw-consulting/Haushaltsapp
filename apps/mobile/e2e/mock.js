@@ -111,7 +111,25 @@ function makeHandler(db) {
         db.completions.unshift(c);
         if (task.repeat_unit === 'none') task.done_at = now();
         else { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : 30 * task.repeat_every)); task.due_on = iso(d); }
-        return json(200, [{ completion_id: c.id, already: false }]);
+        return json(200, c.id);
+      }
+      if (fn === 'share_completion') {
+        const c = db.completions.find((x) => x.id === body.p_completion_id);
+        const p2 = { ...c, id: c.id + '-z', member_id: body.p_partner_id, together_of: c.id };
+        db.completions.unshift(p2);
+        return json(200, p2.id);
+      }
+      if (fn === 'undo_completion') {
+        const c = db.completions.find((x) => x.id === body.p_completion_id);
+        db.completions = db.completions.filter((x) => x.id !== c.id && x.together_of !== c.id);
+        return json(200, null);
+      }
+      if (fn === 'skip_task') {
+        const task = db.tasks.find((x) => x.id === body.p_task_id);
+        const prev = task.due_on;
+        const d = new Date(prev > day(0) ? prev : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : 30 * task.repeat_every));
+        task.due_on = iso(d);
+        return json(200, prev);
       }
       if (fn === 'contribution_by_category') {
         const agg = {};

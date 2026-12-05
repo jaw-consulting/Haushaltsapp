@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { LEVEL_TEXT, useLevelColor } from '@/components/room-bits';
+import { TaskToast } from '@/components/task-toast';
 import { TaskRow } from '@/components/task-row';
-import { Toast } from '@/components/controls';
 import { Hint, ListGroup, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
@@ -24,7 +24,8 @@ export default function RoomScreen() {
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
     q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on'),
   );
-  const { complete, undo, toast, hide } = useComplete(tasks.reload);
+  const actions = useComplete(tasks.reload);
+  const { complete, remove } = actions;
   const order = { due: 0, soon: 1, fresh: 2 } as const;
   const list = tasks.rows
     .filter((t) => roomOf(t) === room.key)
@@ -39,7 +40,7 @@ export default function RoomScreen() {
         <ListGroup>
           {list.map(({ t, level }) => (
             <View key={t.id}>
-              <TaskRow task={t} members={members} onComplete={complete} />
+              <TaskRow task={t} members={members} onComplete={complete} onDelete={remove} />
               <View
                 style={{
                   flexDirection: 'row',
@@ -54,9 +55,11 @@ export default function RoomScreen() {
             </View>
           ))}
         </ListGroup>
-        <Hint>{tr('Grün: noch Zeit. Orange: ungefähr jetzt. Rot: deutlich drüber. Den Raum eines Ämtlis änderst du unter «Mehr Optionen».')}</Hint>
+        <Hint>
+          {tr('Grün: noch Zeit. Orange: ungefähr jetzt. Rot: deutlich drüber. Den Raum eines Ämtlis änderst du unter «Mehr Optionen».')}
+        </Hint>
       </Screen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
+      <TaskToast actions={actions} />
     </View>
   );
 }

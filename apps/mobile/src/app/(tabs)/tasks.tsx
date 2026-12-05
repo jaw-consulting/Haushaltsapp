@@ -3,10 +3,12 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Chips, GroupHeader, Toast } from '@/components/controls';
+import { Chips, GroupHeader } from '@/components/controls';
+import { ThemedText } from '@/components/themed-text';
 import { RoomGrid } from '@/components/room-bits';
+import { TaskToast } from '@/components/task-toast';
 import { TaskRow } from '@/components/task-row';
-import { Card, Hint, ListGroup, ListRow, TabScreen, useWide } from '@/components/ui';
+import { Button, Card, Hint, ListGroup, ListRow, TabScreen, useWide } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
@@ -29,14 +31,33 @@ export default function Home() {
   const [open, setOpen] = useState<Set<Category>>(new Set());
   const [view, setView] = useState<'rooms' | 'areas'>('rooms');
 
-  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
-    q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }), [], { cache: 'zuhause' },
+  const tasks = useLive<Task>(
+    'tasks',
+    TASK_COLUMNS,
+    (q) => q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }),
+    [],
+    { cache: 'zuhause' },
   );
-  const { complete, undo, toast, hide } = useComplete(tasks.reload);
+  const actions = useComplete(tasks.reload);
+  const { complete, remove, removeMany } = actions;
+  // L1: lange drücken startet die Mehrfachauswahl zum Löschen
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const selecting = selected.size > 0;
+  const toggleSelect = (t: Task) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(t.id)) n.delete(t.id);
+      else n.add(t.id);
+      return n;
+    });
 
   const groups = useMemo(() => {
     const filtered = tasks.rows.filter((t) =>
-      person === 'all' ? true : person === 'open' ? t.assignee_id === null : t.assignee_id === person,
+      person === 'all'
+        ? true
+        : person === 'open'
+          ? t.assignee_id === null && t.assignment !== 'all'
+          : t.assignee_id === person || t.assignment === 'all',
     );
     return CATEGORIES.map((c) => {
       const items = filtered.filter((t) => t.category === c.key);
@@ -48,7 +69,13 @@ export default function Home() {
   const rooms = useMemo(
     () =>
       roomStatuses(
-        tasks.rows.filter((t) => (person === 'all' ? true : person === 'open' ? t.assignee_id === null : t.assignee_id === person)),
+        tasks.rows.filter((t) =>
+          person === 'all'
+            ? true
+            : person === 'open'
+              ? t.assignee_id === null && t.assignment !== 'all'
+              : t.assignee_id === person || t.assignment === 'all',
+        ),
         today,
       ),
     [tasks.rows, person, today],
@@ -82,14 +109,22 @@ export default function Home() {
           icon={meta.icon}
           iconBg={meta.color}
           title={g.label}
-          count={`${g.items.length} Ämtli${g.due ? tr(' · {0} fällig', g.due) : ''}`}
+          count={tr('{0} Ämtli', g.items.length) + (g.due ? tr(' · {0} fällig', g.due) : '')}
           open={isOpen}
           onToggle={() => toggle(g.key)}
         />
         {isOpen
           ? g.items.map((t) => (
               <View key={t.id} style={[styles.inCard, { borderTopColor: theme.border }]}>
-                <TaskRow task={t} members={members} onComplete={complete} />
+                <TaskRow
+                  task={t}
+                  members={members}
+                  onComplete={complete}
+                  onDelete={remove}
+                  selecting={selecting}
+                  selected={selected.has(t.id)}
+                  onSelect={toggleSelect}
+                />
               </View>
             ))
           : null}
@@ -110,11 +145,26 @@ export default function Home() {
             : tr('{0} Ämtli in {1} Bereichen · {2} heute fällig', total, groups.length, dueTotal)}
         </Hint>
         <Chips scroll options={personOptions} value={person} onChange={setPerson} />
+        {selecting ? (
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' }}>
+            <ThemedText style={{ flex: 1, fontWeight: 600 }}>{tr('{0} ausgewählt', selected.size)}</ThemedText>
+            <Button title={tr('Abbrechen')} variant="secondary" onPress={() => setSelected(new Set())} />
+            <Button
+              title={tr('Löschen')}
+              variant="danger"
+              onPress={async () => {
+                const ids = [...selected];
+                setSelected(new Set());
+                await removeMany(ids);
+              }}
+            />
+          </Card>
+        ) : null}
         <ListGroup>
           <ListRow
             icon="users"
             title={tr('Woche verteilen')}
-            hint={tr('Ämtli durchwischen: Ich mach\'s, Du, Später')}
+            hint={tr("Ämtli durchwischen: Ich mach's, Du, Später")}
             onPress={() => router.push('/plan-week')}
           />
         </ListGroup>
@@ -137,7 +187,12 @@ export default function Home() {
           <View style={{ gap: Spacing.three }}>{cards}</View>
         )}
         <ListGroup title={tr('Ämtli verwalten')}>
-          <ListRow icon="plus" title={tr('Neues Ämtli')} hint={tr('Nur Name und Person, den Rest später')} onPress={() => router.push('/task/edit')} />
+          <ListRow
+            icon="plus"
+            title={tr('Neues Ämtli')}
+            hint={tr('Nur Name und Person, den Rest später')}
+            onPress={() => router.push('/task/edit')}
+          />
           <ListRow
             icon="grid"
             title={tr('Aus Vorlagen auswählen')}
@@ -146,7 +201,7 @@ export default function Home() {
           />
         </ListGroup>
       </TabScreen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
+      <TaskToast actions={actions} />
     </View>
   );
 }
