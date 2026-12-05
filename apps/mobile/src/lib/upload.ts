@@ -71,3 +71,15 @@ export async function pickImage(): Promise<PickedFile | null> {
   const a = r.assets[0];
   return { uri: a.uri, name: a.fileName ?? 'Bild.jpg', mime: a.mimeType ?? 'image/jpeg', size: a.fileSize ?? 0 };
 }
+
+/** K2: Beleg-Foto der Haushaltskasse. Pfad <haushalt>/kasse/<id>.<endung>, gratis (ohne Plus). */
+export async function uploadReceipt(householdId: string, file: PickedFile): Promise<{ error: { message: string } | null; path: string | null }> {
+  const body = await (await fetch(file.uri)).arrayBuffer();
+  const path = `${householdId}/kasse/${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}.${fileExtension(file.name, file.mime)}`;
+  const up = await supabase.storage.from('attachments').upload(path, body, { contentType: file.mime, upsert: false });
+  return up.error ? { error: up.error, path: null } : { error: null, path };
+}
+
+export async function removeReceipt(path: string) {
+  await supabase.storage.from('attachments').remove([path]);
+}
