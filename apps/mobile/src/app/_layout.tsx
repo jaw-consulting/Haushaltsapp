@@ -1,47 +1,29 @@
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-
-import { supabase } from '@/lib/supabase';
 import { useColorScheme } from 'react-native';
 
 import { AuthProvider, useAuth } from '@/providers/auth';
+import { ConsentProvider, useConsent } from '@/providers/consent';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
 
 SplashScreen.preventAutoHideAsync();
 
-/** D8: Einwilligung zur anonymen Statistik einmal beim Einrichten fragen (vor Haushalt erstellen/beitreten). */
-function useConsentPrompt(userId: string | undefined, ready: boolean) {
-  useEffect(() => {
-    if (!userId || !ready) return;
-    let alive = true;
-    supabase
-      .from('profiles')
-      .select('analytics_consent_at')
-      .eq('user_id', userId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (alive && !error && !data?.analytics_consent_at) router.push('/consent');
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId, ready]);
-}
-
 function RootStack() {
   const { session, loading: authLoading } = useAuth();
   const { household, loading: hhLoading } = useHousehold();
-  const ready = !authLoading && (!session || !hhLoading);
+  const consent = useConsent();
+  const ready = !authLoading && (!session || (!hhLoading && !consent.loading));
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
-  useConsentPrompt(session?.user.id, ready);
   if (!ready) return null;
 
   const signedIn = !!session;
   const hasHousehold = !!household;
+  // D8: Statistik-Frage einmal nach dem Anmelden, vor Haushalt erstellen/beitreten
+  const setUp = signedIn && !consent.needed;
 
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
@@ -52,13 +34,17 @@ function RootStack() {
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && !hasHousehold}>
+      <Stack.Protected guard={signedIn && consent.needed}>
+        <Stack.Screen name="consent" options={{ title: 'Statistik', headerBackVisible: false, gestureEnabled: false }} />
+      </Stack.Protected>
+
+      <Stack.Protected guard={setUp && !hasHousehold}>
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen name="create-household" options={{ title: 'Haushalt erstellen' }} />
         <Stack.Screen name="enter-invite" options={{ title: 'Einladung eingeben' }} />
       </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && hasHousehold}>
+      <Stack.Protected guard={setUp && hasHousehold}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="setup" options={{ title: 'Ämtli auswählen', gestureEnabled: false, headerBackVisible: false }} />
         <Stack.Screen name="task/[id]" options={{ title: 'Ämtli' }} />
@@ -85,7 +71,7 @@ function RootStack() {
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="consent" options={{ title: 'Statistik', presentation: 'modal', gestureEnabled: false }} />
+        <Stack.Screen name="reset-password" options={{ title: 'Passwort' }} />
         <Stack.Screen name="feedback" options={{ title: 'Feedback', presentation: 'modal' }} />
         <Stack.Screen name="delete-account" options={{ title: 'Konto löschen', presentation: 'modal' }} />
       </Stack.Protected>
@@ -99,7 +85,9 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <AuthProvider>
         <HouseholdProvider>
-          <RootStack />
+          <ConsentProvider>
+            <RootStack />
+          </ConsentProvider>
         </HouseholdProvider>
       </AuthProvider>
     </ThemeProvider>

@@ -1,14 +1,15 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Button, Card, ErrorText, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
+import { useConsent } from '@/providers/consent';
 
 /** D8: einmalige Frage beim Einrichten. Standard ist "nein", die Antwort lässt sich in den Einstellungen ändern. */
 export default function Consent() {
   const { session } = useAuth();
+  const { answered } = useConsent();
   const [busy, setBusy] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,8 +19,8 @@ export default function Consent() {
     const { error } = await supabase.from('profiles').upsert({ user_id: session.user.id, analytics_consent: consent });
     setBusy(null);
     if (error) return setError(friendlyError(error));
-    if (router.canGoBack()) router.back();
-    else router.replace('/');
+    // Die Navigation führt danach von selbst weiter (Guard im Root-Layout)
+    answered();
   }
 
   return (
