@@ -56,6 +56,8 @@ export type Member = {
 
 export type Task = {
   phase_id?: string | null;
+  /** E-A: Raum; null = aus Bereich und Titel abgeleitet */
+  room?: string | null;
   id: string;
   household_id: string;
   module: 'chores' | 'renovation';
@@ -111,7 +113,7 @@ export type ShoppingItem = {
 export type Absence = { id: string; member_id: string; starts_on: string; ends_on: string; reason: string | null };
 
 export const TASK_COLUMNS =
-  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, season_months, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at';
+  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, season_months, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at, room';
 
 export type Project = {
   id: string;

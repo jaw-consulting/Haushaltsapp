@@ -8,6 +8,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { GroupHeader, ProgressRing, SectionTitle, Toast } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { TodayDepositCard } from '@/components/kasse-bits';
+import { SundayCard, TeamCard } from '@/components/team-bits';
 import { ProposalCard, useOpenProposal } from '@/components/share-bits';
 import { SurveyCard } from '@/components/survey-card';
 import { TaskRow, formerName } from '@/components/task-row';
@@ -144,6 +145,15 @@ export default function Today() {
         </View>
       </Card>
       <ListGroup>
+        <ListRow icon="today" title="Ich hab 10 Minuten" hint="Kleine Ämtli mit Timer" onPress={() => router.push('/quick-round')} />
+        {new Date().getDay() === 0 || new Date().getDay() === 6 ? (
+          <ListRow
+            icon="users"
+            title="Woche verteilen"
+            hint="2 Minuten: Ich mach's, Du, Später"
+            onPress={() => router.push('/plan-week')}
+          />
+        ) : null}
         <ListRow
           icon="check"
           title="Erledigt eintragen"
@@ -218,6 +228,8 @@ export default function Today() {
   const side = (
     <View style={{ gap: Spacing.three }}>
       {proposal && me && !proposal.approved_by.includes(me.id) ? <ProposalCard proposal={proposal} onDone={reloadProposal} /> : null}
+      <SundayCard />
+      <TeamCard />
       <TodayDepositCard />
       <SurveyCard />
 

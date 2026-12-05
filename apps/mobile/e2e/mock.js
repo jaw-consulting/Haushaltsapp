@@ -49,7 +49,7 @@ function seed() {
     thanks: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
     shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], savings_goals: [], profiles: [],
-    cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [],
+    team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [],
     rpcCalls: [],
   };
 }
@@ -193,6 +193,14 @@ function makeHandler(db) {
         }));
       }
       if (fn === 'run_recurring') return json(200, []);
+      if (fn === 'plan_task') {
+        const task = db.tasks.find((x) => x.id === body.p_task_id);
+        if (body.p_later) { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + 7); task.due_on = iso(d); }
+        else if (task.assignment === 'open') task.assignee_id = body.p_member_id;
+        else { const nat = task.stand_in_for || task.assignee_id; task.stand_in_for = nat === body.p_member_id ? null : nat; task.assignee_id = body.p_member_id; }
+        db.planned = (db.planned || []).concat([{ id: task.id, member: body.p_member_id, later: !!body.p_later }]);
+        return json(200, null);
+      }
       if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
       return json(200, single ? null : []);
     }

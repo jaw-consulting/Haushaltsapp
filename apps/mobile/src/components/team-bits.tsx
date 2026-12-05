@@ -1,0 +1,135 @@
+import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Platform, Share, View } from 'react-native';
+
+import { ProgressRing } from '@/components/controls';
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, Hint } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useLive } from '@/hooks/use-live';
+import { roomInfo, roomOf } from '@/lib/rooms';
+import type { Completion, Thanks } from '@/lib/supabase';
+import { addDays, isoDate, weekStart } from '@/lib/tasks';
+import { pointsByWeek, showWeekCard, streak, suggestTarget, weekShareText, type WeekCard } from '@/lib/team';
+import { useHousehold } from '@/providers/household';
+
+export type TeamGoal = { household_id: string; weekly_points: number; reward: string | null };
+
+/** E-B: Wochenpunkte des ganzen Haushalts, Serie, Belohnung und die Zahlen für die Sonntags-Karte. */
+export function useTeam() {
+  const thisWeek = weekStart(isoDate(new Date()));
+  const since = addDays(thisWeek, -7 * 12);
+  const goal = useLive<TeamGoal>('team_goals', 'household_id, weekly_points, reward');
+  const completions = useLive<Completion>(
+    'completions',
+    'id, task_id, member_id, points, completed_at',
+    (q) => q.gte('completed_at', `${since}T00:00:00`),
+    [since],
+  );
+  const thanks = useLive<Thanks>('thanks', 'id, completion_id, member_id');
+  const tasks = useLive<{ id: string; title: string; category: string; room: string | null }>('tasks', 'id, title, category, room');
+
+  return useMemo(() => {
+    const byWeek = pointsByWeek(completions.rows);
+    const g = goal.rows[0] ?? null;
+    const target = g?.weekly_points ?? suggestTarget(byWeek, thisWeek);
+    const card = (week: string): WeekCard => {
+      const inWeek = completions.rows.filter((c) => weekStart(isoDate(new Date(c.completed_at))) === week);
+      const ids = new Set(inWeek.map((c) => c.id));
+      const roomCount = new Map<string, number>();
+      for (const c of inWeek) {
+        const t = tasks.rows.find((x) => x.id === c.task_id);
+        if (!t) continue;
+        const r = roomOf(t);
+        roomCount.set(r, (roomCount.get(r) ?? 0) + 1);
+      }
+      const points = byWeek.get(week) ?? 0;
+      return {
+        done: inWeek.length,
+        points,
+        target,
+        reached: points >= target,
+        thanks: thanks.rows.filter((t) => ids.has(t.completion_id)).length,
+        streak: streak(byWeek, target, week),
+        topRooms: [...roomCount.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2)
+          .map(([k]) => roomInfo(k).label),
+        reward: g?.reward ?? null,
+      };
+    };
+    return { loading: goal.loading || completions.loading, goal: g, target, byWeek, thisWeek, card };
+  }, [goal.rows, goal.loading, completions.rows, completions.loading, thanks.rows, tasks.rows, thisWeek]);
+}
+
+/** E-B: Fortschrittsring "Diese Woche als Haushalt", Serie, gemeinsame Belohnung. */
+export function TeamCard() {
+  const team = useTeam();
+  if (team.loading) return null;
+  const c = team.card(team.thisWeek);
+  const pct = Math.min(100, Math.round((c.points / Math.max(1, c.target)) * 100));
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', gap: Spacing.three, alignItems: 'center' }}>
+        <ProgressRing value={pct / 100} size={64} stroke={8}>
+          <ThemedText type="smallBold">{`${pct} %`}</ThemedText>
+        </ProgressRing>
+        <View style={{ flex: 1, gap: 2 }}>
+          <ThemedText style={{ fontWeight: 800 }}>
+            {c.reached ? 'Wochenziel geschafft!' : `Diese Woche als Haushalt ${pct} % geschafft`}
+          </ThemedText>
+          <Hint>
+            {c.reached && c.reward
+              ? `🎉 Zeit für: ${c.reward}`
+              : team.goal?.reward
+                ? `Ziel: ${c.target} Punkte für «${team.goal.reward}»`
+                : `Gemeinsames Ziel: ${c.target} Punkte pro Woche`}
+          </Hint>
+          {c.streak > 1 ? <Hint>{`🔥 ${c.streak} Wochen in Folge`}</Hint> : null}
+        </View>
+      </View>
+      {!team.goal ? <Button title="Belohnung wählen" variant="secondary" onPress={() => router.push('/team')} /> : null}
+    </Card>
+  );
+}
+
+/** E-B: teilbare Sonntags-Karte "Eure Woche". Am Wochenende für diese, montags für die letzte Woche. */
+export function SundayCard({ always = false }: { always?: boolean }) {
+  const { household } = useHousehold();
+  const team = useTeam();
+  const [copied, setCopied] = useState(false);
+  const mode = always ? 'this' : showWeekCard(new Date());
+  if (!mode || team.loading || !household) return null;
+  const week = mode === 'this' ? team.thisWeek : addDays(team.thisWeek, -7);
+  const c = team.card(week);
+  if (!always && c.done === 0) return null;
+  const text = weekShareText(c, household.name);
+
+  async function share() {
+    if (Platform.OS === 'web' && !(typeof navigator !== 'undefined' && 'share' in navigator)) {
+      await Clipboard.setStringAsync(text);
+      setCopied(true);
+      return;
+    }
+    try {
+      await Share.share({ message: text });
+    } catch {
+      await Clipboard.setStringAsync(text);
+      setCopied(true);
+    }
+  }
+
+  return (
+    <Card>
+      <ThemedText style={{ fontWeight: 800, fontSize: 18 }}>{mode === 'this' ? 'Eure Woche' : 'Eure letzte Woche'}</ThemedText>
+      {text
+        .split('\n')
+        .slice(1)
+        .map((l) => (
+          <ThemedText key={l}>{l}</ThemedText>
+        ))}
+      <Button title={copied ? 'Kopiert' : 'Teilen'} variant="secondary" icon="send" onPress={share} />
+    </Card>
+  );
+}
