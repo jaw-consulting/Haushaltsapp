@@ -1,4 +1,5 @@
 import { addDays, isoDate, weekStart } from './tasks';
+import { tr } from '../i18n';
 
 /** E-B: Team-Ziel statt Wettkampf. Punkte des ganzen Haushalts pro Woche (Montag bis Sonntag). */
 export function pointsByWeek(completions: { points: number; completed_at: string }[]): Map<string, number> {
@@ -29,7 +30,7 @@ export function suggestTarget(byWeek: Map<string, number>, thisWeek: string): nu
   return Math.max(5, Math.round((avg * 0.9) / 5) * 5);
 }
 
-export const REWARD_IDEAS = ['Pizza-Abend', 'Glace essen', 'Filmabend', 'Ausflug am Sonntag', 'Brunch', 'Spielabend'];
+export const REWARD_IDEAS = ['Pizza-Abend', tr('Glace essen'), tr('Filmabend'), tr('Ausflug am Sonntag'), tr('Brunch'), tr('Spielabend')];
 
 export type WeekCard = {
   done: number;
@@ -45,8 +46,8 @@ export type WeekCard = {
 /** Sonntags-Karte "Eure Woche" als Text zum Teilen. */
 export function weekShareText(c: WeekCard, household: string): string {
   const lines = [
-    `🏠 Eure Woche · ${household}`,
-    `✅ ${c.done} Ämtli erledigt (${Math.min(100, Math.round((c.points / Math.max(1, c.target)) * 100))} % vom Team-Ziel)`,
+    tr('🏠 Eure Woche · {0}', household),
+    tr('✅ {0} Ämtli erledigt ({1} % vom Team-Ziel)', c.done, Math.min(100, Math.round((c.points / Math.max(1, c.target)) * 100))),
   ];
   if (c.reached && c.reward) lines.push(`🎉 Ziel geschafft: ${c.reward}!`);
   if (c.streak > 1) lines.push(`🔥 ${c.streak} Wochen in Folge`);

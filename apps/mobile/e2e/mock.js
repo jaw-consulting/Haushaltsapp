@@ -219,7 +219,7 @@ function makeHandler(db) {
 }
 
 async function loggedInPage(browser, db, user, contextOptions) {
-  const ctx = await browser.newContext(contextOptions);
+  const ctx = await browser.newContext({ locale: 'de-CH', ...contextOptions });
   await ctx.route(SB + '/**', makeHandler(db));
   await ctx.routeWebSocket(/supabase\.co/, () => {});
   const page = await ctx.newPage();
@@ -227,7 +227,7 @@ async function loggedInPage(browser, db, user, contextOptions) {
   await page.goto('http://127.0.0.1:8081/');
   await page.getByPlaceholder('du@beispiel.ch').locator('visible=true').fill(user.email);
   await page.locator('input[type=password] >> visible=true').fill(user.password);
-  await page.getByText('Anmelden', { exact: true }).locator('visible=true').first().click();
+  await page.getByText(/^(Anmelden|Se connecter|Sign in)$/).locator('visible=true').first().click();
   await page.waitForTimeout(2500);
   return page;
 }

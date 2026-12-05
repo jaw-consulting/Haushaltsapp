@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { CheckCircle, SectionTitle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -54,29 +55,29 @@ export default function Contacts() {
 
   return (
     <Screen>
-      {projectId ? <Hint>Tippe auf den Kreis, um einen Kontakt mit dem Projekt zu verknüpfen.</Hint> : null}
+      {projectId ? <Hint>{tr('Tippe auf den Kreis, um einen Kontakt mit dem Projekt zu verknüpfen.')}</Hint> : null}
       {contacts.rows.map((c) => (
         <Card key={c.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
-            {projectId ? <CheckCircle checked={links.rows.some((l) => l.contact_id === c.id)} onPress={() => toggleLink(c)} label={`${c.name} verknüpfen`} /> : null}
+            {projectId ? <CheckCircle checked={links.rows.some((l) => l.contact_id === c.id)} onPress={() => toggleLink(c)} label={tr('{0} verknüpfen', c.name)} /> : null}
             <View style={{ flex: 1 }}>
               <ThemedText type="smallBold">{c.name}</ThemedText>
               <Hint>{[c.trade, c.phone, c.email].filter(Boolean).join(' · ')}</Hint>
             </View>
           </View>
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-            {c.phone ? <Button title="Anrufen" variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
-            {!projectId ? <Button title="Löschen" variant="danger" onPress={() => remove(c)} /> : null}
+            {c.phone ? <Button title={tr('Anrufen')} variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
+            {!projectId ? <Button title={tr('Löschen')} variant="danger" onPress={() => remove(c)} /> : null}
           </View>
         </Card>
       ))}
-      <SectionTitle>Neuer Kontakt</SectionTitle>
-      <Field label="Name oder Firma" value={name} onChangeText={setName} maxLength={80} />
-      <Field label="Fachgebiet" value={trade} onChangeText={setTrade} placeholder="z. B. Elektriker" maxLength={60} />
-      <Field label="Telefon" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={40} />
-      <Field label="E-Mail" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" maxLength={120} />
+      <SectionTitle>{tr('Neuer Kontakt')}</SectionTitle>
+      <Field label={tr('Name oder Firma')} value={name} onChangeText={setName} maxLength={80} />
+      <Field label={tr('Fachgebiet')} value={trade} onChangeText={setTrade} placeholder={tr('z. B. Elektriker')} maxLength={60} />
+      <Field label={tr('Telefon')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={40} />
+      <Field label={tr('E-Mail')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" maxLength={120} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Hinzufügen" onPress={add} disabled={!name.trim()} />
+      <Button title={tr('Hinzufügen')} onPress={add} disabled={!name.trim()} />
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { CheckCircle, Chips } from '@/components/controls';
 import { tick } from '@/components/task-row';
@@ -62,15 +63,15 @@ function Round({ all, today }: { all: Task[]; today: string }) {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Schnell-Runde' }} />
+      <Stack.Screen options={{ title: tr('Schnell-Runde') }} />
       {!endsAt ? (
         <>
-          <ThemedText style={{ fontSize: 22, lineHeight: 28, fontWeight: 800 }}>Wie viel Zeit hast du?</ThemedText>
+          <ThemedText style={{ fontSize: 22, lineHeight: 28, fontWeight: 800 }}>{tr('Wie viel Zeit hast du?')}</ThemedText>
           <Chips
             options={[
-              { key: '5', label: '5 Minuten' },
-              { key: '10', label: '10 Minuten' },
-              { key: '15', label: '15 Minuten' },
+              { key: '5', label: tr('5 Minuten') },
+              { key: '10', label: tr('10 Minuten') },
+              { key: '15', label: tr('15 Minuten') },
             ]}
             value={minutes}
             onChange={choose}
@@ -80,7 +81,7 @@ function Round({ all, today }: { all: Task[]; today: string }) {
         <Card>
           <ThemedText
             style={{ fontSize: 44, lineHeight: 52, fontWeight: 800, textAlign: 'center' }}
-            accessibilityLabel={`Noch ${clock(left)}`}>
+            accessibilityLabel={tr('Noch {0}', clock(left))}>
             {clock(left)}
           </ThemedText>
           <View style={{ height: 12, borderRadius: 6, backgroundColor: theme.backgroundSelected }}>
@@ -88,9 +89,9 @@ function Round({ all, today }: { all: Task[]; today: string }) {
           </View>
           <Hint>
             {allDone
-              ? 'Alles geschafft! Stark.'
+              ? tr('Alles geschafft! Stark.')
               : over
-                ? 'Zeit um. Super gemacht, der Rest kann warten.'
+                ? tr('Zeit um. Super gemacht, der Rest kann warten.')
                 : `${done.size} von ${picked.length} erledigt`}
           </Hint>
         </Card>
@@ -99,12 +100,12 @@ function Round({ all, today }: { all: Task[]; today: string }) {
       {picked.length === 0 ? (
         <Card style={{ alignItems: 'center', paddingVertical: Spacing.four }}>
           <ThemedText style={{ fontSize: 40, lineHeight: 48 }}>☕</ThemedText>
-          <ThemedText style={{ fontWeight: 700 }}>Gerade steht nichts Kleines an</ThemedText>
-          <Hint>Geniess die Pause.</Hint>
+          <ThemedText style={{ fontWeight: 700 }}>{tr('Gerade steht nichts Kleines an')}</ThemedText>
+          <Hint>{tr('Geniess die Pause.')}</Hint>
         </Card>
       ) : (
         <ListGroup
-          title={`${picked.length} ${picked.length === 1 ? 'kleines Ämtli' : 'kleine Ämtli'}, zusammen etwa ${picked.reduce((s, t) => s + EFFORT_MINUTES[t.effort], 0)} Minuten`}>
+          title={tr('{0} {1}, zusammen etwa {2} Minuten', picked.length, picked.length === 1 ? tr('kleines Ämtli') : tr('kleine Ämtli'), picked.reduce((s, t) => s + EFFORT_MINUTES[t.effort], 0))}>
           {picked.map((t) => (
             <View
               key={t.id}
@@ -114,7 +115,7 @@ function Round({ all, today }: { all: Task[]; today: string }) {
                 <ThemedText style={done.has(t.id) ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
                   {t.title}
                 </ThemedText>
-                <Hint>{`${roomInfo(roomOf(t)).emoji} ${roomInfo(roomOf(t)).label} · ca. ${EFFORT_MINUTES[t.effort]} Min.`}</Hint>
+                <Hint>{tr('{0} {1} · ca. {2} Min.', roomInfo(roomOf(t)).emoji, roomInfo(roomOf(t)).label, EFFORT_MINUTES[t.effort])}</Hint>
               </View>
             </View>
           ))}
@@ -123,7 +124,7 @@ function Round({ all, today }: { all: Task[]; today: string }) {
       <ErrorText>{error}</ErrorText>
       {!endsAt && picked.length > 0 ? (
         <Button
-          title="Los geht's"
+          title={tr('Los geht\'s')}
           onPress={() => {
             const t = Date.now();
             setNow(t);
@@ -131,7 +132,7 @@ function Round({ all, today }: { all: Task[]; today: string }) {
           }}
         />
       ) : null}
-      {endsAt && (allDone || over) ? <Button title="Fertig" onPress={() => router.back()} /> : null}
+      {endsAt && (allDone || over) ? <Button title={tr('Fertig')} onPress={() => router.back()} /> : null}
     </Screen>
   );
 }

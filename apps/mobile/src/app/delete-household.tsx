@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Button, Card, ErrorText, Field, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -17,7 +18,7 @@ export default function DeleteHousehold() {
   if (!isAdmin) {
     return (
       <Screen>
-        <Hint>Nur Admins können den Haushalt löschen.</Hint>
+        <Hint>{tr('Nur Admins können den Haushalt löschen.')}</Hint>
       </Screen>
     );
   }
@@ -39,22 +40,22 @@ export default function DeleteHousehold() {
   }
 
   function confirm() {
-    Alert.alert('Wirklich löschen?', `«${household!.name}» wird für alle Mitglieder endgültig gelöscht.`, [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Endgültig löschen', style: 'destructive', onPress: remove },
+    Alert.alert(tr('Wirklich löschen?'), tr('«{0}» wird für alle Mitglieder endgültig gelöscht.', household!.name), [
+      { text: tr('Abbrechen'), style: 'cancel' },
+      { text: tr('Endgültig löschen'), style: 'destructive', onPress: remove },
     ]);
   }
 
   return (
     <Screen>
-      <Title>Haushalt löschen</Title>
+      <Title>{tr('Haushalt löschen')}</Title>
       <Card>
-        <Hint>Alle Ämtli, der Verlauf, Projekte, Sparziele und Belege werden für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.</Hint>
-        <Hint>Tipp: Exportiere vorher, was du behalten möchtest.</Hint>
+        <Hint>{tr('Alle Ämtli, der Verlauf, Projekte, Sparziele und Belege werden für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.')}</Hint>
+        <Hint>{tr('Tipp: Exportiere vorher, was du behalten möchtest.')}</Hint>
       </Card>
-      <Field label={`Zum Bestätigen «${household.name}» eintippen`} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} />
+      <Field label={tr('Zum Bestätigen «{0}» eintippen', household.name)} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Haushalt löschen" variant="danger" loading={busy} disabled={!matches} onPress={confirm} />
+      <Button title={tr('Haushalt löschen')} variant="danger" loading={busy} disabled={!matches} onPress={confirm} />
     </Screen>
   );
 }

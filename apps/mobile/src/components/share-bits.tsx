@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -38,7 +39,7 @@ export function ProposalCard({ proposal, onDone }: { proposal: ShareProposal; on
   const [error, setError] = useState<string | null>(null);
   const ids = Object.keys(proposal.weights);
   const pct = sharePercents(ids.map((id) => proposal.weights[id]));
-  const name = (id: string | null) => members.find((m) => m.id === id)?.display_name ?? 'Jemand';
+  const name = (id: string | null) => members.find((m) => m.id === id)?.display_name ?? tr('Jemand');
   const mine = !!me && proposal.approved_by.includes(me.id);
   const waiting = ids.filter((id) => !proposal.approved_by.includes(id)).map(name);
 
@@ -54,20 +55,20 @@ export function ProposalCard({ proposal, onDone }: { proposal: ShareProposal; on
 
   return (
     <Card>
-      <ThemedText type="smallBold">Neuer Zielanteil vorgeschlagen</ThemedText>
-      <Hint>{`${name(proposal.proposed_by)} schlägt vor: ${ids.map((id, i) => `${name(id)} ${pct[i]} %`).join(', ')}.`}</Hint>
+      <ThemedText type="smallBold">{tr('Neuer Zielanteil vorgeschlagen')}</ThemedText>
+      <Hint>{tr('{0} schlägt vor: {1}.', name(proposal.proposed_by), ids.map((id, i) => `${name(id)} ${pct[i]} %`).join(', '))}</Hint>
       {mine ? (
-        <Hint>{`Gilt, sobald ${waiting.join(' und ')} zustimmt.`}</Hint>
+        <Hint>{tr('Gilt, sobald {0} zustimmt.', waiting.join(' und '))}</Hint>
       ) : (
         <>
-          <Hint>Er gilt erst, wenn alle Erwachsenen zustimmen.</Hint>
+          <Hint>{tr('Er gilt erst, wenn alle Erwachsenen zustimmen.')}</Hint>
           <ErrorText>{error}</ErrorText>
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
             <View style={{ flex: 1 }}>
-              <Button title="Zustimmen" onPress={() => respond(true)} loading={busy === true} disabled={busy !== null} />
+              <Button title={tr('Zustimmen')} onPress={() => respond(true)} loading={busy === true} disabled={busy !== null} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="Ablehnen" variant="secondary" onPress={() => respond(false)} loading={busy === false} disabled={busy !== null} />
+              <Button title={tr('Ablehnen')} variant="secondary" onPress={() => respond(false)} loading={busy === false} disabled={busy !== null} />
             </View>
           </View>
         </>
@@ -105,17 +106,17 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <ThemedText type="smallBold">Wer macht wie viel?</ThemedText>
+        <ThemedText type="smallBold">{tr('Wer macht wie viel?')}</ThemedText>
         <Chips
           options={[
-            { key: 'week', label: 'Woche' },
-            { key: 'month', label: 'Monat' },
+            { key: 'week', label: tr('Woche') },
+            { key: 'month', label: tr('Monat') },
           ]}
           value={period}
           onChange={setPeriod}
         />
       </View>
-      {total === 0 ? <Hint>{period === 'week' ? 'Diese Woche wurde noch nichts erledigt.' : 'Diesen Monat wurde noch nichts erledigt.'}</Hint> : null}
+      {total === 0 ? <Hint>{period === 'week' ? tr('Diese Woche wurde noch nichts erledigt.') : tr('Diesen Monat wurde noch nichts erledigt.')}</Hint> : null}
       {total > 0 &&
         rows.map((r) => {
           const actual = Math.round(Number(r.actual_share ?? 0) * 100);
@@ -130,11 +131,11 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
                 <View style={{ width: `${actual}%`, height: 10, borderRadius: 5, backgroundColor: Accent }} />
                 <View
                   accessibilityRole="image"
-                  accessibilityLabel={`Ziel ${target} Prozent`}
+                  accessibilityLabel={tr('Ziel {0} Prozent', target)}
                   style={{ position: 'absolute', left: `${target}%`, top: -3, width: 2, height: 16, backgroundColor: theme.text }}
                 />
               </View>
-              <Hint>{`${r.done} erledigt · Ziel ${target} %`}</Hint>
+              <Hint>{tr('{0} erledigt · Ziel {1} %', r.done, target)}</Hint>
             </View>
           );
         })}
@@ -142,10 +143,10 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
       {compact ? (
         <View style={{ flexDirection: 'row', gap: Spacing.two }}>
           <View style={{ flex: 1 }}>
-            <Button title="Zielanteil" variant="secondary" onPress={() => router.push('/shares')} />
+            <Button title={tr('Zielanteil')} variant="secondary" onPress={() => router.push('/shares')} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="Wochenverlauf" variant="secondary" onPress={() => router.push('/week')} />
+            <Button title={tr('Wochenverlauf')} variant="secondary" onPress={() => router.push('/week')} />
           </View>
         </View>
       ) : null}
@@ -185,11 +186,11 @@ export function CategoryBreakdown({ from, to }: { from: string; to: string }) {
 
   return (
     <View style={{ gap: Spacing.two }}>
-      <Button title={open ? 'Bereiche ausblenden' : 'Nach Bereichen ansehen'} variant="ghost" onPress={() => setOpen((o) => !o)} />
-      {open && groups.length === 0 ? <Hint>Noch keine Einträge in diesem Zeitraum.</Hint> : null}
+      <Button title={open ? tr('Bereiche ausblenden') : tr('Nach Bereichen ansehen')} variant="ghost" onPress={() => setOpen((o) => !o)} />
+      {open && groups.length === 0 ? <Hint>{tr('Noch keine Einträge in diesem Zeitraum.')}</Hint> : null}
       {open
         ? groups.map((g) => (
-            <View key={g.key} style={{ gap: 4 }} accessibilityLabel={`${g.label}: ${g.items.map((r) => `${members.find((m) => m.id === r.member_id)?.display_name ?? 'Ehemalig'} ${Math.round((r.points * 100) / g.sum)} Prozent`).join(', ')}`}>
+            <View key={g.key} style={{ gap: 4 }} accessibilityLabel={`${g.label}: ${g.items.map((r) => tr('{0} {1} Prozent', members.find((m) => m.id === r.member_id)?.display_name ?? tr('Ehemalig'), Math.round((r.points * 100) / g.sum))).join(', ')}`}>
               <ThemedText type="smallBold">{`${CATEGORY_META[g.key].icon}  ${g.label}`}</ThemedText>
               <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: theme.backgroundSelected }}>
                 {g.items.map((r) => (
@@ -198,7 +199,7 @@ export function CategoryBreakdown({ from, to }: { from: string; to: string }) {
               </View>
               <Hint>
                 {g.items
-                  .map((r) => `${members.find((m) => m.id === r.member_id)?.display_name ?? 'Ehemalig'} ${Math.round((r.points * 100) / g.sum)} %`)
+                  .map((r) => `${members.find((m) => m.id === r.member_id)?.display_name ?? tr('Ehemalig')} ${Math.round((r.points * 100) / g.sum)} %`)
                   .join(' · ')}
               </Hint>
             </View>

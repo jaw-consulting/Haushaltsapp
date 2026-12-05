@@ -72,7 +72,7 @@ async function handler(route) {
 const check = (ok, label) => { console.log((ok ? 'OK   ' : 'FAIL ') + label); if (!ok) process.exitCode = 1; };
 const V = (page, t, o) => page.getByText(t, o).locator('visible=true').first();
 async function login(browser, u) {
-  const ctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
+  const ctx = await browser.newContext({ locale: 'de-CH', viewport: { width: 420, height: 900 } });
   await ctx.route(SB + '/**', handler);
   await ctx.routeWebSocket(/supabase\.co/, () => {});
   const page = await ctx.newPage();

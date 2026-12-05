@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Share, Text } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Button, Card, ErrorText, Field, Hint, Loading, Screen } from '@/components/ui';
 import { shareUrl } from '@/lib/auth-links';
@@ -58,7 +59,7 @@ export default function Invite() {
     return (
       <Screen>
         <ErrorText>{error}</ErrorText>
-        <Button title="Nochmals versuchen" onPress={create} />
+        <Button title={tr('Nochmals versuchen')} onPress={create} />
       </Screen>
     );
   }
@@ -66,12 +67,12 @@ export default function Invite() {
 
   const link = shareUrl(invitePath(invite.token));
   const message = person
-    ? `Hallo ${person.display_name}, hier ist dein Zugang zu unserem Haushalt «${household!.name}». Öffne den Link, erstelle ein Konto und du bist dabei: ${link}`
-    : `Tritt unserem Haushalt «${household!.name}» bei. Öffne den Link, erstelle ein Konto und du bist dabei: ${link}`;
+    ? tr('Hallo {0}, hier ist dein Zugang zu unserem Haushalt «{1}». Öffne den Link, erstelle ein Konto und du bist dabei: {2}', person.display_name, household!.name, link)
+    : tr('Tritt unserem Haushalt «{0}» bei. Öffne den Link, erstelle ein Konto und du bist dabei: {1}', household!.name, link);
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
 
   function sendMail() {
-    const subject = `Einladung zum Haushalt «${household!.name}»`;
+    const subject = tr('Einladung zum Haushalt «{0}»', household!.name);
     Linking.openURL(`mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`);
   }
 
@@ -94,12 +95,12 @@ export default function Invite() {
     <Screen>
       <Hint>
         {person
-          ? `Lade ${person.display_name} ein. Wer den Link öffnet, erstellt ein Konto und übernimmt «${person.display_name}» mit allen Ämtli und dem Verlauf. Gültig ${daysLeft(invite.expires_at)} Tage, nur einmal.`
-          : `Wer den Link öffnet, erstellt ein Konto und ist danach direkt in eurem Haushalt. Gültig ${daysLeft(invite.expires_at)} Tage.`}
+          ? tr('Lade {0} ein. Wer den Link öffnet, erstellt ein Konto und übernimmt «{1}» mit allen Ämtli und dem Verlauf. Gültig {2} Tage, nur einmal.', person.display_name, person.display_name, daysLeft(invite.expires_at))
+          : tr('Wer den Link öffnet, erstellt ein Konto und ist danach direkt in eurem Haushalt. Gültig {0} Tage.', daysLeft(invite.expires_at))}
       </Hint>
       <Card>
         <Field
-          label="Per E-Mail einladen"
+          label={tr('Per E-Mail einladen')}
           value={email}
           onChangeText={setEmail}
           placeholder="name@beispiel.ch"
@@ -107,17 +108,17 @@ export default function Invite() {
           autoCapitalize="none"
           autoComplete="email"
         />
-        <Button title="E-Mail schreiben" onPress={sendMail} disabled={!validEmail} />
-        <Hint>Öffnet dein Mailprogramm mit fertigem Text und Link.</Hint>
+        <Button title={tr('E-Mail schreiben')} onPress={sendMail} disabled={!validEmail} />
+        <Hint>{tr('Öffnet dein Mailprogramm mit fertigem Text und Link.')}</Hint>
       </Card>
       <Card>
         <Text selectable style={{ fontSize: 13, color: '#687076' }}>
           {link}
         </Text>
-        <Button title="Link teilen (z. B. WhatsApp)" onPress={share} />
-        <Button title={copied ? 'Link kopiert' : 'Link kopieren'} variant="secondary" onPress={copy} />
+        <Button title={tr('Link teilen (z. B. WhatsApp)')} onPress={share} />
+        <Button title={copied ? tr('Link kopiert') : tr('Link kopieren')} variant="secondary" onPress={copy} />
       </Card>
-      <Button title="Link ungültig machen und neuen erstellen" variant="danger" onPress={revoke} />
+      <Button title={tr('Link ungültig machen und neuen erstellen')} variant="danger" onPress={revoke} />
     </Screen>
   );
 }

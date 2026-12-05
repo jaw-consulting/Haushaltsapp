@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { Button, ErrorText, Field, Screen } from '@/components/ui';
@@ -69,37 +70,37 @@ export default function EditProject() {
   return (
     <Screen>
       <Field
-        label="Projekt"
+        label={tr('Projekt')}
         value={title}
         onChangeText={setTitle}
-        placeholder="z. B. Estrich Outdoor-Ecke"
+        placeholder={tr('z. B. Estrich Outdoor-Ecke')}
         maxLength={80}
         autoFocus={!id}
       />
-      <Field label="Beschreibung (optional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
-      <SectionTitle>Status</SectionTitle>
+      <Field label={tr('Beschreibung (optional)')} value={description} onChangeText={setDescription} multiline maxLength={2000} />
+      <SectionTitle>{tr('Status')}</SectionTitle>
       <Chips options={PROJECT_STATUSES} value={status} onChange={setStatus} />
-      <SectionTitle>Wer kümmert sich?</SectionTitle>
+      <SectionTitle>{tr('Wer kümmert sich?')}</SectionTitle>
       <Chips
         options={members.filter((m) => m.user_id).map((m) => ({ key: m.id, label: m.display_name }))}
         value={owner}
         onChange={setOwner}
       />
-      <Field label="Budget in CHF (optional)" value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="z. B. 1500" />
-      {budgetInvalid ? <ErrorText>Bitte einen Betrag wie 1500 oder 1’500.50 eingeben.</ErrorText> : null}
-      <SectionTitle>Fertig bis</SectionTitle>
+      <Field label={tr('Budget in CHF (optional)')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder={tr('z. B. 1500')} />
+      {budgetInvalid ? <ErrorText>{tr('Bitte einen Betrag wie 1500 oder 1’500.50 eingeben.')}</ErrorText> : null}
+      <SectionTitle>{tr('Fertig bis')}</SectionTitle>
       <Chips
         options={[
-          { key: 'none', label: 'Offen' },
-          { key: addDays(today, 30), label: 'In einem Monat' },
-          { key: addDays(today, 90), label: 'In drei Monaten' },
+          { key: 'none', label: tr('Offen') },
+          { key: addDays(today, 30), label: tr('In einem Monat') },
+          { key: addDays(today, 90), label: tr('In drei Monaten') },
           ...(due && ![addDays(today, 30), addDays(today, 90)].includes(due) ? [{ key: due, label: dueLabel(due, today) }] : []),
         ]}
         value={due ?? 'none'}
         onChange={(k) => setDue(k === 'none' ? null : k)}
       />
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!title.trim() || budgetInvalid} />
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim() || budgetInvalid} />
     </Screen>
   );
 }

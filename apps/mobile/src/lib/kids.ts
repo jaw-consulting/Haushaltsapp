@@ -1,5 +1,6 @@
 /** Auftrag 12 H6: Kinder-Modus (ohne eigenes Konto, Sterne, Eltern bestätigen). Reine Logik, testbar. */
 import type { Task } from './supabase';
+import { tr } from '../i18n';
 
 export type Kid = { id: string; display_name: string; user_id: string | null; avatar: string | null };
 export const KID_COLUMNS = 'id, display_name, user_id, avatar';
@@ -30,10 +31,10 @@ export type KidStars = { member_id: string; earned: number; spent: number; pendi
 export const AVATARS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐰', '🐨', '🦄', '🐙', '🐝', '🐞', '🦖', '🐬', '🚀', '⚽️', '🌈', '⭐️'];
 
 export const REWARD_IDEAS: { title: string; emoji: string; stars: number }[] = [
-  { title: 'Glace', emoji: '🍦', stars: 10 },
-  { title: 'Länger aufbleiben', emoji: '🌙', stars: 15 },
-  { title: 'Film aussuchen', emoji: '🎬', stars: 20 },
-  { title: 'Ausflug aussuchen', emoji: '🏞️', stars: 40 },
+  { title: tr('Glace'), emoji: '🍦', stars: 10 },
+  { title: tr('Länger aufbleiben'), emoji: '🌙', stars: 15 },
+  { title: tr('Film aussuchen'), emoji: '🎬', stars: 20 },
+  { title: tr('Ausflug aussuchen'), emoji: '🏞️', stars: 40 },
 ];
 
 export function avatarOf(k: Pick<Kid, 'avatar' | 'display_name'>): string {

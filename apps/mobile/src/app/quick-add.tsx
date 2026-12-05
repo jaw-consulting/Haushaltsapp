@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Toast } from '@/components/controls';
 import { tick } from '@/components/task-row';
@@ -16,7 +17,7 @@ import { supabase } from '@/lib/supabase';
 import { CATEGORY_META, categoryLabel, isoDate, type Category, type Effort } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
-const EXAMPLES = ['Reifen wechseln jeden Oktober', 'Bad putzen alle 2 Wochen für Ben', 'Abfall rausbringen montags', 'Velo flicken morgen'];
+const EXAMPLES = [tr('Reifen wechseln jeden Oktober'), tr('Bad putzen alle 2 Wochen für Ben'), tr('Abfall rausbringen montags'), tr('Velo flicken morgen')];
 
 /** H7: Schnellerfassung in einer Zeile. Versteht Häufigkeit, Termin und Person ("für Ben"). */
 export default function QuickAdd() {
@@ -55,7 +56,7 @@ export default function QuickAdd() {
     setBusy(false);
     if (error) return setToast(friendlyError(error));
     tick();
-    setToast(`«${parsed.title}» erfasst`);
+    setToast(tr('«{0}» erfasst', parsed.title));
     setText('');
     input.current?.focus();
   }
@@ -73,9 +74,9 @@ export default function QuickAdd() {
             submitBehavior="submit"
             autoFocus
             returnKeyType="done"
-            placeholder="z. B. Reifen wechseln jeden Oktober"
+            placeholder={tr('z. B. Reifen wechseln jeden Oktober')}
             placeholderTextColor={theme.textSecondary}
-            accessibilityLabel="Neues Ämtli"
+            accessibilityLabel={tr('Neues Ämtli')}
             maxLength={120}
             style={[styles.input, { color: theme.text }]}
           />
@@ -97,18 +98,18 @@ export default function QuickAdd() {
                 </Hint>
               </View>
             </View>
-            {parsed.found.length > 0 ? <Hint>{`Erkannt: ${parsed.found.join(', ')}`}</Hint> : null}
-            <Button title="Erfassen" icon="plus" onPress={save} loading={busy} />
+            {parsed.found.length > 0 ? <Hint>{tr('Erkannt: {0}', parsed.found.join(', '))}</Hint> : null}
+            <Button title={tr('Erfassen')} icon="plus" onPress={save} loading={busy} />
           </Card>
         ) : (
           <Card>
-            <ThemedText type="smallBold">Schreib einfach, wie du es sagen würdest</ThemedText>
+            <ThemedText type="smallBold">{tr('Schreib einfach, wie du es sagen würdest')}</ThemedText>
             {EXAMPLES.map((e) => (
               <Hint key={e}>{`«${e}»`}</Hint>
             ))}
           </Card>
         )}
-        <Button title="Mit allen Optionen erfassen" variant="ghost" onPress={() => router.replace('/task/edit')} />
+        <Button title={tr('Mit allen Optionen erfassen')} variant="ghost" onPress={() => router.replace('/task/edit')} />
       </Screen>
       <Toast message={toast} onHide={hide} />
     </View>

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -22,11 +23,11 @@ import { buildTaskRows, HOUSEHOLD_TYPES, type AssignChoice, type HouseholdType }
 import { useHousehold } from '@/providers/household';
 
 
-const MONTHS = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+const MONTHS = [tr('Jan.'), tr('Feb.'), tr('März'), tr('April'), tr('Mai'), tr('Juni'), tr('Juli'), tr('Aug.'), tr('Sept.'), tr('Okt.'), tr('Nov.'), tr('Dez.')];
 function seasonLabel(t: LibraryTemplate) {
   if (!t.season?.length) return '';
-  if (t.season.length <= 2) return ` · im ${t.season.map((m) => MONTHS[m - 1]).join(' und ')}`;
-  return ` · ${MONTHS[t.season[0] - 1]} bis ${MONTHS[t.season[t.season.length - 1] - 1]}`;
+  if (t.season.length <= 2) return tr(' · im {0}', t.season.map((m) => MONTHS[m - 1]).join(' und '));
+  return tr(' · {0} bis {1}', MONTHS[t.season[0] - 1], MONTHS[t.season[t.season.length - 1] - 1]);
 }
 
 /**
@@ -69,9 +70,9 @@ export default function Setup() {
   const count = list.filter((x) => isOn(x.template.id, x.selected)).length;
 
   const assignOptions = [
-    ...(adults.length > 1 ? [{ key: 'rotate', label: 'Abwechselnd' }] : []),
+    ...(adults.length > 1 ? [{ key: 'rotate', label: tr('Abwechselnd') }] : []),
     ...members.map((m) => ({ key: m.id, label: m.display_name })),
-    { key: 'open', label: 'Später zuweisen' },
+    { key: 'open', label: tr('Später zuweisen') },
   ];
 
   const set = (patch: Partial<HouseholdProfile>) => setProfile((p) => ({ ...p, ...patch }));
@@ -105,30 +106,30 @@ export default function Setup() {
 
   return (
     <Screen>
-      <Hint>Wähle aus, was bei euch anfällt. Alles lässt sich später ändern.</Hint>
+      <Hint>{tr('Wähle aus, was bei euch anfällt. Alles lässt sich später ändern.')}</Hint>
       <Chips options={HOUSEHOLD_TYPES} value={type} onChange={setType} />
 
       <Card>
-        <ThemedText type="smallBold">Wie wohnt ihr?</ThemedText>
+        <ThemedText type="smallBold">{tr('Wie wohnt ihr?')}</ThemedText>
         <Chips
           options={[
-            { key: 'apartment', label: '🏢 Wohnung' },
-            { key: 'house', label: '🏡 Haus' },
+            { key: 'apartment', label: tr('🏢 Wohnung') },
+            { key: 'house', label: tr('🏡 Haus') },
           ]}
           value={profile.home ?? 'apartment'}
           onChange={(k) => set({ home: k as 'house' | 'apartment' })}
         />
         <Chips
           options={[
-            { key: 'renter', label: 'Miete' },
-            { key: 'owner', label: 'Eigentum' },
+            { key: 'renter', label: tr('Miete') },
+            { key: 'owner', label: tr('Eigentum') },
           ]}
           value={profile.tenure ?? 'renter'}
           onChange={(k) => set({ tenure: k as 'owner' | 'renter' })}
         />
-        <ThemedText type="smallBold">Kinder im Haushalt?</ThemedText>
+        <ThemedText type="smallBold">{tr('Kinder im Haushalt?')}</ThemedText>
         <Chips options={KID_AGES} value={profile.kids ?? []} onChange={toggleKid} />
-        <ThemedText type="smallBold">Was gehört zu euch? (antippen)</ThemedText>
+        <ThemedText type="smallBold">{tr('Was gehört zu euch? (antippen)')}</ThemedText>
         <Chips
           options={YES_NO.map((q) => ({ key: q.key, label: `${q.icon} ${q.label}` }))}
           value={yesNo}
@@ -136,7 +137,7 @@ export default function Setup() {
         />
       </Card>
 
-      {existing.size > 0 ? <Hint>Ämtli, die ihr schon habt, sind ausgeblendet.</Hint> : null}
+      {existing.size > 0 ? <Hint>{tr('Ämtli, die ihr schon habt, sind ausgeblendet.')}</Hint> : null}
 
       {groups.map((g) => {
         const on = g.items.filter((x) => isOn(x.template.id, x.selected)).length;
@@ -147,7 +148,7 @@ export default function Setup() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
               <CheckCircle
                 checked={all}
-                label={`Alle in ${g.label}`}
+                label={tr('Alle in {0}', g.label)}
                 onPress={() => setSelected((s) => ({ ...s, ...Object.fromEntries(g.items.map((x) => [x.template.id, !all])) }))}
               />
               <Pressable
@@ -184,15 +185,15 @@ export default function Setup() {
         );
       })}
 
-      <SectionTitle>Wer macht es?</SectionTitle>
-      {adults.length < 2 ? <Hint>Lade zuerst die anderen ein, dann kannst du «Abwechselnd» wählen.</Hint> : null}
+      <SectionTitle>{tr('Wer macht es?')}</SectionTitle>
+      {adults.length < 2 ? <Hint>{tr('Lade zuerst die anderen ein, dann kannst du «Abwechselnd» wählen.')}</Hint> : null}
       <Chips options={assignOptions} value={allAssign} onChange={setAllAssign} />
-      <ToggleRow label="Einzeln zuweisen" description="Pro Ämtli eine andere Person wählen" value={single} onChange={setSingle} />
+      <ToggleRow label={tr('Einzeln zuweisen')} description={tr('Pro Ämtli eine andere Person wählen')} value={single} onChange={setSingle} />
 
       <ErrorText>{error}</ErrorText>
-      <Button title={count ? `${count} Ämtli übernehmen` : 'Ohne Vorlagen weiter'} onPress={() => save(false)} loading={busy === 'save'} disabled={busy !== null} />
+      <Button title={count ? tr('{0} Ämtli übernehmen', count) : tr('Ohne Vorlagen weiter')} onPress={() => save(false)} loading={busy === 'save'} disabled={busy !== null} />
       {count && allAssign !== 'open' ? (
-        <Button title="Alle später zuweisen" variant="secondary" onPress={() => save(true)} loading={busy === 'later'} disabled={busy !== null} />
+        <Button title={tr('Alle später zuweisen')} variant="secondary" onPress={() => save(true)} loading={busy === 'later'} disabled={busy !== null} />
       ) : null}
     </Screen>
   );

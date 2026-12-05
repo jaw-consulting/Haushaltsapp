@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -36,20 +37,20 @@ export default function Areas() {
 
   return (
     <Screen>
-      <Hint>Ein Ressort ist ein Bereich, für den eine Person zuständig ist, zum Beispiel «Wäsche: Anna». Wechselt die Person, wechseln alle Ämtli im Ressort mit.</Hint>
+      <Hint>{tr('Ein Ressort ist ein Bereich, für den eine Person zuständig ist, zum Beispiel «Wäsche: Anna». Wechselt die Person, wechseln alle Ämtli im Ressort mit.')}</Hint>
       {areas.rows.map((a) => (
         <Card key={a.id}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <ThemedText type="smallBold">{a.name}</ThemedText>
-            <Button title="Löschen" variant="danger" onPress={() => remove(a)} />
+            <Button title={tr('Löschen')} variant="danger" onPress={() => remove(a)} />
           </View>
           <Chips scroll options={members.map((m) => ({ key: m.id, label: m.display_name }))} value={a.member_id} onChange={(k) => setMember(a, k)} />
         </Card>
       ))}
-      <SectionTitle>Neues Ressort</SectionTitle>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="z. B. Wäsche, Garten, Finanzen" maxLength={40} onSubmitEditing={add} />
+      <SectionTitle>{tr('Neues Ressort')}</SectionTitle>
+      <Field label={tr('Name')} value={name} onChangeText={setName} placeholder={tr('z. B. Wäsche, Garten, Finanzen')} maxLength={40} onSubmitEditing={add} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Hinzufügen" onPress={add} disabled={!name.trim()} />
+      <Button title={tr('Hinzufügen')} onPress={add} disabled={!name.trim()} />
     </Screen>
   );
 }

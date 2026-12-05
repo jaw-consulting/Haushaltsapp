@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { ProgressRing } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -77,19 +78,19 @@ export function TeamCard() {
         </ProgressRing>
         <View style={{ flex: 1, gap: 2 }}>
           <ThemedText style={{ fontWeight: 800 }}>
-            {c.reached ? 'Wochenziel geschafft!' : `Diese Woche als Haushalt ${pct} % geschafft`}
+            {c.reached ? tr('Wochenziel geschafft!') : tr('Diese Woche als Haushalt {0} % geschafft', pct)}
           </ThemedText>
           <Hint>
             {c.reached && c.reward
-              ? `🎉 Zeit für: ${c.reward}`
+              ? tr('🎉 Zeit für: {0}', c.reward)
               : team.goal?.reward
-                ? `Ziel: ${c.target} Punkte für «${team.goal.reward}»`
-                : `Gemeinsames Ziel: ${c.target} Punkte pro Woche`}
+                ? tr('Ziel: {0} Punkte für «{1}»', c.target, team.goal.reward)
+                : tr('Gemeinsames Ziel: {0} Punkte pro Woche', c.target)}
           </Hint>
-          {c.streak > 1 ? <Hint>{`🔥 ${c.streak} Wochen in Folge`}</Hint> : null}
+          {c.streak > 1 ? <Hint>{tr('🔥 {0} Wochen in Folge', c.streak)}</Hint> : null}
         </View>
       </View>
-      {!team.goal ? <Button title="Belohnung wählen" variant="secondary" onPress={() => router.push('/team')} /> : null}
+      {!team.goal ? <Button title={tr('Belohnung wählen')} variant="secondary" onPress={() => router.push('/team')} /> : null}
     </Card>
   );
 }
@@ -122,14 +123,14 @@ export function SundayCard({ always = false }: { always?: boolean }) {
 
   return (
     <Card>
-      <ThemedText style={{ fontWeight: 800, fontSize: 18 }}>{mode === 'this' ? 'Eure Woche' : 'Eure letzte Woche'}</ThemedText>
+      <ThemedText style={{ fontWeight: 800, fontSize: 18 }}>{mode === 'this' ? tr('Eure Woche') : tr('Eure letzte Woche')}</ThemedText>
       {text
         .split('\n')
         .slice(1)
         .map((l) => (
           <ThemedText key={l}>{l}</ThemedText>
         ))}
-      <Button title={copied ? 'Kopiert' : 'Teilen'} variant="secondary" icon="send" onPress={share} />
+      <Button title={copied ? tr('Kopiert') : tr('Teilen')} variant="secondary" icon="send" onPress={share} />
     </Card>
   );
 }
