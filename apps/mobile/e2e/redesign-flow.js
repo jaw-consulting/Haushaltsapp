@@ -22,7 +22,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   const labels = await checks().evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const firstBlock = labels.filter((l) => annaNow().includes(l)).length;
   ok(firstBlock === 5, `«Jetzt dran» zeigt 5 von ${mineNow} fälligen Ämtli`);
-  ok(await page.getByText('Diese Woche').isVisible(), '«Diese Woche» eingeklappt vorhanden');
+  ok(await page.getByText('Diese Woche', { exact: true }).isVisible(), '«Diese Woche» eingeklappt vorhanden');
 
   // U4: Abhaken per Tipp mit Rückgängig
   const before = db.rpcCalls.filter((f) => f === 'complete_task_once').length;
@@ -33,6 +33,9 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
 
   // U4: Abhaken per Wischen nach rechts
   const row = page.getByRole('button', { name: /Küche aufräumen|Holz heizen|Geschirrspüler|Spielsachen|Kleider/ }).locator('visible=true').first();
+  // Meldung «Rückgängig» abwarten, sie liegt sonst über der Zeile
+  await page.waitForTimeout(5500);
+  await row.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
   const box = await row.boundingBox();
   const n = db.rpcCalls.filter((f) => f === 'complete_task_once').length;
   await page.mouse.move(box.x + 20, box.y + box.height / 2);

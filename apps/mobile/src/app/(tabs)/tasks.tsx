@@ -3,19 +3,21 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Chips, GroupHeader, Toast } from '@/components/controls';
+import { RoomGrid } from '@/components/room-bits';
 import { TaskRow } from '@/components/task-row';
 import { Card, Hint, ListGroup, ListRow, TabScreen, useWide } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
+import { roomStatuses } from '@/lib/rooms';
 import { TASK_COLUMNS, type Task } from '@/lib/supabase';
 import { CATEGORIES, CATEGORY_META, dueState, isoDate, type Category } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /**
  * "Zuhause": alle Ämtli nach Bereichen gruppiert und eingeklappt (U3/U5), statt einer endlosen Liste.
- * Oben ist Platz für die spätere Raum-Ansicht (spec 12, E-A).
+ * E-A: Standard ist die Raum-Ansicht mit Kacheln grün/orange/rot.
  */
 export default function Home() {
   const theme = useTheme();
@@ -24,9 +26,11 @@ export default function Home() {
   const today = isoDate(new Date());
   const [person, setPerson] = useState<string>('all');
   const [open, setOpen] = useState<Set<Category>>(new Set());
+  const [view, setView] = useState<'rooms' | 'areas'>('rooms');
 
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
-    q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }));
+    q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }),
+  );
   const { complete, undo, toast, hide } = useComplete(tasks.reload);
 
   const groups = useMemo(() => {
@@ -39,6 +43,15 @@ export default function Home() {
       return { ...c, items, due };
     }).filter((g) => g.items.length > 0);
   }, [tasks.rows, person, today]);
+
+  const rooms = useMemo(
+    () =>
+      roomStatuses(
+        tasks.rows.filter((t) => (person === 'all' ? true : person === 'open' ? t.assignee_id === null : t.assignee_id === person)),
+        today,
+      ),
+    [tasks.rows, person, today],
+  );
 
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const dueTotal = groups.reduce((n, g) => n + g.due, 0);
@@ -90,9 +103,31 @@ export default function Home() {
   return (
     <View style={{ flex: 1 }}>
       <TabScreen title="Zuhause" subtitle={household?.name}>
-        <Hint>{total === 0 && !tasks.loading ? 'Keine Ämtli für diese Auswahl.' : `${total} Ämtli in ${groups.length} Bereichen · ${dueTotal} heute fällig`}</Hint>
+        <Hint>
+          {total === 0 && !tasks.loading
+            ? 'Keine Ämtli für diese Auswahl.'
+            : `${total} Ämtli in ${groups.length} Bereichen · ${dueTotal} heute fällig`}
+        </Hint>
         <Chips scroll options={personOptions} value={person} onChange={setPerson} />
-        {wide ? (
+        <ListGroup>
+          <ListRow
+            icon="users"
+            title="Woche verteilen"
+            hint="Ämtli durchwischen: Ich mach's, Du, Später"
+            onPress={() => router.push('/plan-week')}
+          />
+        </ListGroup>
+        <Chips
+          options={[
+            { key: 'rooms', label: 'Räume' },
+            { key: 'areas', label: 'Bereiche' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {view === 'rooms' ? (
+          <RoomGrid rooms={rooms} />
+        ) : wide ? (
           <View style={{ flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: Spacing.three }}>{left}</View>
             <View style={{ flex: 1, gap: Spacing.three }}>{right}</View>
@@ -102,7 +137,12 @@ export default function Home() {
         )}
         <ListGroup title="Ämtli verwalten">
           <ListRow icon="plus" title="Neues Ämtli" hint="Nur Name und Person, den Rest später" onPress={() => router.push('/task/edit')} />
-          <ListRow icon="grid" title="Aus Vorlagen auswählen" hint="Typische Ämtli nach Bereichen, mit einem Tipp übernehmen" onPress={() => router.push('/setup')} />
+          <ListRow
+            icon="grid"
+            title="Aus Vorlagen auswählen"
+            hint="Typische Ämtli nach Bereichen, mit einem Tipp übernehmen"
+            onPress={() => router.push('/setup')}
+          />
         </ListGroup>
       </TabScreen>
       <Toast message={toast?.message ?? null} action={toast?.completionId ? 'Rückgängig' : undefined} onAction={undo} onHide={hide} />
