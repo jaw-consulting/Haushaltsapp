@@ -11,7 +11,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
 
   // U1: vier Tabs
-  const tabs = await page.getByRole('tab').locator('visible=true').allInnerTexts();
+  const tabs = await page.getByRole('link').filter({ hasText: /^(Heute|Zuhause|Einkauf|Mehr)$/ }).locator('visible=true').allInnerTexts();
   ok(JSON.stringify(tabs.map((t) => t.trim())) === JSON.stringify(['Heute', 'Zuhause', 'Einkauf', 'Mehr']), `Vier Tabs: ${tabs.join(', ')}`);
 
   // U3: höchstens 5 unter "Jetzt dran", Rest unter "Diese Woche"
@@ -71,7 +71,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.goBack(); await page.waitForTimeout(1000);
 
   // Plus auf Einkauf: Eingabefeld
-  await page.getByRole('tab', { name: 'Einkauf' }).click();
+  await page.getByRole('link', { name: 'Einkauf', exact: true }).click();
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: 'Neu hinzufügen' }).click();
   ok(await page.evaluate(() => document.activeElement?.getAttribute('placeholder')?.startsWith('Milch')), 'Plus auf Einkauf setzt den Cursor ins Eingabefeld');
@@ -81,7 +81,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   ok(db.shopping_items.some((i) => i.title === 'Käse'), 'Zwei Dinge auf einmal hinzugefügt');
 
   // Zuhause: Bereiche eingeklappt, aufklappbar
-  await page.getByRole('tab', { name: 'Zuhause' }).click();
+  await page.getByRole('link', { name: 'Zuhause', exact: true }).click();
   await page.waitForTimeout(1000);
   ok((await checks().count()) === 0, 'Zuhause: Bereiche zuerst eingeklappt');
   await page.getByRole('button', { name: /^Küche,/ }).click();
