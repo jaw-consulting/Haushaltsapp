@@ -10,7 +10,7 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { isoDate, weekStart } from '@/lib/tasks';
+import { CATEGORIES, CATEGORY_META, isoDate, weekStart, type Category } from '@/lib/tasks';
 import { sharePercents } from '@/lib/templates';
 import { useHousehold } from '@/providers/household';
 
@@ -137,6 +137,7 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
             </View>
           );
         })}
+      {total > 0 ? <CategoryBreakdown from={period === 'week' ? weekStart(today) : monthStart(today)} to={today} /> : null}
       {compact ? (
         <View style={{ flexDirection: 'row', gap: Spacing.two }}>
           <View style={{ flex: 1 }}>
@@ -148,5 +149,60 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
         </View>
       ) : null}
     </Card>
+  );
+}
+
+const MEMBER_COLORS = ['#14916F', '#E08A00', '#5B6CF0', '#D2423B', '#8E5BD6', '#2F9BC1'];
+type CategoryRow = { category: Category; member_id: string | null; points: number; done: number };
+
+/** H4: Wer trägt in welchem Bereich wie viel bei (z. B. Küche: Anna 70 %, Ben 30 %). Eingeklappt. */
+export function CategoryBreakdown({ from, to }: { from: string; to: string }) {
+  const { household, members } = useHousehold();
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<CategoryRow[]>([]);
+
+  useEffect(() => {
+    if (!household || !open) return;
+    let alive = true;
+    supabase.rpc('contribution_by_category', { p_household_id: household.id, p_from: from, p_to: to }).then(({ data }) => {
+      if (alive) setRows(((data as CategoryRow[]) ?? []).map((r) => ({ ...r, points: Number(r.points), done: Number(r.done) })));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [household, open, from, to]);
+
+  const color = (id: string | null) => MEMBER_COLORS[Math.max(0, members.findIndex((m) => m.id === id)) % MEMBER_COLORS.length];
+  const groups = CATEGORIES.map((c) => {
+    const items = rows.filter((r) => r.category === c.key && r.points > 0);
+    const sum = items.reduce((a, r) => a + r.points, 0);
+    return { ...c, items: items.sort((a, b) => b.points - a.points), sum };
+  })
+    .filter((g) => g.sum > 0)
+    .sort((a, b) => b.sum - a.sum);
+
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <Button title={open ? 'Bereiche ausblenden' : 'Nach Bereichen ansehen'} variant="ghost" onPress={() => setOpen((o) => !o)} />
+      {open && groups.length === 0 ? <Hint>Noch keine Einträge in diesem Zeitraum.</Hint> : null}
+      {open
+        ? groups.map((g) => (
+            <View key={g.key} style={{ gap: 4 }} accessibilityLabel={`${g.label}: ${g.items.map((r) => `${members.find((m) => m.id === r.member_id)?.display_name ?? 'Ehemalig'} ${Math.round((r.points * 100) / g.sum)} Prozent`).join(', ')}`}>
+              <ThemedText type="smallBold">{`${CATEGORY_META[g.key].icon}  ${g.label}`}</ThemedText>
+              <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: theme.backgroundSelected }}>
+                {g.items.map((r) => (
+                  <View key={String(r.member_id)} style={{ flex: r.points, backgroundColor: color(r.member_id) }} />
+                ))}
+              </View>
+              <Hint>
+                {g.items
+                  .map((r) => `${members.find((m) => m.id === r.member_id)?.display_name ?? 'Ehemalig'} ${Math.round((r.points * 100) / g.sum)} %`)
+                  .join(' · ')}
+              </Hint>
+            </View>
+          ))
+        : null}
+    </View>
   );
 }

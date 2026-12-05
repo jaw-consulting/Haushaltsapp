@@ -120,6 +120,9 @@ export default function Today() {
           </Hint>
         </View>
       </Card>
+      <ListGroup>
+        <ListRow icon="check" title="Erledigt eintragen" hint="Etwas Ungeplantes gemacht? Zählt auch." onPress={() => router.push('/log-done')} />
+      </ListGroup>
 
       {allDone && !emptyHousehold ? <Celebration next={nextUp ? `Als Nächstes: ${nextUp.title}, ${dueLabel(nextUp.due_on, today)}` : null} /> : null}
 

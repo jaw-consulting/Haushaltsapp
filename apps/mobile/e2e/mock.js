@@ -112,6 +112,22 @@ function makeHandler(db) {
         else { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : 30 * task.repeat_every)); task.due_on = iso(d); }
         return json(200, [{ completion_id: c.id, already: false }]);
       }
+      if (fn === 'contribution_by_category') {
+        const agg = {};
+        for (const c of db.completions) {
+          const t = db.tasks.find((x) => x.id === c.task_id); if (!t) continue;
+          const k = t.category + '|' + c.member_id; agg[k] = agg[k] || { category: t.category, member_id: c.member_id, points: 0, done: 0 };
+          agg[k].points += c.points; agg[k].done += 1;
+        }
+        return json(200, Object.values(agg));
+      }
+      if (fn === 'log_done') {
+        const t = { id: 'log' + Date.now(), household_id: body.p_household_id, module: 'chores', project_id: null, title: body.p_title, category: body.p_category, effort: body.p_effort, assignment: 'person', assignee_id: body.p_member_id ?? member.id, area_id: null, rotation_ids: [], repeat_unit: 'none', repeat_every: 1, season_months: null, due_on: day(0), stand_in_for: null, swap_offered_by: null, done_at: now(), archived_at: null, logged: true, created_by: member.id, created_at: now() };
+        db.tasks.push(t);
+        const c = { id: 'c' + (db.completions.length + 100), household_id: t.household_id, task_id: t.id, member_id: t.assignee_id, recorded_by: member.id, points: { s: 1, m: 2, l: 3 }[t.effort], completed_at: now() };
+        db.completions.unshift(c);
+        return json(200, c.id);
+      }
       if (fn === 'share_review' || fn === 'weekly_review') {
         return json(200, db.members.filter((m) => m.user_id).map((m, i) => ({ member_id: m.id, display_name: m.display_name, points: i ? 5 : 7, done: i ? 4 : 6, expected_share: 0.5, actual_share: i ? 0.42 : 0.58 })));
       }
