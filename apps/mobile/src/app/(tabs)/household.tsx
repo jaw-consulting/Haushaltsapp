@@ -1,16 +1,19 @@
-import { router, Stack } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { router } from 'expo-router';
+import { View } from 'react-native';
 
 import { usePlus } from '@/components/plus-bits';
 import { ProposalCard, ShareStats, useOpenProposal } from '@/components/share-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Hint, Screen } from '@/components/ui';
+import { Columns, ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { MODULES } from '@/lib/modules';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
-export default function Home() {
+/** U1: "Mehr" bündelt Statistik, Mitglieder, Projekte, Sparziele und Einstellungen als ruhige Liste. */
+export default function More() {
+  const theme = useTheme();
   const { household, members, me, isAdmin } = useHousehold();
   const plus = usePlus();
   const { proposal, reload } = useOpenProposal();
@@ -18,69 +21,83 @@ export default function Home() {
 
   // S7: Single-Haushalt ohne Fairness-Übersicht
   const adults = members.filter((m) => m.user_id && m.share_weight > 0).length;
-  const active = MODULES.filter((m) => household.enabled_modules.includes(m.key));
+  const has = (k: (typeof MODULES)[number]['key']) => household.enabled_modules.includes(k);
+  const active = MODULES.filter((m) => has(m.key));
 
-  return (
-    <Screen>
-      <Stack.Screen options={{ title: household.name }} />
+  const left = (
+    <View style={{ gap: Spacing.three }}>
       {proposal ? <ProposalCard proposal={proposal} onDone={reload} /> : null}
       {adults > 1 ? <ShareStats compact /> : null}
-      <View style={{ gap: Spacing.two }}>
-        <Button title="Abwesenheit eintragen" variant="secondary" onPress={() => router.push('/absence')} />
-        <Button title="Ressorts" variant="secondary" onPress={() => router.push('/areas')} />
-        <Button title="Erinnerungen und Statistik" variant="secondary" onPress={() => router.push('/settings')} />
-        <Button title="Daten exportieren" variant="secondary" onPress={() => router.push('/export')} />
-      </View>
-      <Card>
-        <ThemedText type="smallBold">Mitglieder ({members.length})</ThemedText>
-        {members.map((m) => (
-          <Pressable
-            key={m.id}
-            disabled={!isAdmin}
-            onPress={() => router.push({ pathname: '/member/[id]', params: { id: m.id } })}
-            accessibilityRole={isAdmin ? 'button' : undefined}
-            style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: Spacing.one }}>
-            <ThemedText>
-              {m.display_name}
-              {m.id === me?.id ? ' (du)' : ''}
-            </ThemedText>
-            <Hint>{m.role === 'admin' ? 'Admin' : m.user_id ? 'Mitglied' : 'ohne Login'}</Hint>
-          </Pressable>
-        ))}
-      </Card>
-      {isAdmin ? (
-        <View style={{ gap: Spacing.two }}>
-          <Button title="Mitglieder einladen" onPress={() => router.push('/invite')} />
-          <Button title="Person ohne Login hinzufügen" variant="secondary" onPress={() => router.push('/add-person')} />
-        </View>
-      ) : null}
 
-      <Pressable onPress={() => router.push('/plus')} accessibilityRole="button">
-        <Card>
-          <ThemedText type="smallBold">Haushalt Plus</ThemedText>
-          <Hint>
-            {plus.active
+      <ListGroup title={`Mitglieder (${members.length})`}>
+        {members.map((m) => (
+          <ListRow
+            key={m.id}
+            emoji={m.user_id ? '🙂' : '🧒'}
+            title={`${m.display_name}${m.id === me?.id ? ' (du)' : ''}`}
+            hint={m.role === 'admin' ? 'Admin' : m.user_id ? 'Mitglied' : 'ohne Login'}
+            onPress={isAdmin ? () => router.push({ pathname: '/member/[id]', params: { id: m.id } }) : undefined}
+          />
+        ))}
+        {isAdmin ? <ListRow icon="send" title="Mitglieder einladen" hint="Per Link oder E-Mail" onPress={() => router.push('/invite')} /> : null}
+        {isAdmin ? <ListRow icon="plus" title="Person ohne Login" hint="z. B. für kleine Kinder" onPress={() => router.push('/add-person')} /> : null}
+      </ListGroup>
+    </View>
+  );
+
+  const right = (
+    <View style={{ gap: Spacing.three }}>
+      <ListGroup title="Haushalt">
+        {has('renovation') ? <ListRow icon="hammer" title="Bau & Umbau" hint="Projekte, Kosten, Handwerker" onPress={() => router.navigate('/projects')} /> : null}
+        {has('savings') ? <ListRow icon="piggy" title="Sparziele" hint="Gemeinsam sparen" onPress={() => router.navigate('/savings')} /> : null}
+        <ListRow icon="chart" title="Eure Woche" hint="Wer hat was gemacht" onPress={() => router.push('/week')} />
+        {adults > 1 ? <ListRow icon="users" title="Zielanteil" hint="Wer übernimmt wie viel" onPress={() => router.push('/shares')} /> : null}
+        <ListRow icon="plane" title="Abwesenheit" hint="Ferien, Geschäftsreise" onPress={() => router.push('/absence')} />
+        <ListRow icon="home" title="Ressorts" hint="Feste Zuständigkeiten" onPress={() => router.push('/areas')} />
+      </ListGroup>
+
+      <ListGroup title="Einstellungen">
+        <ListRow icon="bell" title="Erinnerungen und Statistik" onPress={() => router.push('/settings')} />
+        <ListRow
+          icon="grid"
+          title="Module"
+          hint={active.map((m) => m.label).join(', ') || 'Keine'}
+          onPress={isAdmin ? () => router.push('/modules') : undefined}
+        />
+        <ListRow
+          icon="star"
+          title="Haushalt Plus"
+          hint={
+            plus.active
               ? plus.trial
                 ? `Gratis-Test: noch ${plus.daysLeft} ${plus.daysLeft === 1 ? 'Tag' : 'Tage'}`
                 : 'Aktiv für alle im Haushalt'
-              : 'Nicht aktiv. Alles bleibt lesbar.'}
-          </Hint>
-        </Card>
-      </Pressable>
+              : 'Nicht aktiv. Alles bleibt lesbar.'
+          }
+          onPress={() => router.push('/plus')}
+        />
+        <ListRow icon="download" title="Daten exportieren" onPress={() => router.push('/export')} />
+        <ListRow icon="chat" title="Feedback an das Team" onPress={() => router.push('/feedback')} />
+      </ListGroup>
 
-      <Card>
-        <ThemedText type="smallBold">Aktive Module</ThemedText>
-        {active.map((m) => (
-          <ThemedText key={m.key}>{m.label}</ThemedText>
-        ))}
-        {isAdmin ? <Button title="Module ändern" variant="secondary" onPress={() => router.push('/modules')} /> : null}
-      </Card>
+      <ListGroup title="Konto">
+        <ListRow icon="logout" title="Abmelden" onPress={() => supabase.auth.signOut()} />
+        <ListRow icon="logout" tone="danger" title="Haushalt verlassen" onPress={() => router.push('/leave')} />
+        {isAdmin ? <ListRow icon="trash" tone="danger" title="Haushalt löschen" onPress={() => router.push('/delete-household')} /> : null}
+        <ListRow icon="trash" tone="danger" title="Konto löschen" onPress={() => router.push('/delete-account')} />
+      </ListGroup>
+      <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center' }}>
+        {household.name}
+      </ThemedText>
+    </View>
+  );
 
-      <Button title="Feedback an das Team" variant="secondary" onPress={() => router.push('/feedback')} />
-      <Button title="Abmelden" variant="secondary" onPress={() => supabase.auth.signOut()} />
-      <Button title="Haushalt verlassen" variant="danger" onPress={() => router.push('/leave')} />
-      {isAdmin ? <Button title="Haushalt löschen" variant="danger" onPress={() => router.push('/delete-household')} /> : null}
-      <Button title="Konto löschen" variant="danger" onPress={() => router.push('/delete-account')} />
-    </Screen>
+  return (
+    <TabScreen title="Mehr" subtitle={household.name}>
+      <Columns>
+        {left}
+        {right}
+      </Columns>
+    </TabScreen>
   );
 }

@@ -1,5 +1,5 @@
-import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle } from '@/components/controls';
@@ -7,8 +7,9 @@ import { memberName } from '@/components/task-row';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { BudgetBar, useProjectSummaries } from '@/components/project-bits';
-import { Button, Card, Hint, Screen } from '@/components/ui';
+import { Button, Card, Hint, TabScreen } from '@/components/ui';
 import { useLive } from '@/hooks/use-live';
+import { setPlusHandler } from '@/lib/plus-button';
 import { PROJECT_STATUSES, statusLabel, type ProjectStatus } from '@/lib/projects';
 import { PROJECT_COLUMNS, type Project } from '@/lib/supabase';
 import { dueLabel, isoDate } from '@/lib/tasks';
@@ -18,6 +19,13 @@ import { useHousehold } from '@/providers/household';
 export default function Projects() {
   const { members } = useHousehold();
   const { withPlus } = usePlus();
+  // Plus-Knopf der Navigation legt hier ein neues Element an
+  useFocusEffect(
+    useCallback(() => {
+      setPlusHandler('/projects', withPlus(() => router.push('/project/edit')));
+      return () => setPlusHandler('/projects', null);
+    }, [withPlus]),
+  );
   const [filter, setFilter] = useState<ProjectStatus | 'active'>('active');
   const projects = useLive<Project>('projects', PROJECT_COLUMNS, (q) => q.is('archived_at', null).order('created_at', { ascending: false }));
   const summaries = useProjectSummaries(projects.rows);
@@ -26,8 +34,7 @@ export default function Projects() {
   const shown = projects.rows.filter((p) => (filter === 'active' ? p.status !== 'done' : p.status === filter));
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: 'Bau & Umbau' }} />
+    <TabScreen title="Bau & Umbau">
       <PlusNotice />
       <Button title="Neues Projekt" onPress={withPlus(() => router.push('/project/edit'))} />
       <Chips scroll options={[{ key: 'active', label: 'Laufend' }, ...PROJECT_STATUSES]} value={filter} onChange={(k) => setFilter(k as ProjectStatus | 'active')} />
@@ -57,6 +64,6 @@ export default function Projects() {
       })}
       <SectionTitle>Adressbuch</SectionTitle>
       <Button title="Handwerker und Firmen" variant="secondary" onPress={() => router.push('/contacts')} />
-    </Screen>
+    </TabScreen>
   );
 }

@@ -2,12 +2,21 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { Colors } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { ConsentProvider, useConsent } from '@/providers/consent';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
 
 SplashScreen.preventAutoHideAsync();
+
+// Kopfleisten der Unterseiten in den App-Farben
+const navTheme = (dark: boolean) => {
+  const base = dark ? DarkTheme : DefaultTheme;
+  const c = Colors[dark ? 'dark' : 'light'];
+  return { ...base, colors: { ...base.colors, primary: c.accent, background: c.background, card: c.background, border: c.border, text: c.text } };
+};
 
 function RootStack() {
   const { session, loading: authLoading } = useAuth();
@@ -83,14 +92,16 @@ function RootStack() {
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AuthProvider>
-        <HouseholdProvider>
-          <ConsentProvider>
-            <RootStack />
-          </ConsentProvider>
-        </HouseholdProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider value={navTheme(colorScheme === 'dark')}>
+        <AuthProvider>
+          <HouseholdProvider>
+            <ConsentProvider>
+              <RootStack />
+            </ConsentProvider>
+          </HouseholdProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
