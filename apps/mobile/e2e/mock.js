@@ -48,7 +48,7 @@ function seed() {
     ],
     thanks: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
-    shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], savings_goals: [], profiles: [],
+    shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], savings_goals: [], profiles: [],
     rpcCalls: [],
   };
 }
@@ -131,6 +131,31 @@ function makeHandler(db) {
       if (fn === 'share_review' || fn === 'weekly_review') {
         return json(200, db.members.filter((m) => m.user_id).map((m, i) => ({ member_id: m.id, display_name: m.display_name, points: i ? 5 : 7, done: i ? 4 : 6, expected_share: 0.5, actual_share: i ? 0.42 : 0.58 })));
       }
+      if (fn === 'kid_claim') {
+        const task = db.tasks.find((x) => x.id === body.p_task_id);
+        const open = db.kid_claims.find((c) => c.task_id === task.id && !c.confirmed_at && !c.rejected_at);
+        if (open) return json(200, open.id);
+        const c = { id: 'kc' + Date.now(), household_id: task.household_id, task_id: task.id, member_id: body.p_member_id, stars: { s: 1, m: 2, l: 3 }[task.effort], claimed_at: now(), confirmed_at: null, rejected_at: null };
+        db.kid_claims.push(c); return json(200, c.id);
+      }
+      if (fn === 'confirm_kid_claim') {
+        const c = db.kid_claims.find((x) => x.id === body.p_claim_id);
+        if (body.p_ok === false) c.rejected_at = now();
+        else { c.confirmed_at = now(); const task = db.tasks.find((x) => x.id === c.task_id); db.completions.unshift({ id: 'ck' + Date.now(), household_id: task.household_id, task_id: task.id, member_id: c.member_id, recorded_by: member.id, points: c.stars, completed_at: now() }); const d = new Date(); d.setDate(d.getDate() + 7); task.due_on = iso(d); }
+        return json(200, null);
+      }
+      if (fn === 'kid_stars') {
+        return json(200, db.members.filter((m) => !m.user_id).map((m) => ({ member_id: m.id,
+          earned: db.kid_claims.filter((c) => c.member_id === m.id && c.confirmed_at).reduce((a, c) => a + c.stars, 0),
+          spent: db.reward_redemptions.filter((r) => r.member_id === m.id).reduce((a, r) => a + r.stars, 0),
+          pending: db.kid_claims.filter((c) => c.member_id === m.id && !c.confirmed_at && !c.rejected_at).reduce((a, c) => a + c.stars, 0) })));
+      }
+      if (fn === 'redeem_reward') {
+        const r = db.kid_rewards.find((x) => x.id === body.p_reward_id);
+        db.reward_redemptions.push({ id: 'rr' + Date.now(), household_id: r.household_id, reward_id: r.id, member_id: body.p_member_id, title: r.title, stars: r.stars, redeemed_at: now() });
+        return json(200, 'rr');
+      }
+      if (fn === 'set_member_avatar') { db.members.find((m) => m.id === body.p_member_id).avatar = body.p_avatar; return json(200, null); }
       if (fn === 'materials_to_shopping') {
         let n = 0;
         for (const m of (db.materials || []).filter((x) => body.p_ids.includes(x.id) && !x.shopping_item_id && !x.bought_at)) {

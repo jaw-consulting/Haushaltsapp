@@ -1,0 +1,155 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { KidAvatar, StarCount, useKids } from '@/components/kid-bits';
+import { tick } from '@/components/task-row';
+import { ThemedText } from '@/components/themed-text';
+import { Hint } from '@/components/ui';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
+import { friendlyError } from '@/lib/errors';
+import { balance, kidTasks, rewardsFor, starsFor } from '@/lib/kids';
+import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
+import { CATEGORY_META, isoDate } from '@/lib/tasks';
+import { useHousehold } from '@/providers/household';
+
+/** H6: Ansicht für das Kind. Grosse Bildkarten, antippen = fertig gemeldet, Eltern bestätigen. */
+export default function KidView() {
+  const { member } = useLocalSearchParams<{ member: string }>();
+  const theme = useTheme();
+  const { household } = useHousehold();
+  const { kids, claims, rewards, stars, reload } = useKids();
+  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', member).is('done_at', null).is('archived_at', null), [
+    member,
+  ]);
+  const [cheer, setCheer] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const kid = kids.find((k) => k.id === member);
+  if (!kid || !household) return null;
+
+  const today = isoDate(new Date());
+  const list = kidTasks(tasks.rows, kid.id, today, claims);
+  const { have, pending } = balance(stars, kid.id);
+  const goals = rewardsFor(rewards, kid.id, have);
+
+  async function claim(t: Task) {
+    setError(null);
+    const { error: e } = await supabase.rpc('kid_claim', { p_task_id: t.id, p_member_id: kid!.id });
+    if (e) return setError(friendlyError(e));
+    tick();
+    setCheer(`Super, ${kid!.display_name}! ${'⭐'.repeat(starsFor(t.effort))}`);
+    setTimeout(() => setCheer(null), 2200);
+    reload();
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+      <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
+      <ScrollView contentContainerStyle={styles.wrap}>
+        <View style={styles.header}>
+          <KidAvatar kid={kid} size={72} />
+          <View style={{ flex: 1 }}>
+            <ThemedText type="subtitle">{`Hallo ${kid.display_name}!`}</ThemedText>
+            <StarCount value={have} size={26} />
+            {pending > 0 ? <Hint>{`${pending} ${pending === 1 ? 'Stern wartet' : 'Sterne warten'} auf Mami oder Papi`}</Hint> : null}
+          </View>
+        </View>
+
+        {cheer ? (
+          <View style={[styles.cheer, { backgroundColor: theme.accent }]} accessibilityLiveRegion="polite">
+            <ThemedText style={{ color: theme.onAccent, fontSize: 24, fontWeight: 800, textAlign: 'center' }}>{cheer}</ThemedText>
+          </View>
+        ) : null}
+        {error ? <Hint>{error}</Hint> : null}
+
+        <View style={styles.cards}>
+          {list.length === 0 ? (
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText style={styles.emoji}>🎉</ThemedText>
+              <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
+                Alles erledigt für heute!
+              </ThemedText>
+            </View>
+          ) : null}
+          {list.map(({ task, claimed }) => (
+            <Pressable
+              key={task.id}
+              disabled={claimed}
+              onPress={() => claim(task)}
+              accessibilityRole="button"
+              accessibilityLabel={claimed ? `${task.title}, gemeldet, wartet auf Bestätigung` : `${task.title} ist fertig`}
+              style={({ pressed }) => [
+                styles.card,
+                {
+                  backgroundColor: claimed ? theme.accentSoft : (CATEGORY_META[task.category]?.color ?? theme.backgroundElement),
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}>
+              <ThemedText style={styles.emoji}>{claimed ? '✅' : (CATEGORY_META[task.category]?.icon ?? '✨')}</ThemedText>
+              <ThemedText type="subtitle" style={{ textAlign: 'center', color: '#1B1D22' }}>
+                {task.title}
+              </ThemedText>
+              <ThemedText style={{ fontSize: 20, color: '#1B1D22' }}>
+                {claimed ? 'Wartet auf Bestätigung' : '⭐'.repeat(starsFor(task.effort))}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
+
+        {goals.length > 0 ? (
+          <View style={{ gap: Spacing.two }}>
+            <ThemedText type="smallBold">Dafür sammelst du</ThemedText>
+            {goals.map(({ reward, progress, ready }) => (
+              <View key={reward.id} style={styles.goal}>
+                <ThemedText style={{ fontSize: 28 }}>{reward.emoji ?? '🎁'}</ThemedText>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <ThemedText>{`${reward.title}${ready ? ' – geschafft!' : ''}`}</ThemedText>
+                  <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
+                    <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: ready ? theme.accent : theme.warning }]} />
+                  </View>
+                </View>
+                <ThemedText type="smallBold">{`${Math.min(have, reward.stars)}/${reward.stars} ⭐`}</ThemedText>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <Pressable
+          onLongPress={() => router.back()}
+          delayLongPress={800}
+          accessibilityRole="button"
+          accessibilityLabel="Kinder-Modus verlassen, gedrückt halten"
+          style={[styles.exit, { borderColor: theme.border }]}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Für Eltern: gedrückt halten zum Verlassen
+          </ThemedText>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flexGrow: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.four, gap: Spacing.four },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  cheer: { borderRadius: 20, padding: Spacing.three },
+  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  card: {
+    flexGrow: 1,
+    flexBasis: 150,
+    minHeight: 170,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.three,
+    gap: Spacing.two,
+  },
+  emoji: { fontSize: 56, lineHeight: 68 },
+  goal: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  track: { height: 12, borderRadius: 6, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 6 },
+  exit: { marginTop: 'auto', minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+});

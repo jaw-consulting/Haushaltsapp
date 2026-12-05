@@ -114,6 +114,26 @@ const APP = 'http://127.0.0.1:8081';
   ok(await V('Für Vorher und Nachher braucht es ein Foto.').isVisible(), 'Vorher/Nachher verlangt ein Foto');
   await page.screenshot({ path: '/tmp/h5-feed.png' });
 
+  // H6: Kinder-Modus
+  await page.goto(APP + '/kids'); await page.waitForTimeout(2500);
+  ok(await V('Wer bist du?').isVisible(), 'Kinder-Modus: Auswahl «Wer bist du?»');
+  await page.getByRole('button', { name: 'Ich bin Lia' }).locator('visible=true').click(); await page.waitForTimeout(2000);
+  ok(await V('Hallo Lia!').isVisible() && await V('Kinderzimmer aufräumen').isVisible(), 'Lia sieht ihr Ämtli als Bildkarte');
+  await page.getByRole('button', { name: 'Kinderzimmer aufräumen ist fertig' }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  ok(db.kid_claims.length === 1 && !db.kid_claims[0].confirmed_at, 'Kind meldet fertig, wartet auf Bestätigung');
+  ok(await V('Wartet auf Bestätigung').isVisible(), 'Karte zeigt «Wartet auf Bestätigung»');
+  await page.screenshot({ path: '/tmp/h6-kind.png' });
+  await page.goto(APP + '/kids/parents'); await page.waitForTimeout(2500);
+  ok(await V('Lia: Kinderzimmer aufräumen').isVisible(), 'Eltern sehen die Meldung');
+  await page.getByRole('button', { name: 'Bestätigen', exact: true }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  ok(db.kid_claims[0].confirmed_at && db.completions[0].member_id === 'm-lia', 'Bestätigt zählt als erledigt für Lia');
+  await page.getByText(/Glace \(10\)/).locator('visible=true').first().click(); await page.waitForTimeout(1200);
+  ok(db.kid_rewards.length === 1 && db.kid_rewards[0].stars === 10, 'Belohnungs-Vorschlag mit einem Tipp übernommen');
+  await page.getByRole('button', { name: 'Bild für Lia wählen' }).locator('visible=true').click();
+  await page.getByRole('button', { name: 'Bild 🦄' }).locator('visible=true').click(); await page.waitForTimeout(800);
+  ok(db.members.find((m) => m.id === 'm-lia').avatar === '🦄', 'Bild für Lia gewählt');
+  await page.screenshot({ path: '/tmp/h6-eltern.png' });
+
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');
   process.exit(failed ? 1 : 0);
