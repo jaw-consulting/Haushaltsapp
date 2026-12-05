@@ -15,7 +15,7 @@ function seed() {
   ];
   const t = (id, title, category, assignee, due, unit = 'week', every = 1, effort = 's') => ({
     id, household_id: HH, module: 'chores', project_id: null, title, category, effort, assignment: assignee ? 'person' : 'open',
-    assignee_id: assignee, area_id: null, rotation_ids: [], repeat_unit: unit, repeat_every: every, due_on: due,
+    assignee_id: assignee, area_id: null, rotation_ids: [], repeat_unit: unit, repeat_every: every, season_months: null, due_on: due,
     stand_in_for: null, swap_offered_by: null, done_at: null, archived_at: null, created_by: 'm-anna', created_at: now(),
   });
   const tasks = [
@@ -40,7 +40,7 @@ function seed() {
   ];
   return {
     users: [A, B],
-    households: [{ id: HH, name: 'Familie Weber', enabled_modules: ['chores', 'renovation', 'savings'], household_type: 'family', created_at: now(), plus_until: day(20), plus_source: 'trial' }],
+    households: [{ id: HH, name: 'Familie Weber', enabled_modules: ['chores', 'renovation', 'savings'], household_type: 'family', profile: { home: 'house', tenure: 'owner', kids: ['toddler'], car: true, garden: true, wood: true, dishwasher: true }, created_at: now(), plus_until: day(20), plus_source: 'trial' }],
     members, tasks,
     completions: [
       { id: 'c1', household_id: HH, task_id: 't9', member_id: 'm-ben', recorded_by: 'm-ben', points: 2, completed_at: new Date(Date.now() - 3600e3).toISOString() },

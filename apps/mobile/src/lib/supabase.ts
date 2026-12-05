@@ -5,6 +5,7 @@ import { authStorage } from './storage';
 
 import type { ModuleKey } from './modules';
 import type { Assignment, Category, Effort, RepeatUnit } from './tasks';
+import type { HouseholdProfile } from './library';
 import type { HouseholdType } from './templates';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -36,6 +37,8 @@ export type Household = {
   name: string;
   enabled_modules: ModuleKey[];
   household_type: HouseholdType | null;
+  /** H2: Antworten der Einrichtungsfragen */
+  profile: HouseholdProfile | null;
   created_at: string;
   plus_until: string;
   plus_source: 'trial' | 'store' | 'gift';
@@ -65,6 +68,8 @@ export type Task = {
   rotation_ids: string[];
   repeat_unit: RepeatUnit;
   repeat_every: number;
+  /** Monate (1–12), in denen das Ämtli fällig sein kann; null = ganzjährig */
+  season_months: number[] | null;
   due_on: string | null;
   stand_in_for: string | null;
   swap_offered_by: string | null;
@@ -105,7 +110,7 @@ export type ShoppingItem = {
 export type Absence = { id: string; member_id: string; starts_on: string; ends_on: string; reason: string | null };
 
 export const TASK_COLUMNS =
-  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at';
+  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, season_months, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at';
 
 export type Project = {
   id: string;
