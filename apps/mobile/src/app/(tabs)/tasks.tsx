@@ -9,6 +9,7 @@ import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { TASK_COLUMNS, type Task } from '@/lib/supabase';
 import { CATEGORIES, dueState, isoDate, type Category } from '@/lib/tasks';
+import { Spacing } from '@/constants/theme';
 import { useHousehold } from '@/providers/household';
 
 type StatusFilter = 'all' | 'due' | 'overdue';
@@ -48,7 +49,14 @@ export default function Tasks() {
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: 'Ämtli' }} />
       <Screen>
-        <Button title="Neues Ämtli" onPress={() => router.push('/task/edit')} />
+        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+          <View style={{ flex: 1 }}>
+            <Button title="Neues Ämtli" onPress={() => router.push('/task/edit')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button title="Aus Vorlagen" variant="secondary" onPress={() => router.push('/setup')} />
+          </View>
+        </View>
         <Chips scroll options={personOptions} value={person} onChange={setPerson} />
         <Chips
           scroll

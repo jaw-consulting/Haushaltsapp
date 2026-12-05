@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { usePlus } from '@/components/plus-bits';
+import { ProposalCard, ShareStats, useOpenProposal } from '@/components/share-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -12,6 +13,7 @@ import { useHousehold } from '@/providers/household';
 export default function Home() {
   const { household, members, me, isAdmin } = useHousehold();
   const plus = usePlus();
+  const { proposal, reload } = useOpenProposal();
   if (!household) return null;
 
   // S7: Single-Haushalt ohne Fairness-Übersicht
@@ -21,8 +23,9 @@ export default function Home() {
   return (
     <Screen>
       <Stack.Screen options={{ title: household.name }} />
+      {proposal ? <ProposalCard proposal={proposal} onDone={reload} /> : null}
+      {adults > 1 ? <ShareStats compact /> : null}
       <View style={{ gap: Spacing.two }}>
-        {adults > 1 ? <Button title="Eure Woche" variant="secondary" onPress={() => router.push('/week')} /> : null}
         <Button title="Abwesenheit eintragen" variant="secondary" onPress={() => router.push('/absence')} />
         <Button title="Ressorts" variant="secondary" onPress={() => router.push('/areas')} />
         <Button title="Erinnerungen und Statistik" variant="secondary" onPress={() => router.push('/settings')} />
