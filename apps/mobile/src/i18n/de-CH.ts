@@ -4,11 +4,11 @@
  */
 export const deCH = {
   'tab.today': 'Heute',
-  'tab.tasks': 'Ämtli',
+  'tab.tasks': 'Zuhause',
   'tab.projects': 'Bau',
   'tab.savings': 'Sparen',
   'tab.shopping': 'Einkauf',
-  'tab.household': 'Haushalt',
+  'tab.household': 'Mehr',
   'common.cancel': 'Abbrechen',
   'common.save': 'Speichern',
   'common.delete': 'Löschen',

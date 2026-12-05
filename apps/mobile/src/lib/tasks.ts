@@ -30,6 +30,22 @@ export const CATEGORIES: { key: Category; label: string }[] = [
   { key: 'other', label: 'Sonstiges' },
 ];
 
+/** U6: Icon und Farbe je Kategorie (Farbe als Hintergrund des Icons, hell und dunkel lesbar). */
+export const CATEGORY_META: Record<Category, { icon: string; color: string }> = {
+  kitchen: { icon: '🍳', color: '#FFE3C2' },
+  cleaning: { icon: '🧽', color: '#D6ECFF' },
+  tidying: { icon: '🧸', color: '#FFDDE6' },
+  laundry: { icon: '👕', color: '#E3DEFF' },
+  shopping: { icon: '🛒', color: '#DDF3EB' },
+  waste: { icon: '♻️', color: '#DCF2D3' },
+  heating: { icon: '🔥', color: '#FFD9CC' },
+  garden: { icon: '🌿', color: '#D9F0D2' },
+  plants: { icon: '🪴', color: '#E2F2D5' },
+  pets: { icon: '🐾', color: '#F3E5D3' },
+  planning: { icon: '📋', color: '#E6E8EE' },
+  other: { icon: '✨', color: '#EFE8D8' },
+};
+
 export const EFFORTS: { key: Effort; label: string; points: number }[] = [
   { key: 's', label: 'Klein', points: 1 },
   { key: 'm', label: 'Mittel', points: 2 },
@@ -77,6 +93,19 @@ export function dueLabel(due: string | null, today: string): string {
   const [y, m, d] = due.split('-').map(Number);
   const wd = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${wd} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
+}
+
+/** Kurze Fälligkeit für Marken in Listen: "Heute", "Morgen", "Seit 2 Tagen", "Di", "12.12.". */
+export function dueShort(due: string | null, today: string): string {
+  if (!due) return 'Ohne Datum';
+  const diff = daysBetween(today, due);
+  if (diff === 0) return 'Heute';
+  if (diff === 1) return 'Morgen';
+  if (diff === -1) return 'Seit gestern';
+  if (diff < 0) return `Seit ${-diff} Tagen`;
+  const [y, m, d] = due.split('-').map(Number);
+  if (diff < 7) return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${d}.${m}.`;
 }
 
 export type DueState = 'overdue' | 'today' | 'upcoming' | 'none';
