@@ -1,40 +1,133 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { PhaseTimeline } from '@/components/bau-bits';
+import { DrawingCanvas } from '@/components/drawing-canvas';
 import { Chips, SectionTitle, Toast } from '@/components/controls';
+import { Icon } from '@/components/icons';
 import { BudgetBar, useProjectSummaries } from '@/components/project-bits';
 import { usePlus } from '@/components/plus-bits';
 import { TaskRow, memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, HeaderButton, Hint, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, HeaderButton, Hint, ListGroup, ListRow, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
+import {
+  DRAWING_COLUMNS,
+  formatMinutes,
+  MATERIAL_COLUMNS,
+  materialState,
+  materialTotals,
+  parseDuration,
+  PHASE_COLUMNS,
+  POST_COLUMNS,
+  POST_KINDS,
+  PROJECT_SECTIONS,
+  quantityLabel,
+  sumMinutesBy,
+  WORK_LOG_COLUMNS,
+  type Drawing,
+  type Material,
+  type Phase,
+  type PostKind,
+  type ProjectPost,
+  type ProjectSection,
+  type WorkLog,
+} from '@/lib/bauplaner';
+import { friendlyError } from '@/lib/errors';
+import { formatDate, formatDayShort } from '@/lib/format';
 import { EXPENSE_KINDS, formatMoney, PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects';
-import { supabase, PROJECT_COLUMNS, TASK_COLUMNS, type Attachment, type Contact, type Expense, type Project, type Task } from '@/lib/supabase';
+import {
+  supabase,
+  ATTACHMENT_COLUMNS,
+  PROJECT_COLUMNS,
+  TASK_COLUMNS,
+  type Attachment,
+  type Contact,
+  type Expense,
+  type Project,
+  type Task,
+} from '@/lib/supabase';
+import { isoDate } from '@/lib/tasks';
+import { pickFile, pickImage, takePhoto, uploadProjectFile, type PickedFile } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
+type PhaseTask = Task & { phase_id: string | null };
+
+/** F11/F12 + H5: Projekt mit Abschnitten Übersicht, Aufgaben, Pläne, Material, Kosten, Zeit, Feed. */
 export default function ProjectDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { members } = useHousehold();
+  const { id, section: initial } = useLocalSearchParams<{ id: string; section?: ProjectSection }>();
+  const { household, members } = useHousehold();
   const { withPlus } = usePlus();
+  const [section, setSection] = useState<ProjectSection>(initial ?? 'overview');
   const project = useLive<Project>('projects', PROJECT_COLUMNS, (q) => q.eq('id', id), [id]);
-  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('project_id', id).is('archived_at', null).order('due_on', { nullsFirst: false }), [id]);
-  const expenses = useLive<Expense>('expenses', 'id, project_id, kind, title, amount, spent_on, contact_id, paid', (q) =>
-    q.eq('project_id', id).order('spent_on', { ascending: false }), [id]);
-  const attachments = useLive<Attachment>('attachments', 'id, project_id, expense_id, storage_path, file_name, mime_type, size_bytes, created_at', (q) =>
-    q.eq('project_id', id).order('created_at', { ascending: false }), [id]);
+  const tasks = useLive<PhaseTask>(
+    'tasks',
+    `${TASK_COLUMNS}, phase_id`,
+    (q) => q.eq('project_id', id).is('archived_at', null).order('due_on', { nullsFirst: false }),
+    [id],
+  );
+  const phases = useLive<Phase>('project_phases', PHASE_COLUMNS, (q) => q.eq('project_id', id).order('position'), [id]);
+  const expenses = useLive<Expense>(
+    'expenses',
+    'id, project_id, kind, title, amount, spent_on, contact_id, paid',
+    (q) => q.eq('project_id', id).order('spent_on', { ascending: false }),
+    [id],
+  );
+  const attachments = useLive<Attachment>(
+    'attachments',
+    ATTACHMENT_COLUMNS,
+    (q) => q.eq('project_id', id).order('created_at', { ascending: false }),
+    [id],
+  );
+  const drawings = useLive<Drawing>('drawings', DRAWING_COLUMNS, (q) => q.eq('project_id', id).order('updated_at', { ascending: false }), [
+    id,
+  ]);
+  const materials = useLive<Material>('materials', MATERIAL_COLUMNS, (q) => q.eq('project_id', id).order('created_at'), [id]);
+  const logs = useLive<WorkLog>('work_logs', WORK_LOG_COLUMNS, (q) => q.eq('project_id', id).order('worked_on', { ascending: false }), [
+    id,
+  ]);
+  const posts = useLive<ProjectPost>(
+    'project_posts',
+    POST_COLUMNS,
+    (q) => q.eq('project_id', id).order('created_at', { ascending: false }),
+    [id],
+  );
   const contacts = useLive<Contact>('contacts', 'id, household_id, name, trade, phone, email, notes', (q) => q.order('name'));
   const links = useLive<{ contact_id: string }>('project_contacts', 'contact_id', (q) => q.eq('project_id', id), [id]);
   const summaries = useProjectSummaries([tasks.rows, expenses.rows]);
   const { complete, undo, toast, hide } = useComplete(tasks.reload);
+  const [message, setMessage] = useState<string | null>(null);
+  // Nach Rückkehr aus Phase, Material, Skizze usw. frisch laden (falls Realtime hinterherhinkt)
+  const r = [
+    project.reload,
+    tasks.reload,
+    phases.reload,
+    expenses.reload,
+    attachments.reload,
+    drawings.reload,
+    materials.reload,
+    logs.reload,
+    posts.reload,
+  ] as const;
+  const [r0, r1, r2, r3, r4, r5, r6, r7, r8] = r;
+  const reloadAll = useCallback(() => {
+    for (const f of [r0, r1, r2, r3, r4, r5, r6, r7, r8]) f();
+  }, [r0, r1, r2, r3, r4, r5, r6, r7, r8]);
+  useFocusEffect(reloadAll);
 
   const p = project.rows[0];
-  if (!p) return null;
+  if (!p || !household) return null;
   const s = summaries.find((x) => x.project_id === p.id);
+  const today = isoDate(new Date());
   const open = tasks.rows.filter((t) => !t.done_at);
   const done = tasks.rows.filter((t) => t.done_at);
   const linked = contacts.rows.filter((c) => links.rows.some((l) => l.contact_id === c.id));
+  const time = sumMinutesBy(logs.rows);
+  const mat = materialTotals(materials.rows);
 
   async function setStatus(status: ProjectStatus) {
     await supabase.from('projects').update({ status }).eq('id', p.id);
@@ -46,8 +139,15 @@ export default function ProjectDetail() {
     if (data?.signedUrl) Linking.openURL(data.signedUrl);
   }
 
+  async function toShopping() {
+    const ids = materials.rows.filter((m) => materialState(m) === 'open').map((m) => m.id);
+    const { data, error } = await supabase.rpc('materials_to_shopping', { p_ids: ids });
+    setMessage(error ? friendlyError(error) : `${data ?? ids.length} in die Einkaufsliste übernommen`);
+    materials.reload();
+  }
+
   function remove() {
-    Alert.alert('Projekt löschen?', `«${p.title}» mit allen Teilaufgaben, Kosten und Belegen wird gelöscht.`, [
+    Alert.alert('Projekt löschen?', `«${p.title}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.`, [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Löschen',
@@ -62,70 +162,631 @@ export default function ProjectDetail() {
     ]);
   }
 
+  const goTask = (phaseId?: string) =>
+    withPlus(() => router.push({ pathname: '/task/edit', params: { projectId: p.id, ...(phaseId ? { phaseId } : {}) } }))();
+
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen
-        options={{ title: p.title, headerRight: () => <HeaderButton title="Bearbeiten" onPress={() => router.push({ pathname: '/project/edit', params: { id: p.id } })} /> }}
+        options={{
+          title: 'Projekt',
+          headerRight: () => (
+            <HeaderButton title="Bearbeiten" onPress={() => router.push({ pathname: '/project/edit', params: { id: p.id } })} />
+          ),
+        }}
       />
       <Screen>
-        <Chips options={PROJECT_STATUSES} value={p.status} onChange={setStatus} />
-        {p.description ? <ThemedText>{p.description}</ThemedText> : null}
-        <Card>
-          <Hint>{`Verantwortlich: ${memberName(members, p.owner_id) ?? 'niemand'}`}</Hint>
-          <BudgetBar spent={s?.spent ?? 0} budget={p.budget} currency={p.currency} />
-          {s && Number(s.offered) > 0 ? <Hint>{`Offerten: ${formatMoney(Number(s.offered), p.currency)}`}</Hint> : null}
-        </Card>
+        <ThemedText type="subtitle">{p.title}</ThemedText>
+        <Chips scroll options={PROJECT_SECTIONS} value={section} onChange={setSection} />
 
-        <SectionTitle>{`Teilaufgaben (${open.length} offen)`}</SectionTitle>
-        {open.map((t) => (
-          <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
-        ))}
-        <Button title="Teilaufgabe hinzufügen" variant="secondary" onPress={withPlus(() => router.push({ pathname: '/task/edit', params: { projectId: p.id } }))} />
-        {done.length > 0 ? <Hint>{`${done.length} erledigt: ${done.map((t) => t.title).join(', ')}`}</Hint> : null}
+        {section === 'overview' ? (
+          <>
+            <Chips options={PROJECT_STATUSES} value={p.status} onChange={setStatus} />
+            {p.description ? <ThemedText>{p.description}</ThemedText> : null}
+            <Card>
+              <Hint>{`Verantwortlich: ${memberName(members, p.owner_id) ?? 'niemand'}`}</Hint>
+              <BudgetBar spent={s?.spent ?? 0} budget={p.budget} currency={p.currency} />
+              {s && Number(s.offered) > 0 ? <Hint>{`Offerten: ${formatMoney(Number(s.offered), p.currency)}`}</Hint> : null}
+              <Hint>
+                {[
+                  `${open.length} Teilaufgaben offen`,
+                  time.total > 0 ? `${formatMinutes(time.total)} gearbeitet` : null,
+                  mat.open > 0 ? `${mat.open} Material zu kaufen` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Hint>
+            </Card>
+            <SectionTitle
+              right={
+                <Button
+                  title="Phase"
+                  icon="plus"
+                  variant="ghost"
+                  onPress={() => router.push({ pathname: '/project/phase', params: { projectId: p.id } })}
+                />
+              }>
+              Zeitachse
+            </SectionTitle>
+            {phases.rows.length === 0 ? (
+              <Hint>Teile das Projekt in Phasen, z. B. Planen, Material besorgen, Bauen. Sie erscheinen hier als Zeitachse.</Hint>
+            ) : (
+              <Card>
+                <PhaseTimeline
+                  phases={phases.rows}
+                  today={today}
+                  onPress={(ph) => router.push({ pathname: '/project/phase', params: { projectId: p.id, id: ph.id } })}
+                />
+              </Card>
+            )}
+            <SectionTitle>Handwerker</SectionTitle>
+            {linked.map((c) => (
+              <Card key={c.id}>
+                <ThemedText type="smallBold">{c.name}</ThemedText>
+                {c.trade ? <Hint>{c.trade}</Hint> : null}
+                <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+                  {c.phone ? <Button title="Anrufen" variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
+                  {c.email ? <Button title="E-Mail" variant="secondary" onPress={() => Linking.openURL(`mailto:${c.email}`)} /> : null}
+                </View>
+              </Card>
+            ))}
+            <Button
+              title="Handwerker verknüpfen"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/contacts', params: { projectId: p.id } })}
+            />
+            <Button title="Projekt löschen" variant="danger" onPress={remove} />
+          </>
+        ) : null}
 
-        <SectionTitle>Kosten</SectionTitle>
-        {expenses.rows.map((e) => (
-          <Pressable key={e.id} onPress={() => router.push({ pathname: '/project/expense', params: { projectId: p.id, id: e.id } })}>
-            <View style={{ flexDirection: 'row', gap: Spacing.two, paddingVertical: Spacing.one }}>
-              <View style={{ flex: 1 }}>
-                <ThemedText>{e.title}</ThemedText>
-                <Hint>
-                  {[EXPENSE_KINDS.find((k) => k.key === e.kind)?.label, contacts.rows.find((c) => c.id === e.contact_id)?.name, attachments.rows.some((a) => a.expense_id === e.id) ? '📎' : null]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Hint>
-              </View>
-              <ThemedText style={e.kind === 'offer' ? { opacity: 0.6 } : undefined}>{formatMoney(Number(e.amount), p.currency)}</ThemedText>
-            </View>
-          </Pressable>
-        ))}
-        <Button title="Kosten oder Offerte erfassen" variant="secondary" onPress={withPlus(() => router.push({ pathname: '/project/expense', params: { projectId: p.id } }))} />
+        {section === 'tasks' ? (
+          <>
+            {[...phases.rows, null].map((ph) => {
+              const list = open.filter((t) => (ph ? t.phase_id === ph.id : !t.phase_id || !phases.rows.some((x) => x.id === t.phase_id)));
+              if (!ph && list.length === 0 && phases.rows.length > 0) return null;
+              return (
+                <View key={ph?.id ?? 'none'} style={{ gap: Spacing.two }}>
+                  <SectionTitle right={<Button title="Aufgabe" icon="plus" variant="ghost" onPress={() => goTask(ph?.id)} />}>
+                    {ph
+                      ? `${ph.title}${ph.done_at ? ' ✓' : ''}`
+                      : phases.rows.length
+                        ? 'Ohne Phase'
+                        : `Teilaufgaben (${open.length} offen)`}
+                  </SectionTitle>
+                  {list.map((t) => (
+                    <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
+                  ))}
+                  {list.length === 0 ? <Hint>Keine offenen Aufgaben.</Hint> : null}
+                </View>
+              );
+            })}
+            {done.length > 0 ? <Hint>{`${done.length} erledigt: ${done.map((t) => t.title).join(', ')}`}</Hint> : null}
+          </>
+        ) : null}
 
-        <SectionTitle>Belege und Fotos</SectionTitle>
-        {attachments.rows.length === 0 ? <Hint>Belege hängst du beim Erfassen der Kosten an.</Hint> : null}
-        {attachments.rows.map((a) => (
-          <Pressable key={a.id} onPress={() => openAttachment(a)} accessibilityRole="link">
-            <ThemedText style={{ textDecorationLine: 'underline' }}>{a.file_name}</ThemedText>
-          </Pressable>
-        ))}
+        {section === 'plans' ? (
+          <PlansSection
+            projectId={p.id}
+            householdId={household.id}
+            drawings={drawings.rows}
+            attachments={attachments.rows}
+            onOpenFile={openAttachment}
+          />
+        ) : null}
 
-        <SectionTitle>Handwerker</SectionTitle>
-        {linked.map((c) => (
-          <Card key={c.id}>
-            <ThemedText type="smallBold">{c.name}</ThemedText>
-            {c.trade ? <Hint>{c.trade}</Hint> : null}
-            <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-              {c.phone ? <Button title="Anrufen" variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
-              {c.email ? <Button title="E-Mail" variant="secondary" onPress={() => Linking.openURL(`mailto:${c.email}`)} /> : null}
-            </View>
-          </Card>
-        ))}
-        <Button title="Handwerker verknüpfen" variant="secondary" onPress={() => router.push({ pathname: '/contacts', params: { projectId: p.id } })} />
+        {section === 'material' ? (
+          <>
+            <Card>
+              <Hint>
+                {[
+                  `${materials.rows.length} Positionen`,
+                  mat.planned > 0 ? `geschätzt ${formatMoney(mat.planned, p.currency)}` : null,
+                  mat.bought > 0 ? `davon gekauft ${formatMoney(mat.bought, p.currency)}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Hint>
+              {mat.open > 0 ? <Button title={`${mat.open} in die Einkaufsliste`} icon="cart" onPress={toShopping} /> : null}
+            </Card>
+            {materials.rows.length > 0 ? (
+              <ListGroup>
+                {materials.rows.map((m) => {
+                  const st = materialState(m);
+                  return (
+                    <ListRow
+                      key={m.id}
+                      icon={st === 'bought' ? 'check' : st === 'listed' ? 'cart' : 'list'}
+                      title={m.title}
+                      hint={[
+                        quantityLabel(m),
+                        m.price != null ? formatMoney(Number(m.price), p.currency) : null,
+                        phases.rows.find((x) => x.id === m.phase_id)?.title,
+                        st === 'bought' ? 'gekauft' : st === 'listed' ? 'auf der Einkaufsliste' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      onPress={() => router.push({ pathname: '/project/material', params: { projectId: p.id, id: m.id } })}
+                    />
+                  );
+                })}
+              </ListGroup>
+            ) : (
+              <Hint>Erfasse, was du brauchst. Mit einem Tipp landet alles in der Einkaufsliste des Haushalts.</Hint>
+            )}
+            <Button
+              title="Material erfassen"
+              icon="plus"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/project/material', params: { projectId: p.id } })}
+            />
+          </>
+        ) : null}
 
-        <Button title="Projekt löschen" variant="danger" onPress={remove} />
+        {section === 'costs' ? (
+          <CostList
+            projectId={p.id}
+            currency={p.currency}
+            expenses={expenses.rows}
+            contacts={contacts.rows}
+            attachments={attachments.rows}
+          />
+        ) : null}
+
+        {section === 'time' ? <TimeSection projectId={p.id} householdId={household.id} logs={logs.rows} onSaved={logs.reload} /> : null}
+
+        {section === 'feed' ? (
+          <FeedSection
+            projectId={p.id}
+            householdId={household.id}
+            posts={posts.rows}
+            attachments={attachments.rows}
+            onSaved={() => {
+              posts.reload();
+              attachments.reload();
+            }}
+          />
+        ) : null}
         <View style={{ height: 80 }} />
       </Screen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? 'Rückgängig' : undefined} onAction={undo} onHide={hide} />
+      <Toast
+        message={message ?? toast?.message ?? null}
+        action={!message && toast?.completionId ? 'Rückgängig' : undefined}
+        onAction={undo}
+        onHide={() => {
+          setMessage(null);
+          hide();
+        }}
+      />
     </View>
   );
 }
+
+function CostList({
+  projectId,
+  currency,
+  expenses,
+  contacts,
+  attachments,
+}: {
+  projectId: string;
+  currency: string;
+  expenses: Expense[];
+  contacts: Contact[];
+  attachments: Attachment[];
+}) {
+  return (
+    <>
+      {expenses.length === 0 ? <Hint>Offerten, Rechnungen und Einkäufe mit Foto vom Beleg.</Hint> : null}
+      {expenses.map((e) => (
+        <Pressable
+          key={e.id}
+          onPress={() => router.push({ pathname: '/project/expense', params: { projectId, id: e.id } })}
+          style={{ minHeight: 44, justifyContent: 'center' }}>
+          <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+            <View style={{ flex: 1 }}>
+              <ThemedText>{e.title}</ThemedText>
+              <Hint>
+                {[
+                  EXPENSE_KINDS.find((k) => k.key === e.kind)?.label,
+                  contacts.find((c) => c.id === e.contact_id)?.name,
+                  attachments.some((a) => a.expense_id === e.id) ? '📎' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Hint>
+            </View>
+            <ThemedText style={e.kind === 'offer' ? { opacity: 0.6 } : undefined}>{formatMoney(Number(e.amount), currency)}</ThemedText>
+          </View>
+        </Pressable>
+      ))}
+      <Button
+        title="Kosten oder Offerte erfassen"
+        variant="secondary"
+        onPress={() => router.push({ pathname: '/project/expense', params: { projectId } })}
+      />
+    </>
+  );
+}
+
+/** Pläne (hochgeladen, annotierbar), Skizzen und übrige Dateien. */
+function PlansSection({
+  projectId,
+  householdId,
+  drawings,
+  attachments,
+  onOpenFile,
+}: {
+  projectId: string;
+  householdId: string;
+  drawings: Drawing[];
+  attachments: Attachment[];
+  onOpenFile: (a: Attachment) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const urls = useSignedUrls(attachments.filter((a) => drawings.some((d) => d.attachment_id === a.id)));
+  const files = attachments.filter((a) => !drawings.some((d) => d.attachment_id === a.id) && a.kind !== 'photo');
+
+  async function newSketch() {
+    setBusy(true);
+    setError(null);
+    const { data, error: e } = await supabase
+      .from('drawings')
+      .insert({
+        household_id: householdId,
+        project_id: projectId,
+        title: `Skizze ${drawings.filter((d) => !d.attachment_id).length + 1}`,
+        width: 1000,
+        height: 700,
+      })
+      .select('id')
+      .single();
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    router.push({ pathname: '/project/drawing', params: { id: (data as { id: string }).id } });
+  }
+
+  async function upload(file: PickedFile | null) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    const isImage = file.mime.startsWith('image/');
+    const size = isImage ? await imageSize(file.uri) : null;
+    const up = await uploadProjectFile(householdId, projectId, file, { kind: 'plan' });
+    if (up.error || !up.id) {
+      setBusy(false);
+      return setError(friendlyError(up.error));
+    }
+    if (!isImage) return setBusy(false); // PDF: wird abgelegt und lässt sich öffnen
+    const w = 1000;
+    const h = size ? Math.max(100, Math.min(10000, Math.round((size.height / size.width) * w))) : 700;
+    const { data, error: e } = await supabase
+      .from('drawings')
+      .insert({
+        household_id: householdId,
+        project_id: projectId,
+        attachment_id: up.id,
+        title: file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || 'Plan',
+        width: w,
+        height: h,
+      })
+      .select('id')
+      .single();
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    router.push({ pathname: '/project/drawing', params: { id: (data as { id: string }).id } });
+  }
+
+  return (
+    <>
+      <Hint>Lade Pläne oder Fotos hoch und zeichne Notizen, Pfeile und Masse ein. Oder skizziere selbst mit Massen.</Hint>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
+        <Button title="Plan hochladen" icon="download" variant="secondary" loading={busy} onPress={async () => upload(await pickFile())} />
+        {Platform.OS !== 'web' ? <Button title="Foto" variant="secondary" onPress={async () => upload(await takePhoto())} /> : null}
+        <Button title="Neue Skizze" icon="plus" variant="secondary" onPress={newSketch} disabled={busy} />
+      </View>
+      <ErrorText>{error}</ErrorText>
+      <View style={styles.thumbGrid}>
+        {drawings.map((d) => {
+          const a = attachments.find((x) => x.id === d.attachment_id);
+          return (
+            <Pressable
+              key={d.id}
+              style={styles.thumb}
+              accessibilityRole="button"
+              accessibilityLabel={`${d.attachment_id ? 'Plan' : 'Skizze'} ${d.title} öffnen`}
+              onPress={() => router.push({ pathname: '/project/drawing', params: { id: d.id } })}>
+              <View pointerEvents="none">
+                <DrawingCanvas
+                  width={d.width}
+                  height={d.height}
+                  shapes={d.shapes ?? []}
+                  background={a ? urls[a.storage_path] : null}
+                  grid={d.attachment_id ? undefined : 50}
+                />
+              </View>
+              <ThemedText type="smallBold" numberOfLines={1}>
+                {d.title}
+              </ThemedText>
+              <Hint>{`${d.attachment_id ? 'Plan' : 'Skizze'} · ${(d.shapes ?? []).length} Einträge`}</Hint>
+            </Pressable>
+          );
+        })}
+      </View>
+      {files.length > 0 ? (
+        <ListGroup title="Dateien und Belege">
+          {files.map((a) => (
+            <ListRow
+              key={a.id}
+              icon="list"
+              title={a.file_name}
+              hint={a.kind === 'plan' ? 'Plan' : a.expense_id ? 'Beleg' : undefined}
+              onPress={() => onOpenFile(a)}
+            />
+          ))}
+        </ListGroup>
+      ) : null}
+    </>
+  );
+}
+
+function imageSize(uri: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) =>
+    Image.getSize(
+      uri,
+      (width, height) => resolve({ width, height }),
+      () => resolve(null),
+    ),
+  );
+}
+
+/** Signierte Adressen für mehrere Anhänge auf einmal (1 Stunde gültig). */
+function useSignedUrls(list: Attachment[]): Record<string, string> {
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const key = list.map((a) => a.storage_path).join('|');
+  useEffect(() => {
+    const paths = key ? key.split('|') : [];
+    if (paths.length === 0) return;
+    let alive = true;
+    supabase.storage
+      .from('attachments')
+      .createSignedUrls(paths, 3600)
+      .then(({ data }) => {
+        if (!alive || !data) return;
+        const next: Record<string, string> = {};
+        for (const d of data) if (d.path && d.signedUrl) next[d.path] = d.signedUrl;
+        setUrls(next);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return urls;
+}
+
+const QUICK_TIMES = [
+  { key: '30', label: '30 min' },
+  { key: '60', label: '1 h' },
+  { key: '120', label: '2 h' },
+  { key: '240', label: '4 h' },
+];
+
+function TimeSection({
+  projectId,
+  householdId,
+  logs,
+  onSaved,
+}: {
+  projectId: string;
+  householdId: string;
+  logs: WorkLog[];
+  onSaved: () => void;
+}) {
+  const { members, me } = useHousehold();
+  const [minutes, setMinutes] = useState('60');
+  const [custom, setCustom] = useState('');
+  const [who, setWho] = useState<string | null>(me?.id ?? null);
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const value = custom.trim() ? parseDuration(custom) : Number(minutes);
+  const sum = sumMinutesBy(logs);
+  const adults = members.filter((m) => m.user_id);
+
+  async function save() {
+    if (!value) return;
+    setError(null);
+    const { error: e } = await supabase
+      .from('work_logs')
+      .insert({
+        household_id: householdId,
+        project_id: projectId,
+        minutes: value,
+        member_id: who,
+        note: note.trim() || null,
+        worked_on: isoDate(new Date()),
+      });
+    if (e) return setError(friendlyError(e));
+    setCustom('');
+    setNote('');
+    onSaved();
+  }
+
+  async function remove(id: string) {
+    await supabase.from('work_logs').delete().eq('id', id);
+    onSaved();
+  }
+
+  return (
+    <>
+      <Card>
+        <ThemedText type="smallBold">{`Total ${formatMinutes(sum.total)}`}</ThemedText>
+        {[...sum.byMember.entries()].map(([mid, min]) => (
+          <Hint key={mid ?? 'x'}>{`${memberName(members, mid) ?? 'Ehemaliges Mitglied'}: ${formatMinutes(min)}`}</Hint>
+        ))}
+      </Card>
+      <SectionTitle>Arbeitszeit eintragen</SectionTitle>
+      <Chips
+        options={QUICK_TIMES}
+        value={custom.trim() ? null : minutes}
+        onChange={(k) => {
+          setMinutes(k);
+          setCustom('');
+        }}
+      />
+      <Field label="Andere Dauer" value={custom} onChangeText={setCustom} placeholder="z. B. 1.5 h oder 1:45" />
+      {custom.trim() && !value ? <ErrorText>Bitte eine Dauer wie 90, 1.5 h oder 1:30 eingeben.</ErrorText> : null}
+      {adults.length > 1 ? (
+        <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={who} onChange={setWho} />
+      ) : null}
+      <Field
+        label="Was wurde gemacht? (optional)"
+        value={note}
+        onChangeText={setNote}
+        maxLength={200}
+        placeholder="z. B. Latten zugeschnitten"
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button title={value ? `${formatMinutes(value)} eintragen` : 'Eintragen'} onPress={save} disabled={!value} />
+      {logs.length > 0 ? (
+        <ListGroup title="Verlauf">
+          {logs.map((l) => (
+            <ListRow
+              key={l.id}
+              title={`${formatMinutes(l.minutes)} · ${memberName(members, l.member_id) ?? 'Ehemaliges Mitglied'}`}
+              hint={[formatDayShort(l.worked_on), l.note].filter(Boolean).join(' · ')}
+              right={<TrashButton onPress={() => remove(l.id)} />}
+            />
+          ))}
+        </ListGroup>
+      ) : null}
+    </>
+  );
+}
+
+function TrashButton({ onPress }: { onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Eintrag löschen" onPress={onPress} style={styles.iconHit}>
+      <Icon name="trash" size={18} color={theme.textSecondary} />
+    </Pressable>
+  );
+}
+
+function FeedSection({
+  projectId,
+  householdId,
+  posts,
+  attachments,
+  onSaved,
+}: {
+  projectId: string;
+  householdId: string;
+  posts: ProjectPost[];
+  attachments: Attachment[];
+  onSaved: () => void;
+}) {
+  const { members } = useHousehold();
+  const [kind, setKind] = useState<PostKind>('update');
+  const [body, setBody] = useState('');
+  const [photo, setPhoto] = useState<PickedFile | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const urls = useSignedUrls(attachments.filter((a) => posts.some((x) => x.attachment_id === a.id)));
+  const urlOf = (id: string | null) => urls[attachments.find((a) => a.id === id)?.storage_path ?? ''];
+  const before = [...posts].reverse().find((x) => x.kind === 'before' && x.attachment_id);
+  const after = posts.find((x) => x.kind === 'after' && x.attachment_id);
+  const needsPhoto = kind !== 'update' && !photo;
+
+  async function post() {
+    setBusy(true);
+    setError(null);
+    let attachmentId: string | null = null;
+    if (photo) {
+      const up = await uploadProjectFile(householdId, projectId, photo, { kind: 'photo', caption: body.trim() || null });
+      if (up.error) {
+        setBusy(false);
+        return setError(friendlyError(up.error));
+      }
+      attachmentId = up.id;
+    }
+    const { error: e } = await supabase
+      .from('project_posts')
+      .insert({ household_id: householdId, project_id: projectId, kind, body: body.trim() || null, attachment_id: attachmentId });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    setBody('');
+    setPhoto(null);
+    setKind('update');
+    onSaved();
+  }
+
+  return (
+    <>
+      {before && after ? (
+        <Card>
+          <ThemedText type="smallBold">Vorher / Nachher</ThemedText>
+          <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+            {[before, after].map((x) => (
+              <View key={x.id} style={{ flex: 1, gap: Spacing.one }}>
+                <Photo uri={urlOf(x.attachment_id)} />
+                <Hint>{`${x.kind === 'before' ? 'Vorher' : 'Nachher'}, ${formatDate(x.created_at)}`}</Hint>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
+      <Card>
+        <Chips options={POST_KINDS} value={kind} onChange={setKind} />
+        <Field label="Was gibt es Neues?" value={body} onChangeText={setBody} multiline maxLength={1000} placeholder="z. B. Regal steht!" />
+        {photo ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
+            <ThemedText style={{ flex: 1 }} numberOfLines={1}>{`📷 ${photo.name}`}</ThemedText>
+            <Button title="Entfernen" variant="ghost" onPress={() => setPhoto(null)} />
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
+            {Platform.OS !== 'web' ? (
+              <Button title="Foto machen" variant="secondary" onPress={async () => setPhoto(await takePhoto())} />
+            ) : null}
+            <Button title="Bild wählen" variant="secondary" onPress={async () => setPhoto(await pickImage())} />
+          </View>
+        )}
+        {needsPhoto ? <Hint>Für Vorher und Nachher braucht es ein Foto.</Hint> : null}
+        <ErrorText>{error}</ErrorText>
+        <Button title="Teilen" icon="send" onPress={post} loading={busy} disabled={(!body.trim() && !photo) || needsPhoto} />
+      </Card>
+      {posts.length === 0 ? <Hint>Alle im Haushalt sehen hier, wie das Projekt vorankommt.</Hint> : null}
+      {posts.map((x) => (
+        <Card key={x.id}>
+          <Hint>
+            {[
+              memberName(members, x.created_by) ?? 'Ehemaliges Mitglied',
+              formatDate(x.created_at, true),
+              x.kind !== 'update' ? POST_KINDS.find((k) => k.key === x.kind)?.label : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Hint>
+          {x.body ? <ThemedText>{x.body}</ThemedText> : null}
+          {x.attachment_id ? <Photo uri={urlOf(x.attachment_id)} /> : null}
+        </Card>
+      ))}
+    </>
+  );
+}
+
+function Photo({ uri }: { uri?: string }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.photo, { backgroundColor: theme.backgroundSelected }]}>
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel="Foto" /> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  thumbGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  thumb: { width: '47%', minWidth: 150, flexGrow: 1, gap: Spacing.one },
+  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: 10, overflow: 'hidden' },
+  iconHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+});

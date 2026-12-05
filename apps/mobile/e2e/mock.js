@@ -48,7 +48,7 @@ function seed() {
     ],
     thanks: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
-    shopping_lists: [], share_proposals: [], areas: [], projects: [], savings_goals: [], profiles: [],
+    shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], savings_goals: [], profiles: [],
     rpcCalls: [],
   };
 }
@@ -131,13 +131,22 @@ function makeHandler(db) {
       if (fn === 'share_review' || fn === 'weekly_review') {
         return json(200, db.members.filter((m) => m.user_id).map((m, i) => ({ member_id: m.id, display_name: m.display_name, points: i ? 5 : 7, done: i ? 4 : 6, expected_share: 0.5, actual_share: i ? 0.42 : 0.58 })));
       }
+      if (fn === 'materials_to_shopping') {
+        let n = 0;
+        for (const m of (db.materials || []).filter((x) => body.p_ids.includes(x.id) && !x.shopping_item_id && !x.bought_at)) {
+          const proj = db.projects.find((x) => x.id === m.project_id);
+          const item = { id: 'sm' + Date.now() + n, household_id: m.household_id, list_id: null, title: m.title, note: [m.quantity != null ? `${Number(m.quantity)}${m.unit ? ' ' + m.unit : ''}` : null, proj && proj.title].filter(Boolean).join(' · '), checked_at: null, checked_by: null, created_at: now() };
+          db.shopping_items.push(item); m.shopping_item_id = item.id; n++;
+        }
+        return json(200, n);
+      }
       if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
       return json(200, single ? null : []);
     }
     if (p.startsWith('/rest/v1/')) {
       const table = p.split('/').pop();
       const rows = db[table] ?? [];
-      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; items.forEach((it, i) => rows.push({ id: table + Date.now() + i, created_at: now(), checked_at: null, ...it })); db[table] = rows; return json(201, items); }
+      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
       if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }
       if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false }]);

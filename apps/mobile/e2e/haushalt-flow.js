@@ -44,6 +44,76 @@ const APP = 'http://127.0.0.1:8081';
   ok(/Einkauf & Vorrat/.test(txt) && /Anna \d+ %/.test(txt), 'Statistik zeigt Beitrag nach Bereichen in Prozent');
   await page.screenshot({ path: '/tmp/h4.png' });
 
+  // H5: Bauplaner
+  const today = new Date(); const d = (o) => { const x = new Date(today); x.setDate(x.getDate() + o); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  db.projects.push({ id: 'pr1', household_id: 'hh-1', title: 'Estrich Outdoor-Ecke', description: null, status: 'in_progress', owner_id: 'm-anna', starts_on: null, due_on: null, budget: 800, currency: 'CHF', archived_at: null, created_at: new Date().toISOString() });
+  db.project_phases.push({ id: 'ph1', household_id: 'hh-1', project_id: 'pr1', title: 'Ausmessen', position: 0, starts_on: d(-3), ends_on: d(1), done_at: null });
+  db.tasks.push({ ...db.tasks[0], id: 'pt1', module: 'renovation', project_id: 'pr1', phase_id: 'ph1', title: 'Wand ausmessen', repeat_unit: 'none', assignee_id: 'm-anna', due_on: d(1) });
+  await page.goto(APP + '/project/pr1'); await page.waitForTimeout(2500);
+  ok(await V('Zeitachse').isVisible() && (await page.getByRole('button', { name: /^Phase Ausmessen/ }).count()) > 0, 'Projekt zeigt Zeitachse mit Phase');
+  await page.getByRole('button', { name: 'Phase', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(1200);
+  await V('Material besorgen').click();
+  await V('3 Tage').click();
+  await V('Speichern').click(); await page.waitForTimeout(1500);
+  const ph2 = db.project_phases.find((x) => x.title === 'Material besorgen');
+  ok(ph2 && ph2.starts_on === d(2) && ph2.ends_on === d(4) && ph2.position === 1, 'Neue Phase schliesst an die letzte an (3 Tage)');
+  await page.screenshot({ path: '/tmp/h5-uebersicht.png' });
+
+  await V('Aufgaben').click(); await page.waitForTimeout(600);
+  ok(await V('Wand ausmessen').isVisible() && await V('Material besorgen').isVisible(), 'Aufgaben nach Phasen gruppiert');
+
+  // Skizze mit Massen
+  await V('Pläne').click(); await page.waitForTimeout(600);
+  await V('Neue Skizze').click(); await page.waitForTimeout(2000);
+  const canvas = page.getByLabel('Zeichenfläche').locator('visible=true').first();
+  const box = await canvas.boundingBox();
+  const drag = async (x1, y1, x2, y2) => { await page.mouse.move(box.x + box.width * x1, box.y + box.height * y1); await page.mouse.down(); await page.mouse.move(box.x + box.width * x2, box.y + box.height * y2, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(500); };
+  await drag(0.1, 0.2, 0.5, 0.2); // Wand 4 m
+  await V('Rechteck').click();
+  await drag(0.6, 0.3, 0.9, 0.6);
+  const sk = db.drawings[db.drawings.length - 1];
+  ok(sk && sk.shapes.length === 2 && sk.shapes[0].t === 'line' && sk.shapes[0].label === '4.00 m', 'Skizze: Wand mit automatischer Länge (4.00 m)');
+  console.log('   ', JSON.stringify(sk.shapes[1]));
+  ok(sk.shapes[1].t === 'rect' && /^\d\.\d0 × 2\.10 m$/.test(sk.shapes[1].label), 'Skizze: Rechteck mit Breite × Tiefe');
+  await V('Notiz').click();
+  await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.6); await page.waitForTimeout(400);
+  await page.getByLabel('Notiz', { exact: true }).locator('visible=true').fill('Schuhe');
+  await V('Setzen').click(); await page.waitForTimeout(500);
+  ok(sk.shapes.length === 3 && sk.shapes[2].text === 'Schuhe', 'Notiz gesetzt');
+  await V('Rückgängig').click(); await page.waitForTimeout(500);
+  ok(sk.shapes.length === 2, 'Rückgängig entfernt die letzte Form');
+  await page.screenshot({ path: '/tmp/h5-skizze.png' });
+  await page.goBack(); await page.waitForTimeout(1500);
+
+  // Material -> Einkaufsliste
+  await page.goto(APP + '/project/pr1?section=material'); await page.waitForTimeout(2500);
+  for (const [t, q] of [['Dachlatten', '6'], ['Schrauben 4x40', '1,5']]) {
+    await V('Material erfassen').click(); await page.waitForTimeout(1200);
+    await page.getByLabel('Was?').locator('visible=true').fill(t);
+    await page.getByLabel('Menge (optional)').locator('visible=true').fill(q);
+    await V(t === 'Dachlatten' ? 'Stk' : 'Pack').click();
+    await V('Speichern', { exact: true }).click(); await page.waitForTimeout(1200);
+  }
+  ok(db.materials.length === 2 && db.materials[1].quantity === 1.5, 'Zwei Materialien erfasst');
+  await V('2 in die Einkaufsliste').click(); await page.waitForTimeout(1500);
+  ok(db.shopping_items.some((x) => x.title === 'Dachlatten' && x.note === '6 Stk · Estrich Outdoor-Ecke'), 'Material in der Einkaufsliste mit Menge und Projekt');
+  await page.screenshot({ path: '/tmp/h5-material.png' });
+
+  // Arbeitszeit
+  await V('Zeit').click(); await page.waitForTimeout(600);
+  await page.getByLabel('Andere Dauer').locator('visible=true').fill('1:30');
+  await V('1 h 30 min eintragen').click(); await page.waitForTimeout(1200);
+  ok(db.work_logs.length === 1 && db.work_logs[0].minutes === 90, 'Arbeitszeit 1:30 als 90 Minuten erfasst');
+
+  // Feed
+  await V('Feed').click(); await page.waitForTimeout(600);
+  await page.getByLabel('Was gibt es Neues?').locator('visible=true').fill('Latten sind gekauft');
+  await V('Teilen').click(); await page.waitForTimeout(1200);
+  ok(db.project_posts.length === 1 && db.project_posts[0].kind === 'update', 'Beitrag im Projekt-Feed');
+  await V('Vorher').click();
+  ok(await V('Für Vorher und Nachher braucht es ein Foto.').isVisible(), 'Vorher/Nachher verlangt ein Foto');
+  await page.screenshot({ path: '/tmp/h5-feed.png' });
+
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');
   process.exit(failed ? 1 : 0);

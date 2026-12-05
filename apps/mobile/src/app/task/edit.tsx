@@ -28,9 +28,10 @@ import { useHousehold } from '@/providers/household';
 
 /** Neues Ämtli (ohne id) oder bearbeiten (mit id). */
 export default function EditTask() {
-  const { id, projectId } = useLocalSearchParams<{
+  const { id, projectId, phaseId } = useLocalSearchParams<{
     id?: string;
     projectId?: string;
+    phaseId?: string;
   }>();
   const { household, members, me } = useHousehold();
   const areas = useLive<Area>('areas', 'id, household_id, name, member_id', (q) => q.order('name'));
@@ -51,7 +52,16 @@ export default function EditTask() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const [phase, setPhase] = useState<string | null>(phaseId ?? null);
   const theme = useTheme();
+  // H5: Teilaufgaben eines Projekts lassen sich einer Phase zuordnen
+  const project = projectId ?? original?.project_id ?? null;
+  const phases = useLive<{ id: string; title: string }>(
+    'project_phases',
+    'id, title',
+    (q) => q.eq('project_id', project ?? '00000000-0000-0000-0000-000000000000').order('position'),
+    [project],
+  );
 
   useEffect(() => {
     if (!id) return;
@@ -74,6 +84,14 @@ export default function EditTask() {
         setRepeatUnit(t.repeat_unit);
         setRepeatEvery(t.repeat_every);
         setDue(t.due_on);
+        if (t.project_id) {
+          supabase
+            .from('tasks')
+            .select('phase_id')
+            .eq('id', t.id)
+            .single()
+            .then(({ data: ph }) => setPhase((ph as { phase_id: string | null } | null)?.phase_id ?? null));
+        }
       });
   }, [id]);
 
@@ -101,6 +119,7 @@ export default function EditTask() {
       repeat_every: repeatEvery,
       due_on: due,
       ...(projectId && !id ? { module: 'renovation' as const, project_id: projectId } : {}),
+      ...(project && phases.rows.length > 0 ? { phase_id: phase } : {}),
     };
     // Zuweisung nur mitschicken, wenn sie geändert wurde, damit laufende Vertretungen erhalten bleiben
     const sameAssignment =
@@ -175,6 +194,18 @@ export default function EditTask() {
           value={areaId}
           onChange={setAreaId}
         />
+      ) : null}
+
+      {project && phases.rows.length > 0 ? (
+        <>
+          <SectionTitle>Phase</SectionTitle>
+          <Chips
+            scroll
+            options={phases.rows.map((p) => ({ key: p.id, label: p.title }))}
+            value={phase}
+            onChange={(k) => setPhase(k === phase ? null : k)}
+          />
+        </>
       ) : null}
 
       <ErrorText>{error}</ErrorText>

@@ -11,7 +11,7 @@ import { useHousehold } from '@/providers/household';
 
 const TABLES = [
   'members', 'tasks', 'completions', 'shopping_items', 'comments', 'absences',
-  'projects', 'expenses', 'contacts', 'savings_goals', 'savings_deposits',
+  'projects', 'project_phases', 'materials', 'work_logs', 'project_posts', 'drawings', 'expenses', 'contacts', 'savings_goals', 'savings_deposits',
 ] as const;
 
 async function loadAll(householdId: string, name: string): Promise<ExportData> {

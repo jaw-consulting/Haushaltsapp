@@ -68,6 +68,9 @@ function RootStack() {
         <Stack.Screen name="project/[id]" options={{ title: 'Projekt' }} />
         <Stack.Screen name="project/edit" options={{ title: 'Projekt', presentation: 'modal' }} />
         <Stack.Screen name="project/expense" options={{ title: 'Kosten', presentation: 'modal' }} />
+        <Stack.Screen name="project/phase" options={{ title: 'Phase', presentation: 'modal' }} />
+        <Stack.Screen name="project/material" options={{ title: 'Material', presentation: 'modal' }} />
+        <Stack.Screen name="project/drawing" options={{ title: 'Plan' }} />
         <Stack.Screen name="contacts" options={{ title: 'Handwerker' }} />
         <Stack.Screen name="savings/[id]" options={{ title: 'Sparziel' }} />
         <Stack.Screen name="savings/edit" options={{ title: 'Sparziel', presentation: 'modal' }} />

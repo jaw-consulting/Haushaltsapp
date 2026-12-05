@@ -55,6 +55,7 @@ export type Member = {
 };
 
 export type Task = {
+  phase_id?: string | null;
   id: string;
   household_id: string;
   module: 'chores' | 'renovation';
@@ -158,7 +159,10 @@ export type Attachment = {
   mime_type: string;
   size_bytes: number;
   created_at: string;
+  kind?: 'file' | 'plan' | 'photo';
+  caption?: string | null;
 };
+export const ATTACHMENT_COLUMNS = 'id, project_id, expense_id, storage_path, file_name, mime_type, size_bytes, created_at, kind, caption';
 
 export const PROJECT_COLUMNS = 'id, household_id, title, description, status, owner_id, starts_on, due_on, budget, currency, archived_at, created_at';
 
