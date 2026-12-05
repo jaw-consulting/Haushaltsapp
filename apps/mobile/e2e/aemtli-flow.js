@@ -13,7 +13,7 @@ const db = {
     { id: 'm-anna', household_id: HH, user_id: A.id, display_name: 'Anna', role: 'admin', share_weight: 1, created_at: '2026-12-01T00:00:00Z' },
     { id: 'm-ben', household_id: HH, user_id: B.id, display_name: 'Ben', role: 'member', share_weight: 1, created_at: '2026-12-02T00:00:00Z' },
   ],
-  tasks: [{ title: 'Staubsaugen' }],
+  tasks: [{ title: 'Staubsaugen ganze Wohnung' }],
   inserted: [],
   proposals: [],
 };
@@ -57,6 +57,7 @@ async function handler(route) {
   if (p.startsWith('/rest/v1/')) {
     const table = p.split('/').pop();
     if (method === 'POST' && table === 'tasks') { db.inserted.push(...(Array.isArray(body) ? body : [body])); return json(201, []); }
+    if (method === 'PATCH' && table === 'households') { Object.assign(db.households[0], body); return json(200, []); }
     if (method !== 'GET') return json(201, []);
     if (table === 'profiles') return out([{ analytics_consent_at: now() }]);
     if (table === 'members') return out(match(db.members));
@@ -88,25 +89,33 @@ async function login(browser, u) {
   const browser = await chromium.launch();
   const a = await login(browser, A);
   // Ämtli-Auswahl
-  await a.goto(APP + '/setup'); await V(a, 'Habt ihr eine Holzheizung oder ein Cheminée?').waitFor({ timeout: 10000 });
+  await a.goto(APP + '/setup'); await V(a, 'Was gehört zu euch? (antippen)').waitFor({ timeout: 10000 });
   let t = await a.locator('body').innerText();
   for (const label of ['Küche', 'Putzen', 'Aufräumen', 'Wäsche']) check(t.includes(label), `Kategorie «${label}» sichtbar`);
   check(!t.includes('Heizen'), 'Heizen ohne Holzheizung ausgeblendet');
-  check(!t.includes('Spielsachen im Haus wegräumen'), 'Kategorien sind eingeklappt (kurze Liste)');
+  check(!t.includes('Wohnzimmer aufräumen'), 'Kategorien sind eingeklappt (kurze Liste)');
+  check(!t.includes('Auto & Velo'), 'Ohne Auto keine Auto-Ämtli');
   check(t.includes('Ämtli, die ihr schon habt, sind ausgeblendet'), 'Vorhandene Ämtli ausgeblendet');
   await a.screenshot({ path: '/tmp/haushaltsapp-e2e-10-auswahl.png' });
-  await a.getByRole('switch', { name: 'Habt ihr eine Holzheizung oder ein Cheminée?' }).locator('visible=true').click();
+  await V(a, '🔥 Holzheizung / Cheminée').click();
+  await V(a, '🚗 Auto').click();
+  await V(a, 'Kleinkind (3–6)').click();
   await a.waitForTimeout(400);
   t = await a.locator('body').innerText();
-  check(t.includes('Heizen') && t.includes('Holz heizen') && t.includes('Täglich'), 'Holzheizung: Kategorie Heizen mit «Holz heizen» täglich');
+  check(t.includes('Heizen') && t.includes('Auto & Velo') && t.includes('Kinder'), 'Antworten blenden Heizen, Auto & Velo und Kinder ein');
+  await V(a, '🔥  Heizen').click(); await a.waitForTimeout(300);
+  t = await a.locator('body').innerText();
+  check(t.includes('Holz heizen / Ofen einfeuern') && t.includes('Täglich · Okt. bis April'), 'Holz heizen täglich in der Heizsaison');
   await V(a, '🧸  Aufräumen').click(); await a.waitForTimeout(300);
   t = await a.locator('body').innerText();
-  check(t.includes('Spielsachen im Haus wegräumen') && t.includes('Herumliegende Kleider versorgen') && t.includes('Kinderzimmer aufräumen'), 'Aufräumen aufklappen zeigt Kinderzimmer, Kleider, Spielsachen');
+  check(t.includes('Spielsachen im Haus einsammeln') && t.includes('Herumliegende Kleider wegräumen') && t.includes('Kinderzimmer aufräumen'), 'Aufräumen aufklappen zeigt Kinderzimmer, Kleider, Spielsachen');
   await a.screenshot({ path: '/tmp/haushaltsapp-e2e-11-auswahl-offen.png', fullPage: true });
   await V(a, 'Alle später zuweisen').click(); await a.waitForTimeout(1500);
   check(db.inserted.length > 10 && db.inserted.every((r) => r.assignment === 'open'), `«Alle später zuweisen» übernimmt ${db.inserted.length} Ämtli ohne Person`);
-  check(!db.inserted.some((r) => r.title === 'Staubsaugen'), 'Schon vorhandenes Ämtli nicht doppelt');
-  check(db.inserted.some((r) => r.title === 'Holz heizen' && r.repeat_unit === 'day' && r.category === 'heating'), '«Holz heizen» als tägliches Ämtli gespeichert');
+  check(!db.inserted.some((r) => r.title === 'Staubsaugen ganze Wohnung'), 'Schon vorhandenes Ämtli nicht doppelt');
+  check(db.inserted.some((r) => r.title === 'Reifendruck prüfen' && r.category === 'vehicle'), 'Auto-Ämtli übernommen');
+  check(db.households[0].profile && db.households[0].profile.car === true && db.households[0].profile.wood === true, 'Antworten im Haushaltsprofil gespeichert');
+  check(db.inserted.some((r) => r.title === 'Holz heizen / Ofen einfeuern' && r.repeat_unit === 'day' && r.category === 'heating' && (r.season_months || []).includes(1)), '«Holz heizen» täglich mit Heizsaison gespeichert');
   // Statistik
   await a.goto(APP + '/household'); await a.waitForTimeout(2500);
   t = await a.locator('body').innerText();

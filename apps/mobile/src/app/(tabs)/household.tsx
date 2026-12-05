@@ -39,8 +39,12 @@ export default function More() {
             onPress={isAdmin ? () => router.push({ pathname: '/member/[id]', params: { id: m.id } }) : undefined}
           />
         ))}
-        {isAdmin ? <ListRow icon="send" title="Mitglieder einladen" hint="Per Link oder E-Mail" onPress={() => router.push('/invite')} /> : null}
-        {isAdmin ? <ListRow icon="plus" title="Person ohne Login" hint="z. B. für kleine Kinder" onPress={() => router.push('/add-person')} /> : null}
+        {isAdmin ? (
+          <ListRow icon="send" title="Mitglieder einladen" hint="Per Link oder E-Mail" onPress={() => router.push('/invite')} />
+        ) : null}
+        {isAdmin ? (
+          <ListRow icon="plus" title="Person ohne Login" hint="z. B. für kleine Kinder" onPress={() => router.push('/add-person')} />
+        ) : null}
       </ListGroup>
     </View>
   );
@@ -48,16 +52,26 @@ export default function More() {
   const right = (
     <View style={{ gap: Spacing.three }}>
       <ListGroup title="Haushalt">
-        {has('renovation') ? <ListRow icon="hammer" title="Bau & Umbau" hint="Projekte, Kosten, Handwerker" onPress={() => router.navigate('/projects')} /> : null}
-        {has('savings') ? <ListRow icon="piggy" title="Sparziele" hint="Gemeinsam sparen" onPress={() => router.navigate('/savings')} /> : null}
+        {has('renovation') ? (
+          <ListRow icon="hammer" title="Bau & Umbau" hint="Projekte, Kosten, Handwerker" onPress={() => router.navigate('/projects')} />
+        ) : null}
+        {has('savings') ? (
+          <ListRow icon="piggy" title="Sparziele" hint="Gemeinsam sparen" onPress={() => router.navigate('/savings')} />
+        ) : null}
+        {members.some((m) => !m.user_id) ? (
+          <ListRow icon="star" title="Kinder-Modus" hint="Ämtli mit Bildern und Sternen" onPress={() => router.push('/kids')} />
+        ) : null}
         <ListRow icon="chart" title="Eure Woche" hint="Wer hat was gemacht" onPress={() => router.push('/week')} />
-        {adults > 1 ? <ListRow icon="users" title="Zielanteil" hint="Wer übernimmt wie viel" onPress={() => router.push('/shares')} /> : null}
+        {adults > 1 ? (
+          <ListRow icon="users" title="Zielanteil" hint="Wer übernimmt wie viel" onPress={() => router.push('/shares')} />
+        ) : null}
         <ListRow icon="plane" title="Abwesenheit" hint="Ferien, Geschäftsreise" onPress={() => router.push('/absence')} />
         <ListRow icon="home" title="Ressorts" hint="Feste Zuständigkeiten" onPress={() => router.push('/areas')} />
       </ListGroup>
 
       <ListGroup title="Einstellungen">
         <ListRow icon="bell" title="Erinnerungen und Statistik" onPress={() => router.push('/settings')} />
+        <ListRow icon="send" title="Kurzbefehle" hint="App-Symbol, Siri" onPress={() => router.push('/shortcuts')} />
         <ListRow
           icon="grid"
           title="Module"
