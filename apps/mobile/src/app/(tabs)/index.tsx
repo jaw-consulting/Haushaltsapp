@@ -57,6 +57,7 @@ export default function Today() {
     TASK_COLUMNS,
     (q) => q.is('archived_at', null).is('done_at', null).lte('due_on', weekEnd).order('due_on'),
     [weekEnd],
+    { cache: `heute:${weekEnd}` },
   );
   const offered = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.is('archived_at', null).not('swap_offered_by', 'is', null));
   const shopping = useLive<ShoppingItem>('shopping_items', 'id, title, checked_at', (q) => q.is('checked_at', null).is('list_id', null));

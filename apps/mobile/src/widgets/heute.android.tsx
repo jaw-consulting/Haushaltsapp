@@ -10,7 +10,7 @@ const Heute = (props: HeuteWidgetProps, env: WidgetEnvironment) => {
   const dark = env.colorScheme === 'dark';
   return (
     <Column verticalArrangement="top" modifiers={[fillMaxSize(), background(dark ? '#1C1F24' : '#F4F3EF'), paddingAll(12)]}>
-      <Text color={dark ? '#3CC79E' : '#14916F'} style={{ typography: 'titleSmall', fontWeight: 'bold' }}>
+      <Text color={dark ? '#3CC79E' : '#0D7558'} style={{ typography: 'titleSmall', fontWeight: 'bold' }}>
         {props.headline}
       </Text>
       {props.items.map((i, n) => (
@@ -21,7 +21,7 @@ const Heute = (props: HeuteWidgetProps, env: WidgetEnvironment) => {
         </Row>
       ))}
       {props.items.length === 0 ? (
-        <Text color={dark ? '#A3A8B0' : '#6A6E76'} style={{ typography: 'bodySmall' }}>
+        <Text color={dark ? '#A3A8B0' : '#5E626A'} style={{ typography: 'bodySmall' }}>
           Schön! Nichts mehr fällig.
         </Text>
       ) : null}

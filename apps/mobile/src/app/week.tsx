@@ -97,6 +97,7 @@ export default function Week() {
                   }}
                 />
                 <View
+                  accessibilityRole="image"
                   accessibilityLabel={`Vereinbart ${Math.round(Number(r.expected_share) * 100)} Prozent`}
                   style={{
                     position: 'absolute',

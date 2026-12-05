@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { readCache, writeCache } from '@/lib/cache';
 import { supabase, type Household, type Member } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 
@@ -54,13 +55,19 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null;
   // Für welche Person zuletzt geladen wurde; solange das nicht die aktuelle ist, gilt "lädt"
   const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined);
-  const [household, setHousehold] = useState<Household | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [loadedHousehold, setHousehold] = useState<Household | null>(null);
+  const [loadedMembers, setMembers] = useState<Member[]>([]);
+  // Auftrag 15: zuletzt bekannten Haushalt sofort zeigen, bis frisch geladen ist
+  const cached = useMemo(() => (userId ? readCache<Loaded>(`household:${userId}`) : null), [userId]);
+  const fresh = loadedFor === userId;
+  const household = fresh ? loadedHousehold : (cached?.household ?? null);
+  const members = fresh ? loadedMembers : (cached?.members ?? []);
 
   const apply = useCallback((result: Loaded) => {
     setHousehold(result.household);
     setMembers(result.members);
     setLoadedFor(result.userId);
+    if (result.userId) writeCache(`household:${result.userId}`, result);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -92,7 +99,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     };
   }, [householdId, refresh]);
 
-  const loading = loadedFor !== userId;
+  const loading = !fresh && !cached?.household;
   const me = members.find((m) => m.user_id === userId) ?? null;
   return (
     <HouseholdContext.Provider value={{ loading, household, members, me, isAdmin: me?.role === 'admin', refresh }}>

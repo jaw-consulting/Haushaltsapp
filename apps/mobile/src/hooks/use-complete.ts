@@ -10,7 +10,7 @@ import { supabase, type Task } from '@/lib/supabase';
  * S5: Die App schickt die gesehene Fälligkeit mit; hat jemand anderes schon abgehakt, kommt "Schon erledigt von …".
  * S6: Ohne Verbindung wird das Abhaken vorgemerkt und nachgeschickt.
  */
-export function useComplete(onChanged?: () => void) {
+export function useComplete(onChanged?: () => void | Promise<void>) {
   const [toast, setToast] = useState<{ message: string; completionId?: string } | null>(null);
 
   const complete = useCallback(
@@ -28,7 +28,7 @@ export function useComplete(onChanged?: () => void) {
         return;
       }
       setToast({ message: `«${task.title}» erledigt`, completionId: data as string });
-      onChanged?.();
+      await onChanged?.();
     },
     [onChanged],
   );

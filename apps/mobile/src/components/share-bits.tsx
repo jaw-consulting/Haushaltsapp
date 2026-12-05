@@ -129,6 +129,7 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
               <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.backgroundSelected }}>
                 <View style={{ width: `${actual}%`, height: 10, borderRadius: 5, backgroundColor: Accent }} />
                 <View
+                  accessibilityRole="image"
                   accessibilityLabel={`Ziel ${target} Prozent`}
                   style={{ position: 'absolute', left: `${target}%`, top: -3, width: 2, height: 16, backgroundColor: theme.text }}
                 />

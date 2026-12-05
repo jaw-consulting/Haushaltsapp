@@ -1,0 +1,72 @@
+// Auftrag 15: zwei Konten (Anna, Ben) und ein Kind (Lia) im selben Haushalt. Beide Browser teilen sich die Daten.
+// Ablauf: node e2e/serve.js dist & node e2e/zwei-konten-flow.js
+const { chromium, devices } = require('playwright');
+const { seed, loggedInPage } = require('./mock');
+
+let failed = 0;
+const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
+const APP = 'http://127.0.0.1:8081';
+
+(async () => {
+  const browser = await chromium.launch();
+  const db = seed();
+  const anna = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
+  const ben = await loggedInPage(browser, db, db.users[1], { ...devices['Pixel 7'] });
+  const errors = [];
+  for (const p of [anna, ben]) p.on('pageerror', (e) => errors.push(e.message));
+  const V = (p, t, o) => p.getByText(t, o).locator('visible=true').first();
+  const go = async (p, r) => { await p.goto(APP + r); await p.waitForTimeout(2200); };
+
+  // Einkauf: Anna schreibt, Ben sieht es
+  await go(anna, '/shopping');
+  await anna.getByRole('textbox', { name: 'Hinzufügen' }).fill('Kaffee, Butter');
+  await anna.keyboard.press('Enter'); await anna.waitForTimeout(1000);
+  await go(ben, '/shopping');
+  ok(await V(ben, 'Kaffee').isVisible() && await V(ben, 'Butter').isVisible(), 'Ben sieht Annas Einkauf');
+
+  // Ben hakt sein Ämtli ab, Anna sagt Danke
+  await go(ben, '/');
+  ok(await V(ben, /Guten (Morgen|Tag|Abend), Ben/).isVisible(), 'Ben sieht seinen Heute-Bildschirm');
+  const box = ben.getByRole('checkbox', { name: 'Wäsche waschen und aufhängen erledigt' }).locator('visible=true').first();
+  if (await box.count()) { await box.click(); await ben.waitForTimeout(1500); }
+  ok(db.completions.some((c) => c.task_id === 't9' && c.member_id === 'm-ben' && c.id !== 'c1'), 'Ben hat «Wäsche» abgehakt');
+  await go(anna, '/');
+  const heart = anna.getByRole('button', { name: 'Danke sagen' }).locator('visible=true').first();
+  ok(await heart.count() > 0, 'Anna sieht Erledigtes von Ben mit Danke-Herz');
+  if (await heart.count()) { await heart.click(); await anna.waitForTimeout(800); }
+  ok(db.thanks.length >= 1, 'Danke gespeichert');
+
+  // Woche verteilen: Anna gibt das erste Ämtli an Ben
+  await go(anna, '/plan-week');
+  const first = (await anna.getByLabel(/^Karte /).locator('visible=true').first().getAttribute('aria-label')).replace('Karte ', '');
+  await anna.getByRole('button', { name: 'Du (Ben)' }).locator('visible=true').click(); await anna.waitForTimeout(1000);
+  await go(ben, '/tasks');
+  await ben.getByRole('button', { name: 'Ich', exact: true }).locator('visible=true').click().catch(() => {});
+  await ben.getByRole('button', { name: 'Bereiche', exact: true }).locator('visible=true').click(); await ben.waitForTimeout(500);
+  const t = db.tasks.find((x) => x.title === first);
+  ok(t && t.assignee_id === 'm-ben', `«${first}» ist jetzt bei Ben`);
+
+  // Kasse: Anna erfasst, Ben sieht die Bilanz
+  await go(anna, '/kasse/expense');
+  await anna.getByLabel('Betrag in CHF').fill('80');
+  await anna.getByLabel('Wofür?').fill('Coop');
+  await anna.getByRole('button', { name: 'Anna (du)' }).locator('visible=true').click();
+  await anna.getByRole('button', { name: 'Speichern' }).locator('visible=true').click(); await anna.waitForTimeout(1500);
+  await go(ben, '/savings');
+  ok(await V(ben, 'Coop').isVisible(), 'Ben sieht Annas Ausgabe');
+  ok(await V(ben, 'gleicht CHF 40.00 aus').isVisible(), 'Ben: «gleicht CHF 40.00 aus»');
+
+  // Kind: Lia meldet, Ben bestätigt
+  await go(anna, '/kids/m-lia');
+  await anna.getByRole('button', { name: 'Kinderzimmer aufräumen ist fertig' }).locator('visible=true').click(); await anna.waitForTimeout(1200);
+  await go(ben, '/');
+  ok(await V(ben, /von Kindern gemeldet/).isVisible(), 'Ben sieht die Meldung von Lia auf Heute');
+  await go(ben, '/kids/parents');
+  await ben.getByRole('button', { name: 'Bestätigen', exact: true }).locator('visible=true').click(); await ben.waitForTimeout(1200);
+  ok(db.kid_claims[0].confirmed_at, 'Ben bestätigt Lias Ämtli');
+
+  ok(errors.length === 0, `Keine Fehler im Browser${errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''}`);
+  await browser.close();
+  console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');
+  process.exit(failed ? 1 : 0);
+})();

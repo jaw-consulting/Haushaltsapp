@@ -41,7 +41,7 @@ export function TaskRow({
 }: {
   task: Task;
   members: Member[];
-  onComplete: (task: Task) => void;
+  onComplete: (task: Task) => void | Promise<void>;
   showAssignee?: boolean;
 }) {
   const theme = useTheme();
@@ -67,10 +67,12 @@ export function TaskRow({
     tick();
     setJustDone(true);
     // kurz den gefüllten Haken zeigen, dann verschwindet die Zeile
+    // Haken bleibt gesetzt, bis die Liste neu geladen ist (kein Zurückspringen während des Sendens)
     setTimeout(() => {
-      onComplete(task);
-      setJustDone(false);
-      swipe.current?.close();
+      Promise.resolve(onComplete(task)).finally(() => {
+        setJustDone(false);
+        swipe.current?.close();
+      });
     }, 350);
   }
 

@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Colors, Spacing, TouchTarget, WideBreakpoint } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
@@ -46,7 +47,13 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['bottom', 'left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {scroll ? <ScrollView keyboardShouldPersistTaps="handled">{content}</ScrollView> : content}
+        {scroll ? (
+          <ScrollView keyboardShouldPersistTaps="handled" focusable={Platform.OS === 'web'}>
+            {content}
+          </ScrollView>
+        ) : (
+          content
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -56,7 +63,17 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
  * Hauptbildschirme in den Tabs: eigener grosser Titel statt Kopfleiste, damit nichts über dem Inhalt schwebt.
  * Die Navigation liegt daneben (Tablet) oder darunter (Handy), nie darüber.
  */
-export function TabScreen({ title, subtitle, right, children }: { title: string; subtitle?: string; right?: ReactNode; children: ReactNode }) {
+export function TabScreen({
+  title,
+  subtitle,
+  right,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+  children: ReactNode;
+}) {
   const theme = useTheme();
   const wide = useWide();
   return (
@@ -76,6 +93,7 @@ export function TabScreen({ title, subtitle, right, children }: { title: string;
                 </ThemedText>
               </View>
               {right}
+              <ThemeToggle />
             </View>
             {children}
           </View>
@@ -167,7 +185,7 @@ export function Button({
         variant === 'secondary' ? { borderWidth: 1, borderColor: theme.border } : null,
       ]}>
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <ActivityIndicator color={fg} accessibilityLabel="Lädt" />
       ) : (
         <>
           {icon ? <Icon name={icon} size={20} color={fg} /> : null}
@@ -284,7 +302,7 @@ export function ToggleRow({
 export function Loading() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <ActivityIndicator />
+      <ActivityIndicator accessibilityLabel="Lädt" />
     </View>
   );
 }
@@ -292,7 +310,11 @@ export function Loading() {
 export function HeaderButton({ title, onPress }: { title: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" style={{ minHeight: TouchTarget, justifyContent: 'center', paddingHorizontal: Spacing.two }}>
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      style={{ minHeight: TouchTarget, justifyContent: 'center', paddingHorizontal: Spacing.two }}>
       <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>{title}</ThemedText>
     </Pressable>
   );
@@ -316,7 +338,14 @@ const styles = StyleSheet.create({
   },
   card: { borderRadius: 20, padding: Spacing.three, gap: Spacing.two },
   group: { borderRadius: 20, overflow: 'hidden' },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingHorizontal: Spacing.three, paddingVertical: 10, minHeight: 60 },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 10,
+    minHeight: 60,
+  },
   rowIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one, minHeight: TouchTarget },
 });
