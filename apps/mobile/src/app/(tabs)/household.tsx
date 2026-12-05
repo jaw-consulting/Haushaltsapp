@@ -71,6 +71,7 @@ export default function More() {
 
       <ListGroup title="Einstellungen">
         <ListRow icon="bell" title="Erinnerungen und Statistik" onPress={() => router.push('/settings')} />
+        <ListRow icon="send" title="Kurzbefehle" hint="App-Symbol, Siri" onPress={() => router.push('/shortcuts')} />
         <ListRow
           icon="grid"
           title="Module"

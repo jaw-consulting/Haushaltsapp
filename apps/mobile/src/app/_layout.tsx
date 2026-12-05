@@ -5,6 +5,7 @@ import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
+import { useShortcuts } from '@/hooks/use-shortcuts';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { ConsentProvider, useConsent } from '@/providers/consent';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
@@ -15,7 +16,10 @@ SplashScreen.preventAutoHideAsync();
 const navTheme = (dark: boolean) => {
   const base = dark ? DarkTheme : DefaultTheme;
   const c = Colors[dark ? 'dark' : 'light'];
-  return { ...base, colors: { ...base.colors, primary: c.accent, background: c.background, card: c.background, border: c.border, text: c.text } };
+  return {
+    ...base,
+    colors: { ...base.colors, primary: c.accent, background: c.background, card: c.background, border: c.border, text: c.text },
+  };
 };
 
 function RootStack() {
@@ -27,6 +31,7 @@ function RootStack() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+  useShortcuts(ready && !!session && !!household);
   if (!ready) return null;
 
   const signedIn = !!session;
@@ -71,6 +76,7 @@ function RootStack() {
         <Stack.Screen name="project/phase" options={{ title: 'Phase', presentation: 'modal' }} />
         <Stack.Screen name="project/material" options={{ title: 'Material', presentation: 'modal' }} />
         <Stack.Screen name="project/drawing" options={{ title: 'Plan' }} />
+        <Stack.Screen name="shortcuts" options={{ title: 'Kurzbefehle' }} />
         <Stack.Screen name="quick-add" options={{ title: 'Schnell erfassen', presentation: 'modal' }} />
         <Stack.Screen name="kids/index" options={{ title: 'Kinder-Modus' }} />
         <Stack.Screen name="kids/[member]" options={{ headerShown: false }} />
