@@ -1,17 +1,18 @@
+import { tr } from '../i18n';
 export type ProjectStatus = 'idea' | 'planned' | 'in_progress' | 'done';
 export type ExpenseKind = 'offer' | 'invoice' | 'purchase';
 
 export const PROJECT_STATUSES: { key: ProjectStatus; label: string }[] = [
-  { key: 'idea', label: 'Idee' },
-  { key: 'planned', label: 'Geplant' },
-  { key: 'in_progress', label: 'In Arbeit' },
-  { key: 'done', label: 'Erledigt' },
+  { key: 'idea', label: tr('Idee') },
+  { key: 'planned', label: tr('Geplant') },
+  { key: 'in_progress', label: tr('In Arbeit') },
+  { key: 'done', label: tr('Erledigt') },
 ];
 
 export const EXPENSE_KINDS: { key: ExpenseKind; label: string }[] = [
-  { key: 'invoice', label: 'Rechnung' },
-  { key: 'purchase', label: 'Einkauf' },
-  { key: 'offer', label: 'Offerte' },
+  { key: 'invoice', label: tr('Rechnung') },
+  { key: 'purchase', label: tr('Einkauf') },
+  { key: 'offer', label: tr('Offerte') },
 ];
 
 export function statusLabel(s: ProjectStatus): string {

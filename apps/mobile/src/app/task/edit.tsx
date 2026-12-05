@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { tr } from '@/i18n';
 
 import { ROOMS, roomInfo, roomOf } from '@/lib/rooms';
 import { Pressable, View } from 'react-native';
@@ -167,15 +168,15 @@ export default function EditTask() {
 
   return (
     <Screen>
-      <Field label="Was ist zu tun?" value={title} onChangeText={setTitle} placeholder="z. B. Bad putzen" maxLength={80} autoFocus={!id} />
+      <Field label={tr('Was ist zu tun?')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Bad putzen')} maxLength={80} autoFocus={!id} />
 
-      <SectionTitle>Wer macht es?</SectionTitle>
+      <SectionTitle>{tr('Wer macht es?')}</SectionTitle>
       <Chips
         options={[
           ...memberOptions,
-          { key: 'rotate', label: 'Abwechselnd' },
-          ...(areas.rows.length > 0 ? [{ key: 'area', label: 'Ressort' }] : []),
-          { key: 'open', label: 'Noch offen' },
+          { key: 'rotate', label: tr('Abwechselnd') },
+          ...(areas.rows.length > 0 ? [{ key: 'area', label: tr('Ressort') }] : []),
+          { key: 'open', label: tr('Noch offen') },
         ]}
         value={whoValue}
         onChange={pickWho}
@@ -185,8 +186,8 @@ export default function EditTask() {
           <Chips options={memberOptions} value={rotation} onChange={toggleRotation} />
           <Hint>
             {rotation.length > 0
-              ? `Reihenfolge: ${rotation.map((r) => members.find((m) => m.id === r)?.display_name).join(' → ')}`
-              : 'Wähle, wer sich abwechselt.'}
+              ? tr('Reihenfolge: {0}', rotation.map((r) => members.find((m) => m.id === r)?.display_name).join(' → '))
+              : tr('Wähle, wer sich abwechselt.')}
           </Hint>
         </>
       ) : null}
@@ -203,7 +204,7 @@ export default function EditTask() {
 
       {project && phases.rows.length > 0 ? (
         <>
-          <SectionTitle>Phase</SectionTitle>
+          <SectionTitle>{tr('Phase')}</SectionTitle>
           <Chips
             scroll
             options={phases.rows.map((p) => ({ key: p.id, label: p.title }))}
@@ -214,7 +215,7 @@ export default function EditTask() {
       ) : null}
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!valid} />
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!valid} />
 
       <Pressable
         onPress={() => setMore((m) => !m)}
@@ -223,13 +224,13 @@ export default function EditTask() {
         style={{ minHeight: 48, justifyContent: 'center' }}>
         <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>
           {more
-            ? 'Weniger Optionen'
-            : `Mehr Optionen (${repeatLabel(repeatUnit, repeatEvery)}, ${due ? dueLabel(due, today) : 'ohne Datum'}, ${categoryLabel(category)})`}
+            ? tr('Weniger Optionen')
+            : tr('Mehr Optionen ({0}, {1}, {2})', repeatLabel(repeatUnit, repeatEvery), due ? dueLabel(due, today) : tr('ohne Datum'), categoryLabel(category))}
         </ThemedText>
       </Pressable>
       {more ? (
         <>
-          <SectionTitle>Kategorie</SectionTitle>
+          <SectionTitle>{tr('Kategorie')}</SectionTitle>
           <Chips
             options={CATEGORIES.map((c) => ({
               key: c.key,
@@ -241,11 +242,11 @@ export default function EditTask() {
 
           {!project ? (
             <>
-              <SectionTitle>Raum</SectionTitle>
+              <SectionTitle>{tr('Raum')}</SectionTitle>
               <Chips
                 scroll
                 options={[
-                  { key: 'auto', label: `Automatisch (${roomInfo(roomOf({ title, category })).label})` },
+                  { key: 'auto', label: tr('Automatisch ({0})', roomInfo(roomOf({ title, category })).label) },
                   ...ROOMS.map((r) => ({ key: r.key, label: `${r.emoji} ${r.label}` })),
                 ]}
                 value={room ?? 'auto'}
@@ -254,16 +255,16 @@ export default function EditTask() {
             </>
           ) : null}
 
-          <SectionTitle>Aufwand</SectionTitle>
+          <SectionTitle>{tr('Aufwand')}</SectionTitle>
           <Chips options={EFFORTS} value={effort} onChange={setEffort} />
 
-          <SectionTitle>Wie oft?</SectionTitle>
+          <SectionTitle>{tr('Wie oft?')}</SectionTitle>
           <Chips
             options={[
-              { key: 'none', label: 'Einmalig' },
-              { key: 'day', label: 'Täglich' },
-              { key: 'week', label: 'Wöchentlich' },
-              { key: 'month', label: 'Monatlich' },
+              { key: 'none', label: tr('Einmalig') },
+              { key: 'day', label: tr('Täglich') },
+              { key: 'week', label: tr('Wöchentlich') },
+              { key: 'month', label: tr('Monatlich') },
             ]}
             value={repeatUnit}
             onChange={setRepeatUnit}
@@ -281,13 +282,13 @@ export default function EditTask() {
             </View>
           ) : null}
 
-          <SectionTitle>{repeatUnit === 'none' ? 'Bis wann?' : 'Nächstes Mal'}</SectionTitle>
+          <SectionTitle>{repeatUnit === 'none' ? tr('Bis wann?') : tr('Nächstes Mal')}</SectionTitle>
           <Chips
             options={[
-              ...(repeatUnit === 'none' ? [{ key: 'none', label: 'Ohne Datum' }] : []),
-              { key: today, label: 'Heute' },
-              { key: addDays(today, 1), label: 'Morgen' },
-              { key: addDays(today, 7), label: 'In einer Woche' },
+              ...(repeatUnit === 'none' ? [{ key: 'none', label: tr('Ohne Datum') }] : []),
+              { key: today, label: tr('Heute') },
+              { key: addDays(today, 1), label: tr('Morgen') },
+              { key: addDays(today, 7), label: tr('In einer Woche') },
             ]}
             value={due ?? 'none'}
             onChange={(k) => setDue(k === 'none' ? null : k)}
@@ -299,9 +300,9 @@ export default function EditTask() {
                 alignItems: 'center',
                 gap: Spacing.three,
               }}>
-              <Button title="−1 Tag" variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, -1))} />
+              <Button title={tr('−1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, -1))} />
               <ThemedText>{dueLabel(due, today)}</ThemedText>
-              <Button title="+1 Tag" variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, 1))} />
+              <Button title={tr('+1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, 1))} />
             </View>
           ) : null}
         </>

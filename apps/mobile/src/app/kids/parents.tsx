@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { KidAvatar, StarCount, useKids } from '@/components/kid-bits';
 import { Chips, SectionTitle, Toast } from '@/components/controls';
@@ -39,19 +40,19 @@ export default function KidsParents() {
   const [avatarFor, setAvatarFor] = useState<string | null>(null);
   if (!household) return null;
   const waiting = openClaims(claims);
-  const kidName = (id: string) => kids.find((k) => k.id === id)?.display_name ?? 'Kind';
-  const taskTitle = (id: string) => titles.rows.find((t) => t.id === id)?.title ?? 'Ämtli';
+  const kidName = (id: string) => kids.find((k) => k.id === id)?.display_name ?? tr('Kind');
+  const taskTitle = (id: string) => titles.rows.find((t) => t.id === id)?.title ?? tr('Ämtli');
 
   async function decide(id: string, ok: boolean) {
     const { error: e } = await supabase.rpc('confirm_kid_claim', { p_claim_id: id, p_ok: ok });
-    setMessage(e ? friendlyError(e) : ok ? 'Bestätigt, Sterne gutgeschrieben' : 'Nicht gezählt');
+    setMessage(e ? friendlyError(e) : ok ? tr('Bestätigt, Sterne gutgeschrieben') : tr('Nicht gezählt'));
     reload();
   }
 
   async function addReward(r?: { title: string; emoji: string; stars: number }) {
     setError(null);
     const n = r ? r.stars : Number(cost);
-    if (!Number.isInteger(n) || n < 1 || n > 500) return setError('Bitte 1 bis 500 Sterne angeben.');
+    if (!Number.isInteger(n) || n < 1 || n > 500) return setError(tr('Bitte 1 bis 500 Sterne angeben.'));
     const { error: e } = await supabase.from('kid_rewards').insert({
       household_id: household!.id,
       member_id: forKid === 'all' ? null : forKid,
@@ -66,7 +67,7 @@ export default function KidsParents() {
 
   async function redeem(rewardId: string, kidId: string) {
     const { error: e } = await supabase.rpc('redeem_reward', { p_reward_id: rewardId, p_member_id: kidId });
-    setMessage(e ? friendlyError(e) : 'Eingelöst. Viel Spass!');
+    setMessage(e ? friendlyError(e) : tr('Eingelöst. Viel Spass!'));
     reload();
   }
 
@@ -84,24 +85,24 @@ export default function KidsParents() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Für Eltern' }} />
+      <Stack.Screen options={{ title: tr('Für Eltern') }} />
       <Screen>
-        <SectionTitle>{`Zu bestätigen (${waiting.length})`}</SectionTitle>
+        <SectionTitle>{tr('Zu bestätigen ({0})', waiting.length)}</SectionTitle>
         {waiting.length === 0 ? (
-          <Hint>Wenn ein Kind ein Ämtli als fertig meldet, bestätigst du es hier. Erst dann gibt es Sterne.</Hint>
+          <Hint>{tr('Wenn ein Kind ein Ämtli als fertig meldet, bestätigst du es hier. Erst dann gibt es Sterne.')}</Hint>
         ) : null}
         {waiting.map((c) => (
           <Card key={c.id}>
             <ThemedText type="smallBold">{`${kidName(c.member_id)}: ${taskTitle(c.task_id)}`}</ThemedText>
-            <Hint>{`${'⭐'.repeat(c.stars)} · gemeldet ${formatDateTime(c.claimed_at)}`}</Hint>
+            <Hint>{tr('{0} · gemeldet {1}', '⭐'.repeat(c.stars), formatDateTime(c.claimed_at))}</Hint>
             <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-              <Button title="Bestätigen" icon="check" onPress={() => decide(c.id, true)} />
-              <Button title="Noch nicht" variant="secondary" onPress={() => decide(c.id, false)} />
+              <Button title={tr('Bestätigen')} icon="check" onPress={() => decide(c.id, true)} />
+              <Button title={tr('Noch nicht')} variant="secondary" onPress={() => decide(c.id, false)} />
             </View>
           </Card>
         ))}
 
-        <SectionTitle>Sterne und Belohnungen</SectionTitle>
+        <SectionTitle>{tr('Sterne und Belohnungen')}</SectionTitle>
         {kids.map((k) => {
           const { have } = balance(stars, k.id);
           const goals = rewardsFor(rewards, k.id, have);
@@ -111,7 +112,7 @@ export default function KidsParents() {
                 <Pressable
                   onPress={() => setAvatarFor(avatarFor === k.id ? null : k.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Bild für ${k.display_name} wählen`}>
+                  accessibilityLabel={tr('Bild für {0} wählen', k.display_name)}>
                   <KidAvatar kid={k} size={52} />
                 </Pressable>
                 <ThemedText type="smallBold" style={{ flex: 1 }}>
@@ -126,7 +127,7 @@ export default function KidsParents() {
                       key={a}
                       onPress={() => setAvatar(k.id, a)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Bild ${a}`}
+                      accessibilityLabel={tr('Bild {0}', a)}
                       style={[styles.avatarPick, { backgroundColor: theme.backgroundSelected }]}>
                       <ThemedText style={{ fontSize: 26, lineHeight: 34 }}>{a}</ThemedText>
                     </Pressable>
@@ -136,14 +137,14 @@ export default function KidsParents() {
               {goals.map(({ reward, ready }) => (
                 <View key={reward.id} style={styles.rewardRow}>
                   <ThemedText style={{ flex: 1 }}>{`${reward.emoji ?? '🎁'} ${reward.title} · ${reward.stars} ⭐`}</ThemedText>
-                  {ready ? <Button title="Einlösen" variant="secondary" onPress={() => redeem(reward.id, k.id)} /> : null}
+                  {ready ? <Button title={tr('Einlösen')} variant="secondary" onPress={() => redeem(reward.id, k.id)} /> : null}
                 </View>
               ))}
             </Card>
           );
         })}
 
-        <SectionTitle>Neue Belohnung</SectionTitle>
+        <SectionTitle>{tr('Neue Belohnung')}</SectionTitle>
         {rewards.length === 0 ? (
           <Chips
             options={REWARD_IDEAS.map((r) => ({ key: r.title, label: `${r.emoji} ${r.title} (${r.stars})` }))}
@@ -151,35 +152,35 @@ export default function KidsParents() {
             onChange={(t) => addReward(REWARD_IDEAS.find((r) => r.title === t))}
           />
         ) : null}
-        <Field label="Belohnung" value={title} onChangeText={setTitle} placeholder="z. B. Glace essen gehen" maxLength={60} />
+        <Field label={tr('Belohnung')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Glace essen gehen')} maxLength={60} />
         <View style={{ flexDirection: 'row', gap: Spacing.two }}>
           <View style={{ flex: 1 }}>
-            <Field label="Sterne" value={cost} onChangeText={setCost} keyboardType="number-pad" />
+            <Field label={tr('Sterne')} value={cost} onChangeText={setCost} keyboardType="number-pad" />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="Bild" value={emoji} onChangeText={setEmoji} maxLength={4} />
+            <Field label={tr('Bild')} value={emoji} onChangeText={setEmoji} maxLength={4} />
           </View>
         </View>
         {kids.length > 1 ? (
           <Chips
-            options={[{ key: 'all', label: 'Für alle Kinder' }, ...kids.map((k) => ({ key: k.id, label: k.display_name }))]}
+            options={[{ key: 'all', label: tr('Für alle Kinder') }, ...kids.map((k) => ({ key: k.id, label: k.display_name }))]}
             value={forKid}
             onChange={setForKid}
           />
         ) : null}
         <ErrorText>{error}</ErrorText>
-        <Button title="Belohnung hinzufügen" onPress={() => addReward()} disabled={!title.trim()} />
+        <Button title={tr('Belohnung hinzufügen')} onPress={() => addReward()} disabled={!title.trim()} />
 
         {rewards.length > 0 ? (
           <>
-            <SectionTitle>Alle Belohnungen</SectionTitle>
+            <SectionTitle>{tr('Alle Belohnungen')}</SectionTitle>
             {rewards.map((r) => (
               <View key={r.id} style={styles.rewardRow}>
                 <ThemedText
                   style={{
                     flex: 1,
                   }}>{`${r.emoji ?? '🎁'} ${r.title} · ${r.stars} ⭐${r.member_id ? ` · ${kidName(r.member_id)}` : ''}`}</ThemedText>
-                <Button title="Entfernen" variant="ghost" onPress={() => archive(r.id)} />
+                <Button title={tr('Entfernen')} variant="ghost" onPress={() => archive(r.id)} />
               </View>
             ))}
           </>

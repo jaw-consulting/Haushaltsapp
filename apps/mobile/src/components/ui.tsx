@@ -14,6 +14,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { tr } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
@@ -185,7 +186,7 @@ export function Button({
         variant === 'secondary' ? { borderWidth: 1, borderColor: theme.border } : null,
       ]}>
       {loading ? (
-        <ActivityIndicator color={fg} accessibilityLabel="Lädt" />
+        <ActivityIndicator color={fg} accessibilityLabel={tr('Lädt')} />
       ) : (
         <>
           {icon ? <Icon name={icon} size={20} color={fg} /> : null}
@@ -302,7 +303,7 @@ export function ToggleRow({
 export function Loading() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <ActivityIndicator accessibilityLabel="Lädt" />
+      <ActivityIndicator accessibilityLabel={tr('Lädt')} />
     </View>
   );
 }

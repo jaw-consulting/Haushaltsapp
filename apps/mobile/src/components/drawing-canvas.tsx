@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Image as SvgImage, Line, Pattern, Polygon, Rect, Text as SvgText, Defs } from 'react-native-svg';
+import { tr } from '@/i18n';
 
 import { arrowHead, measureTicks, SHAPE_COLORS, type Shape } from '@/lib/bauplaner';
 import { useTheme } from '@/hooks/use-theme';
@@ -71,7 +72,7 @@ export function DrawingCanvas({
       {onStart ? (
         <View
           style={StyleSheet.absoluteFill}
-          accessibilityLabel="Zeichenfläche"
+          accessibilityLabel={tr('Zeichenfläche')}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}
           onResponderTerminationRequest={() => false}

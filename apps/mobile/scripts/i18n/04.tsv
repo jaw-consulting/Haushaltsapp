@@ -1,0 +1,100 @@
+Meldung wartet	Signalement en attente	Report waiting
+Meldungen warten	Signalements en attente	Reports waiting
+Sterne, Belohnungen, Bilder	Étoiles, récompenses, images	Stars, rewards, pictures
+Kind	Enfant	Child
+Bestätigt, Sterne gutgeschrieben	Confirmé, étoiles créditées	Confirmed, stars added
+Nicht gezählt	Pas compté	Not counted
+Bitte 1 bis 500 Sterne angeben.	Indique entre 1 et 500 étoiles.	Please enter 1 to 500 stars.
+Eingelöst. Viel Spass!	Échangé. Amuse-toi bien !	Redeemed. Have fun!
+Zu bestätigen ({0})	À confirmer ({0})	To confirm ({0})
+Wenn ein Kind ein Ämtli als fertig meldet, bestätigst du es hier. Erst dann gibt es Sterne.	Quand un enfant signale une tâche comme terminée, tu la confirmes ici. Les étoiles ne sont données qu’ensuite.	When a child reports a chore as done, you confirm it here. Only then are stars given.
+{0} · gemeldet {1}	{0} · signalé {1}	{0} · reported {1}
+Bestätigen	Confirmer	Confirm
+Noch nicht	Pas encore	Not yet
+Sterne und Belohnungen	Étoiles et récompenses	Stars and rewards
+Bild für {0} wählen	Choisir une image pour {0}	Choose picture for {0}
+Bild {0}	Image {0}	Picture {0}
+Einlösen	Échanger	Redeem
+Neue Belohnung	Nouvelle récompense	New reward
+Belohnung	Récompense	Reward
+z. B. Glace essen gehen	p. ex. aller manger une glace	e.g. go out for ice cream
+Sterne	Étoiles	Stars
+Bild	Image	Picture
+Für alle Kinder	Pour tous les enfants	For all children
+Belohnung hinzufügen	Ajouter une récompense	Add reward
+Alle Belohnungen	Toutes les récompenses	All rewards
+Entfernen	Retirer	Remove
+Du bist die letzte Person mit Konto	Tu es la dernière personne avec un compte	You are the last person with an account
+Ohne dich kann niemand mehr auf «{0}» zugreifen. Du kannst den Haushalt stattdessen löschen.	Sans toi, plus personne ne peut accéder à « {0} ». Tu peux plutôt supprimer le ménage.	Without you nobody can access “{0}” any more. You can delete the household instead.
+«{0}» verlassen	Quitter « {0} »	Leave “{0}”
+Deine festen Ämtli und Ressorts gehen an eine Admin-Person, Rotationen laufen ohne dich weiter.	Tes tâches fixes et tes domaines passent à un·e admin, les rotations continuent sans toi.	Your fixed chores and areas go to an admin, rotations carry on without you.
+Dein bisheriger Verlauf und deine Einzahlungen bleiben im Haushalt, angezeigt als «Ehemaliges Mitglied».	Ton historique et tes versements restent dans le ménage, affichés comme « Ancien membre ».	Your history and deposits stay in the household, shown as “Former member”.
+Du bist die einzige Admin-Person. Wer übernimmt?	Tu es le seul ou la seule admin. Qui prend le relais ?	You are the only admin. Who takes over?
+Kleiner Einkauf (Brot, Milch)	Petites courses (pain, lait)	Small shop (bread, milk)
+Windeln und Feuchttücher kaufen	Acheter couches et lingettes	Buy nappies and wipes
+Geschenk besorgen (Geburtstag, Kita-Fest)	Trouver un cadeau (anniversaire, fête de la crèche)	Get a present (birthday, nursery party)
+Wäsche waschen	Faire la lessive	Do the laundry
+Kochen Mittagessen	Préparer le dîner	Cook lunch
+Glühbirnen ersetzen	Changer les ampoules	Replace light bulbs
+ für {0}	 pour {0}	 for {0}
+«{0}»{1} eingetragen	« {0} »{1} enregistré	“{0}”{1} logged
+Aufwand {0}	Effort {0}	Effort {0}
+Etwas erledigt, das nicht geplant war? Kurz eintragen, dann zählt es mit und alle sehen es.	Fait quelque chose d’imprévu ? Note-le vite : ça compte et tout le monde le voit.	Did something that wasn’t planned? Log it quickly so it counts and everyone sees it.
+Was hast du gemacht? z. B. Windeln	Qu’as-tu fait ? p. ex. couches	What did you do? e.g. nappies
+Was hast du gemacht?	Qu’as-tu fait ?	What did you do?
+Wer?	Qui ?	Who?
+Vorschläge	Suggestions	Suggestions
+«{0}» eintragen	Noter « {0} »	Log “{0}”
+Eigener Eintrag, Aufwand mittel	Entrée libre, effort moyen	Custom entry, medium effort
+Oft gebraucht	Souvent utilisé	Often used
+Fertig	Terminé	Done
+Entfernen?	Retirer ?	Remove?
+{0} wird aus dem Haushalt entfernt.	{0} sera retiré·e du ménage.	{0} will be removed from the household.
+Darf einladen, Module ändern und Mitglieder verwalten	Peut inviter, changer les modules et gérer les membres	Can invite, change modules and manage members
+Person ohne Login. Möchte sie die App selbst nutzen, schick ihr eine persönliche Einladung. Ihr bisheriger Verlauf bleibt erhalten.	Personne sans compte. Si elle veut utiliser l’app elle-même, envoie-lui une invitation personnelle. Son historique est conservé.	Person without login. If they want to use the app themselves, send them a personal invitation. Their history is kept.
+Aus dem Haushalt entfernen	Retirer du ménage	Remove from household
+Ausgeschaltete Module werden für alle im Haushalt ausgeblendet.	Les modules désactivés sont masqués pour tout le ménage.	Switched-off modules are hidden for everyone in the household.
+Offen	Ouvert	Open
+Später: {0}	Plus tard : {0}	Later: {0}
+Woche verteilt	Semaine répartie	Week planned
+Nichts zu verteilen	Rien à répartir	Nothing to plan
+Für die nächsten sieben Tage steht nichts an.	Rien de prévu pour les sept prochains jours.	Nothing coming up in the next seven days.
+Du ({0})	Toi ({0})	You ({0})
+Jemand anderes	Quelqu’un d’autre	Someone else
+{0} von {1} · Rechts: Ich mach's · Links: {2} · Hoch: Später	{0} sur {1} · Droite : Moi · Gauche : {2} · Haut : Plus tard	{0} of {1} · Right: Me · Left: {2} · Up: Later
+Karte {0}	Carte {0}	Card {0}
+Bisher offen	Ouvert jusqu’ici	Open so far
+Bisher: {0}	Jusqu’ici : {0}	So far: {0}
+Später	Plus tard	Later
+Ich mach's	Je m’en charge	I’ll do it
+App Store	App Store	App Store
+Google Play	Google Play	Google Play
+App Store oder Google Play	App Store ou Google Play	App Store or Google Play
+Ihr testet Plus gratis, noch {0} {1}.	Vous testez Plus gratuitement, encore {0} {1}.	You’re trying Plus for free, {0} {1} left.
+Plus ist für euren Haushalt aktiv. Danke!	Plus est actif pour votre ménage. Merci !	Plus is active for your household. Thanks!
+Die Testphase ist vorbei. Alles bleibt lesbar, für Neues in diesen Bereichen braucht ihr Plus.	La période d’essai est terminée. Tout reste lisible ; pour ajouter du nouveau dans ces domaines, il vous faut Plus.	The trial is over. Everything stays readable; for new items in these areas you need Plus.
+Mit Plus	Avec Plus	With Plus
+Ein Abo gilt für alle im Haushalt.	Un abonnement vaut pour tout le ménage.	One subscription covers everyone in the household.
+Immer gratis	Toujours gratuit	Always free
+Ämtli, Fairness-Übersicht, Wochenrückblick, Erinnerungen, Einkaufsliste, Kommentare und Datenexport. Nie Werbung.	Tâches, aperçu de l’équité, bilan de la semaine, rappels, liste de courses, commentaires et export des données. Jamais de publicité.	Chores, fairness overview, weekly recap, reminders, shopping list, comments and data export. Never any ads.
+Abschliessen über {0}	Souscrire via {0}	Subscribe via {0}
+Das Abo kann man abschliessen, sobald die App im Store ist.	L’abonnement sera disponible dès que l’app sera dans le store.	You can subscribe as soon as the app is in the store.
+{0} in die Einkaufsliste übernommen	{0} ajouté(s) à la liste de courses	{0} added to the shopping list
+Projekt löschen?	Supprimer le projet ?	Delete project?
+«{0}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.	« {0} » sera supprimé avec toutes les sous-tâches, plans, matériel, coûts et justificatifs.	“{0}” will be deleted with all subtasks, plans, materials, costs and receipts.
+Bearbeiten	Modifier	Edit
+Verantwortlich: {0}	Responsable : {0}	Responsible: {0}
+Offerten: {0}	Offres : {0}	Quotes: {0}
+{0} Teilaufgaben offen	{0} sous-tâches ouvertes	{0} subtasks open
+{0} Material zu kaufen	{0} articles à acheter	{0} materials to buy
+Zeitachse	Chronologie	Timeline
+Teile das Projekt in Phasen, z. B. Planen, Material besorgen, Bauen. Sie erscheinen hier als Zeitachse.	Divise le projet en phases, p. ex. planifier, acheter le matériel, construire. Elles apparaissent ici sous forme de chronologie.	Split the project into phases, e.g. plan, get materials, build. They appear here as a timeline.
+Handwerker verknüpfen	Lier des artisans	Link tradespeople
+Projekt löschen	Supprimer le projet	Delete project
+Aufgabe	Tâche	Task
+Ohne Phase	Sans phase	No phase
+Teilaufgaben ({0} offen)	Sous-tâches ({0} ouvertes)	Subtasks ({0} open)
+Keine offenen Aufgaben.	Aucune tâche ouverte.	No open tasks.
+{0} Positionen	{0} positions	{0} items
+geschätzt {0}	estimé {0}	estimated {0}
+{0} in die Einkaufsliste	{0} dans la liste de courses	{0} to the shopping list

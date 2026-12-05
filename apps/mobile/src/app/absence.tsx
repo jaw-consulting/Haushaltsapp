@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { memberName } from '@/components/task-row';
@@ -50,37 +51,37 @@ export default function AbsenceScreen() {
   }
 
   const fmt = (iso: string) => formatDayShort(iso);
-  const reasonLabel = { vacation: 'Ferien', sick: 'Krank', other: 'Abwesend' } as const;
+  const reasonLabel = { vacation: tr('Ferien'), sick: tr('Krank'), other: tr('Abwesend') } as const;
 
   return (
     <Screen>
-      {list.rows.length > 0 ? <SectionTitle>Eingetragen</SectionTitle> : null}
+      {list.rows.length > 0 ? <SectionTitle>{tr('Eingetragen')}</SectionTitle> : null}
       {list.rows.map((a) => (
         <Card key={a.id}>
           <ThemedText>{`${memberName(members, a.member_id)}: ${reasonLabel[(a.reason ?? 'other') as keyof typeof reasonLabel]}`}</ThemedText>
           <Hint>{`${fmt(a.starts_on)} bis ${fmt(a.ends_on)}`}</Hint>
           {a.member_id === me?.id || !members.find((m) => m.id === a.member_id)?.user_id ? (
-            <Button title={a.starts_on > today ? 'Löschen' : 'Bin früher zurück'} variant="secondary" onPress={() => end_(a)} />
+            <Button title={a.starts_on > today ? tr('Löschen') : tr('Bin früher zurück')} variant="secondary" onPress={() => end_(a)} />
           ) : null}
         </Card>
       ))}
 
-      <SectionTitle>Neue Abwesenheit</SectionTitle>
-      {selectable.length > 1 ? <Chips options={selectable.map((m) => ({ key: m.id, label: m.id === me?.id ? 'Ich' : m.display_name }))} value={who} onChange={setWho} /> : null}
+      <SectionTitle>{tr('Neue Abwesenheit')}</SectionTitle>
+      {selectable.length > 1 ? <Chips options={selectable.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name }))} value={who} onChange={setWho} /> : null}
       <Chips
         options={[
-          { key: 'vacation', label: 'Ferien' },
-          { key: 'sick', label: 'Krank' },
-          { key: 'other', label: 'Anderes' },
+          { key: 'vacation', label: tr('Ferien') },
+          { key: 'sick', label: tr('Krank') },
+          { key: 'other', label: tr('Anderes') },
         ]}
         value={reason}
         onChange={setReason}
       />
-      <DateStepper label="Von" value={start} onChange={(d) => { setStart(d); if (d > end) setEnd(d); }} min={today} />
-      <DateStepper label="Bis" value={end} onChange={setEnd} min={start} />
-      <Hint>{`${daysBetween(start, end) + 1} Tag(e). Deine Ämtli gehen in dieser Zeit an die anderen.`}</Hint>
+      <DateStepper label={tr('Von')} value={start} onChange={(d) => { setStart(d); if (d > end) setEnd(d); }} min={today} />
+      <DateStepper label={tr('Bis')} value={end} onChange={setEnd} min={start} />
+      <Hint>{tr('{0} Tag(e). Deine Ämtli gehen in dieser Zeit an die anderen.', daysBetween(start, end) + 1)}</Hint>
       <ErrorText>{error}</ErrorText>
-      <Button title="Eintragen" onPress={save} loading={busy} />
+      <Button title={tr('Eintragen')} onPress={save} loading={busy} />
     </Screen>
   );
 }

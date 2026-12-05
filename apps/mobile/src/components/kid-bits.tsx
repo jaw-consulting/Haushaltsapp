@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
 import { useLive } from '@/hooks/use-live';
@@ -57,7 +58,7 @@ export function KidAvatar({ kid, size = 64 }: { kid: Pick<Kid, 'avatar' | 'displ
 
 export function StarCount({ value, size = 22 }: { value: number; size?: number }) {
   return (
-    <ThemedText style={{ fontSize: size, lineHeight: size * 1.3, fontWeight: 800 }} accessibilityLabel={`${value} Sterne`}>
+    <ThemedText style={{ fontSize: size, lineHeight: size * 1.3, fontWeight: 800 }} accessibilityLabel={tr('{0} Sterne', value)}>
       {`⭐ ${value}`}
     </ThemedText>
   );

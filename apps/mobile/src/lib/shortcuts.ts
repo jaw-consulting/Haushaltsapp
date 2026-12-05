@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /** H8: Kurzbefehle. Dieselben Ziele für App-Symbol (lange drücken), Siri-Kurzbefehle und Google Assistant (Link öffnen). */
 export type Shortcut = {
   id: string;
@@ -8,10 +9,10 @@ export type Shortcut = {
 };
 
 export const SHORTCUTS: Shortcut[] = [
-  { id: 'quick-add', title: 'Ämtli erfassen', subtitle: 'In einem Satz', href: '/quick-add', icon: 'symbol:plus.circle' },
-  { id: 'log-done', title: 'Erledigt eintragen', subtitle: 'Zählt auch ungeplant', href: '/log-done', icon: 'symbol:checkmark.circle' },
-  { id: 'shopping', title: 'Einkaufsliste', subtitle: 'Was fehlt?', href: '/shopping', icon: 'symbol:cart' },
-  { id: 'kids', title: 'Kinder-Modus', subtitle: 'Ämtli mit Sternen', href: '/kids', icon: 'symbol:star' },
+  { id: 'quick-add', title: tr('Ämtli erfassen'), subtitle: tr('In einem Satz'), href: '/quick-add', icon: 'symbol:plus.circle' },
+  { id: 'log-done', title: tr('Erledigt eintragen'), subtitle: tr('Zählt auch ungeplant'), href: '/log-done', icon: 'symbol:checkmark.circle' },
+  { id: 'shopping', title: tr('Einkaufsliste'), subtitle: tr('Was fehlt?'), href: '/shopping', icon: 'symbol:cart' },
+  { id: 'kids', title: tr('Kinder-Modus'), subtitle: tr('Ämtli mit Sternen'), href: '/kids', icon: 'symbol:star' },
 ];
 
 export const APP_SCHEME = 'haushaltsapp';

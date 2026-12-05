@@ -1,0 +1,100 @@
+Du bist bereits Mitglied von «{0}».	Tu es déjà membre de « {0} ».	You’re already a member of “{0}”.
+Zum Haushalt	Vers le ménage	Go to household
+Bereits in einem Haushalt	Déjà dans un ménage	Already in a household
+Du gehörst schon zu «{0}». Im Moment kann man nur einem Haushalt angehören. Tritt zuerst aus, um «{1}» beizutreten.	Tu fais déjà partie de « {0} ». Pour l’instant, on ne peut appartenir qu’à un seul ménage. Quitte-le d’abord pour rejoindre « {1} ».	You already belong to “{0}”. For now you can only be in one household. Leave it first to join “{1}”.
+Einladung abgelaufen	Invitation expirée	Invitation expired
+Die Einladung zu «{0}» gilt nicht mehr. Bitte um einen neuen Link.	L’invitation à « {0} » n’est plus valable. Demande un nouveau lien.	The invitation to “{0}” is no longer valid. Ask for a new link.
+Du übernimmst «{0}» mit allen Ämtli und dem bisherigen Verlauf. Die Einladung gilt noch {1} Tag(e).	Tu reprends « {0} » avec toutes les tâches et l’historique. L’invitation est encore valable {1} jour(s).	You take over “{0}” with all chores and history so far. The invitation is valid for {1} more day(s).
+Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {0}Tag(e).	Tu as été invité·e à rejoindre ce ménage. L’invitation est encore valable {0} jour(s).	You’ve been invited to join this household. The invitation is valid for {0} more day(s).
+z. B. Sara	p. ex. Sara	e.g. Sara
+Beitreten	Rejoindre	Join
+Mit Haushalt Plus liest die App Betrag, Datum und Geschäft automatisch vom Beleg.	Avec Ménage Plus, l’app lit automatiquement le montant, la date et le magasin sur le ticket.	With Household Plus the app reads amount, date and shop from the receipt automatically.
+Der Beleg liess sich nicht lesen. Bitte von Hand ergänzen.	Le ticket n’a pas pu être lu. Complète à la main, s’il te plaît.	The receipt couldn’t be read. Please fill in by hand.
+Vom Beleg gelesen. Bitte kurz prüfen.	Lu sur le ticket. Vérifie rapidement.	Read from the receipt. Please check quickly.
+Ausgabe erfassen	Saisir une dépense	Add expense
+Betrag in CHF	Montant en CHF	Amount in CHF
+Bitte einen Betrag wie 47.85 eingeben.	Saisis un montant comme 47.85.	Please enter an amount like 47.85.
+Wofür?	Pour quoi ?	What for?
+Kategorie	Catégorie	Category
+Bezahlt von	Payé par	Paid by
+💰 Kasse	💰 Caisse	💰 Fund
+Für wen?	Pour qui ?	For whom?
+in %	en %	in %
+in CHF	en CHF	in CHF
+Die Prozente müssen zusammen 100 ergeben.	Les pourcentages doivent faire 100 au total.	The percentages must add up to 100.
+Die Beträge müssen zusammen {0} ergeben.	Les montants doivent faire {0} au total.	The amounts must add up to {0}.
+Bitte mindestens eine Person wählen.	Choisis au moins une personne.	Please choose at least one person.
+Datum	Date	Date
+Datum der Ausgabe	Date de la dépense	Date of expense
+Geschäft (optional)	Magasin (facultatif)	Shop (optional)
+z. B. Migros	p. ex. Migros	e.g. Migros
+Beleg	Justificatif	Receipt
+Beleg ansehen	Voir le justificatif	View receipt
+Fotografieren	Photographier	Take photo
+Datei wählen	Choisir un fichier	Choose file
+Betrag, Datum und Geschäft werden automatisch vom Foto gelesen.	Le montant, la date et le magasin sont lus automatiquement sur la photo.	Amount, date and shop are read from the photo automatically.
+Speichern	Enregistrer	Save
+Ausgabe löschen	Supprimer la dépense	Delete expense
+Ehemalig	Ancien	Former
+Kasse	Caisse	Fund
+{0} zahlt {1} in die Kasse	{0} verse {1} dans la caisse	{0} pays {1} into the fund
+Bilanz pro Person	Bilan par personne	Balance per person
+Eingezahlt {0} · Bezahlt {1} · Anteil {2}	Versé {0} · Payé {1} · Part {2}	Deposited {0} · Paid {1} · Share {2}
+Ausgleich	Équilibrage	Settle up
+Alles ausgeglichen. Nichts zu tun.	Tout est équilibré. Rien à faire.	All settled. Nothing to do.
+Per TWINT oder Überweisung, danach hier als erledigt markieren.	Par TWINT ou virement, puis marquer ici comme fait.	Via TWINT or bank transfer, then mark as done here.
+Erledigt	Fait	Done
+Eingezahlt	Versé	Deposited
+Erledigt: {0}	Fait : {0}	Done: {0}
+Ausgaben nach Kategorie ({0})	Dépenses par catégorie ({0})	Expenses by category ({0})
+Keine Ausgaben in diesem Monat.	Aucune dépense ce mois-ci.	No expenses this month.
+Als PDF exportieren	Exporter en PDF	Export as PDF
+Als PDF exportieren (Plus)	Exporter en PDF (Plus)	Export as PDF (Plus)
+Jede Person zahlt monatlich in die gemeinsame Kasse ein. Die App erinnert am Monatsanfang und ihr bestätigt mit einem Tipp.	Chaque personne verse chaque mois dans la caisse commune. L’app vous le rappelle en début de mois et vous confirmez d’un geste.	Everyone pays into the shared fund each month. The app reminds you at the start of the month and you confirm with one tap.
+Fester Betrag	Montant fixe	Fixed amount
+Nach Anteil, z. B. 60/40	Selon la part, p. ex. 60/40	By share, e.g. 60/40
+{0} pro Monat (CHF)	{0} par mois (CHF)	{0} per month (CHF)
+Gesamt pro Monat (CHF)	Total par mois (CHF)	Total per month (CHF)
+Anteil {0} in %	Part {0} en %	Share {0} in %
+Zusammen {0} %. Es braucht 100 %.	Total {0} %. Il faut 100 %.	Total {0} %. It needs to be 100 %.
+Einzahlung nachtragen	Ajouter un versement	Add a past deposit
+Betrag für {0} (CHF)	Montant pour {0} (CHF)	Amount for {0} (CHF)
+Einzahlung erfassen	Saisir un versement	Record deposit
+Letzte Einzahlungen	Derniers versements	Recent deposits
+Miete	Loyer	Rent
+Strom	Électricité	Electricity
+Internet & Handy	Internet & mobile	Internet & mobile
+Serafe	Serafe	Serafe
+Hausrat & Haftpflicht	Ménage & RC	Contents & liability insurance
+Halbtax / GA	Demi-tarif / AG	Half Fare / GA
+alle {0} Monate	tous les {0} mois	every {0} months
+Fixkosten pro Monat	Frais fixes par mois	Fixed costs per month
+Jährliche Kosten sind auf 12 Monate verteilt. Fällige Beträge bucht die App beim Öffnen der Kasse selbst.	Les coûts annuels sont répartis sur 12 mois. L’app comptabilise elle-même les montants dus à l’ouverture de la caisse.	Yearly costs are spread over 12 months. The app books due amounts itself when you open the fund.
+{0} · nächstes Mal {1}{2}{3}	{0} · prochaine fois {1}{2}{3}	{0} · next time {1}{2}{3}
+Was?	Quoi ?	What?
+z. B. Miete	p. ex. loyer	e.g. rent
+Ungefährer Betrag in CHF	Montant approximatif en CHF	Approximate amount in CHF
+Wie oft?	À quelle fréquence ?	How often?
+Nächstes Mal	Prochaine fois	Next time
+Nächste Fälligkeit	Prochaine échéance	Next due date
+Jedes Mal nach dem Betrag fragen	Demander le montant à chaque fois	Ask for the amount each time
+Für Rechnungen mit wechselndem Betrag, z. B. Strom	Pour les factures au montant variable, p. ex. l’électricité	For bills that vary, e.g. electricity
+Aktiv	Actif	Active
+Wird auf alle Erwachsenen gleich aufgeteilt. Bezahlt von: {0}.	Réparti à parts égales entre tous les adultes. Payé par : {0}.	Split equally among all adults. Paid by: {0}.
+Neue wiederkehrende Ausgabe	Nouvelle dépense récurrente	New recurring expense
+Häufig in der Schweiz	Fréquent en Suisse	Common in Switzerland
+Super, {0}! {1}	Super, {0} ! {1}	Great, {0}! {1}
+Hallo {0}!	Salut {0} !	Hi {0}!
+{0} {1} auf Mami oder Papi	{0} {1} chez maman ou papa	{0} {1} with Mum or Dad
+Alles erledigt für heute!	Tout est fait pour aujourd’hui !	All done for today!
+{0}, gemeldet, wartet auf Bestätigung	{0}, signalé, attend la confirmation	{0}, reported, waiting for confirmation
+Wartet auf Bestätigung	Attend la confirmation	Waiting for confirmation
+Dafür sammelst du	Tu collectionnes pour ça	You’re collecting for this
+ – geschafft!	 – réussi !	 – done!
+Kinder-Modus verlassen, gedrückt halten	Quitter le mode enfants, maintenir appuyé	Leave kids mode, press and hold
+Für Eltern: gedrückt halten zum Verlassen	Pour les parents : maintenir appuyé pour quitter	For parents: press and hold to leave
+Füge zuerst ein Kind als «Person ohne Login» hinzu. Es braucht kein eigenes Handy und kein Konto.	Ajoute d’abord un enfant comme « personne sans compte ». Il n’a besoin ni de téléphone ni de compte.	First add a child as a “person without login”. They need no phone and no account.
+Person ohne Login hinzufügen	Ajouter une personne sans compte	Add person without login
+Wer bist du?	Qui es-tu ?	Who are you?
+Ich bin {0}	Je suis {0}	I’m {0}
+Bestätigen und Belohnungen	Confirmations et récompenses	Confirmations and rewards

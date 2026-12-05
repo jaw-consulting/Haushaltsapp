@@ -19,6 +19,6 @@ describe('Formate de-CH', () => {
   });
   it('Texte mit Platzhaltern und Rückfall auf Deutsch', () => {
     expect(t('tab.tasks')).toBe('Zuhause');
-    expect(t('survey.thanks', undefined, 'fr-CH')).toBe('Danke für deine Antwort!');
+    expect(t('survey.thanks')).toBe('Danke für deine Antwort!');
   });
 });

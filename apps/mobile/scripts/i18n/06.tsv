@@ -1,0 +1,95 @@
+Dauer	Durée	Duration
+Bis {0}	Jusqu’au {0}	Until {0}
+Phase abgeschlossen	Phase terminée	Phase completed
+Phase löschen	Supprimer la phase	Delete phase
+Teilaufgaben und Material der Phase bleiben im Projekt.	Les sous-tâches et le matériel de la phase restent dans le projet.	The phase’s subtasks and materials stay in the project.
+«{0}» erfasst	« {0} » enregistré	“{0}” added
+Erkannt: {0}	Reconnu : {0}	Recognised: {0}
+Erfassen	Saisir	Add
+Schreib einfach, wie du es sagen würdest	Écris simplement comme tu le dirais	Just write it the way you’d say it
+Mit allen Optionen erfassen	Saisir avec toutes les options	Add with all options
+Wie viel Zeit hast du?	Combien de temps as-tu ?	How much time do you have?
+5 Minuten	5 minutes	5 minutes
+10 Minuten	10 minutes	10 minutes
+15 Minuten	15 minutes	15 minutes
+Noch {0}	Encore {0}	{0} left
+Alles geschafft! Stark.	Tout est fait ! Bravo.	All done! Great job.
+Zeit um. Super gemacht, der Rest kann warten.	Temps écoulé. Bravo, le reste peut attendre.	Time’s up. Well done, the rest can wait.
+Gerade steht nichts Kleines an	Rien de petit à faire en ce moment	Nothing small to do right now
+Geniess die Pause.	Profite de la pause.	Enjoy the break.
+{0} {1}, zusammen etwa {2} Minuten	{0} {1}, environ {2} minutes en tout	{0} {1}, about {2} minutes in total
+{0} {1} · ca. {2} Min.	{0} {1} · env. {2} min	{0} {1} · approx. {2} min
+Los geht's	C’est parti	Let’s go
+Neues Passwort	Nouveau mot de passe	New password
+mindestens 8 Zeichen	au moins 8 caractères	at least 8 characters
+Danach bist du angemeldet.	Ensuite, tu es connecté·e.	You’ll be signed in afterwards.
+In diesem Raum gibt es keine Ämtli.	Aucune tâche dans cette pièce.	There are no chores in this room.
+Grün: noch Zeit. Orange: ungefähr jetzt. Rot: deutlich drüber. Den Raum eines Ämtlis änderst du unter «Mehr Optionen».	Vert : encore le temps. Orange : à peu près maintenant. Rouge : nettement en retard. Tu changes la pièce d’une tâche sous « Plus d’options ».	Green: still time. Orange: about now. Red: well overdue. Change a chore’s room under “More options”.
+Einzahlung löschen?	Supprimer le versement ?	Delete deposit?
+Noch {0} pro Monat, um das Ziel rechtzeitig zu erreichen.	Encore {0} par mois pour atteindre l’objectif à temps.	{0} per month to reach the goal in time.
+Einzahlen	Verser	Deposit
+Noch keine Einzahlungen.	Aucun versement pour l’instant.	No deposits yet.
+Lange drücken, um eine Einzahlung zu löschen.	Appuie longuement pour supprimer un versement.	Long-press to delete a deposit.
+Sparziel archivieren	Archiver l’objectif d’épargne	Archive savings goal
+Wofür spart ihr?	Pour quoi épargnez-vous ?	What are you saving for?
+z. B. Sommerferien	p. ex. vacances d’été	e.g. summer holidays
+Zielbetrag in CHF	Montant visé en CHF	Target amount in CHF
+Bitte einen Betrag wie 3000 eingeben.	Saisis un montant comme 3000.	Please enter an amount like 3000.
+Bis wann?	Pour quand ?	By when?
+Ohne Datum	Sans date	No date
+In 3 Monaten	Dans 3 mois	In 3 months
+In 6 Monaten	Dans 6 mois	In 6 months
+In einem Jahr	Dans un an	In one year
+Morgen-Erinnerung	Rappel du matin	Morning reminder
+Eine Mitteilung mit deinen Ämtli des Tages	Une notification avec tes tâches du jour	A notification with your chores for the day
+−30 Min	−30 min	−30 min
++30 Min	+30 min	+30 min
+Wochenrückblick	Bilan de la semaine	Weekly recap
+Sonntagabend: Was ihr diese Woche geschafft habt	Dimanche soir : ce que vous avez accompli cette semaine	Sunday evening: what you got done this week
+Überfällige Ämtli erinnern wir einmal nach 24 Stunden. Anstupsen kommt immer neutral von der App.	Pour les tâches en retard, nous envoyons un rappel après 24 heures. Les relances viennent toujours de l’app, de façon neutre.	We remind you once about overdue chores after 24 hours. Nudges always come neutrally from the app.
+Mitteilungen auf diesem Gerät erlauben	Autoriser les notifications sur cet appareil	Allow notifications on this device
+Mitteilungen sind eingerichtet.	Les notifications sont activées.	Notifications are set up.
+Mitteilungen sind in den Systemeinstellungen ausgeschaltet.	Les notifications sont désactivées dans les réglages du système.	Notifications are turned off in system settings.
+Mitteilungen gehen nur auf einem echten Handy.	Les notifications ne fonctionnent que sur un vrai téléphone.	Notifications only work on a real phone.
+Mitteilungen sind in dieser Test-Version noch nicht verfügbar.	Les notifications ne sont pas encore disponibles dans cette version de test.	Notifications aren’t available in this test version yet.
+Anonyme Nutzungsstatistik	Statistiques d’utilisation anonymes	Anonymous usage statistics
+Hilft uns, die App zu verbessern. Ohne Inhalte: keine Ämtli-Titel, Kommentare oder Beträge.	Nous aide à améliorer l’app. Sans contenu : pas de titres de tâches, de commentaires ni de montants.	Helps us improve the app. No content: no chore titles, comments or amounts.
+Jan.	janv.	Jan
+Feb.	févr.	Feb
+Aug.	août	Aug
+Sept.	sept.	Sep
+Okt.	oct.	Oct
+Nov.	nov.	Nov
+Dez.	déc.	Dec
+ · im {0}	 · en {0}	 · in {0}
+ · {0} bis {1}	 · {0} à {1}	 · {0} to {1}
+Abwechselnd	À tour de rôle	Taking turns
+Später zuweisen	Attribuer plus tard	Assign later
+Wähle aus, was bei euch anfällt. Alles lässt sich später ändern.	Choisis ce qui vous concerne. Tout peut être modifié plus tard.	Pick what needs doing at your place. Everything can be changed later.
+Wie wohnt ihr?	Comment habitez-vous ?	How do you live?
+🏢 Wohnung	🏢 Appartement	🏢 Apartment
+🏡 Haus	🏡 Maison	🏡 House
+Eigentum	Propriétaire	Owned
+Kinder im Haushalt?	Des enfants dans le ménage ?	Children in the household?
+Was gehört zu euch? (antippen)	Qu’avez-vous chez vous ? (toucher)	What do you have? (tap)
+Ämtli, die ihr schon habt, sind ausgeblendet.	Les tâches que vous avez déjà sont masquées.	Chores you already have are hidden.
+Alle in {0}	Tous dans {0}	All in {0}
+Wer macht es?	Qui s’en charge ?	Who does it?
+Lade zuerst die anderen ein, dann kannst du «Abwechselnd» wählen.	Invite d’abord les autres, puis tu pourras choisir « À tour de rôle ».	Invite the others first, then you can choose “Taking turns”.
+Einzeln zuweisen	Attribuer une par une	Assign individually
+Pro Ämtli eine andere Person wählen	Choisir une personne par tâche	Choose a person for each chore
+{0} Ämtli übernehmen	Reprendre {0} tâches	Add {0} chores
+Ohne Vorlagen weiter	Continuer sans modèles	Continue without templates
+Alle später zuweisen	Tout attribuer plus tard	Assign all later
+Vorschlag gesendet. Er gilt, sobald die anderen zustimmen.	Proposition envoyée. Elle s’applique dès que les autres l’acceptent.	Proposal sent. It applies once the others agree.
+Gespeichert.	Enregistré.	Saved.
+Wer öfter zuhause ist, übernimmt mehr. Der Zielanteil bestimmt, was in der Statistik als fair gilt. Abwesenheiten rechnet die App selbst heraus.	Qui est plus souvent à la maison en fait plus. La part visée définit ce qui est équitable dans les statistiques. L’app déduit elle-même les absences.	Whoever is home more does more. The target share sets what counts as fair in the statistics. The app accounts for absences itself.
+Gilt jetzt	En vigueur	Now in effect
+Sobald eine zweite erwachsene Person dabei ist, könnt ihr hier den Anteil festlegen.	Dès qu’un deuxième adulte est là, vous pouvez définir la part ici.	Once a second adult joins, you can set the share here.
+Hilfe: Tage pro Woche tagsüber zuhause	Aide : jours par semaine à la maison en journée	Help: days per week at home during the day
+Vorschlag berechnen	Calculer une proposition	Calculate suggestion
+Neuer Zielanteil	Nouvelle part visée	New target share
+Teile pro Person: 2 und 1 heisst zwei Drittel und ein Drittel.	Parts par personne : 2 et 1 signifie deux tiers et un tiers.	Parts per person: 2 and 1 means two thirds and one third.
+Zur Bestätigung vorschlagen	Proposer pour confirmation	Propose for approval
+App-Symbol lange drücken	Appuyer longuement sur l’icône	Long-press the app icon
+Halte das Symbol der App gedrückt. Du kannst einen Eintrag auch als eigenes Symbol auf den Startbildschirm ziehen.	Maintiens l’icône de l’app appuyée. Tu peux aussi glisser une entrée sur l’écran d’accueil comme icône à part.	Press and hold the app icon. You can also drag an entry to the home screen as its own icon.

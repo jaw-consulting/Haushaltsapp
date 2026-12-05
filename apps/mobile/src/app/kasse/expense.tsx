@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { DateStepper } from '@/components/bau-bits';
 import { Chips, SectionTitle } from '@/components/controls';
@@ -79,12 +80,12 @@ export default function ExpenseScreen() {
     setReceipt(file);
     setScanNote(null);
     if (!plus.active) {
-      setScanNote('Mit Haushalt Plus liest die App Betrag, Datum und Geschäft automatisch vom Beleg.');
+      setScanNote(tr('Mit Haushalt Plus liest die App Betrag, Datum und Geschäft automatisch vom Beleg.'));
       return;
     }
     if (!canScanReceipts || !file.mime.startsWith('image/')) return;
     const g = await scanReceipt(file.uri);
-    if (!g || (!g.amount && !g.date && !g.shop)) return setScanNote('Der Beleg liess sich nicht lesen. Bitte von Hand ergänzen.');
+    if (!g || (!g.amount && !g.date && !g.shop)) return setScanNote(tr('Der Beleg liess sich nicht lesen. Bitte von Hand ergänzen.'));
     if (g.amount) setAmountText(g.amount.toFixed(2));
     if (g.date) setSpentOn(g.date);
     if (g.shop) {
@@ -92,7 +93,7 @@ export default function ExpenseScreen() {
       if (!title.trim()) setTitle(g.shop);
     }
     if (g.category) setCategory(g.category);
-    setScanNote('Vom Beleg gelesen. Bitte kurz prüfen.');
+    setScanNote(tr('Vom Beleg gelesen. Bitte kurz prüfen.'));
   }
 
   async function save() {
@@ -145,19 +146,19 @@ export default function ExpenseScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: params.id ? 'Ausgabe' : 'Ausgabe erfassen' }} />
+      <Stack.Screen options={{ title: params.id ? tr('Ausgabe') : tr('Ausgabe erfassen') }} />
       <Field
-        label="Betrag in CHF"
+        label={tr('Betrag in CHF')}
         value={amountText}
         onChangeText={setAmountText}
         keyboardType="decimal-pad"
         placeholder="0.00"
         autoFocus={!params.id && !params.amount}
       />
-      {amountText && !amount ? <ErrorText>Bitte einen Betrag wie 47.85 eingeben.</ErrorText> : null}
-      <Field label="Wofür?" value={title} onChangeText={setTitle} placeholder={categoryInfo(category).label} maxLength={80} />
+      {amountText && !amount ? <ErrorText>{tr('Bitte einen Betrag wie 47.85 eingeben.')}</ErrorText> : null}
+      <Field label={tr('Wofür?')} value={title} onChangeText={setTitle} placeholder={categoryInfo(category).label} maxLength={80} />
 
-      <SectionTitle>Kategorie</SectionTitle>
+      <SectionTitle>{tr('Kategorie')}</SectionTitle>
       <Chips
         scroll
         options={CASH_CATEGORIES.map((c) => ({ key: c.key, label: `${c.emoji} ${c.label}` }))}
@@ -165,11 +166,11 @@ export default function ExpenseScreen() {
         onChange={setCategory}
       />
 
-      <SectionTitle>Bezahlt von</SectionTitle>
+      <SectionTitle>{tr('Bezahlt von')}</SectionTitle>
       <Chips
         options={[
-          { key: KASSE, label: '💰 Kasse' },
-          ...adults.map((m) => ({ key: m.id, label: m.id === me?.id ? `${m.display_name} (du)` : m.display_name })),
+          { key: KASSE, label: tr('💰 Kasse') },
+          ...adults.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('{0} (du)', m.display_name) : m.display_name })),
         ]}
         value={paidBy}
         onChange={setPaidBy}
@@ -177,14 +178,14 @@ export default function ExpenseScreen() {
 
       {adults.length > 1 ? (
         <>
-          <SectionTitle>Für wen?</SectionTitle>
+          <SectionTitle>{tr('Für wen?')}</SectionTitle>
           <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={forWhom} onChange={toggle} />
           <Chips options={SPLIT_MODES} value={mode} onChange={setMode} />
           {mode !== 'equal'
             ? ordered.map((m) => (
                 <Field
                   key={m.id}
-                  label={`${m.display_name} ${mode === 'percent' ? 'in %' : 'in CHF'}`}
+                  label={`${m.display_name} ${mode === 'percent' ? tr('in %') : tr('in CHF')}`}
                   value={values[m.id] ?? ''}
                   onChangeText={(v) => setValues((s) => ({ ...s, [m.id]: v }))}
                   keyboardType="decimal-pad"
@@ -194,10 +195,10 @@ export default function ExpenseScreen() {
           {amount && !preview ? (
             <ErrorText>
               {mode === 'percent'
-                ? 'Die Prozente müssen zusammen 100 ergeben.'
+                ? tr('Die Prozente müssen zusammen 100 ergeben.')
                 : mode === 'amount'
-                  ? `Die Beträge müssen zusammen ${money2(amount)} ergeben.`
-                  : 'Bitte mindestens eine Person wählen.'}
+                  ? tr('Die Beträge müssen zusammen {0} ergeben.', money2(amount))
+                  : tr('Bitte mindestens eine Person wählen.')}
             </ErrorText>
           ) : null}
           {preview ? (
@@ -206,16 +207,16 @@ export default function ExpenseScreen() {
         </>
       ) : null}
 
-      <SectionTitle>Datum</SectionTitle>
-      <DateStepper value={spentOn} onChange={setSpentOn} label="Datum der Ausgabe" />
-      <Field label="Geschäft (optional)" value={shop} onChangeText={setShop} placeholder="z. B. Migros" maxLength={80} />
+      <SectionTitle>{tr('Datum')}</SectionTitle>
+      <DateStepper value={spentOn} onChange={setSpentOn} label={tr('Datum der Ausgabe')} />
+      <Field label={tr('Geschäft (optional)')} value={shop} onChangeText={setShop} placeholder={tr('z. B. Migros')} maxLength={80} />
 
-      <SectionTitle>Beleg</SectionTitle>
+      <SectionTitle>{tr('Beleg')}</SectionTitle>
       <Card>
         {receipt ? <ThemedText type="smallBold">{`📎 ${receipt.name}`}</ThemedText> : null}
         {!receipt && existingReceipt ? (
           <Button
-            title="Beleg ansehen"
+            title={tr('Beleg ansehen')}
             variant="ghost"
             onPress={async () => {
               const url = await signedUrl(existingReceipt);
@@ -224,19 +225,19 @@ export default function ExpenseScreen() {
           />
         ) : null}
         <View style={{ flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' }}>
-          <Button title="Fotografieren" icon="plus" variant="secondary" onPress={async () => attach(await takePhoto())} />
-          <Button title="Datei wählen" variant="secondary" onPress={async () => attach(await pickFile())} />
+          <Button title={tr('Fotografieren')} icon="plus" variant="secondary" onPress={async () => attach(await takePhoto())} />
+          <Button title={tr('Datei wählen')} variant="secondary" onPress={async () => attach(await pickFile())} />
         </View>
         {scanNote ? (
           <Hint>{scanNote}</Hint>
         ) : plus.active && canScanReceipts ? (
-          <Hint>Betrag, Datum und Geschäft werden automatisch vom Foto gelesen.</Hint>
+          <Hint>{tr('Betrag, Datum und Geschäft werden automatisch vom Foto gelesen.')}</Hint>
         ) : null}
       </Card>
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!amount || (adults.length > 1 && !preview)} />
-      {params.id ? <Button title="Ausgabe löschen" variant="danger" onPress={remove} disabled={busy} /> : null}
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!amount || (adults.length > 1 && !preview)} />
+      {params.id ? <Button title={tr('Ausgabe löschen')} variant="danger" onPress={remove} disabled={busy} /> : null}
     </Screen>
   );
 }

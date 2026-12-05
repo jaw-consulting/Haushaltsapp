@@ -93,7 +93,7 @@ async function axe(page) {
       // Neuer Haushalt ohne Inhalte: leere Zustände prüfen
       for (const k of ['tasks', 'completions', 'shopping_items', 'projects', 'kid_claims']) db[k] = [];
     }
-    const page = await loggedInPage(browser, db, db.users[0], { ...SIZES[sizeName], colorScheme: process.env.DARK ? 'dark' : 'light' });
+    const page = await loggedInPage(browser, db, db.users[0], { ...SIZES[sizeName], colorScheme: process.env.DARK ? 'dark' : 'light', ...(process.env.UILANG ? { locale: process.env.UILANG } : {}) });
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/expo-notifications|favicon|Failed to load resource/.test(m.text())) errs.push(m.text().slice(0, 200)); });
@@ -101,7 +101,7 @@ async function axe(page) {
       errs.length = 0;
       await page.goto(APP + route); await page.waitForTimeout(1800);
       if (process.env.BIG) await bigText(page);
-      const tag = `${sizeName}${process.env.DARK ? '-dunkel' : ''}${process.env.BIG ? '-gross' : ''}${process.env.EMPTY ? '-leer' : ''}-${name}`;
+      const tag = `${sizeName}${process.env.DARK ? '-dunkel' : ''}${process.env.BIG ? '-gross' : ''}${process.env.EMPTY ? '-leer' : ''}${process.env.UILANG ? '-' + process.env.UILANG.slice(0, 2) : ''}-${name}`;
       await page.screenshot({ path: path.join(outDir, `${tag}.png`) });
       const r = await overlaps(page);
       if (r.overlaps.length) report.overlaps.push(`${tag}: ${r.overlaps.slice(0, 5).join(' | ')}`);

@@ -1,8 +1,8 @@
 /** Einheitliche Formate de-CH: TT.MM.JJJJ, 24-Stunden-Zeit, Wochenstart Montag, Zeitzone Zürich. */
-import { LOCALE, TIME_ZONE } from '../i18n';
+import { LOCALE, TIME_ZONE, tr } from '../i18n';
 
-const WEEKDAYS_SHORT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const WEEKDAYS_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const WEEKDAYS_SHORT = [tr('So'), tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa')];
+const WEEKDAYS_LONG = [tr('Sonntag'), tr('Montag'), tr('Dienstag'), tr('Mittwoch'), tr('Donnerstag'), tr('Freitag'), tr('Samstag')];
 
 function isoParts(iso: string): [number, number, number] | null {
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);

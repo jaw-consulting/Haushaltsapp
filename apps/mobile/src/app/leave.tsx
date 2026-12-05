@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Chips } from '@/components/controls';
 import { Button, Card, ErrorText, Hint, Screen, Title } from '@/components/ui';
@@ -31,28 +32,28 @@ export default function Leave() {
   if (others.length === 0) {
     return (
       <Screen>
-        <Title>Du bist die letzte Person mit Konto</Title>
-        <Hint>Ohne dich kann niemand mehr auf «{household.name}» zugreifen. Du kannst den Haushalt stattdessen löschen.</Hint>
-        {me.role === 'admin' ? <Button title="Haushalt löschen" variant="danger" onPress={() => router.replace('/delete-household')} /> : null}
+        <Title>{tr('Du bist die letzte Person mit Konto')}</Title>
+        <Hint>{tr('Ohne dich kann niemand mehr auf «{0}» zugreifen. Du kannst den Haushalt stattdessen löschen.', household.name)}</Hint>
+        {me.role === 'admin' ? <Button title={tr('Haushalt löschen')} variant="danger" onPress={() => router.replace('/delete-household')} /> : null}
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Title>{`«${household.name}» verlassen`}</Title>
+      <Title>{tr('«{0}» verlassen', household.name)}</Title>
       <Card>
-        <Hint>Deine festen Ämtli und Ressorts gehen an eine Admin-Person, Rotationen laufen ohne dich weiter.</Hint>
-        <Hint>Dein bisheriger Verlauf und deine Einzahlungen bleiben im Haushalt, angezeigt als «Ehemaliges Mitglied».</Hint>
+        <Hint>{tr('Deine festen Ämtli und Ressorts gehen an eine Admin-Person, Rotationen laufen ohne dich weiter.')}</Hint>
+        <Hint>{tr('Dein bisheriger Verlauf und deine Einzahlungen bleiben im Haushalt, angezeigt als «Ehemaliges Mitglied».')}</Hint>
       </Card>
       {mustHandOver ? (
         <>
-          <Hint>Du bist die einzige Admin-Person. Wer übernimmt?</Hint>
+          <Hint>{tr('Du bist die einzige Admin-Person. Wer übernimmt?')}</Hint>
           <Chips options={others.map((m) => ({ key: m.id, label: m.display_name }))} value={newAdmin} onChange={setNewAdmin} />
         </>
       ) : null}
       <ErrorText>{error}</ErrorText>
-      <Button title="Haushalt verlassen" variant="danger" loading={busy} disabled={mustHandOver && !newAdmin} onPress={leave} />
+      <Button title={tr('Haushalt verlassen')} variant="danger" loading={busy} disabled={mustHandOver && !newAdmin} onPress={leave} />
     </Screen>
   );
 }

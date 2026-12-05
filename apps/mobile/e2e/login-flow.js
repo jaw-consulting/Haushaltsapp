@@ -56,7 +56,7 @@ async function handler(route) {
 }
 
 async function newUser(browser) {
-  const ctx = await browser.newContext({ viewport: { width: 420, height: 860 } });
+  const ctx = await browser.newContext({ locale: 'de-CH', viewport: { width: 420, height: 860 } });
   await ctx.route(SB + '/**', handler);
   await ctx.routeWebSocket(/supabase\.co/, (ws) => {});
   const page = await ctx.newPage();

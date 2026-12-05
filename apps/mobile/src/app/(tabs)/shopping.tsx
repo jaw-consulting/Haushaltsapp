@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
 import { Icon } from '@/components/icons';
@@ -64,10 +65,10 @@ export default function Shopping() {
   }
 
   function removeList(l: ShoppingList) {
-    Alert.alert('Liste löschen?', `«${l.name}» mit allen Einträgen wird gelöscht.`, [
-      { text: 'Abbrechen', style: 'cancel' },
+    Alert.alert(tr('Liste löschen?'), tr('«{0}» mit allen Einträgen wird gelöscht.', l.name), [
+      { text: tr('Abbrechen'), style: 'cancel' },
       {
-        text: 'Löschen',
+        text: tr('Löschen'),
         style: 'destructive',
         onPress: async () => {
           await supabase.from('shopping_lists').delete().eq('id', l.id);
@@ -85,7 +86,7 @@ export default function Shopping() {
       .filter(Boolean)
       .slice(0, 30);
     if (!household || titles.length === 0) return;
-    if (listId && !plus.active) return setError('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.');
+    if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
     setText('');
     setError(null);
     const { error } = await supabase
@@ -124,41 +125,41 @@ export default function Shopping() {
           ref={input}
           value={text}
           onChangeText={setText}
-          placeholder="Milch, Brot, Äpfel …"
+          placeholder={tr('Milch, Brot, Äpfel …')}
           placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
           onSubmitEditing={add}
           submitBehavior="submit"
-          accessibilityLabel="Hinzufügen"
+          accessibilityLabel={tr('Hinzufügen')}
           style={[styles.addInput, { color: theme.text }]}
         />
         <Pressable
           onPress={add}
           disabled={!text.trim()}
           accessibilityRole="button"
-          accessibilityLabel="Auf die Liste"
+          accessibilityLabel={tr('Auf die Liste')}
           style={[styles.addButton, { backgroundColor: theme.accent, opacity: text.trim() ? 1 : 0.4 }]}>
           <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
         </Pressable>
       </View>
-      <Hint>Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.</Hint>
+      <Hint>{tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>
       <ErrorText>{error}</ErrorText>
     </View>
   );
 
   const amountCard = askAmount ? (
     <Card>
-      <ThemedText style={{ fontWeight: 700 }}>Einkauf erledigt. Betrag erfassen?</ThemedText>
-      <Hint>Dann ist er gleich in der Haushaltskasse und richtig aufgeteilt.</Hint>
+      <ThemedText style={{ fontWeight: 700 }}>{tr('Einkauf erledigt. Betrag erfassen?')}</ThemedText>
+      <Hint>{tr('Dann ist er gleich in der Haushaltskasse und richtig aufgeteilt.')}</Hint>
       <View style={{ flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' }}>
         <Button
-          title="Betrag erfassen"
+          title={tr('Betrag erfassen')}
           onPress={() => {
             setAskAmount(false);
-            router.push({ pathname: '/kasse/expense', params: { category: 'groceries', title: 'Einkauf' } });
+            router.push({ pathname: '/kasse/expense', params: { category: 'groceries', title: tr('Einkauf') } });
           }}
         />
-        <Button title="Nein danke" variant="ghost" onPress={() => setAskAmount(false)} />
+        <Button title={tr('Nein danke')} variant="ghost" onPress={() => setAskAmount(false)} />
       </View>
     </Card>
   ) : null;
@@ -166,12 +167,12 @@ export default function Shopping() {
   const openList = (
     <View style={{ gap: Spacing.two }}>
       {amountCard}
-      <SectionTitle>{`Noch zu kaufen (${open.length})`}</SectionTitle>
+      <SectionTitle>{tr('Noch zu kaufen ({0})', open.length)}</SectionTitle>
       {open.length === 0 && !list.loading ? (
         <Card style={{ alignItems: 'center', paddingVertical: Spacing.four }}>
           <ThemedText style={{ fontSize: 40, lineHeight: 48 }}>🧺</ThemedText>
-          <ThemedText style={{ fontWeight: 700 }}>Alles eingekauft</ThemedText>
-          <Hint>Neues oben eintippen oder mit dem Plus-Knopf.</Hint>
+          <ThemedText style={{ fontWeight: 700 }}>{tr('Alles eingekauft')}</ThemedText>
+          <Hint>{tr('Neues oben eintippen oder mit dem Plus-Knopf.')}</Hint>
         </Card>
       ) : (
         <ListGroup>
@@ -186,38 +187,38 @@ export default function Shopping() {
   const basket =
     done.length > 0 ? (
       <View style={{ gap: Spacing.two }}>
-        <SectionTitle>{`Im Korb (${done.length})`}</SectionTitle>
+        <SectionTitle>{tr('Im Korb ({0})', done.length)}</SectionTitle>
         <ListGroup>
           {done.map((i) => (
             <Item key={i.id} item={i} onToggle={toggle} by={memberName(members, i.checked_by)} />
           ))}
         </ListGroup>
-        <Button title="Gekauftes entfernen" variant="secondary" icon="trash" onPress={clearDone} />
+        <Button title={tr('Gekauftes entfernen')} variant="secondary" icon="trash" onPress={clearDone} />
       </View>
     ) : null;
 
   const listTools = (
     <View style={{ gap: Spacing.two }}>
       {newList === null ? (
-        <ListGroup title="Listen">
-          <ListRow icon="list" title="Weitere Liste" hint="z. B. Baumarkt oder Apotheke" onPress={plus.withPlus(() => setNewList(''))} />
+        <ListGroup title={tr('Listen')}>
+          <ListRow icon="list" title={tr('Weitere Liste')} hint={tr('z. B. Baumarkt oder Apotheke')} onPress={plus.withPlus(() => setNewList(''))} />
           {extraList ? (
-            <ListRow icon="trash" tone="danger" title={`«${extraList.name}» löschen`} onPress={() => removeList(extraList)} />
+            <ListRow icon="trash" tone="danger" title={tr('«{0}» löschen', extraList.name)} onPress={() => removeList(extraList)} />
           ) : null}
         </ListGroup>
       ) : (
         <Card>
           <Field
-            label="Name der Liste"
+            label={tr('Name der Liste')}
             value={newList}
             onChangeText={setNewList}
-            placeholder="z. B. Baumarkt"
+            placeholder={tr('z. B. Baumarkt')}
             maxLength={40}
             autoFocus
             onSubmitEditing={createList}
           />
-          <Button title="Liste anlegen" onPress={createList} disabled={!newList.trim()} />
-          <Button title="Abbrechen" variant="ghost" onPress={() => setNewList(null)} />
+          <Button title={tr('Liste anlegen')} onPress={createList} disabled={!newList.trim()} />
+          <Button title={tr('Abbrechen')} variant="ghost" onPress={() => setNewList(null)} />
         </Card>
       )}
     </View>
@@ -225,12 +226,12 @@ export default function Shopping() {
 
   return (
     <TabScreen
-      title="Einkauf"
-      subtitle={open.length ? `${open.length} ${open.length === 1 ? 'Sache' : 'Sachen'} auf der Liste` : undefined}>
+      title={tr('Einkauf')}
+      subtitle={open.length ? tr('{0} {1} auf der Liste', open.length, open.length === 1 ? tr('Sache') : tr('Sachen')) : undefined}>
       {lists.rows.length > 0 ? (
         <Chips
           scroll
-          options={[{ key: 'main', label: 'Einkauf' }, ...lists.rows.map((l) => ({ key: l.id, label: l.name }))]}
+          options={[{ key: 'main', label: tr('Einkauf') }, ...lists.rows.map((l) => ({ key: l.id, label: l.name }))]}
           value={listId ?? 'main'}
           onChange={setCurrent}
         />

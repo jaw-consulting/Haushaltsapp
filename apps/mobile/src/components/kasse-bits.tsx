@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
@@ -96,10 +97,10 @@ export function DepositReminder({ deposits, plans }: { deposits: CashDeposit[]; 
 
   return (
     <Card>
-      <ThemedText type="smallBold">{`💰 Einzahlung ${monthLabel(month)}`}</ThemedText>
-      <Hint>{`Dein Beitrag in die Haushaltskasse: ${money2(due)}. Überweise ihn wie gewohnt und bestätige hier.`}</Hint>
+      <ThemedText type="smallBold">{tr('💰 Einzahlung {0}', monthLabel(month))}</ThemedText>
+      <Hint>{tr('Dein Beitrag in die Haushaltskasse: {0}. Überweise ihn wie gewohnt und bestätige hier.', money2(due))}</Hint>
       <ErrorText>{error}</ErrorText>
-      <Button title="Eingezahlt" onPress={confirm} loading={busy} />
+      <Button title={tr('Eingezahlt')} onPress={confirm} loading={busy} />
     </Card>
   );
 }
@@ -132,20 +133,20 @@ function RecurringAsk() {
   if (!asks.length) return null;
   return (
     <Card>
-      <ThemedText type="smallBold">Neue Beträge</ThemedText>
+      <ThemedText type="smallBold">{tr('Neue Beträge')}</ThemedText>
       {asks.map((a) => {
         const amount = parseMoney(values[a.recurring_id] ?? '');
         return (
           <View key={a.recurring_id} style={{ gap: Spacing.two }}>
             <Field
-              label={`${a.title} (fällig ${formatDayShort(a.due_on)})`}
+              label={tr('{0} (fällig {1})', a.title, formatDayShort(a.due_on))}
               value={values[a.recurring_id] ?? ''}
               onChangeText={(v) => setValues((s) => ({ ...s, [a.recurring_id]: v }))}
               keyboardType="decimal-pad"
-              placeholder="Betrag in CHF"
+              placeholder={tr('Betrag in CHF')}
             />
             <Button
-              title="Buchen"
+              title={tr('Buchen')}
               variant="secondary"
               disabled={!amount}
               onPress={async () => {
@@ -171,7 +172,7 @@ export function KasseSection() {
   const month = monthStart(today);
   const { expenses, deposits, plans, total } = useKasse({ from: month, to: null });
   const adults = members.filter((m) => m.user_id);
-  const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? 'Ehemalig') : 'Kasse');
+  const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
   const onHand = cashOnHand(total);
   const monthSum = expenses.rows.reduce((s, e) => s + Number(e.amount), 0);
@@ -181,61 +182,61 @@ export function KasseSection() {
       <DepositReminder deposits={deposits.rows} plans={plans.rows} />
       <RecurringAsk />
       <Card>
-        <Hint>Kassenstand</Hint>
+        <Hint>{tr('Kassenstand')}</Hint>
         <ThemedText
           style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, color: onHand < 0 ? theme.danger : theme.text }}
-          accessibilityLabel={`Kassenstand ${money2(onHand)}`}>
+          accessibilityLabel={tr('Kassenstand {0}', money2(onHand))}>
           {money2(onHand)}
         </ThemedText>
         <Hint>{`${monthLabel(month)}: ${money2(monthSum)} ausgegeben`}</Hint>
-        <Button title="Ausgabe erfassen" icon="plus" onPress={() => router.push('/kasse/expense')} />
+        <Button title={tr('Ausgabe erfassen')} icon="plus" onPress={() => router.push('/kasse/expense')} />
       </Card>
 
       {adults.length > 1 ? (
-        <ListGroup title="Bilanz">
+        <ListGroup title={tr('Bilanz')}>
           {adults.map((m) => (
             <ListRow key={m.id} emoji="🙂" title={m.display_name} hint={personStatus(plan, m.id)} />
           ))}
-          <ListRow icon="check" title="Monatsabschluss" hint="Bilanz, Kategorien, Ausgleich" onPress={() => router.push('/kasse/month')} />
+          <ListRow icon="check" title={tr('Monatsabschluss')} hint={tr('Bilanz, Kategorien, Ausgleich')} onPress={() => router.push('/kasse/month')} />
         </ListGroup>
       ) : (
         <ListGroup>
-          <ListRow icon="check" title="Monatsabschluss" hint="Bilanz und Kategorien" onPress={() => router.push('/kasse/month')} />
+          <ListRow icon="check" title={tr('Monatsabschluss')} hint={tr('Bilanz und Kategorien')} onPress={() => router.push('/kasse/month')} />
         </ListGroup>
       )}
 
-      <ListGroup title="Einstellungen der Kasse">
+      <ListGroup title={tr('Einstellungen der Kasse')}>
         <ListRow
           icon="users"
-          title="Monatliche Einzahlung"
-          hint={plans.rows.length ? `${money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))} pro Monat` : 'Noch nicht festgelegt'}
+          title={tr('Monatliche Einzahlung')}
+          hint={plans.rows.length ? tr('{0} pro Monat', money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))) : tr('Noch nicht festgelegt')}
           onPress={() => router.push('/kasse/plan')}
         />
         <ListRow
           icon="list"
-          title="Wiederkehrende Ausgaben"
-          hint={plus.active ? 'Miete, Strom, Serafe, Versicherungen' : 'Mit Haushalt Plus'}
+          title={tr('Wiederkehrende Ausgaben')}
+          hint={plus.active ? tr('Miete, Strom, Serafe, Versicherungen') : tr('Mit Haushalt Plus')}
           onPress={() => router.push('/kasse/recurring')}
         />
       </ListGroup>
 
-      <ListGroup title={`Ausgaben ${monthLabel(month)}`}>
+      <ListGroup title={tr('Ausgaben {0}', monthLabel(month))}>
         {expenses.rows.length === 0 && !expenses.loading ? (
-          <ListRow title="Noch keine Ausgaben" hint="Tippe auf «Ausgabe erfassen»" />
+          <ListRow title={tr('Noch keine Ausgaben')} hint={tr('Tippe auf «Ausgabe erfassen»')} />
         ) : null}
         {expenses.rows.slice(0, 30).map((e) => (
           <ListRow
             key={e.id}
             emoji={categoryInfo(e.category).emoji}
             title={e.title}
-            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? `bezahlt von ${name(e.paid_by)}` : 'aus der Kasse'}${e.receipt_path ? ' · Beleg' : ''}`}
+            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? `bezahlt von ${name(e.paid_by)}` : tr('aus der Kasse')}${e.receipt_path ? tr(' · Beleg') : ''}`}
             right={<ThemedText type="smallBold">{money2(Number(e.amount))}</ThemedText>}
             onPress={() => router.push({ pathname: '/kasse/expense', params: { id: e.id } })}
           />
         ))}
       </ListGroup>
       <Hint>
-        Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.
+        {tr('Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.')}
       </Hint>
     </View>
   );

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { Button, ErrorText, Field, Screen } from '@/components/ui';
@@ -50,23 +51,23 @@ export default function EditGoal() {
   const presets = [addDays(today, 90), addDays(today, 182), addDays(today, 365)];
   return (
     <Screen>
-      <Field label="Wofür spart ihr?" value={title} onChangeText={setTitle} placeholder="z. B. Sommerferien" maxLength={80} autoFocus={!id} />
-      <Field label="Zielbetrag in CHF" value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="3000" />
-      {target && !amount ? <ErrorText>Bitte einen Betrag wie 3000 eingeben.</ErrorText> : null}
-      <SectionTitle>Bis wann?</SectionTitle>
+      <Field label={tr('Wofür spart ihr?')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Sommerferien')} maxLength={80} autoFocus={!id} />
+      <Field label={tr('Zielbetrag in CHF')} value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="3000" />
+      {target && !amount ? <ErrorText>{tr('Bitte einen Betrag wie 3000 eingeben.')}</ErrorText> : null}
+      <SectionTitle>{tr('Bis wann?')}</SectionTitle>
       <Chips
         options={[
-          { key: 'none', label: 'Ohne Datum' },
-          { key: presets[0], label: 'In 3 Monaten' },
-          { key: presets[1], label: 'In 6 Monaten' },
-          { key: presets[2], label: 'In einem Jahr' },
+          { key: 'none', label: tr('Ohne Datum') },
+          { key: presets[0], label: tr('In 3 Monaten') },
+          { key: presets[1], label: tr('In 6 Monaten') },
+          { key: presets[2], label: tr('In einem Jahr') },
           ...(date && !presets.includes(date) ? [{ key: date, label: dueLabel(date, today) }] : []),
         ]}
         value={date ?? 'none'}
         onChange={(k) => setDate(k === 'none' ? null : k)}
       />
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!title.trim() || !amount} />
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim() || !amount} />
     </Screen>
   );
 }

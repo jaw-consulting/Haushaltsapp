@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -33,7 +34,7 @@ export default function Modules() {
           />
         ))}
       </Card>
-      <Hint>Ausgeschaltete Module werden für alle im Haushalt ausgeblendet.</Hint>
+      <Hint>{tr('Ausgeschaltete Module werden für alle im Haushalt ausgeblendet.')}</Hint>
       <ErrorText>{error}</ErrorText>
     </Screen>
   );

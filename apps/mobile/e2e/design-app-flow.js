@@ -53,6 +53,19 @@ const APP = 'http://127.0.0.1:8081';
   await page.waitForTimeout(1500);
   ok(tasksReq.length > 0, 'Lädt beim Zurückkommen frisch');
 
+  // Sprache: Mehr › Sprache › Français, App lädt neu auf Französisch
+  await page.goto(APP + '/household'); await page.waitForTimeout(2000);
+  await page.getByText('Sprache', { exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(1000);
+  await page.getByText('Français', { exact: true }).locator('visible=true').first().click();
+  await page.waitForTimeout(3500);
+  await page.goto(APP + '/'); await page.waitForTimeout(2500);
+  ok(await page.getByText('Aujourd’hui').locator('visible=true').first().isVisible(), 'Französisch nach Wechsel');
+  await page.goto(APP + '/language'); await page.waitForTimeout(1500);
+  await page.getByText('English', { exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(3500);
+  await page.goto(APP + '/'); await page.waitForTimeout(2500);
+  ok(await page.getByText('Today').locator('visible=true').first().isVisible(), 'Englisch nach Wechsel');
+  await page.evaluate(() => localStorage.removeItem('pref:lang'));
+
   ok(errors.length === 0, 'Keine Fehler im Browser' + (errors.length ? ': ' + errors[0] : ''));
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');

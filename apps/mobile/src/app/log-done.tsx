@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle, Toast } from '@/components/controls';
 import { tick } from '@/components/task-row';
@@ -16,12 +17,12 @@ import { useHousehold } from '@/providers/household';
 
 /** Häufige ungeplante Dinge als Schnellwahl, bevor man tippt. */
 const QUICK = [
-  'Kleiner Einkauf (Brot, Milch)',
-  'Windeln und Feuchttücher kaufen',
-  'Geschenk besorgen (Geburtstag, Kita-Fest)',
-  'Wäsche waschen',
-  'Kochen Mittagessen',
-  'Glühbirnen ersetzen',
+  tr('Kleiner Einkauf (Brot, Milch)'),
+  tr('Windeln und Feuchttücher kaufen'),
+  tr('Geschenk besorgen (Geburtstag, Kita-Fest)'),
+  tr('Wäsche waschen'),
+  tr('Kochen Mittagessen'),
+  tr('Glühbirnen ersetzen'),
 ];
 
 /**
@@ -58,8 +59,8 @@ export default function LogDone() {
     setQ('');
     // gleich das Nächste eintragen können
     input.current?.focus();
-    const name = who && who !== me?.id ? ` für ${members.find((m) => m.id === who)?.display_name}` : '';
-    setToast({ message: `«${title}»${name} eingetragen`, completionId: data as string });
+    const name = who && who !== me?.id ? tr(' für {0}', members.find((m) => m.id === who)?.display_name) : '';
+    setToast({ message: tr('«{0}»{1} eingetragen', title, name), completionId: data as string });
   }
 
   async function undo() {
@@ -74,25 +75,25 @@ export default function LogDone() {
       key={t.id}
       emoji={CATEGORY_META[t.category].icon}
       title={t.title}
-      hint={`Aufwand ${EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase()}`}
+      hint={tr('Aufwand {0}', EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase())}
       onPress={() => log(t.title, t.category, t.effort)}
-      right={<ThemedText style={{ color: theme.accent, fontWeight: 700 }}>Eintragen</ThemedText>}
+      right={<ThemedText style={{ color: theme.accent, fontWeight: 700 }}>{tr('Eintragen')}</ThemedText>}
     />
   );
 
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <Hint>Etwas erledigt, das nicht geplant war? Kurz eintragen, dann zählt es mit und alle sehen es.</Hint>
+        <Hint>{tr('Etwas erledigt, das nicht geplant war? Kurz eintragen, dann zählt es mit und alle sehen es.')}</Hint>
         <View style={[styles.search, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, elevation]}>
           <TextInput
             ref={input}
             value={q}
             onChangeText={setQ}
             autoFocus
-            placeholder="Was hast du gemacht? z. B. Windeln"
+            placeholder={tr('Was hast du gemacht? z. B. Windeln')}
             placeholderTextColor={theme.textSecondary}
-            accessibilityLabel="Was hast du gemacht?"
+            accessibilityLabel={tr('Was hast du gemacht?')}
             maxLength={80}
             style={[styles.input, { color: theme.text }]}
           />
@@ -100,30 +101,30 @@ export default function LogDone() {
 
         {members.length > 1 ? (
           <>
-            <SectionTitle>Wer?</SectionTitle>
-            <Chips scroll options={members.map((m) => ({ key: m.id, label: m.id === me?.id ? 'Ich' : m.display_name }))} value={who} onChange={setWho} />
+            <SectionTitle>{tr('Wer?')}</SectionTitle>
+            <Chips scroll options={members.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name }))} value={who} onChange={setWho} />
           </>
         ) : null}
 
         {q.trim() ? (
-          <ListGroup title="Vorschläge">
+          <ListGroup title={tr('Vorschläge')}>
             {results.map(row)}
             {!exact ? (
               <ListRow
                 icon="plus"
-                title={`«${q.trim()}» eintragen`}
-                hint="Eigener Eintrag, Aufwand mittel"
+                title={tr('«{0}» eintragen', q.trim())}
+                hint={tr('Eigener Eintrag, Aufwand mittel')}
                 onPress={() => log(q.trim(), 'other', 'm')}
               />
             ) : null}
           </ListGroup>
         ) : (
-          <ListGroup title="Oft gebraucht">{quick.map(row)}</ListGroup>
+          <ListGroup title={tr('Oft gebraucht')}>{quick.map(row)}</ListGroup>
         )}
 
-        <Button title="Fertig" variant="secondary" onPress={() => router.back()} />
+        <Button title={tr('Fertig')} variant="secondary" onPress={() => router.back()} />
       </Screen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? 'Rückgängig' : undefined} onAction={undo} onHide={hide} />
+      <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
     </View>
   );
 }

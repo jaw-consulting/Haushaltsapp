@@ -3,12 +3,12 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { tr , t } from '@/i18n';
 
 import { CheckCircle } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { t } from '@/i18n';
 import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import type { Member, Task } from '@/lib/supabase';
@@ -56,7 +56,7 @@ export function TaskRow({
   const standIn = memberName(members, task.stand_in_for);
   const meta = CATEGORY_META[task.category] ?? CATEGORY_META.other;
   const parts = [
-    showAssignee ? (who ? (standIn ? `${who} für ${standIn}` : who) : 'Noch niemand') : null,
+    showAssignee ? (who ? (standIn ? tr('{0} für {1}', who, standIn) : who) : tr('Noch niemand')) : null,
     task.repeat_unit !== 'none' ? repeatLabel(task.repeat_unit, task.repeat_every) : null,
     pending ? 'wird gesendet' : null,
   ].filter(Boolean);
@@ -94,7 +94,7 @@ export function TaskRow({
       renderLeftActions={() => (
         <View style={[styles.swipeAction, { backgroundColor: theme.accent }]}>
           <Icon name="check" size={22} color={theme.onAccent} strokeWidth={3} />
-          <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>Erledigt</ThemedText>
+          <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>{tr('Erledigt')}</ThemedText>
         </View>
       )}>
       <View style={[styles.row, { backgroundColor: theme.backgroundElement, opacity: justDone ? 0.5 : 1 }]}>
@@ -123,7 +123,7 @@ export function TaskRow({
             </View>
             {task.swap_offered_by ? (
               <ThemedText type="small" style={{ color: theme.warning, fontSize: 12 }}>
-                Zum Tausch
+                {tr('Zum Tausch')}
               </ThemedText>
             ) : null}
           </View>
