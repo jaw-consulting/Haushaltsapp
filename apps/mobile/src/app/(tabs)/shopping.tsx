@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -26,9 +26,13 @@ export default function Shopping() {
   const [error, setError] = useState<string | null>(null);
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const plus = usePlus();
+  // K6: nach dem Einkauf den Betrag in die Haushaltskasse
+  const [askAmount, setAskAmount] = useState(false);
+  const kasse = !!household?.enabled_modules.includes('savings') && !!me?.user_id;
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
   const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, checked_at, checked_by, created_at', (q) =>
-    q.order('created_at', { ascending: true }));
+    q.order('created_at', { ascending: true }),
+  );
 
   // Plus-Knopf: hier direkt ins Eingabefeld
   useFocusEffect(
@@ -48,7 +52,11 @@ export default function Shopping() {
   async function createList() {
     if (!household || !newList?.trim()) return;
     setError(null);
-    const { data, error } = await supabase.from('shopping_lists').insert({ household_id: household.id, name: newList.trim() }).select('id').single();
+    const { data, error } = await supabase
+      .from('shopping_lists')
+      .insert({ household_id: household.id, name: newList.trim() })
+      .select('id')
+      .single();
     if (error) return setError(friendlyError(error));
     setNewList(null);
     lists.reload();
@@ -89,6 +97,7 @@ export default function Shopping() {
 
   async function toggle(item: ShoppingItem) {
     if (!item.checked_at) tick();
+    if (!item.checked_at && kasse && open.length === 1 && open[0].id === item.id) setAskAmount(true);
     await supabase
       .from('shopping_items')
       .update(item.checked_at ? { checked_at: null, checked_by: null } : { checked_at: new Date().toISOString(), checked_by: me?.id })
@@ -97,7 +106,14 @@ export default function Shopping() {
   }
 
   async function clearDone() {
-    await supabase.from('shopping_items').delete().in('id', done.map((i) => i.id));
+    if (kasse && open.length === 0) setAskAmount(true);
+    await supabase
+      .from('shopping_items')
+      .delete()
+      .in(
+        'id',
+        done.map((i) => i.id),
+      );
     list.reload();
   }
 
@@ -130,8 +146,26 @@ export default function Shopping() {
     </View>
   );
 
+  const amountCard = askAmount ? (
+    <Card>
+      <ThemedText style={{ fontWeight: 700 }}>Einkauf erledigt. Betrag erfassen?</ThemedText>
+      <Hint>Dann ist er gleich in der Haushaltskasse und richtig aufgeteilt.</Hint>
+      <View style={{ flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' }}>
+        <Button
+          title="Betrag erfassen"
+          onPress={() => {
+            setAskAmount(false);
+            router.push({ pathname: '/kasse/expense', params: { category: 'groceries', title: 'Einkauf' } });
+          }}
+        />
+        <Button title="Nein danke" variant="ghost" onPress={() => setAskAmount(false)} />
+      </View>
+    </Card>
+  ) : null;
+
   const openList = (
     <View style={{ gap: Spacing.two }}>
+      {amountCard}
       <SectionTitle>{`Noch zu kaufen (${open.length})`}</SectionTitle>
       {open.length === 0 && !list.loading ? (
         <Card style={{ alignItems: 'center', paddingVertical: Spacing.four }}>
@@ -167,11 +201,21 @@ export default function Shopping() {
       {newList === null ? (
         <ListGroup title="Listen">
           <ListRow icon="list" title="Weitere Liste" hint="z. B. Baumarkt oder Apotheke" onPress={plus.withPlus(() => setNewList(''))} />
-          {extraList ? <ListRow icon="trash" tone="danger" title={`«${extraList.name}» löschen`} onPress={() => removeList(extraList)} /> : null}
+          {extraList ? (
+            <ListRow icon="trash" tone="danger" title={`«${extraList.name}» löschen`} onPress={() => removeList(extraList)} />
+          ) : null}
         </ListGroup>
       ) : (
         <Card>
-          <Field label="Name der Liste" value={newList} onChangeText={setNewList} placeholder="z. B. Baumarkt" maxLength={40} autoFocus onSubmitEditing={createList} />
+          <Field
+            label="Name der Liste"
+            value={newList}
+            onChangeText={setNewList}
+            placeholder="z. B. Baumarkt"
+            maxLength={40}
+            autoFocus
+            onSubmitEditing={createList}
+          />
           <Button title="Liste anlegen" onPress={createList} disabled={!newList.trim()} />
           <Button title="Abbrechen" variant="ghost" onPress={() => setNewList(null)} />
         </Card>
@@ -180,7 +224,9 @@ export default function Shopping() {
   );
 
   return (
-    <TabScreen title="Einkauf" subtitle={open.length ? `${open.length} ${open.length === 1 ? 'Sache' : 'Sachen'} auf der Liste` : undefined}>
+    <TabScreen
+      title="Einkauf"
+      subtitle={open.length ? `${open.length} ${open.length === 1 ? 'Sache' : 'Sachen'} auf der Liste` : undefined}>
       {lists.rows.length > 0 ? (
         <Chips
           scroll
@@ -207,8 +253,14 @@ function Item({ item, onToggle, by }: { item: ShoppingItem; onToggle: (i: Shoppi
   return (
     <View style={styles.item}>
       <CheckCircle checked={!!item.checked_at} onPress={() => onToggle(item)} label={item.title} />
-      <Pressable onPress={() => onToggle(item)} style={styles.itemText} accessibilityRole="button" accessibilityLabel={`${item.title} abhaken`}>
-        <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>{item.title}</ThemedText>
+      <Pressable
+        onPress={() => onToggle(item)}
+        style={styles.itemText}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.title} abhaken`}>
+        <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
+          {item.title}
+        </ThemedText>
         {by ? <Hint>{by}</Hint> : null}
       </Pressable>
     </View>
@@ -216,7 +268,15 @@ function Item({ item, onToggle, by }: { item: ShoppingItem; onToggle: (i: Shoppi
 }
 
 const styles = StyleSheet.create({
-  addRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1, paddingLeft: Spacing.three, paddingRight: 6, minHeight: 60 },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingLeft: Spacing.three,
+    paddingRight: 6,
+    minHeight: 60,
+  },
   addInput: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, paddingVertical: 12, minHeight: TouchTarget },
   addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },

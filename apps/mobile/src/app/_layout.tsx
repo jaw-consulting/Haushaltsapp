@@ -84,6 +84,10 @@ function RootStack() {
         <Stack.Screen name="contacts" options={{ title: 'Handwerker' }} />
         <Stack.Screen name="savings/[id]" options={{ title: 'Sparziel' }} />
         <Stack.Screen name="savings/edit" options={{ title: 'Sparziel', presentation: 'modal' }} />
+        <Stack.Screen name="kasse/expense" options={{ title: 'Ausgabe', presentation: 'modal' }} />
+        <Stack.Screen name="kasse/plan" options={{ title: 'Monatliche Einzahlung' }} />
+        <Stack.Screen name="kasse/month" options={{ title: 'Monatsabschluss' }} />
+        <Stack.Screen name="kasse/recurring" options={{ title: 'Wiederkehrende Ausgaben' }} />
         <Stack.Screen name="invite" options={{ title: 'Mitglieder einladen', presentation: 'modal' }} />
         <Stack.Screen name="add-person" options={{ title: 'Person ohne Login', presentation: 'modal' }} />
         <Stack.Screen name="modules" options={{ title: 'Module' }} />

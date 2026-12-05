@@ -342,3 +342,16 @@ begin
       public.household_expenses, public.expense_shares, public.settlements;
   end if;
 end $$;
+
+-- K9: Beleg-Fotos der Kasse sind gratis. Upload in <haushalt>/kasse/ ohne Plus, alles andere weiterhin mit Plus.
+do $$ begin
+  if to_regclass('storage.buckets') is not null then
+    execute 'drop policy if exists attachments_write on storage.objects';
+    execute $p$
+      create policy attachments_write on storage.objects for insert to authenticated
+      with check (bucket_id = 'attachments'
+        and public.is_member(((storage.foldername(name))[1])::uuid)
+        and (public.has_plus(((storage.foldername(name))[1])::uuid) or (storage.foldername(name))[2] = 'kasse'))
+    $p$;
+  end if;
+end $$;
