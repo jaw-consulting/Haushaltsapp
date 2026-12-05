@@ -51,7 +51,13 @@ export function Chips<K extends string>({
 export function CheckCircle({ checked, onPress, label }: { checked: boolean; onPress: () => void; label: string }) {
   const theme = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={label} style={styles.checkHit}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      aria-checked={checked}
+      accessibilityLabel={label}
+      style={styles.checkHit}>
       {({ pressed }) => (
         <View
           style={[
@@ -69,7 +75,20 @@ export function CheckCircle({ checked, onPress, label }: { checked: boolean; onP
 }
 
 /** Kurze Meldung unten mit optionaler Aktion (z. B. "Rückgängig"), 5 Sekunden sichtbar (U4). */
-export function Toast({ message, action, onAction, onHide }: { message: string | null; action?: string; onAction?: () => void; onHide: () => void }) {
+export function Toast({
+  message,
+  action,
+  onAction,
+  onHide,
+  extra,
+}: {
+  message: string | null;
+  action?: string;
+  onAction?: () => void;
+  onHide: () => void;
+  /** Weitere Knöpfe, z. B. "Zusammen gemacht" */
+  extra?: { label: string; onPress: () => void }[];
+}) {
   const [opacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -85,6 +104,11 @@ export function Toast({ message, action, onAction, onHide }: { message: string |
   return (
     <Animated.View style={[styles.toast, { opacity }]} accessibilityLiveRegion="polite">
       <ThemedText style={{ color: '#fff', flex: 1 }}>{message}</ThemedText>
+      {(extra ?? []).map((x) => (
+        <Pressable key={x.label} onPress={x.onPress} accessibilityRole="button" style={styles.toastAction}>
+          <ThemedText style={{ color: '#7FE0BF', fontWeight: 800 }}>{x.label}</ThemedText>
+        </Pressable>
+      ))}
       {action ? (
         <Pressable onPress={onAction} accessibilityRole="button" style={styles.toastAction}>
           <ThemedText style={{ color: '#7FE0BF', fontWeight: 800 }}>{action}</ThemedText>
@@ -106,7 +130,17 @@ export function SectionTitle({ children, right }: { children: string; right?: Re
 }
 
 /** Fortschrittsring, z. B. "3 von 5 heute erledigt". */
-export function ProgressRing({ value, size = 64, stroke = 8, children }: { value: number; size?: number; stroke?: number; children?: ReactNode }) {
+export function ProgressRing({
+  value,
+  size = 64,
+  stroke = 8,
+  children,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  children?: ReactNode;
+}) {
   const theme = useTheme();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -193,6 +227,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: Spacing.two,
     boxShadow: '0 6px 24px rgba(0,0,0,0.25)',
   },

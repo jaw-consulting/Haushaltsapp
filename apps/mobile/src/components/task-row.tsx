@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { tr , t } from '@/i18n';
+import { tr, t } from '@/i18n';
 
 import { CheckCircle } from '@/components/controls';
 import { Icon } from '@/components/icons';
@@ -37,12 +37,22 @@ export function TaskRow({
   task,
   members,
   onComplete,
+  onDelete,
   showAssignee = true,
+  selecting = false,
+  selected = false,
+  onSelect,
 }: {
   task: Task;
   members: Member[];
   onComplete: (task: Task) => void | Promise<void>;
+  /** L1: nach links wischen -> "Löschen" (bei wiederkehrenden auch "Nur dieses Mal") */
+  onDelete?: (task: Task, mode: 'all' | 'once') => void | Promise<void>;
   showAssignee?: boolean;
+  /** L1: Mehrfachauswahl (lange drücken in "Zuhause") */
+  selecting?: boolean;
+  selected?: boolean;
+  onSelect?: (task: Task) => void;
 }) {
   const theme = useTheme();
   const pending = usePendingTaskIds().has(task.id);
@@ -56,9 +66,17 @@ export function TaskRow({
   const standIn = memberName(members, task.stand_in_for);
   const meta = CATEGORY_META[task.category] ?? CATEGORY_META.other;
   const parts = [
-    showAssignee ? (who ? (standIn ? tr('{0} für {1}', who, standIn) : who) : tr('Noch niemand')) : null,
+    showAssignee
+      ? task.assignment === 'all'
+        ? tr('Alle')
+        : who
+          ? standIn
+            ? tr('{0} für {1}', who, standIn)
+            : who
+          : tr('Noch niemand')
+      : null,
     task.repeat_unit !== 'none' ? repeatLabel(task.repeat_unit, task.repeat_every) : null,
-    pending ? 'wird gesendet' : null,
+    pending ? tr('wird gesendet') : null,
   ].filter(Boolean);
   const checked = !!task.done_at || pending || justDone;
 
@@ -89,18 +107,65 @@ export function TaskRow({
       friction={1.5}
       leftThreshold={90}
       overshootLeft={false}
-      onSwipeableOpen={done}
+      rightThreshold={60}
+      overshootRight={false}
+      enabled={!selecting}
+      onSwipeableOpen={(direction) => {
+        // nach rechts gewischt (linke Aktion sichtbar) = erledigt; nach links = Löschen-Knöpfe stehen lassen
+        if (direction === 'right') done();
+      }}
       onSwipeableOpenStartDrag={() => (lastDrag.current = Date.now())}
       renderLeftActions={() => (
         <View style={[styles.swipeAction, { backgroundColor: theme.accent }]}>
           <Icon name="check" size={22} color={theme.onAccent} strokeWidth={3} />
           <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>{tr('Erledigt')}</ThemedText>
         </View>
-      )}>
+      )}
+      renderRightActions={
+        onDelete
+          ? () => (
+              <View style={styles.rightActions}>
+                {task.repeat_unit !== 'none' ? (
+                  <Pressable
+                    onPress={() => {
+                      swipe.current?.close();
+                      onDelete(task, 'once');
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr('Nur dieses Mal auslassen')}
+                    style={[styles.rightAction, { backgroundColor: theme.warning }]}>
+                    <ThemedText type="smallBold" style={{ color: '#fff', textAlign: 'center' }}>
+                      {tr('Nur dieses Mal')}
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  onPress={() => {
+                    swipe.current?.close();
+                    onDelete(task, 'all');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr('{0} löschen', task.title)}
+                  style={[styles.rightAction, { backgroundColor: theme.danger }]}>
+                  <Icon name="trash" size={20} color="#fff" />
+                  <ThemedText type="smallBold" style={{ color: '#fff' }}>
+                    {tr('Löschen')}
+                  </ThemedText>
+                </Pressable>
+              </View>
+            )
+          : undefined
+      }>
       <View style={[styles.row, { backgroundColor: theme.backgroundElement, opacity: justDone ? 0.5 : 1 }]}>
-        <CheckCircle checked={checked} onPress={() => !pending && done()} label={`${task.title} erledigt`} />
+        {selecting ? (
+          <CheckCircle checked={selected} onPress={() => onSelect?.(task)} label={tr('{0} auswählen', task.title)} />
+        ) : (
+          <CheckCircle checked={checked} onPress={() => !pending && done()} label={tr('{0} erledigt', task.title)} />
+        )}
         <Pressable
+          onLongPress={onSelect ? () => onSelect(task) : undefined}
           onPress={() => {
+            if (selecting) return onSelect?.(task);
             if (Date.now() - lastDrag.current < 800) return;
             router.push({ pathname: '/task/[id]', params: { id: task.id } });
           }}
@@ -135,7 +200,17 @@ export function TaskRow({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, paddingLeft: Spacing.one, minHeight: 64 },
-  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 10, paddingRight: Spacing.three, minHeight: 56 },
+  body: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: 10,
+    paddingRight: Spacing.three,
+    minHeight: 56,
+  },
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  rightActions: { flexDirection: 'row' },
+  rightAction: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: Spacing.one },
   swipeAction: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingLeft: Spacing.four },
 });
