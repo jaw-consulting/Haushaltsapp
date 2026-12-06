@@ -9,6 +9,7 @@ import { widgetProps } from '@/lib/widget-data';
 import { Chips, SectionTitle } from '@/components/controls';
 import { useOpenProposal } from '@/components/share-bits';
 import { ThanksLine, useThanks } from '@/components/thanks-bits';
+import { TodayDepositCard } from '@/components/kasse-bits';
 import { Highlight } from '@/components/tutorial-bits';
 import { TaskToast } from '@/components/task-toast';
 import { useLevels } from '@/components/level-bits';
@@ -160,6 +161,9 @@ export default function Today() {
           {proposal && me && !proposal.approved_by.includes(me.id) ? (
             <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
           ) : null}
+
+          {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
+          <TodayDepositCard />
 
           {emptyHousehold ? (
             <Card>

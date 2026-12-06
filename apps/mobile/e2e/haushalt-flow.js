@@ -13,8 +13,9 @@ const APP = 'http://127.0.0.1:8081';
   const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
   const V = (t, o) => page.getByText(t, o).locator('visible=true').first();
 
-  // H3: Erledigt eintragen
-  await V('Erledigt eintragen').click();
+  // H3: Erledigt eintragen (spec 17 V2: über das Plus-Menü)
+  await page.getByRole('button', { name: 'Neu hinzufügen' }).locator('visible=true').first().click(); await page.waitForTimeout(500);
+  await page.getByRole('menuitem', { name: 'Erledigt eintragen' }).click();
   await page.waitForTimeout(1200);
   ok(await V('Oft gebraucht').isVisible(), 'Erledigt eintragen: Schnellwahl ohne Tippen');
   await page.keyboard.type('wind');
@@ -38,10 +39,10 @@ const APP = 'http://127.0.0.1:8081';
   ok(db.completions[0].member_id === 'm-lia', 'Für ein Kind eingetragen');
 
   // H4: Beitrag nach Bereichen
-  await page.goto(APP + '/household'); await page.waitForTimeout(2500);
-  await V('Nach Bereichen ansehen').click(); await page.waitForTimeout(800);
+  await page.goto(APP + '/stats'); await page.waitForTimeout(2500);
+  await V('Nach Kategorien ansehen').click(); await page.waitForTimeout(800);
   const txt = await page.locator('body').innerText();
-  ok(/Einkauf & Vorrat/.test(txt) && /Anna \d+ %/.test(txt), 'Statistik zeigt Beitrag nach Bereichen in Prozent');
+  ok(/Einkauf & Vorrat/.test(txt) && /Anna \d+ %/.test(txt), 'Statistik zeigt Beitrag nach Kategorien in Prozent');
   await page.screenshot({ path: '/tmp/h4.png' });
 
   // H5: Bauplaner

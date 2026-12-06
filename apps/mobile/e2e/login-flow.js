@@ -142,7 +142,7 @@ const shot = (page, name) => page.screenshot({ path: `/tmp/haushaltsapp-e2e-${na
   await shot(B, '7-b-im-haushalt');
   check(db.members.filter((m) => m.household_id === db.households[0].id).length === 2, 'Haushalt hat 2 Mitglieder (Anna, Ben)');
   // A sieht Ben
-  await A.goto(APP + '/household'); await A.waitForTimeout(2500);
+  await A.goto(APP + '/members'); await A.waitForTimeout(2500);
   t = await text(A); check(t.includes('Ben'), 'A sieht Ben in der Mitgliederliste'); await shot(A, '8-a-sieht-ben');
   // Abmelden B + wieder anmelden: keine erneute Statistik-Frage
   await B.evaluate(() => localStorage.clear()); await B.goto(APP + '/');

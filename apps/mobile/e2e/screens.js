@@ -9,7 +9,7 @@ const SIZES = {
   handy_quer: { ...devices['iPhone 13 landscape'] },
   tablet: { ...devices['iPad (gen 7)'] },
 };
-const ROUTES = [['heute', '/'], ['zuhause', '/tasks'], ['einkauf', '/shopping'], ['mehr', '/household']];
+const ROUTES = [['heute', '/'], ['aemtli', '/tasks'], ['einkauf', '/shopping'], ['mehr', '/household']];
 
 async function overlaps(page) {
   return page.evaluate(() => {

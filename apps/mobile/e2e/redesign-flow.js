@@ -11,18 +11,18 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
 
   // U1: vier Tabs
-  const tabs = await page.getByRole('link').filter({ hasText: /^(Heute|Zuhause|Einkauf|Mehr)$/ }).locator('visible=true').allInnerTexts();
-  ok(JSON.stringify(tabs.map((t) => t.trim())) === JSON.stringify(['Heute', 'Zuhause', 'Einkauf', 'Mehr']), `Vier Tabs: ${tabs.join(', ')}`);
+  const tabs = await page.getByRole('link').filter({ hasText: /^(Heute|Ämtli|Einkauf|Mehr)$/ }).locator('visible=true').allInnerTexts();
+  ok(JSON.stringify(tabs.map((t) => t.trim())) === JSON.stringify(['Heute', 'Ämtli', 'Einkauf', 'Mehr']), `Vier Tabs: ${tabs.join(', ')}`);
 
-  // U3: höchstens 5 unter "Jetzt dran", Rest unter "Diese Woche"
+  // spec 17 V1: "Heute" zeigt alle fälligen eigenen und offenen Ämtli, "Diese Woche" ist offen
   const checks = () => page.getByRole('checkbox').locator('visible=true');
-  const mineNow = db.tasks.filter((t) => t.assignee_id === 'm-anna' && t.due_on <= new Date().toISOString().slice(0, 10)).length;
-  const today = new Date().toISOString().slice(0, 10);
-  const annaNow = () => db.tasks.filter((t) => t.assignee_id === 'm-anna' && t.due_on <= today).map((t) => `${t.title} erledigt`);
+  const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const annaNow = () => db.tasks.filter((t) => (t.assignee_id === 'm-anna' || !t.assignee_id) && !t.done_at && !t.archived_at && t.due_on <= today).map((t) => `${t.title} erledigt`);
+  const mineNow = annaNow().length;
   const labels = await checks().evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const firstBlock = labels.filter((l) => annaNow().includes(l)).length;
-  ok(firstBlock === 5, `«Jetzt dran» zeigt 5 von ${mineNow} fälligen Ämtli`);
-  ok(await page.getByText('Diese Woche', { exact: true }).isVisible(), '«Diese Woche» eingeklappt vorhanden');
+  ok(firstBlock === mineNow, `«Heute» zeigt alle ${mineNow} fälligen Ämtli (${firstBlock})`);
+  ok(await page.getByText('Diese Woche', { exact: true }).isVisible(), '«Diese Woche» vorhanden');
 
   // U4: Abhaken per Tipp mit Rückgängig
   const before = db.rpcCalls.filter((f) => f === 'complete_task_once').length;
@@ -57,10 +57,12 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.screenshot({ path: '/tmp/redesign-feier.png' });
   ok(await page.getByText('Super gemacht!').isVisible(), 'Feier, wenn alles erledigt ist');
 
-  // U5 + H7: Plus öffnet die Schnellerfassung in einer Zeile
+  // spec 17 V2: Plus öffnet ein Menü; H7: Schnellerfassung in einer Zeile (Kurzbefehl)
   await page.getByRole('button', { name: 'Neu hinzufügen' }).click();
-  await page.waitForTimeout(1200);
-  ok(await page.getByLabel('Neues Ämtli').isVisible(), 'Plus öffnet die Schnellerfassung');
+  await page.waitForTimeout(600);
+  ok((await page.getByRole('menuitem').count()) === 3, 'Plus öffnet das Menü');
+  await page.keyboard.press('Escape'); await page.goto('http://127.0.0.1:8081/quick-add'); await page.waitForTimeout(2000);
+  ok(await page.getByLabel('Neues Ämtli').isVisible(), 'Schnellerfassung erreichbar');
   await page.getByLabel('Neues Ämtli').fill('Pflanzen giessen alle 3 Tage');
   await page.waitForTimeout(300);
   ok(await page.getByText(/alle 3 Tage · ab/).isVisible(), 'Vorschau erkennt «alle 3 Tage»');
@@ -68,7 +70,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.waitForTimeout(1200);
   const created = db.tasks.find((t) => t.title === 'Pflanzen giessen');
   ok(created && created.assignee_id === 'm-anna' && created.repeat_unit === 'day' && created.repeat_every === 3, 'Gespeichert mit mir als Person, alle 3 Tage');
-  await page.goBack(); await page.waitForTimeout(1000);
+  await page.goto('http://127.0.0.1:8081/'); await page.waitForTimeout(2000);
 
   // Plus auf Einkauf: Eingabefeld
   await page.getByRole('link', { name: 'Einkauf', exact: true }).click();
@@ -80,13 +82,10 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.waitForTimeout(1000);
   ok(db.shopping_items.some((i) => i.title === 'Käse'), 'Zwei Dinge auf einmal hinzugefügt');
 
-  // Zuhause: Bereiche eingeklappt, aufklappbar
-  await page.getByRole('link', { name: 'Zuhause', exact: true }).click();
+  // spec 17 V5: Ämtli-Tab als Liste nach Kategorie
+  await page.getByRole('link', { name: 'Ämtli', exact: true }).click();
   await page.waitForTimeout(1000);
-  ok((await checks().count()) === 0, 'Zuhause: Bereiche zuerst eingeklappt');
-  await page.getByRole('button', { name: /^Küche,/ }).click();
-  await page.waitForTimeout(500);
-  ok((await checks().count()) > 0, 'Bereich «Küche» aufklappbar');
+  ok((await checks().count()) > 0 && (await page.getByText(/^🍳  Küche \(\d+\)$/).isVisible()), 'Ämtli: Liste nach Kategorie, offen');
 
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');

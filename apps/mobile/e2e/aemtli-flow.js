@@ -110,35 +110,39 @@ async function login(browser, u) {
   t = await a.locator('body').innerText();
   check(t.includes('Spielsachen im Haus einsammeln') && t.includes('Herumliegende Kleider wegräumen') && t.includes('Kinderzimmer aufräumen'), 'Aufräumen aufklappen zeigt Kinderzimmer, Kleider, Spielsachen');
   await a.screenshot({ path: '/tmp/haushaltsapp-e2e-11-auswahl-offen.png', fullPage: true });
-  await V(a, 'Alle später zuweisen').click(); await a.waitForTimeout(1500);
-  check(db.inserted.length > 10 && db.inserted.every((r) => r.assignment === 'open'), `«Alle später zuweisen» übernimmt ${db.inserted.length} Ämtli ohne Person`);
+  // spec 17 V6: später geöffnet ist nichts vorausgewählt; ganze Kategorien antippen, Zuteilung standardmässig offen
+  await a.getByRole('checkbox', { name: 'Alle in Heizen' }).locator('visible=true').first().click();
+  await a.getByRole('checkbox', { name: 'Alle in Auto & Velo' }).locator('visible=true').first().click();
+  await a.getByText(/^\d+ Ämtli übernehmen$/).locator('visible=true').first().click(); await a.waitForTimeout(1500);
+  check(db.inserted.length > 10 && db.inserted.every((r) => r.assignment === 'open'), `Auswahl übernimmt ${db.inserted.length} Ämtli, noch offen`);
   check(!db.inserted.some((r) => r.title === 'Staubsaugen ganze Wohnung'), 'Schon vorhandenes Ämtli nicht doppelt');
   check(db.inserted.some((r) => r.title === 'Reifendruck prüfen' && r.category === 'vehicle'), 'Auto-Ämtli übernommen');
   check(db.households[0].profile && db.households[0].profile.car === true && db.households[0].profile.wood === true, 'Antworten im Haushaltsprofil gespeichert');
   check(db.inserted.some((r) => r.title === 'Holz heizen / Ofen einfeuern' && r.repeat_unit === 'day' && r.category === 'heating' && (r.season_months || []).includes(1)), '«Holz heizen» täglich mit Heizsaison gespeichert');
   // Statistik
-  await a.goto(APP + '/household'); await a.waitForTimeout(2500);
+  await a.goto(APP + '/stats'); await a.waitForTimeout(2500);
   t = await a.locator('body').innerText();
-  check(t.includes('Wer macht wie viel?') && t.includes('60 %') && t.includes('Ziel 50 %'), 'Statistik in Prozent mit Zielanteil');
+  check(t.includes('Wer macht wie viel?') && t.includes('60 %') && t.includes('Ziel 50 %'), 'Statistik in Prozent mit Aufteilung');
   await a.screenshot({ path: '/tmp/haushaltsapp-e2e-12-statistik.png', fullPage: true });
   // Zielanteil vorschlagen
   await a.goto(APP + '/shares'); await V(a, 'Gilt jetzt').waitFor({ timeout: 10000 });
-  const dayRows = a.getByRole('button', { name: '5', exact: true }).locator('visible=true');
-  await dayRows.nth(0).click();
-  await a.getByRole('button', { name: '1', exact: true }).locator('visible=true').nth(1).click();
-  await V(a, 'Vorschlag berechnen').click(); await a.waitForTimeout(300);
+  // spec 17 V9: ein Regler in 10-%-Schritten
+  await a.getByRole('button', { name: '+ 10 %' }).locator('visible=true').click();
+  await a.getByRole('button', { name: '+ 10 %' }).locator('visible=true').click(); await a.waitForTimeout(300);
   t = await a.locator('body').innerText();
-  check(t.includes('67 %') && t.includes('33 %'), 'Vorschlag aus Tagen zuhause: Anna 67 %, Ben 33 %');
-  await a.screenshot({ path: '/tmp/haushaltsapp-e2e-13-zielanteil.png', fullPage: true });
+  check(t.includes('Anna 70 %') && t.includes('30 % Ben'), 'Regler: Anna 70 %, Ben 30 %');
+  await a.screenshot({ path: '/tmp/haushaltsapp-e2e-13-aufteilung.png', fullPage: true });
   await V(a, 'Zur Bestätigung vorschlagen').click(); await a.waitForTimeout(1500);
   check(db.proposals.length === 1 && db.members[0].share_weight === 1, 'Vorschlag gespeichert, gilt noch nicht');
   // Ben sieht den Vorschlag auf «Heute» und stimmt zu
   const b = await login(browser, B);
-  await V(b, 'Neuer Zielanteil vorgeschlagen').waitFor({ timeout: 10000 });
+  await V(b, 'Neue Aufteilung vorgeschlagen: ansehen').waitFor({ timeout: 10000 });
+  await V(b, 'Neue Aufteilung vorgeschlagen: ansehen').click();
+  await b.waitForURL(/shares/); await V(b, 'Gilt jetzt').waitFor({ timeout: 10000 });
   t = await b.locator('body').innerText();
-  check(t.includes('Anna schlägt vor: Anna 67 %, Ben 33 %'), 'Ben sieht den Vorschlag');
+  check(t.includes('Anna schlägt vor: Anna 70 %, Ben 30 %'), 'Ben sieht den Vorschlag');
   await b.screenshot({ path: '/tmp/haushaltsapp-e2e-14-vorschlag.png' });
   await b.getByRole('button', { name: 'Zustimmen' }).locator('visible=true').click(); await b.waitForTimeout(1500);
-  check(db.members[0].share_weight === 8 && db.members[1].share_weight === 4, 'Nach Zustimmung gilt der neue Zielanteil');
+  check(db.members[0].share_weight === 7 && db.members[1].share_weight === 3, 'Nach Zustimmung gilt die neue Aufteilung');
   await browser.close();
 })();
