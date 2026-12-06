@@ -43,7 +43,7 @@ async function overlaps(page) {
       return { left: l, top: t, right: rt, bottom: b, width: rt - l, height: b - t };
     };
     const els = [...document.querySelectorAll('[role=button],[role=checkbox],[role=switch],[role=tab],a,input,button,textarea')]
-      .filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; });
+      .filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return !e.closest('[aria-hidden=true]') && r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; });
     const res = [];
     for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
       const a = els[i], b = els[j];

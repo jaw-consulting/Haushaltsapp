@@ -142,6 +142,7 @@ export function TaskRow({
               <View {...hidden} style={[styles.rightActions, { opacity: revealed ? 1 : 0 }]}>
                 {onEdit ? (
                   <Pressable
+                    focusable={revealed}
                     onPress={() => {
                       swipe.current?.close();
                       onEdit(task);
@@ -156,6 +157,7 @@ export function TaskRow({
                   </Pressable>
                 ) : task.repeat_unit !== 'none' ? (
                   <Pressable
+                    focusable={revealed}
                     onPress={() => {
                       swipe.current?.close();
                       onDelete(task, 'once');
@@ -169,6 +171,7 @@ export function TaskRow({
                   </Pressable>
                 ) : null}
                 <Pressable
+                  focusable={revealed}
                   onPress={() => {
                     swipe.current?.close();
                     onDelete(task, 'all');

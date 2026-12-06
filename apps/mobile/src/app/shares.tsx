@@ -78,6 +78,9 @@ export default function Shares() {
           <View
             accessible
             accessibilityRole="adjustable"
+            aria-valuemin={10}
+            aria-valuemax={90}
+            aria-valuenow={firstTenth * 10}
             accessibilityLabel={tr('Aufteilung')}
             accessibilityValue={{
               text: `${adults[0].display_name} ${firstTenth * 10} %, ${adults[1].display_name} ${100 - firstTenth * 10} %`,
@@ -95,6 +98,7 @@ export default function Shares() {
                 <Pressable
                   key={n}
                   onPress={() => setFirst(n)}
+                  focusable={false}
                   accessibilityElementsHidden
                   importantForAccessibility="no"
                   aria-hidden
@@ -108,10 +112,10 @@ export default function Shares() {
               ))}
               <View style={{ flex: 1 }} />
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two }}>
-              <Button title={tr('− 10 %')} variant="secondary" onPress={() => setFirst(clamp(firstTenth - 1))} />
-              <Button title={tr('+ 10 %')} variant="secondary" onPress={() => setFirst(clamp(firstTenth + 1))} />
-            </View>
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two }}>
+            <Button title={tr('− 10 %')} variant="secondary" onPress={() => setFirst(clamp(firstTenth - 1))} />
+            <Button title={tr('+ 10 %')} variant="secondary" onPress={() => setFirst(clamp(firstTenth + 1))} />
           </View>
         </Card>
       ) : (
