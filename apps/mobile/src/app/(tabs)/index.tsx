@@ -11,6 +11,7 @@ import { Icon } from '@/components/icons';
 import { TodayDepositCard } from '@/components/kasse-bits';
 import { SundayCard, TeamCard } from '@/components/team-bits';
 import { ProposalCard, useOpenProposal } from '@/components/share-bits';
+import { ThanksWall, useThanks } from '@/components/thanks-bits';
 import { SurveyCard } from '@/components/survey-card';
 import { TaskToast } from '@/components/task-toast';
 import { LevelLine, useLevels } from '@/components/level-bits';
@@ -21,7 +22,7 @@ import { Spacing, TouchTarget } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
-import type { Completion, ShoppingItem, Task, Thanks } from '@/lib/supabase';
+import type { Completion, ShoppingItem, Task } from '@/lib/supabase';
 import { supabase, TASK_COLUMNS } from '@/lib/supabase';
 import { addDays, dueLabel, isoDate, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
@@ -86,7 +87,7 @@ export default function Today() {
   const recent = useLive<Completion>('completions', 'id, task_id, member_id, points, completed_at', (q) =>
     q.order('completed_at', { ascending: false }).limit(20),
   );
-  const thanks = useLive<Thanks>('thanks', 'id, completion_id, member_id');
+  const thanks = useThanks();
   const recentTasks = useLive<Task>(
     'tasks',
     'id, title',
@@ -135,12 +136,15 @@ export default function Today() {
   const titleOf = (id: string) => recentTasks.rows.find((t) => t.id === id)?.title ?? tr('Ämtli');
   const nextUp = groups.week[0];
 
+  // T3: Herz bei "Zuletzt erledigt" = Danke für Abgehaktes (Bonus); nochmals tippen nimmt es zurück
   async function sayThanks(c: Completion) {
     if (!me || !household) return;
-    const mine = thanks.rows.find((t) => t.completion_id === c.id && t.member_id === me.id);
-    if (mine) await supabase.from('thanks').delete().eq('id', mine.id);
-    else await supabase.from('thanks').insert({ household_id: household.id, completion_id: c.id, member_id: me.id });
+    const mine = thanks.rows.find((t) => t.completion_id === c.id && t.member_id === me.id && !t.rejected_at);
+    if (mine) await supabase.rpc('undo_thanks', { p_thanks_id: mine.id });
+    else
+      await supabase.rpc('send_thanks', { p_household_id: household.id, p_to_member_id: c.member_id, p_completion_id: c.id });
     thanks.reload();
+    levels.reload();
   }
 
   const emptyHousehold = !tasks.loading && tasks.rows.length === 0 && recent.rows.length === 0;
@@ -264,6 +268,7 @@ export default function Today() {
       <TeamCard />
       <TodayDepositCard />
       <SurveyCard />
+      <ThanksWall thanks={thanks} onChanged={() => levels.reload()} />
 
       {groups.kids.length > 0 ? (
         <>
@@ -333,8 +338,8 @@ export default function Today() {
           <SectionTitle>{tr('Zuletzt erledigt')}</SectionTitle>
           <ListGroup>
             {recent.rows.slice(0, 3).map((c) => {
-              const count = thanks.rows.filter((t) => t.completion_id === c.id).length;
-              const mineThanks = thanks.rows.some((t) => t.completion_id === c.id && t.member_id === me?.id);
+              const count = thanks.rows.filter((t) => t.completion_id === c.id && !t.rejected_at).length;
+              const mineThanks = thanks.rows.some((t) => t.completion_id === c.id && t.member_id === me?.id && !t.rejected_at);
               const own = c.member_id === me?.id;
               return (
                 <View key={c.id} style={styles.recent}>

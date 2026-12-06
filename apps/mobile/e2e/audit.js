@@ -21,7 +21,7 @@ const ALL_ROUTES = [
   ['finanzen', '/savings'], ['sparziele', '/savings?tab=goals'], ['projekte', '/projects'],
   ['raum', '/room/kitchen'], ['woche-verteilen', '/plan-week'], ['schnell-runde', '/quick-round'], ['team', '/team'], ['woche', '/week'],
   ['ausgabe', '/kasse/expense'], ['einzahlung', '/kasse/plan'], ['monat', '/kasse/month'], ['dauer', '/kasse/recurring'],
-  ['aemtli-neu', '/task/edit'], ['aemtli', '/task/t1'], ['vorlagen', '/setup'], ['erledigt-eintragen', '/log-done'], ['schnell-erfassen', '/quick-add'],
+  ['aemtli-neu', '/task/edit'], ['danke', '/thanks'], ['danke-kind', '/thanks?to=m-lia'], ['aemtli', '/task/t1'], ['vorlagen', '/setup'], ['erledigt-eintragen', '/log-done'], ['schnell-erfassen', '/quick-add'],
   ['kinder', '/kids'], ['kind', '/kids/m-lia'], ['eltern', '/kids/parents'],
   ['einstellungen', '/settings'], ['module', '/modules'], ['plus', '/plus'], ['abwesenheit', '/absence'], ['ressorts', '/areas'],
   ['zielanteil', '/shares'], ['verlauf', '/history'], ['export', '/export'], ['feedback', '/feedback'], ['kurzbefehle', '/shortcuts'],
