@@ -150,6 +150,47 @@ function makeHandler(db) {
       if (fn === 'share_review' || fn === 'weekly_review') {
         return json(200, db.members.filter((m) => m.user_id).map((m, i) => ({ member_id: m.id, display_name: m.display_name, points: i ? 5 : 7, done: i ? 4 : 6, expected_share: 0.5, actual_share: i ? 0.42 : 0.58 })));
       }
+      // Auftrag 18: Danke (vereinfachte Nachbildung der Datenbank-Regeln)
+      if (fn === 'send_thanks' || fn === 'gift_star' || fn === 'kid_heart') {
+        const today = day(0);
+        const from = fn === 'kid_heart' ? body.p_kid_id : member.id;
+        const to = fn === 'gift_star' ? body.p_kid_id : body.p_to_member_id;
+        const mine = db.thanks.filter((t) => t.member_id === from && !t.rejected_at && (t.created_at || '').slice(0, 10) === today);
+        const th = { id: 'th' + Date.now() + Math.floor(Math.random() * 1000), household_id: db.households[0].id, completion_id: null, member_id: from, to_member_id: to, kind: 'thanks', title: body.p_title ?? null, note: body.p_note ?? null, recipient_xp: 0, giver_xp: 0, rejected_at: null, sent_at: null, created_at: now() };
+        if (fn === 'gift_star') {
+          if (db.thanks.filter((t) => t.to_member_id === to && t.kind === 'star' && t.created_at.slice(0, 10) === today).length >= 3) return json(400, { code: 'P0001', message: 'Heute schon 3 Sterne geschenkt. Morgen gibt es wieder welche.' });
+          Object.assign(th, { kind: 'star', title: body.p_reason });
+        } else if (fn === 'kid_heart') {
+          Object.assign(th, { kind: 'heart', title: 'Herz', recipient_xp: mine.filter((t) => t.kind === 'heart').length < 3 ? 5 : 0 });
+        } else {
+          if (to === member.id) return json(400, { code: 'P0001', message: 'Sich selbst danken geht nicht.' });
+          th.giver_xp = mine.filter((t) => t.giver_xp > 0).length < 3 ? 5 : 0;
+          if (body.p_completion_id) {
+            const c = db.completions.find((x) => x.id === body.p_completion_id);
+            if (db.thanks.some((t) => t.completion_id === c.id && t.member_id === from && !t.rejected_at)) return json(400, { code: 'P0001', message: 'Dafür hast du schon gedankt.' });
+            Object.assign(th, { kind: 'bonus', completion_id: c.id, recipient_xp: 5, title: (db.tasks.find((t) => t.id === c.task_id) || {}).title });
+          } else {
+            if (mine.some((t) => t.to_member_id === to && (t.title || '').toLowerCase() === String(body.p_title).toLowerCase())) return json(400, { code: 'P0001', message: 'Dafür hast du heute schon gedankt.' });
+            const t = { id: 'log' + Date.now(), household_id: th.household_id, module: 'chores', project_id: null, title: body.p_title, category: body.p_category || 'other', effort: body.p_effort || 's', assignment: 'person', assignee_id: to, area_id: null, rotation_ids: [], repeat_unit: 'none', repeat_every: 1, season_months: null, due_on: today, stand_in_for: null, swap_offered_by: null, done_at: now(), archived_at: null, logged: true, created_by: member.id, created_at: now() };
+            db.tasks.push(t);
+            const c = { id: 'c' + (db.completions.length + 500), household_id: t.household_id, task_id: t.id, member_id: to, recorded_by: member.id, points: { s: 1, m: 2, l: 3 }[t.effort], completed_at: now() };
+            db.completions.unshift(c);
+            th.completion_id = c.id;
+          }
+        }
+        db.thanks.unshift(th);
+        return json(200, th.id);
+      }
+      if (fn === 'reject_thanks' || fn === 'undo_thanks') {
+        const th = db.thanks.find((t) => t.id === body.p_thanks_id);
+        if (th.kind === 'thanks' && th.completion_id) {
+          const c = db.completions.find((x) => x.id === th.completion_id);
+          if (c) { db.completions = db.completions.filter((x) => x.id !== c.id); db.tasks = db.tasks.filter((t) => !(t.id === c.task_id && t.logged)); }
+        }
+        if (fn === 'undo_thanks') db.thanks = db.thanks.filter((t) => t.id !== th.id);
+        else Object.assign(th, { rejected_at: now(), completion_id: null, recipient_xp: 0, giver_xp: 0 });
+        return json(200, null);
+      }
       if (fn === 'kid_claim') {
         const task = db.tasks.find((x) => x.id === body.p_task_id);
         const open = db.kid_claims.find((c) => c.task_id === task.id && !c.confirmed_at && !c.rejected_at);
@@ -165,7 +206,7 @@ function makeHandler(db) {
       }
       if (fn === 'kid_stars') {
         return json(200, db.members.filter((m) => !m.user_id).map((m) => ({ member_id: m.id,
-          earned: db.kid_claims.filter((c) => c.member_id === m.id && c.confirmed_at).reduce((a, c) => a + c.stars, 0),
+          earned: db.kid_claims.filter((c) => c.member_id === m.id && c.confirmed_at).reduce((a, c) => a + c.stars, 0) + db.thanks.filter((t) => t.to_member_id === m.id && t.kind === 'star').length,
           spent: db.reward_redemptions.filter((r) => r.member_id === m.id).reduce((a, r) => a + r.stars, 0),
           pending: db.kid_claims.filter((c) => c.member_id === m.id && !c.confirmed_at && !c.rejected_at).reduce((a, c) => a + c.stars, 0) })));
       }

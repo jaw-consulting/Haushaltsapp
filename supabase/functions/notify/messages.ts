@@ -61,6 +61,16 @@ export function nudgeMessage(taskTitle: string, taskId: string): PushMessage {
   };
 }
 
+/** spec 16 T2: "Papi dankt dir für: Bett gemacht" (Herz vom Kind: eigener Text). */
+export function thanksMessage(from: string, kind: string, title: string | null, note: string | null): PushMessage {
+  if (kind === 'heart') return { title: '❤️ Ein Herz für dich', body: `${from} schickt dir ein Herz.`, data: { url: '/' } };
+  return {
+    title: '💚 Danke!',
+    body: `${from} dankt dir für: ${title ?? ''}${note ? ` – «${note}»` : ''}`,
+    data: { url: '/' },
+  };
+}
+
 export type WeekRow = { display_name: string; done: number; actual_share: number | null; expected_share: number | null };
 
 /** A4: Sonntagabend "Eure Woche". Alphabetisch, ohne Rangliste. */

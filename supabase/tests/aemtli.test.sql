@@ -137,14 +137,17 @@ select pg_temp.erwarte((select count(*) = 0 from tasks where title = 'gehackt'),
 
 -- 4. Danke und Kommentare
 select pg_temp.als('10000000-0000-0000-0000-00000000000a');
-insert into thanks (household_id, completion_id, member_id) values (pg_temp.c('hh'), pg_temp.c('c1'), pg_temp.c('eva'));
+-- seit Auftrag 18 nur noch über send_thanks (Limits in der Datenbank)
+select public.send_thanks(pg_temp.c('hh'), pg_temp.c('finn'), null, 'other', 's', null, pg_temp.c('c1'));
 do $$ begin
-  insert into thanks (household_id, completion_id, member_id) values (pg_temp.c('hh'), pg_temp.c('c1'), pg_temp.c('eva'));
+  perform public.send_thanks(pg_temp.c('hh'), pg_temp.c('finn'), null, 'other', 's', null, pg_temp.c('c1'));
   raise exception 'FEHLGESCHLAGEN: doppeltes Danke';
-exception when unique_violation then raise notice 'ok: Danke nur einmal pro Person';
+exception when raise_exception then
+  if sqlerrm like 'FEHLGESCHLAGEN%' then raise; end if;
+  raise notice 'ok: Danke nur einmal pro Person';
 end $$;
 do $$ begin
-  insert into thanks (household_id, completion_id, member_id) values (pg_temp.c('hh'), pg_temp.c('c1'), pg_temp.c('finn'));
+  insert into thanks (household_id, completion_id, member_id, to_member_id) values (pg_temp.c('hh'), pg_temp.c('c1'), pg_temp.c('finn'), pg_temp.c('eva'));
   raise exception 'FEHLGESCHLAGEN: Danke im Namen anderer';
 exception when insufficient_privilege then raise notice 'ok: Danke nur im eigenen Namen';
 end $$;

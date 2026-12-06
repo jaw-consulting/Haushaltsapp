@@ -52,7 +52,13 @@ export default function More() {
             ]
               .filter(Boolean)
               .join(' · ')}
-            onPress={isAdmin ? () => router.push({ pathname: '/member/[id]', params: { id: m.id } }) : undefined}
+            onPress={
+              isAdmin
+                ? () => router.push({ pathname: '/member/[id]', params: { id: m.id } })
+                : m.id !== me?.id
+                  ? () => router.push({ pathname: '/thanks', params: { to: m.id } })
+                  : undefined
+            }
           />
         ))}
         {isAdmin ? (

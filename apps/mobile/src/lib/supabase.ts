@@ -93,7 +93,7 @@ export type Completion = {
   completed_at: string;
 };
 
-export type Thanks = { id: string; completion_id: string; member_id: string };
+export type Thanks = { id: string; completion_id: string | null; member_id: string };
 
 export type Comment = { id: string; task_id: string; member_id: string | null; body: string; created_at: string };
 

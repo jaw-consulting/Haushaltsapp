@@ -38,6 +38,8 @@ export type WeekCard = {
   target: number;
   reached: boolean;
   thanks: number;
+  /** T7: Danke der Woche als Highlights (z. B. "Papi dankt Mami: Bett gemacht") */
+  thanksHighlights?: string[];
   streak: number;
   topRooms: string[];
   reward: string | null;
@@ -52,6 +54,7 @@ export function weekShareText(c: WeekCard, household: string): string {
   if (c.reached && c.reward) lines.push(`🎉 Ziel geschafft: ${c.reward}!`);
   if (c.streak > 1) lines.push(`🔥 ${c.streak} Wochen in Folge`);
   if (c.thanks) lines.push(`💚 ${c.thanks} Dankeschön verteilt`);
+  for (const h of c.thanksHighlights ?? []) lines.push(`   ${h}`);
   if (c.topRooms.length) lines.push(`✨ Am meisten gemacht: ${c.topRooms.join(', ')}`);
   return lines.join('\n');
 }
