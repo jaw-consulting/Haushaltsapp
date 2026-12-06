@@ -1,8 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { router, usePathname } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
-import { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tr , t } from '@/i18n';
 
@@ -20,7 +20,7 @@ import { useAuth } from '@/providers/auth';
 const MORE_ROUTES = ['/household', '/projects', '/savings'];
 
 /**
- * U1: vier Tabs (Heute, Zuhause, Einkauf, Mehr). Handy: unten. Breite Bildschirme: seitliche Leiste.
+ * U1/spec 17 V2: vier Tabs (Heute, Ämtli, Einkauf, Mehr). Handy: unten. Breite Bildschirme: seitliche Leiste.
  * Die Navigation teilt sich den Platz mit dem Inhalt (kein Schweben), darum überdeckt sie nie einen Knopf (U2).
  */
 export default function TabsLayout() {
@@ -52,11 +52,18 @@ export default function TabsLayout() {
 
   const moreFocused = MORE_ROUTES.some((r) => pathname.startsWith(r));
 
+  // spec 17 V2: Plus öffnet ein kleines Menü (Neues Ämtli, Erledigt eintragen, Danke sagen),
+  // ausser ein Bildschirm hat ihn übernommen (z. B. Einkauf: Eingabefeld)
+  const [menu, setMenu] = useState(false);
   function onPlus() {
     const handler = plusHandler(pathname);
     if (handler) handler();
-    else router.push('/quick-add');
+    else setMenu(true);
   }
+  const go = (route: '/task/edit' | '/log-done' | '/thanks') => {
+    setMenu(false);
+    router.push(route);
+  };
 
   const list = (
     <TabList
@@ -95,6 +102,21 @@ export default function TabsLayout() {
       {wide ? list : null}
       <TabSlot style={{ flex: 1 }} />
       {wide ? null : list}
+      <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setMenu(false)} accessibilityLabel={tr('Schliessen')}>
+          <View
+            style={[
+              styles.menu,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+              wide ? { left: 112, top: insets.top + Spacing.three } : { right: Spacing.three, bottom: Math.max(insets.bottom, Spacing.two) + 80 },
+            ]}
+            accessibilityRole="menu">
+            <MenuItem icon="plus" label={tr('Neues Ämtli')} onPress={() => go('/task/edit')} />
+            <MenuItem icon="check" label={tr('Erledigt eintragen')} onPress={() => go('/log-done')} />
+            <MenuItem emoji="💚" label={tr('Danke sagen')} onPress={() => go('/thanks')} />
+          </View>
+        </Pressable>
+      </Modal>
     </Tabs>
   );
 }
@@ -120,6 +142,22 @@ function TabButton({ icon, label, wide, compact, isFocused, forceFocused, ...pro
       <ThemedText style={[styles.label, { color, fontWeight: focused ? 800 : 600 }]} numberOfLines={1}>
         {label}
       </ThemedText>
+    </Pressable>
+  );
+}
+
+function MenuItem({ icon, emoji, label, onPress }: { icon?: IconName; emoji?: string; label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="menuitem"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.menuItem, { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' }]}>
+      <View style={[styles.menuIcon, { backgroundColor: theme.accentSoft }]}>
+        {icon ? <Icon name={icon} size={20} color={theme.accent} /> : <ThemedText>{emoji}</ThemedText>}
+      </View>
+      <ThemedText style={{ fontWeight: 700, fontSize: 17 }}>{label}</ThemedText>
     </Pressable>
   );
 }
@@ -164,6 +202,10 @@ const styles = StyleSheet.create({
   iconPill: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, lineHeight: 16 },
   hidden: { display: 'none' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
+  menu: { position: 'absolute', minWidth: 240, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.two, gap: 2 },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: TouchTarget + 8, paddingHorizontal: Spacing.two, borderRadius: 12 },
+  menuIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   plusWrap: { width: 72, alignItems: 'center', justifyContent: 'center' },
   railPlusWrap: { marginBottom: Spacing.three },
   plus: {
