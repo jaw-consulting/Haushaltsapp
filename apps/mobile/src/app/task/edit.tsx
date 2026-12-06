@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { guessCategory } from '@/lib/guess';
+import { LIBRARY } from '@/lib/library';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
 import {
   addDays,
@@ -53,27 +54,38 @@ export default function EditTask() {
     id,
     projectId,
     phaseId,
-    title: presetTitle,
+    title: titleParam,
+    template: templateId,
   } = useLocalSearchParams<{
     id?: string;
     projectId?: string;
     phaseId?: string;
     title?: string;
+    /** Vorlage aus der Bibliothek (z. B. aus dem Hilfe-Chat): füllt Name, Kategorie, Aufwand und Häufigkeit vor */
+    template?: string;
   }>();
+  const [template] = useState(() => (templateId ? LIBRARY.find((t) => t.id === templateId) : undefined));
+  const presetTitle = template?.title ?? titleParam;
   const { household, members, me } = useHousehold();
   const today = isoDate(new Date());
   const theme = useTheme();
 
   const [title, setTitle] = useState(presetTitle ?? '');
-  const [category, setCategory] = useState<Category>(() => (presetTitle ? (guessCategory(presetTitle) ?? 'other') : 'other'));
+  const [category, setCategory] = useState<Category>(
+    () => template?.category ?? (presetTitle ? (guessCategory(presetTitle) ?? 'other') : 'other'),
+  );
   const [categoryTouched, setCategoryTouched] = useState(false);
-  const [effort, setEffort] = useState<Effort>('s');
+  const [effort, setEffort] = useState<Effort>(template?.effort ?? 's');
   // V4: keine Person = offen, eine = zuständig, mehrere = gemeinsam
   const [who, setWho] = useState<string[]>([]);
   // Bau-Teilaufgaben sind meist einmalig, Ämtli meist wiederkehrend
-  const [freq, setFreq] = useState<Freq>(projectId ? 'none' : 'week');
-  const [customUnit, setCustomUnit] = useState<CustomUnit>('day');
-  const [customEvery, setCustomEvery] = useState(3);
+  const [freq, setFreq] = useState<Freq>(template ? freqOf(template.repeat_unit, template.repeat_every) : projectId ? 'none' : 'week');
+  const [customUnit, setCustomUnit] = useState<CustomUnit>(() =>
+    template && (template.repeat_unit === 'day' || template.repeat_unit === 'week' || template.repeat_unit === 'month')
+      ? template.repeat_unit
+      : 'day',
+  );
+  const [customEvery, setCustomEvery] = useState(template?.repeat_every ?? 3);
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [due, setDue] = useState<string | null>(today);
   const [original, setOriginal] = useState<Task | null>(null);

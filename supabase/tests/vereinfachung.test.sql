@@ -54,7 +54,7 @@ select pg_temp.erwarte((select assignment = 'all' and assignee_id is null from t
 
 -- FAQ lesbar ohne Anmeldung, nicht schreibbar
 select pg_temp.als(null);
-select pg_temp.erwarte((select count(*) = 73 from support_faq), 'FAQ: 73 Fragen lesbar');
+select pg_temp.erwarte((select count(*) = 225 from support_faq), 'FAQ: 75 Fragen je Sprache (de, fr, en) lesbar');
 do $$ begin
   insert into support_faq (nr, question, answer) values (999, 'x', 'y');
   raise exception 'FEHLGESCHLAGEN: FAQ schreibbar';

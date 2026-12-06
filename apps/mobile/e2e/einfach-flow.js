@@ -35,6 +35,11 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
       const t = await text();
       ok(!/\b(Heute|Diese Woche|Wie oft\?|Einstellungen|Mitglieder|Hilfe & Support|Neues Ämtli|Aufteilung)\b/.test(t), `${n}: keine deutschen Überschriften (${LANG})`);
     }
+    await go('/support');
+    const box = anna.getByRole('textbox').first();
+    await box.fill(LANG === 'fr' ? 'lessive' : 'laundry'); await box.press('Enter'); await anna.waitForTimeout(700);
+    ok(await V(LANG === 'fr' ? /Nouvelle tâche/ : /New chore/).isVisible(), `Hilfe-Chat findet «${LANG === 'fr' ? 'lessive' : 'laundry'}» in der FAQ (${LANG})`);
+    await shot('hilfe-suche');
     ok(errors.length === 0, 'Keine Seitenfehler ' + errors.join(' | '));
     await browser.close();
     process.exit(failed ? 1 : 0);
@@ -144,7 +149,14 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await box2.fill('partner einlden'); await box2.press('Enter'); await anna.waitForTimeout(700);
   ok(await V(/Mitglieder > Einladen/).isVisible(), 'F12: Suche trotz Tippfehler findet «Einladen»');
   ok(await B('Einladen', { exact: true }).isVisible(), 'F12: Antwort mit Sprung-Knopf');
-  await box2.fill('Wäsche'); await box2.press('Enter'); await anna.waitForTimeout(500);
+  await box2.fill('Wäsche'); await box2.press('Enter'); await anna.waitForTimeout(700);
+  ok(await V('Willst du ein Ämtli dafür anlegen?').isVisible(), 'CPO: «Wäsche» bietet an, ein Ämtli anzulegen');
+  ok(await B(/^Wäsche/).isVisible(), 'CPO: passende Vorlagen als Knöpfe');
+  ok(await V(/Wäsche, Kochen, Abfall|Plus-Knopf > Neues Ämtli/).isVisible(), 'CPO: «Wäsche» findet die FAQ (Frage 74)');
+  const vw = anna.viewportSize().width;
+  const boxes = await anna.locator('[role=button]').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, e.innerText]; }));
+  const outside = boxes.filter(([l, r]) => l < 0 || r > vw + 1);
+  ok(outside.length === 0, 'CPO: lange Knöpfe bleiben im Bildschirm' + (outside.length ? ' ' + JSON.stringify(outside) : ''));
   await box2.fill('#feedback Ein Kalender wäre toll'); await box2.press('Enter'); await anna.waitForTimeout(1200);
   ok(await V('Danke, ist beim Team angekommen.').isVisible(), 'F12: #feedback bestätigt');
   const fb = db.feedback[0];
@@ -157,6 +169,14 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   ok(await V(/Rundgang 5 von 5/).isVisible(), 'F12: fünf Schritte');
   await B('Fertig').click(); await anna.waitForTimeout(400);
   ok(!(await V(/Rundgang/).isVisible()), 'F12: Rundgang beendet');
+  // CPO: Vorlage aus dem Chat öffnet «Neues Ämtli» vorausgefüllt
+  await go('/support');
+  const box3 = anna.getByRole('textbox', { name: 'Nachricht an die Hilfe' });
+  await box3.fill('Wäsche'); await box3.press('Enter'); await anna.waitForTimeout(700);
+  const tpl = await B(/^Wäsche/).innerText();
+  await B(/^Wäsche/).click(); await anna.waitForTimeout(1500);
+  ok(anna.url().includes('/task/edit') && (await anna.getByRole('textbox').first().inputValue()) === tpl.trim(), `CPO: Vorlage «${tpl.trim()}» öffnet das Formular vorausgefüllt`);
+  await shot('hilfe-vorlage');
 
   // Fund 7 + Tutorial nach der Einrichtung: neuer Haushalt ohne Ämtli
   const db2 = seed();

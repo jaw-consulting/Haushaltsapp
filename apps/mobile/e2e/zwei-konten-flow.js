@@ -26,7 +26,7 @@ const APP = 'http://127.0.0.1:8081';
 
   // Ben hakt sein Ämtli ab, Anna sagt Danke
   await go(ben, '/');
-  ok(await V(ben, /Guten (Morgen|Tag|Abend), Ben/).isVisible(), 'Ben sieht seinen Heute-Bildschirm');
+  ok(await V(ben, /^Heute$/).isVisible(), 'Ben sieht seinen Heute-Bildschirm');
   const box = ben.getByRole('checkbox', { name: 'Wäsche waschen und aufhängen erledigt' }).locator('visible=true').first();
   if (await box.count()) { await box.click(); await ben.waitForTimeout(1500); }
   ok(db.completions.some((c) => c.task_id === 't9' && c.member_id === 'm-ben' && c.id !== 'c1'), 'Ben hat «Wäsche» abgehakt');

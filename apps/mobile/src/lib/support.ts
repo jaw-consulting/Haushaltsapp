@@ -1,3 +1,5 @@
+import { searchLibrary, type LibraryTemplate } from './library';
+
 /**
  * spec 17 V10/V11: Support-Chat ohne KI. Stichwortsuche über die FAQ, tolerant bei Tippfehlern und Umlauten,
  * dazu die Befehle "#feedback …" und "tutorial". Reine Logik, testbar.
@@ -70,6 +72,33 @@ export function indexFaq(list: Faq[]): Indexed[] {
   }));
 }
 
+/** Wörter der Frage ohne Füllwörter (für die Vorlagen-Suche). */
+export function keywordsOf(query: string): string[] {
+  return words(query).filter(
+    (w) => !['amtli', 'aufgabe', 'eintragen', 'anlegen', 'erstellen', 'machen', 'tache', 'chore', 'task'].includes(w),
+  );
+}
+
+/**
+ * Vorlagen zu einem Stichwort der Frage ("Wäsche" -> "Wäsche waschen", ...). Nur Wörter ab 4 Zeichen,
+ * die ein ganzes Wort im Vorlagentitel sind (ab 5 Zeichen auch der Wortanfang), damit "lade" nicht "Laden" findet. Höchstens 3.
+ */
+export function templatesFor(query: string, limit = 3): LibraryTemplate[] {
+  const out = new Map<string, LibraryTemplate>();
+  for (const kw of keywordsOf(query)) {
+    if (kw.length < 4) continue;
+    for (const t of searchLibrary(kw, limit)) {
+      const parts = t.title
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .split(/[\s/(),-]+/);
+      if (parts.some((p) => p === kw || (kw.length >= 5 && p.startsWith(kw)))) out.set(t.id, t);
+    }
+  }
+  return [...out.values()].slice(0, limit);
+}
+
 /** Beste Antworten zuerst. Leere Liste, wenn nichts genug passt. */
 export function searchFaq(query: string, index: Indexed[], limit = 3): Faq[] {
   const q = words(query);
@@ -105,6 +134,8 @@ export function parseCommand(input: string): Command {
 /** Knöpfe in den FAQ-Antworten: Sprung an die passende Stelle der App. */
 export const FAQ_ROUTES: Record<string, string> = {
   Abwesenheit: '/absence',
+  Aufteilung: '/shares',
+  'Aus Vorlagen': '/setup',
   'App installieren': '/install',
   'Danke sagen': '/thanks',
   Einkauf: '/shopping',
@@ -118,6 +149,7 @@ export const FAQ_ROUTES: Record<string, string> = {
   'Person hinzufügen': '/add-person',
   Projekte: '/projects',
   Sparziele: '/savings',
+  Statistik: '/stats',
   Vorlagen: '/setup',
   Wochenbilanz: '/week',
   'Tutorial starten': 'tutorial',

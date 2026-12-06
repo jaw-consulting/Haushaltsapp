@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { distance, FAQ_ROUTES, indexFaq, normalize, parseCommand, searchFaq, type Faq } from './support';
+import faqData from '../../e2e/faq.json';
+import { distance, FAQ_ROUTES, indexFaq, normalize, parseCommand, searchFaq, templatesFor, type Faq } from './support';
 
 const FAQ: Faq[] = [
   {
@@ -67,5 +68,21 @@ describe('Support-Chat (spec 17 V10/V11)', () => {
   });
   it('hat für jeden Knopf ein Ziel', () => {
     for (const b of ['Einladen', 'Neues Ämtli', 'Tutorial starten', 'Kindermodus']) expect(FAQ_ROUTES[b]).toBeTruthy();
+  });
+  it('jeder Knopf in der FAQ (alle Sprachen) hat ein Ziel', () => {
+    for (const f of faqData as (Faq & { lang: string })[]) if (f.button) expect(FAQ_ROUTES[f.button], f.button).toBeTruthy();
+  });
+  it('findet in der echten FAQ "Wäsche" (Frage 74/75)', () => {
+    const de = indexFaq((faqData as (Faq & { lang: string })[]).filter((f) => f.lang === 'de'));
+    expect(searchFaq('Wäsche', de).map((f) => f.nr)).toContain(74);
+    const en = indexFaq((faqData as (Faq & { lang: string })[]).filter((f) => f.lang === 'en'));
+    expect(searchFaq('laundry', en).map((f) => f.nr)).toContain(74);
+  });
+  it('bietet passende Vorlagen an', () => {
+    const titles = templatesFor('Wäsche').map((t) => t.title);
+    expect(titles.length).toBeGreaterThan(0);
+    expect(titles.every((t) => /wäsche/i.test(t))).toBe(true);
+    expect(templatesFor('Wie lade ich jemanden ein?')).toEqual([]);
+    expect(templatesFor('Ämtli anlegen')).toEqual([]);
   });
 });

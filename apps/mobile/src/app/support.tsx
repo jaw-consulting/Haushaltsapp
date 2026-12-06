@@ -9,7 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getLang, tr } from '@/i18n';
-import { FAQ_ROUTES, indexFaq, parseCommand, searchFaq, type Faq } from '@/lib/support';
+import { FAQ_ROUTES, indexFaq, parseCommand, searchFaq, templatesFor, type Faq } from '@/lib/support';
 import { supabase } from '@/lib/supabase';
 import { startTutorial } from '@/lib/tutorial';
 
@@ -143,7 +143,17 @@ export default function Support() {
       add({ from: 'bot', text: tr('Die Hilfe ist gerade nicht erreichbar. Bist du online?') });
       return;
     }
+    // Passt ein Stichwort zu Vorlagen ("Wäsche"), zuerst anbieten, dafür ein Ämtli anzulegen
+    const templates = templatesFor(cmd.text);
+    if (templates.length > 0) {
+      add({
+        from: 'bot',
+        text: tr('Willst du ein Ämtli dafür anlegen?'),
+        actions: templates.map((t) => ({ label: t.title, run: () => router.push({ pathname: '/task/edit', params: { template: t.id } }) })),
+      });
+    }
     const hits = searchFaq(cmd.text, index);
+    if (hits.length === 0 && templates.length > 0) return;
     if (hits.length === 0) {
       add({
         from: 'bot',
@@ -224,8 +234,18 @@ export default function Support() {
 const styles = StyleSheet.create({
   list: { padding: Spacing.three, gap: Spacing.three, width: '100%', maxWidth: MaxContentWidth * 0.7, alignSelf: 'center' },
   bubble: { maxWidth: '85%', borderRadius: 18, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, maxWidth: '95%' },
-  action: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: Spacing.three, minHeight: TouchTarget, justifyContent: 'center' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, maxWidth: '95%', alignSelf: 'stretch' },
+  // lange Fragen brechen um statt aus dem Bildschirm zu laufen
+  action: {
+    borderWidth: 1.5,
+    borderRadius: 22,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+    minHeight: TouchTarget,
+    justifyContent: 'center',
+    maxWidth: '100%',
+    flexShrink: 1,
+  },
   inputRow: {
     flexDirection: 'row',
     gap: Spacing.two,
