@@ -61,3 +61,9 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok: FAQ nicht schreibbar';
 end $$;
 reset role;
+
+-- #feedback aus dem Chat mit Bildschirm und Gerät
+select pg_temp.als('c5000000-0000-0000-0000-00000000000a');
+insert into feedback (message, platform, app_version, screen, device, source) values ('Kalender fehlt', 'web', '1.0.0', '/support', 'Chrome', 'chat');
+reset role;
+select pg_temp.erwarte((select source = 'chat' and screen = '/support' and user_id = 'c5000000-0000-0000-0000-00000000000a' from feedback where message = 'Kalender fehlt'), 'Feedback aus dem Chat gespeichert');

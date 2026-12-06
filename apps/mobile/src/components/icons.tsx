@@ -24,7 +24,9 @@ export type IconName =
   | 'list'
   | 'send'
   | 'sun'
-  | 'moon';
+  | 'moon'
+  | 'edit'
+  | 'help';
 
 /** Schlichte Strich-Icons (24er Raster), überall gleich auf iOS, Android und Web. */
 export function Icon({ name, size = 24, color, strokeWidth = 2 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
@@ -43,6 +45,13 @@ const SHAPES: Record<IconName, (p: P) => React.ReactNode> = {
     <>
       <Circle cx={12} cy={12} r={4} {...p} />
       <Path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" {...p} />
+    </>
+  ),
+  edit: (p) => <Path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" {...p} />,
+  help: (p) => (
+    <>
+      <Circle cx={12} cy={12} r={9} {...p} />
+      <Path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01" {...p} />
     </>
   ),
   moon: (p) => <Path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" {...p} />,

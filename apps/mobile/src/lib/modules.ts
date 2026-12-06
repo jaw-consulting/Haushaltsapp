@@ -17,7 +17,5 @@ export function normalizeModules(input: readonly string[]): ModuleKey[] {
 
 export function toggleModule(current: readonly ModuleKey[], key: ModuleKey): ModuleKey[] {
   if (key === 'chores') return normalizeModules(current);
-  return current.includes(key)
-    ? normalizeModules(current.filter((m) => m !== key))
-    : normalizeModules([...current, key]);
+  return current.includes(key) ? normalizeModules(current.filter((m) => m !== key)) : normalizeModules([...current, key]);
 }

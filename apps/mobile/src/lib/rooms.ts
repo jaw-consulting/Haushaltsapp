@@ -60,6 +60,7 @@ export function intervalDays(unit: RepeatUnit, every: number): number {
   if (unit === 'day') return every;
   if (unit === 'week') return 7 * every;
   if (unit === 'month') return 30 * every;
+  if (unit === 'year') return 365 * every;
   return 7;
 }
 

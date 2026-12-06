@@ -55,7 +55,7 @@ export function ProposalCard({ proposal, onDone }: { proposal: ShareProposal; on
 
   return (
     <Card>
-      <ThemedText type="smallBold">{tr('Neuer Zielanteil vorgeschlagen')}</ThemedText>
+      <ThemedText type="smallBold">{tr('Neue Aufteilung vorgeschlagen')}</ThemedText>
       <Hint>{tr('{0} schlägt vor: {1}.', name(proposal.proposed_by), ids.map((id, i) => `${name(id)} ${pct[i]} %`).join(', '))}</Hint>
       {mine ? (
         <Hint>{tr('Gilt, sobald {0} zustimmt.', waiting.join(' und '))}</Hint>
@@ -143,7 +143,7 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
       {compact ? (
         <View style={{ flexDirection: 'row', gap: Spacing.two }}>
           <View style={{ flex: 1 }}>
-            <Button title={tr('Zielanteil')} variant="secondary" onPress={() => router.push('/shares')} />
+            <Button title={tr('Aufteilung')} variant="secondary" onPress={() => router.push('/shares')} />
           </View>
           <View style={{ flex: 1 }}>
             <Button title={tr('Wochenverlauf')} variant="secondary" onPress={() => router.push('/week')} />

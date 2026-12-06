@@ -4,7 +4,7 @@ import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'ex
 import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { tr , t } from '@/i18n';
+import { tr, t } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
@@ -15,6 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { plusHandler } from '@/lib/plus-button';
 import { registerForPush } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
+import { TutorialCard } from '@/components/tutorial-bits';
+import { useTutorialTarget } from '@/lib/tutorial';
 
 /** Bereiche, die unter "Mehr" liegen: dort bleibt "Mehr" markiert. */
 const MORE_ROUTES = ['/household', '/projects', '/savings'];
@@ -100,7 +102,10 @@ export default function TabsLayout() {
   return (
     <Tabs style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: theme.background }}>
       {wide ? list : null}
-      <TabSlot style={{ flex: 1 }} />
+      <View style={{ flex: 1 }}>
+        <TabSlot style={{ flex: 1 }} />
+        <TutorialCard bottom={Spacing.three} wide={wide} />
+      </View>
       {wide ? null : list}
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <Pressable style={styles.backdrop} onPress={() => setMenu(false)} accessibilityLabel={tr('Schliessen')}>
@@ -108,7 +113,9 @@ export default function TabsLayout() {
             style={[
               styles.menu,
               { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-              wide ? { left: 112, top: insets.top + Spacing.three } : { right: Spacing.three, bottom: Math.max(insets.bottom, Spacing.two) + 80 },
+              wide
+                ? { left: 112, top: insets.top + Spacing.three }
+                : { right: Spacing.three, bottom: Math.max(insets.bottom, Spacing.two) + 80 },
             ]}
             accessibilityRole="menu">
             <MenuItem icon="plus" label={tr('Neues Ämtli')} onPress={() => go('/task/edit')} />
@@ -121,7 +128,14 @@ export default function TabsLayout() {
   );
 }
 
-type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { ref?: React.Ref<any>; icon: IconName; label: string; wide: boolean; compact?: boolean; forceFocused?: boolean };
+type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & {
+  ref?: React.Ref<any>;
+  icon: IconName;
+  label: string;
+  wide: boolean;
+  compact?: boolean;
+  forceFocused?: boolean;
+};
 
 function TabButton({ icon, label, wide, compact, isFocused, forceFocused, ...props }: TabButtonProps) {
   const theme = useTheme();
@@ -135,7 +149,11 @@ function TabButton({ icon, label, wide, compact, isFocused, forceFocused, ...pro
       accessibilityState={Platform.OS === 'web' ? undefined : { selected: !!focused }}
       aria-current={focused ? 'page' : undefined}
       accessibilityLabel={label}
-      style={({ pressed }) => [wide ? styles.railTab : styles.tab, wide && compact ? { minHeight: 56 } : null, { opacity: pressed ? 0.7 : 1 }]}>
+      style={({ pressed }) => [
+        wide ? styles.railTab : styles.tab,
+        wide && compact ? { minHeight: 56 } : null,
+        { opacity: pressed ? 0.7 : 1 },
+      ]}>
       <View style={[styles.iconPill, { backgroundColor: focused ? theme.accentSoft : 'transparent' }]}>
         <Icon name={icon} size={24} color={color} strokeWidth={focused ? 2.4 : 2} />
       </View>
@@ -164,8 +182,15 @@ function MenuItem({ icon, emoji, label, onPress }: { icon?: IconName; emoji?: st
 
 function PlusButton({ onPress, wide, compact }: { onPress: () => void; wide?: boolean; compact?: boolean }) {
   const theme = useTheme();
+  // spec 17 V12: Rundgang zeigt hier "Neues Ämtli" und "Danke sagen"
+  const plus = useTutorialTarget('plus');
+  const thanks = useTutorialTarget('thanks');
   return (
-    <View style={wide ? [styles.railPlusWrap, compact ? { marginBottom: Spacing.one } : null] : styles.plusWrap}>
+    <View
+      style={[
+        wide ? [styles.railPlusWrap, compact ? { marginBottom: Spacing.one } : null] : styles.plusWrap,
+        plus || thanks ? { borderWidth: 3, borderColor: theme.accent, borderRadius: 24, padding: 2 } : null,
+      ]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -204,7 +229,14 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
   menu: { position: 'absolute', minWidth: 240, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.two, gap: 2 },
-  menuItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: TouchTarget + 8, paddingHorizontal: Spacing.two, borderRadius: 12 },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    minHeight: TouchTarget + 8,
+    paddingHorizontal: Spacing.two,
+    borderRadius: 12,
+  },
   menuIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   plusWrap: { width: 72, alignItems: 'center', justifyContent: 'center' },
   railPlusWrap: { marginBottom: Spacing.three },

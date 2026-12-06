@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
@@ -9,6 +9,7 @@ import { widgetProps } from '@/lib/widget-data';
 import { Chips, SectionTitle } from '@/components/controls';
 import { useOpenProposal } from '@/components/share-bits';
 import { ThanksLine, useThanks } from '@/components/thanks-bits';
+import { Highlight } from '@/components/tutorial-bits';
 import { TaskToast } from '@/components/task-toast';
 import { useLevels } from '@/components/level-bits';
 import { TaskRow } from '@/components/task-row';
@@ -88,7 +89,8 @@ export default function Today() {
     if (!tasks.loading) HeuteWidget.updateSnapshot(JSON.parse(widgetKey));
   }, [widgetKey, tasks.loading]);
 
-  const lists = useMemo(() => {
+  // React Compiler merkt sich das Ergebnis selbst
+  const lists = (() => {
     const shown = who === 'me' && me ? tasks.rows.filter((t) => forPerson(t, me.id)) : tasks.rows;
     const sorted = [...shown].sort(byDue);
     const todayList = sorted.filter((t) => t.due_on && t.due_on <= today);
@@ -100,7 +102,7 @@ export default function Today() {
       else days.push({ day: t.due_on!, items: [t] });
     }
     return { today: todayList, days };
-  }, [tasks.rows, who, me, today]);
+  })();
 
   const emptyHousehold = !anyTask.loading && anyTask.rows.length === 0;
   const allDone = !tasks.loading && lists.today.length === 0;
@@ -127,13 +129,15 @@ export default function Today() {
         title={`${greeting(now)}${me ? `, ${me.display_name}` : ''}`}
         subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}
         right={
-          <Pressable
-            onPress={() => router.push('/support')}
-            accessibilityRole="button"
-            accessibilityLabel={tr('Hilfe und Support')}
-            style={[styles.help, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText style={{ fontWeight: 800, fontSize: 18, color: theme.accent }}>?</ThemedText>
-          </Pressable>
+          <Highlight target="help" style={{ borderRadius: TouchTarget }}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/support', params: { from: '/' } })}
+              accessibilityRole="button"
+              accessibilityLabel={tr('Hilfe und Support')}
+              style={[styles.help, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText style={{ fontWeight: 800, fontSize: 18, color: theme.accent }}>?</ThemedText>
+            </Pressable>
+          </Highlight>
         }>
         <View style={{ gap: Spacing.three }}>
           <Chips
@@ -165,8 +169,24 @@ export default function Today() {
             </Card>
           ) : (
             <>
-              <SectionTitle>{tr('Heute')}</SectionTitle>
-              {allDone ? <Celebration /> : <ListGroup>{lists.today.map(row)}</ListGroup>}
+              <Highlight target="dashboard" style={{ gap: Spacing.two }}>
+                <SectionTitle>{tr('Heute')}</SectionTitle>
+                {allDone ? (
+                  <Celebration />
+                ) : (
+                  <ListGroup>
+                    {lists.today.map((t, i) =>
+                      i === 0 ? (
+                        <Highlight key={t.id} target="row">
+                          {row(t)}
+                        </Highlight>
+                      ) : (
+                        row(t)
+                      ),
+                    )}
+                  </ListGroup>
+                )}
+              </Highlight>
 
               <SectionTitle>{tr('Diese Woche')}</SectionTitle>
               {lists.days.length === 0 ? (

@@ -5,11 +5,11 @@ import { levelFor, levelStart, levelUp, xpByMember } from './xp';
 describe('XP und Levels (Auftrag 17)', () => {
   it('Schwellen: Level n braucht n × 100 mehr', () => {
     expect([1, 2, 3, 4, 5].map(levelStart)).toEqual([0, 100, 300, 600, 1000]);
-    expect(levelFor(0)).toMatchObject({ level: 1, name: 'Hausmaus', into: 0, need: 100 });
+    expect(levelFor(0)).toMatchObject({ level: 1, name: 'Level 1', into: 0, need: 100 });
     expect(levelFor(99).level).toBe(1);
-    expect(levelFor(100)).toMatchObject({ level: 2, name: 'Ordnungsfuchs', into: 0, need: 200 });
+    expect(levelFor(100)).toMatchObject({ level: 2, name: 'Level 2', into: 0, need: 200 });
     expect(levelFor(450)).toMatchObject({ level: 3, into: 150, need: 300 });
-    expect(levelFor(100000).name).toBe('Hauslegende');
+    expect(levelFor(100000).name).toMatch(/^Level \d+$/);
   });
   it('rechnet Erledigtes und Projektarbeit', () => {
     const m = xpByMember(

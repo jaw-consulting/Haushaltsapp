@@ -48,16 +48,15 @@ export default function TaskDetail() {
   const mine = t.assignee_id === me?.id;
   const who = memberName(members, t.assignee_id);
   const standIn = memberName(members, t.stand_in_for);
+  // spec 17 V4: eine Person zuständig, mehrere gemeinsam, sonst offen
   const assignText =
-    t.assignment === 'rotate'
-      ? tr('Abwechselnd: {0}', t.rotation_ids.map((r) => memberName(members, r)).join(' → '))
-      : t.assignment === 'area'
-        ? tr('Über Ressort')
-        : t.assignment === 'open'
-          ? tr('Noch niemand zuständig')
-          : t.assignment === 'all'
-            ? tr('Alle: wer es macht, bekommt die Gutschrift')
-            : tr('Feste Person');
+    t.assignment === 'all'
+      ? t.rotation_ids.length > 0
+        ? tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(', '))
+        : tr('Gemeinsam: alle. Wer abhakt, bekommt die XP.')
+      : t.assignee_id
+        ? tr('Zuständig: {0}', who ?? '?')
+        : tr('Offen: wer Zeit hat, nimmt es.');
 
   async function rpc(fn: string, args: Record<string, unknown>, ok: string) {
     setError(null);

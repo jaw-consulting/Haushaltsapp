@@ -1,3 +1,4 @@
+import { XP_PER_POINT } from '@/lib/xp';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -92,8 +93,8 @@ export function TeamCard() {
             {c.reached && c.reward
               ? tr('🎉 Zeit für: {0}', c.reward)
               : team.goal?.reward
-                ? tr('Ziel: {0} Punkte für «{1}»', c.target, team.goal.reward)
-                : tr('Gemeinsames Ziel: {0} Punkte pro Woche', c.target)}
+                ? tr('Ziel: {0} XP für «{1}»', c.target * XP_PER_POINT, team.goal.reward)
+                : tr('Gemeinsames Ziel: {0} XP pro Woche', c.target * XP_PER_POINT)}
           </Hint>
           {c.streak > 1 ? <Hint>{tr('🔥 {0} Wochen in Folge', c.streak)}</Hint> : null}
         </View>

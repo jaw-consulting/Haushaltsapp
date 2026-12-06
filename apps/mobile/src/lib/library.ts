@@ -180,3 +180,41 @@ export function searchLibrary(q: string, limit = 8): LibraryTemplate[] {
     .slice(0, limit)
     .map((x) => x.t);
 }
+
+/**
+ * spec 17 V6: Starterpaket. Nur diese typischen Ämtli sind in der Einrichtung vorausgewählt (etwa 12),
+ * der Rest bleibt abgewählt und ist jederzeit unter "Aus Vorlagen" holbar.
+ */
+const STARTER_BASE = [
+  'geschirrspueler-ausraeumen',
+  'abwaschen-von-hand',
+  'kochen-abendessen',
+  'kuechenablage-und-herd-abwischen',
+  'staubsaugen-ganze-wohnung',
+  'boeden-feucht-aufnehmen',
+  'bad-wc-putzen',
+  'bad-dusche-badewanne',
+  'bettwaesche-wechseln',
+  'wocheneinkauf',
+  'kehrichtsack-rausstellen-abfuhrtag',
+  'staub-wischen',
+  'glas-pet-alu-zur-sammelstelle',
+];
+/** Passend zu den Antworten (Kinder, Tiere, Garten …), nur wenn die Vorlage zum Profil passt. */
+const STARTER_EXTRA = [
+  'kinder-ins-bett-bringen',
+  'kinderzimmer-aufraeumen',
+  'hund-gassi-morgens-abends',
+  'tier-fuettern',
+  'katzenklo-reinigen',
+  'rasen-maehen',
+  'asche-leeren',
+];
+export const STARTER_SIZE = 12;
+
+export function starterIds(available: Pick<LibraryTemplate, 'id'>[]): Set<string> {
+  const have = new Set(available.map((t) => t.id));
+  const extra = STARTER_EXTRA.filter((id) => have.has(id)).slice(0, 3);
+  const base = STARTER_BASE.filter((id) => have.has(id)).slice(0, Math.max(9, STARTER_SIZE - extra.length));
+  return new Set([...base, ...extra]);
+}

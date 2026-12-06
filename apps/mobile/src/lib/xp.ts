@@ -1,26 +1,16 @@
 import { tr } from '../i18n';
 
 /**
- * L5: XP für Erwachsene. Abhaken: klein 10, mittel 20, gross 30 XP (= Punkte × 10), "Erledigt eintragen" gleich.
+ * L5: XP für Erwachsene. Abhaken: klein 10, mittel 20, gross 30 XP (= Aufwand 1/2/3 × 10), "Erledigt eintragen" gleich.
  * Projektarbeit 30 XP pro Stunde. Level n braucht n × 100 XP mehr als Level n−1 (Level 2 ab 100, Level 3 ab 300 …).
  * Alles wird aus dem Verlauf berechnet: bestehende Einträge zählen rückwirkend.
  */
 export const XP_PER_POINT = 10;
 export const XP_PER_HOUR = 30;
 
-const NAMES = [
-  tr('Hausmaus'),
-  tr('Ordnungsfuchs'),
-  tr('Putzprofi'),
-  tr('Waschbär'),
-  tr('Küchenchef'),
-  tr('Haushaltsheld'),
-  tr('Ämtli-Meister'),
-  tr('Hauslegende'),
-];
-
+/** spec 17 V8: schlicht "Level n", keine Fantasienamen. */
 export function levelName(level: number): string {
-  return tr(NAMES[Math.min(level, NAMES.length) - 1]);
+  return tr('Level {0}', level);
 }
 
 /** Gesamte XP, ab der ein Level erreicht ist: 0, 100, 300, 600, 1000 … */

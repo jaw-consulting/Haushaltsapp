@@ -164,6 +164,7 @@ alter table public.feedback
   add column screen text check (char_length(screen) <= 120),
   add column device text check (char_length(device) <= 200),
   add column source text not null default 'form' check (source in ('form', 'chat'));
+grant insert (screen, device, source) on public.feedback to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- V10: FAQ für den Support-Chat. Lesen dürfen alle (auch vor der Anmeldung), schreiben nur im SQL Editor.
@@ -196,7 +197,7 @@ insert into public.support_faq (nr, section, question, keywords, answer, button)
 (8, 'Ämtli erstellen und zuteilen', 'Wie erstelle ich ein neues Ämtli?', 'neu, erstellen, hinzufügen, aufgabe anlegen, plus', 'Tippe auf den Plus-Knopf unten rechts. Name eingeben, Person(en) wählen, Regelmässigkeit wählen, speichern. Mehr braucht es nicht.', 'Neues Ämtli'),
 (9, 'Ämtli erstellen und zuteilen', 'Wie teile ich ein Ämtli zu?', 'zuteilen, zuweisen, verantwortlich, wer macht, person', 'Beim Erstellen oder Bearbeiten unter "Wer?" eine oder mehrere Personen antippen.', 'Neues Ämtli'),
 (10, 'Ämtli erstellen und zuteilen', 'Können zwei Personen für dasselbe Ämtli verantwortlich sein?', 'beide, mehrere, zusammen, gemeinsam, alle, zwei personen', 'Ja. Wähle einfach beide (oder alle) Personen aus. Das Ämtli erscheint bei allen; wer es erledigt, bekommt die XP. Habt ihr es zusammen gemacht, tippe "Zusammen gemacht", dann bekommen alle die vollen XP.', null),
-(11, 'Ämtli erstellen und zuteilen', 'Kann ich ein Ämtli niemandem zuteilen?', 'niemand, später, offen, unbekannt, noch nicht', 'Ja, lass "Wer?" leer. Es erscheint dann bei allen unter "Noch niemand", und wer will, übernimmt es.', null),
+(11, 'Ämtli erstellen und zuteilen', 'Kann ich ein Ämtli niemandem zuteilen?', 'niemand, später, offen, unbekannt, noch nicht', 'Ja, lass "Wer?" leer. Es erscheint dann bei allen mit dem Vermerk "offen", und wer Zeit hat, übernimmt es.', null),
 (12, 'Ämtli erstellen und zuteilen', 'Wie stelle ich ein, wie oft ein Ämtli anfällt?', 'regelmässig, wiederholen, täglich, wöchentlich, monatlich, jährlich, intervall, wie oft', 'Beim Erstellen oder Bearbeiten unter "Wie oft?": einmalig, täglich, wöchentlich (mit Wochentag), alle 2 Wochen, monatlich, jährlich oder eigene Angabe (z. B. alle 10 Tage).', null),
 (13, 'Ämtli erstellen und zuteilen', 'Kann ich ein Ämtli nur an bestimmten Wochentagen machen?', 'wochentag, montag, nur am, bestimmter tag, wochenende', 'Ja. Wähle "Wöchentlich" und tippe die Tage an, z. B. Montag und Donnerstag.', null),
 (14, 'Ämtli erstellen und zuteilen', 'Wie ändere ich ein Ämtli?', 'ändern, bearbeiten, umbenennen, editieren, anpassen', 'Ämtli antippen > Bearbeiten. Du kannst Name, Personen, Regelmässigkeit und Aufwand ändern.', null),

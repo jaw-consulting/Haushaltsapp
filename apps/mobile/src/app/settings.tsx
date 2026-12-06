@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { tr } from '@/i18n';
+import { router } from 'expo-router';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Platform, View } from 'react-native';
+import { getLangPref, LANGS, tr } from '@/i18n';
+
+import { usePlus } from '@/components/plus-bits';
+import { ListGroup, ListRow , Button, Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/ui';
+import { MODULES } from '@/lib/modules';
+import { isInstalled } from '@/lib/pwa';
+import { getThemePref, setThemePref, subscribeThemePref, type ThemePref } from '@/lib/theme-pref';
+import { useHousehold } from '@/providers/household';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { friendlyError } from '@/lib/errors';
 import { registerForPush, type PushResult } from '@/lib/push';
@@ -13,6 +20,10 @@ import { useAuth } from '@/providers/auth';
 type Profile = { reminder_time: string; daily_push: boolean; weekly_push: boolean; analytics_consent: boolean | null };
 const DEFAULT: Profile = { reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: null };
 
+const THEME_LABEL: Record<ThemePref, string> = { auto: tr('Wie das Gerät'), light: tr('Hell'), dark: tr('Dunkel') };
+const NEXT_THEME: Record<ThemePref, ThemePref> = { auto: 'light', light: 'dark', dark: 'auto' };
+
+/** spec 17 V7: Einstellungen bündeln Erinnerungen, Abwesenheit, Funktionen, Sprache, Design, Konto, Export, Plus. */
 /** A3: Morgen-Push mit Zeit pro Person, Wochenrückblick am Sonntagabend. D8: Nutzungsstatistik abschaltbar. */
 export default function Settings() {
   const { session } = useAuth();
@@ -20,6 +31,10 @@ export default function Settings() {
   const [profile, setProfile] = useState<Profile>(DEFAULT);
   const [push, setPush] = useState<PushResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { household, isAdmin } = useHousehold();
+  const plus = usePlus();
+  const themePref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
+  const active = MODULES.filter((m) => household?.enabled_modules.includes(m.key));
 
   useEffect(() => {
     if (!userId) return;
@@ -48,7 +63,12 @@ export default function Settings() {
   return (
     <Screen>
       <Card>
-        <ToggleRow label={tr('Morgen-Erinnerung')} description={tr('Eine Mitteilung mit deinen Ämtli des Tages')} value={profile.daily_push} onChange={(v) => save({ daily_push: v })} />
+        <ToggleRow
+          label={tr('Morgen-Erinnerung')}
+          description={tr('Eine Mitteilung mit deinen Ämtli des Tages')}
+          value={profile.daily_push}
+          onChange={(v) => save({ daily_push: v })}
+        />
         {profile.daily_push ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
             <Button title={tr('−30 Min')} variant="secondary" onPress={() => shiftTime(-30)} />
@@ -56,7 +76,12 @@ export default function Settings() {
             <Button title={tr('+30 Min')} variant="secondary" onPress={() => shiftTime(30)} />
           </View>
         ) : null}
-        <ToggleRow label={tr('Wochenrückblick')} description={tr('Sonntagabend: Was ihr diese Woche geschafft habt')} value={profile.weekly_push} onChange={(v) => save({ weekly_push: v })} />
+        <ToggleRow
+          label={tr('Wochenrückblick')}
+          description={tr('Sonntagabend: Was ihr diese Woche geschafft habt')}
+          value={profile.weekly_push}
+          onChange={(v) => save({ weekly_push: v })}
+        />
       </Card>
       <Hint>{tr('Überfällige Ämtli erinnern wir einmal nach 24 Stunden. Anstupsen kommt immer neutral von der App.')}</Hint>
       <Button
@@ -85,6 +110,62 @@ export default function Settings() {
         />
       </Card>
       <ErrorText>{error}</ErrorText>
+
+      <ListGroup title={tr('Haushalt')}>
+        <ListRow icon="plane" title={tr('Abwesenheit')} hint={tr('Ferien, Geschäftsreise')} onPress={() => router.push('/absence')} />
+        <ListRow
+          icon="grid"
+          title={tr('Funktionen')}
+          hint={active.map((m) => m.label).join(', ') || tr('Keine')}
+          onPress={isAdmin ? () => router.push('/modules') : undefined}
+        />
+        <ListRow
+          icon="star"
+          title={tr('Haushalt Plus')}
+          hint={
+            plus.active
+              ? plus.trial
+                ? tr('Gratis-Test: noch {0} {1}', plus.daysLeft, plus.daysLeft === 1 ? tr('Tag') : tr('Tage'))
+                : tr('Aktiv für alle im Haushalt')
+              : tr('Nicht aktiv. Alles bleibt lesbar.')
+          }
+          onPress={() => router.push('/plus')}
+        />
+      </ListGroup>
+
+      <ListGroup title={tr('Darstellung')}>
+        <ListRow
+          icon="chat"
+          title={tr('Sprache')}
+          hint={LANGS.find((l) => l.key === getLangPref())?.label ?? tr('Wie das Gerät')}
+          onPress={() => router.push('/language')}
+        />
+        <ListRow
+          icon={themePref === 'dark' ? 'moon' : 'sun'}
+          title={tr('Design')}
+          hint={THEME_LABEL[themePref]}
+          onPress={() => setThemePref(NEXT_THEME[themePref])}
+        />
+        {Platform.OS === 'web' && !isInstalled() ? (
+          <ListRow
+            icon="download"
+            title={tr('Als App installieren')}
+            hint={tr('Home-Bildschirm, Vollbild')}
+            onPress={() => router.push('/install')}
+          />
+        ) : null}
+        <ListRow icon="send" title={tr('Kurzbefehle')} hint={tr('App-Symbol, Siri')} onPress={() => router.push('/shortcuts')} />
+      </ListGroup>
+
+      <ListGroup title={tr('Konto')}>
+        <ListRow icon="download" title={tr('Daten exportieren')} onPress={() => router.push('/export')} />
+        <ListRow icon="logout" title={tr('Abmelden')} onPress={() => supabase.auth.signOut()} />
+        <ListRow icon="logout" tone="danger" title={tr('Haushalt verlassen')} onPress={() => router.push('/leave')} />
+        {isAdmin ? (
+          <ListRow icon="trash" tone="danger" title={tr('Haushalt löschen')} onPress={() => router.push('/delete-household')} />
+        ) : null}
+        <ListRow icon="trash" tone="danger" title={tr('Konto löschen')} onPress={() => router.push('/delete-account')} />
+      </ListGroup>
     </Screen>
   );
 }
