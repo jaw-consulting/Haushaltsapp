@@ -41,7 +41,8 @@ describe('Vorlagen-Bibliothek (H1/H2)', () => {
     expect(LIBRARY.length).toBeGreaterThan(150);
     expect(new Set(LIBRARY.map((t) => t.id)).size).toBe(LIBRARY.length);
     const cats = new Set(LIBRARY.map((t) => t.category));
-    for (const c of ['kitchen', 'cleaning', 'children', 'vehicle', 'house', 'heating', 'garden', 'pets', 'planning', 'family']) expect(cats.has(c as never)).toBe(true);
+    for (const c of ['kitchen', 'cleaning', 'children', 'vehicle', 'house', 'heating', 'garden', 'pets', 'planning', 'family'])
+      expect(cats.has(c as never)).toBe(true);
   });
   it('Auto-Ämtli nur mit Auto, Kindersitz nur mit Kind und Auto', () => {
     expect(ids({}).has('Reifendruck prüfen')).toBe(false);
@@ -98,17 +99,27 @@ describe('Vorlagen-Bibliothek (H1/H2)', () => {
     expect(sharePercents([1, 1, 1])).toEqual([34, 33, 33]);
     expect(sharePercents([0, 0])).toEqual([0, 0]);
   });
-  it('baut Zeilen mit versetzter Rotation, Saison und verteilten Fälligkeiten', () => {
+  it('baut Zeilen gemeinsam, mit Saison und verteilten Fälligkeiten', () => {
     const t = LIBRARY.filter((x) => x.repeat_unit === 'week' && !x.season).slice(0, 3);
-    const rows = buildTaskRows('hh', t.map((template) => ({ template, assign: { kind: 'rotate' as const } })), ['a', 'b'], '2026-12-04');
-    expect(rows[0].rotation_ids).toEqual(['a', 'b']);
-    expect(rows[1].rotation_ids).toEqual(['b', 'a']);
+    const rows = buildTaskRows(
+      'hh',
+      t.map((template) => ({ template, assign: { kind: 'all' as const } })),
+      ['a', 'b'],
+      '2026-12-04',
+    );
+    expect(rows[0].assignment).toBe('all');
+    expect(rows[1].rotation_ids).toEqual([]);
     expect(new Set(rows.map((r) => r.due_on)).size).toBe(3);
-    const rasen = buildTaskRows('hh', [{ template: LIBRARY.find((x) => x.title === 'Rasen mähen')!, assign: { kind: 'open' } }], [], '2026-12-04');
+    const rasen = buildTaskRows(
+      'hh',
+      [{ template: LIBRARY.find((x) => x.title === 'Rasen mähen')!, assign: { kind: 'open' } }],
+      [],
+      '2026-12-04',
+    );
     expect(rasen[0].season_months).toEqual([4, 5, 6, 7, 8, 9, 10]);
   });
-  it('fällt auf "offen" zurück, wenn niemand zum Abwechseln da ist', () => {
-    const rows = buildTaskRows('hh', [{ template: LIBRARY[0], assign: { kind: 'rotate' } }], [], '2026-12-04');
+  it('fällt auf "offen" zurück, wenn nur eine erwachsene Person da ist', () => {
+    const rows = buildTaskRows('hh', [{ template: LIBRARY[0], assign: { kind: 'all' } }], ['a'], '2026-12-04');
     expect(rows[0].assignment).toBe('open');
   });
 });

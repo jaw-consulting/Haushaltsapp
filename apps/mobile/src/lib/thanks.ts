@@ -15,7 +15,8 @@ export type ThanksRow = {
   rejected_at: string | null;
   created_at: string;
 };
-export const THANKS_COLUMNS = 'id, completion_id, member_id, to_member_id, kind, title, note, recipient_xp, giver_xp, rejected_at, created_at';
+export const THANKS_COLUMNS =
+  'id, completion_id, member_id, to_member_id, kind, title, note, recipient_xp, giver_xp, rejected_at, created_at';
 
 type Named = { id: string; display_name: string };
 const nameOf = (members: Named[], id: string, meId?: string | null) =>

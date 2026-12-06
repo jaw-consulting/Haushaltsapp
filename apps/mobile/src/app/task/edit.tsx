@@ -1,8 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { tr } from '@/i18n';
-
-import { ROOMS, roomInfo, roomOf } from '@/lib/rooms';
 import { Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle } from '@/components/controls';
@@ -11,8 +8,11 @@ import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
+import { tr } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
-import { supabase, TASK_COLUMNS, type Area, type Task } from '@/lib/supabase';
+import { guessCategory } from '@/lib/guess';
+import { LIBRARY } from '@/lib/library';
+import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
 import {
   addDays,
   CATEGORIES,
@@ -21,43 +21,78 @@ import {
   dueLabel,
   EFFORTS,
   isoDate,
-  repeatLabel,
-  type Assignment,
+  WEEKDAY_CHIPS,
   type Category,
   type Effort,
   type RepeatUnit,
 } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
-/** Neues Ämtli (ohne id) oder bearbeiten (mit id). */
+/** Auftrag 19 V3: die Häufigkeiten, die man ohne Nachdenken wählt; "Eigene" für alles andere. */
+type Freq = 'none' | 'day' | 'week' | 'week2' | 'month' | 'year' | 'custom';
+const FREQS: { key: Freq; unit: RepeatUnit; every: number }[] = [
+  { key: 'none', unit: 'none', every: 1 },
+  { key: 'day', unit: 'day', every: 1 },
+  { key: 'week', unit: 'week', every: 1 },
+  { key: 'week2', unit: 'week', every: 2 },
+  { key: 'month', unit: 'month', every: 1 },
+  { key: 'year', unit: 'year', every: 1 },
+];
+type CustomUnit = 'day' | 'week' | 'month';
+
+function freqOf(unit: RepeatUnit, every: number): Freq {
+  return FREQS.find((f) => f.unit === unit && f.every === every)?.key ?? 'custom';
+}
+
+function toggle<T>(list: T[], x: T): T[] {
+  return list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
+}
+
+/** Neues Ämtli (ohne id) oder bearbeiten (mit id). Alles Wichtige auf einem Bildschirm. */
 export default function EditTask() {
-  const { id, projectId, phaseId } = useLocalSearchParams<{
+  const {
+    id,
+    projectId,
+    phaseId,
+    title: titleParam,
+    template: templateId,
+  } = useLocalSearchParams<{
     id?: string;
     projectId?: string;
     phaseId?: string;
+    title?: string;
+    /** Vorlage aus der Bibliothek (z. B. aus dem Hilfe-Chat): füllt Name, Kategorie, Aufwand und Häufigkeit vor */
+    template?: string;
   }>();
+  const [template] = useState(() => (templateId ? LIBRARY.find((t) => t.id === templateId) : undefined));
+  const presetTitle = template?.title ?? titleParam;
   const { household, members, me } = useHousehold();
-  const areas = useLive<Area>('areas', 'id, household_id, name, member_id', (q) => q.order('name'));
   const today = isoDate(new Date());
+  const theme = useTheme();
 
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<Category>('other');
-  const [effort, setEffort] = useState<Effort>('m');
-  const [assignment, setAssignment] = useState<Assignment>(id ? 'open' : 'person');
-  const [assignee, setAssignee] = useState<string | null>(id ? null : (me?.id ?? null));
-  const [rotation, setRotation] = useState<string[]>([]);
-  const [areaId, setAreaId] = useState<string | null>(null);
+  const [title, setTitle] = useState(presetTitle ?? '');
+  const [category, setCategory] = useState<Category>(
+    () => template?.category ?? (presetTitle ? (guessCategory(presetTitle) ?? 'other') : 'other'),
+  );
+  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [effort, setEffort] = useState<Effort>(template?.effort ?? 's');
+  // V4: keine Person = offen, eine = zuständig, mehrere = gemeinsam
+  const [who, setWho] = useState<string[]>([]);
   // Bau-Teilaufgaben sind meist einmalig, Ämtli meist wiederkehrend
-  const [repeatUnit, setRepeatUnit] = useState<RepeatUnit>(projectId ? 'none' : 'week');
-  const [repeatEvery, setRepeatEvery] = useState(1);
+  const [freq, setFreq] = useState<Freq>(template ? freqOf(template.repeat_unit, template.repeat_every) : projectId ? 'none' : 'week');
+  const [customUnit, setCustomUnit] = useState<CustomUnit>(() =>
+    template && (template.repeat_unit === 'day' || template.repeat_unit === 'week' || template.repeat_unit === 'month')
+      ? template.repeat_unit
+      : 'day',
+  );
+  const [customEvery, setCustomEvery] = useState(template?.repeat_every ?? 3);
+  const [weekdays, setWeekdays] = useState<number[]>([]);
   const [due, setDue] = useState<string | null>(today);
   const [original, setOriginal] = useState<Task | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [phase, setPhase] = useState<string | null>(phaseId ?? null);
-  const [room, setRoom] = useState<string | null>(null);
-  const theme = useTheme();
   // H5: Teilaufgaben eines Projekts lassen sich einer Phase zuordnen
   const project = projectId ?? original?.project_id ?? null;
   const phases = useLive<{ id: string; title: string }>(
@@ -66,74 +101,82 @@ export default function EditTask() {
     (q) => q.eq('project_id', project ?? '00000000-0000-0000-0000-000000000000').order('position'),
     [project],
   );
+  const adults = members.filter((m) => m.share_weight > 0).map((m) => m.id);
+  const adultKey = adults.join();
 
   useEffect(() => {
     if (!id) return;
     supabase
       .from('tasks')
-      .select(TASK_COLUMNS)
+      .select(TASK_COLUMNS + ', phase_id')
       .eq('id', id)
       .single()
       .then(({ data }) => {
-        const t = data as Task | null;
+        const t = data as unknown as (Task & { phase_id: string | null }) | null;
         if (!t) return;
         setOriginal(t);
         setTitle(t.title);
         setCategory(t.category);
+        setCategoryTouched(true);
         setEffort(t.effort);
-        setAssignment(t.assignment);
-        setAssignee(t.stand_in_for ?? t.assignee_id);
-        setRotation(t.rotation_ids);
-        setAreaId(t.area_id);
-        setRepeatUnit(t.repeat_unit);
-        setRepeatEvery(t.repeat_every);
-        setDue(t.due_on);
-        setRoom(t.room ?? null);
-        if (t.project_id) {
-          supabase
-            .from('tasks')
-            .select('phase_id')
-            .eq('id', t.id)
-            .single()
-            .then(({ data: ph }) => setPhase((ph as { phase_id: string | null } | null)?.phase_id ?? null));
+        const person = t.stand_in_for ?? t.assignee_id;
+        if (t.assignment === 'person' && person) setWho([person]);
+        else if (t.assignment === 'all' || t.assignment === 'rotate')
+          setWho(t.rotation_ids.length > 0 ? t.rotation_ids : adultKey.split(',').filter(Boolean));
+        else setWho([]);
+        const f = freqOf(t.repeat_unit, t.repeat_every);
+        setFreq(f);
+        if (f === 'custom' && (t.repeat_unit === 'day' || t.repeat_unit === 'week' || t.repeat_unit === 'month')) {
+          setCustomUnit(t.repeat_unit);
+          setCustomEvery(t.repeat_every);
         }
+        setWeekdays(t.repeat_weekdays ?? []);
+        setDue(t.due_on);
+        setPhase(t.phase_id ?? null);
       });
-  }, [id]);
+  }, [id, adultKey]);
 
-  const valid =
-    title.trim().length > 0 &&
-    (assignment !== 'person' || !!assignee) &&
-    (assignment !== 'rotate' || rotation.length > 0) &&
-    (assignment !== 'area' || !!areaId) &&
-    (repeatUnit === 'none' || !!due);
+  const preset = FREQS.find((f) => f.key === freq);
+  const repeatUnit: RepeatUnit = preset ? preset.unit : customUnit;
+  const repeatEvery = preset ? preset.every : customEvery;
+  const showWeekdays = repeatUnit === 'week';
+  const valid = title.trim().length > 0 && (repeatUnit === 'none' || !!due);
+
+  function changeTitle(v: string) {
+    setTitle(v);
+    if (categoryTouched) return;
+    setCategory(guessCategory(v) ?? 'other');
+  }
 
   async function save() {
     if (!household) return;
     setBusy(true);
     setError(null);
+    const assignment = who.length === 0 ? 'open' : who.length === 1 ? 'person' : 'all';
+    // Alle Erwachsenen gewählt = leere Liste, damit später Dazukommende es auch sehen
+    const everyone = who.length === adults.length && adults.every((a) => who.includes(a));
     const row = {
       household_id: household.id,
       title: title.trim(),
       category,
       effort,
       assignment,
-      assignee_id: assignment === 'person' ? assignee : null,
-      rotation_ids: assignment === 'rotate' ? rotation : [],
-      area_id: assignment === 'area' ? areaId : null,
+      assignee_id: assignment === 'person' ? who[0] : null,
+      rotation_ids: assignment === 'all' && !everyone ? who : [],
+      area_id: null,
       repeat_unit: repeatUnit,
       repeat_every: repeatEvery,
+      repeat_weekdays: showWeekdays ? [...weekdays].sort((a, b) => a - b) : [],
       due_on: due,
       ...(projectId && !id ? { module: 'renovation' as const, project_id: projectId } : {}),
       ...(project && phases.rows.length > 0 ? { phase_id: phase } : {}),
-      ...(!project ? { room } : {}),
     };
     // Zuweisung nur mitschicken, wenn sie geändert wurde, damit laufende Vertretungen erhalten bleiben
     const sameAssignment =
       original &&
       original.assignment === assignment &&
       (assignment !== 'person' || (original.stand_in_for ?? original.assignee_id) === row.assignee_id) &&
-      original.rotation_ids.join() === row.rotation_ids.join() &&
-      original.area_id === row.area_id;
+      original.rotation_ids.join() === row.rotation_ids.join();
     const { assignment: _a, assignee_id: _b, rotation_ids: _c, area_id: _d, ...rest } = row;
     const { error } = id
       ? await supabase
@@ -146,87 +189,95 @@ export default function EditTask() {
     router.back();
   }
 
-  function toggleRotation(memberId: string) {
-    setRotation((r) => (r.includes(memberId) ? r.filter((x) => x !== memberId) : [...r, memberId]));
-  }
-
-  const memberOptions = members.map((m) => ({
-    key: m.id,
-    label: m.id === me?.id ? tr('Ich') : m.display_name,
-  }));
-  // L2: "Beide" bei zwei Erwachsenen, sonst "Alle"
-  const adultCount = members.filter((m) => m.share_weight > 0).length;
-
-  // U5: Wer-Auswahl in einer Reihe: Personen direkt, dazu "Abwechselnd", "Ressort", "Noch offen"
-  const whoValue = assignment === 'person' ? assignee : assignment;
-  function pickWho(k: string) {
-    if (k === 'rotate' || k === 'area' || k === 'open' || k === 'all') {
-      setAssignment(k);
-    } else {
-      setAssignment('person');
-      setAssignee(k);
-    }
-  }
+  const names = who.map((w) => (w === me?.id ? tr('du') : (members.find((m) => m.id === w)?.display_name ?? '?')));
 
   return (
     <Screen>
       <Field
-        label={tr('Was ist zu tun?')}
+        label={tr('Was?')}
         value={title}
-        onChangeText={setTitle}
+        onChangeText={changeTitle}
         placeholder={tr('z. B. Bad putzen')}
         maxLength={80}
-        autoFocus={!id}
+        autoFocus={!id && !presetTitle}
       />
 
-      <SectionTitle>{tr('Wer macht es?')}</SectionTitle>
+      <SectionTitle>{tr('Wer?')}</SectionTitle>
+      <Chips
+        options={members.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name }))}
+        value={who}
+        onChange={(k) => setWho((w) => toggle(w, k))}
+      />
+      <Hint>
+        {who.length === 0
+          ? tr('Niemand gewählt: Das Ämtli ist offen, wer Zeit hat, nimmt es.')
+          : who.length === 1
+            ? tr('Zuständig: {0}', names[0])
+            : tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', names.join(', '))}
+      </Hint>
+
+      <SectionTitle>{tr('Wie oft?')}</SectionTitle>
       <Chips
         options={[
-          ...memberOptions,
-          { key: 'rotate', label: tr('Abwechselnd') },
-          ...(adultCount > 1 ? [{ key: 'all', label: adultCount === 2 ? tr('Beide') : tr('Alle') }] : []),
-          ...(areas.rows.length > 0 ? [{ key: 'area', label: tr('Ressort') }] : []),
-          { key: 'open', label: tr('Später') },
+          { key: 'none', label: tr('Einmal') },
+          { key: 'day', label: tr('Täglich') },
+          { key: 'week', label: tr('Wöchentlich') },
+          { key: 'week2', label: tr('Alle 2 Wochen') },
+          { key: 'month', label: tr('Monatlich') },
+          { key: 'year', label: tr('Jährlich') },
+          { key: 'custom', label: tr('Eigene') },
         ]}
-        value={whoValue}
-        onChange={pickWho}
+        value={freq}
+        onChange={(k) => setFreq(k)}
       />
-      {assignment === 'rotate' ? (
-        <>
-          <Chips options={memberOptions} value={rotation} onChange={toggleRotation} />
-          <Hint>
-            {rotation.length > 0
-              ? tr('Reihenfolge: {0}', rotation.map((r) => members.find((m) => m.id === r)?.display_name).join(' → '))
-              : tr('Wähle, wer sich abwechselt.')}
-          </Hint>
-        </>
-      ) : null}
-      {assignment === 'all' ? <Hint>{tr('Erscheint bei allen. Wer es erledigt, bekommt die Gutschrift.')}</Hint> : null}
-      {assignment === 'area' ? (
-        <Chips
-          options={areas.rows.map((a) => ({
-            key: a.id,
-            label: `${a.name} (${members.find((m) => m.id === a.member_id)?.display_name ?? tr('niemand')})`,
-          }))}
-          value={areaId}
-          onChange={setAreaId}
-        />
-      ) : null}
-
-      {project && phases.rows.length > 0 ? (
-        <>
-          <SectionTitle>{tr('Phase')}</SectionTitle>
+      {freq === 'custom' ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three, flexWrap: 'wrap' }}>
+          <Button title="−" variant="secondary" onPress={() => setCustomEvery((n) => Math.max(1, n - 1))} />
+          <ThemedText>{tr('alle {0}', customEvery)}</ThemedText>
+          <Button title="+" variant="secondary" onPress={() => setCustomEvery((n) => Math.min(99, n + 1))} />
           <Chips
-            scroll
-            options={phases.rows.map((p) => ({ key: p.id, label: p.title }))}
-            value={phase}
-            onChange={(k) => setPhase(k === phase ? null : k)}
+            options={[
+              { key: 'day', label: tr('Tage') },
+              { key: 'week', label: tr('Wochen') },
+              { key: 'month', label: tr('Monate') },
+            ]}
+            value={customUnit}
+            onChange={(k) => setCustomUnit(k)}
           />
+        </View>
+      ) : null}
+      {showWeekdays ? (
+        <>
+          <Chips
+            options={WEEKDAY_CHIPS.map((w) => ({ key: String(w.key), label: w.label }))}
+            value={weekdays.map(String)}
+            onChange={(k) => setWeekdays((d) => toggle(d, Number(k)))}
+          />
+          <Hint>{weekdays.length === 0 ? tr('Kein Tag gewählt: irgendwann in der Woche.') : tr('An jedem gewählten Tag.')}</Hint>
         </>
       ) : null}
 
-      <ErrorText>{error}</ErrorText>
-      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!valid} />
+      <SectionTitle>{repeatUnit === 'none' ? tr('Wann?') : tr('Ab wann?')}</SectionTitle>
+      <Chips
+        options={[
+          ...(repeatUnit === 'none' ? [{ key: 'none', label: tr('Ohne Datum') }] : []),
+          { key: today, label: tr('Heute') },
+          { key: addDays(today, 1), label: tr('Morgen') },
+          { key: addDays(today, 7), label: tr('In einer Woche') },
+        ]}
+        value={due ?? 'none'}
+        onChange={(k) => setDue(k === 'none' ? null : k)}
+      />
+      {due ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+          <Button title={tr('−1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, -1))} />
+          <ThemedText>{dueLabel(due, today)}</ThemedText>
+          <Button title={tr('+1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, 1))} />
+        </View>
+      ) : null}
+
+      <SectionTitle>{tr('Aufwand')}</SectionTitle>
+      <Chips options={EFFORTS} value={effort} onChange={setEffort} />
 
       <Pressable
         onPress={() => setMore((m) => !m)}
@@ -234,95 +285,36 @@ export default function EditTask() {
         accessibilityState={{ expanded: more }}
         style={{ minHeight: 48, justifyContent: 'center' }}>
         <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>
-          {more
-            ? tr('Weniger Optionen')
-            : tr(
-                'Mehr Optionen ({0}, {1}, {2})',
-                repeatLabel(repeatUnit, repeatEvery),
-                due ? dueLabel(due, today) : tr('ohne Datum'),
-                categoryLabel(category),
-              )}
+          {more ? tr('Weniger Angaben') : tr('Weitere Angaben ({0})', `${CATEGORY_META[category].icon} ${categoryLabel(category)}`)}
         </ThemedText>
       </Pressable>
       {more ? (
         <>
           <SectionTitle>{tr('Kategorie')}</SectionTitle>
           <Chips
-            options={CATEGORIES.map((c) => ({
-              key: c.key,
-              label: `${CATEGORY_META[c.key].icon} ${c.label}`,
-            }))}
+            options={CATEGORIES.map((c) => ({ key: c.key, label: `${CATEGORY_META[c.key].icon} ${c.label}` }))}
             value={category}
-            onChange={setCategory}
+            onChange={(k) => {
+              setCategory(k);
+              setCategoryTouched(true);
+            }}
           />
-
-          {!project ? (
+          {project && phases.rows.length > 0 ? (
             <>
-              <SectionTitle>{tr('Raum')}</SectionTitle>
+              <SectionTitle>{tr('Phase')}</SectionTitle>
               <Chips
                 scroll
-                options={[
-                  { key: 'auto', label: tr('Automatisch ({0})', roomInfo(roomOf({ title, category })).label) },
-                  ...ROOMS.map((r) => ({ key: r.key, label: `${r.emoji} ${r.label}` })),
-                ]}
-                value={room ?? 'auto'}
-                onChange={(k) => setRoom(k === 'auto' ? null : k)}
+                options={phases.rows.map((p) => ({ key: p.id, label: p.title }))}
+                value={phase}
+                onChange={(k) => setPhase(k === phase ? null : k)}
               />
             </>
           ) : null}
-
-          <SectionTitle>{tr('Aufwand')}</SectionTitle>
-          <Chips options={EFFORTS} value={effort} onChange={setEffort} />
-
-          <SectionTitle>{tr('Wie oft?')}</SectionTitle>
-          <Chips
-            options={[
-              { key: 'none', label: tr('Einmalig') },
-              { key: 'day', label: tr('Täglich') },
-              { key: 'week', label: tr('Wöchentlich') },
-              { key: 'month', label: tr('Monatlich') },
-            ]}
-            value={repeatUnit}
-            onChange={setRepeatUnit}
-          />
-          {repeatUnit !== 'none' ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: Spacing.three,
-              }}>
-              <Button title="−" variant="secondary" onPress={() => setRepeatEvery((n) => Math.max(1, n - 1))} />
-              <ThemedText>{`alle ${repeatEvery} ${{ day: 'Tag(e)', week: 'Woche(n)', month: 'Monat(e)' }[repeatUnit]}`}</ThemedText>
-              <Button title="+" variant="secondary" onPress={() => setRepeatEvery((n) => Math.min(52, n + 1))} />
-            </View>
-          ) : null}
-
-          <SectionTitle>{repeatUnit === 'none' ? tr('Bis wann?') : tr('Nächstes Mal')}</SectionTitle>
-          <Chips
-            options={[
-              ...(repeatUnit === 'none' ? [{ key: 'none', label: tr('Ohne Datum') }] : []),
-              { key: today, label: tr('Heute') },
-              { key: addDays(today, 1), label: tr('Morgen') },
-              { key: addDays(today, 7), label: tr('In einer Woche') },
-            ]}
-            value={due ?? 'none'}
-            onChange={(k) => setDue(k === 'none' ? null : k)}
-          />
-          {due ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: Spacing.three,
-              }}>
-              <Button title={tr('−1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, -1))} />
-              <ThemedText>{dueLabel(due, today)}</ThemedText>
-              <Button title={tr('+1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, 1))} />
-            </View>
-          ) : null}
         </>
       ) : null}
+
+      <ErrorText>{error}</ErrorText>
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!valid} />
     </Screen>
   );
 }

@@ -113,7 +113,7 @@ export default function Week() {
           ))}
       </Card>
       <Hint>
-        {tr('Gezählt wird nach Aufwand: klein 1, mittel 2, gross 3 Punkte. Der Strich zeigt den vereinbarten Anteil, Abwesenheiten sind berücksichtigt.')}
+        {tr('Gezählt wird nach Aufwand: klein 10, mittel 20, gross 30 XP. Der Strich zeigt den vereinbarten Anteil, Abwesenheiten sind berücksichtigt.')}
       </Hint>
       {rows.some((r) => r.expected_share === null && Number(r.done) > 0) ? (
         <Hint>{tr('Kinder: {0}', rows

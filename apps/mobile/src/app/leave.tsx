@@ -43,7 +43,7 @@ export default function Leave() {
     <Screen>
       <Title>{tr('«{0}» verlassen', household.name)}</Title>
       <Card>
-        <Hint>{tr('Deine festen Ämtli und Ressorts gehen an eine Admin-Person, Rotationen laufen ohne dich weiter.')}</Hint>
+        <Hint>{tr('Deine Ämtli gehen an eine Admin-Person, gemeinsame laufen ohne dich weiter.')}</Hint>
         <Hint>{tr('Dein bisheriger Verlauf und deine Einzahlungen bleiben im Haushalt, angezeigt als «Ehemaliges Mitglied».')}</Hint>
       </Card>
       {mustHandOver ? (

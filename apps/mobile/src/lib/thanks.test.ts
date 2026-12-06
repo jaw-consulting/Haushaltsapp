@@ -9,8 +9,18 @@ const members = [
   { id: 'k', display_name: 'Lia' },
 ];
 const row = (x: Partial<ThanksRow>): ThanksRow => ({
-  id: 'x', completion_id: null, member_id: 'p', to_member_id: 'm', kind: 'thanks', title: 'Bett gemacht', note: null,
-  recipient_xp: 0, giver_xp: 5, rejected_at: null, created_at: '2026-12-06T08:00:00Z', ...x,
+  id: 'x',
+  completion_id: null,
+  member_id: 'p',
+  to_member_id: 'm',
+  kind: 'thanks',
+  title: 'Bett gemacht',
+  note: null,
+  recipient_xp: 0,
+  giver_xp: 5,
+  rejected_at: null,
+  created_at: '2026-12-06T08:00:00Z',
+  ...x,
 });
 
 describe('Danke', () => {
@@ -19,7 +29,9 @@ describe('Danke', () => {
     expect(thanksLine(row({}), members, 'm')).toBe('Papi dankt dir: Bett gemacht');
     expect(thanksLine(row({}), members, 'p')).toBe('Du dankst Mami: Bett gemacht');
     expect(thanksLine(row({ kind: 'heart', member_id: 'k' }), members, 'p')).toBe('Lia schickt Mami ein Herz');
-    expect(thanksLine(row({ kind: 'star', to_member_id: 'k', title: 'Zimmer' }), members, 'm')).toBe('Papi schenkt Lia einen Stern: Zimmer');
+    expect(thanksLine(row({ kind: 'star', to_member_id: 'k', title: 'Zimmer' }), members, 'm')).toBe(
+      'Papi schenkt Lia einen Stern: Zimmer',
+    );
   });
   it('XP für Empfänger und Dankende', () => {
     const xp = xpByMember([], [], [row({ recipient_xp: 5 }), row({ giver_xp: 0, recipient_xp: 5, member_id: 'k', kind: 'heart' })]);

@@ -22,16 +22,20 @@ export function sharePercents(weights: number[]): number[] {
   const raw = weights.map((w) => (w * 100) / sum);
   const out = raw.map(Math.floor);
   let rest = 100 - out.reduce((a, b) => a + b, 0);
-  raw.map((r, i) => ({ i, f: r - Math.floor(r) })).sort((a, b) => b.f - a.f).forEach(({ i }) => {
-    if (rest > 0) {
-      out[i] += 1;
-      rest -= 1;
-    }
-  });
+  raw
+    .map((r, i) => ({ i, f: r - Math.floor(r) }))
+    .sort((a, b) => b.f - a.f)
+    .forEach(({ i }) => {
+      if (rest > 0) {
+        out[i] += 1;
+        rest -= 1;
+      }
+    });
   return out;
 }
 
-export type AssignChoice = { kind: 'person'; memberId: string } | { kind: 'rotate' } | { kind: 'open' };
+/** spec 17 V4: eine Person, gemeinsam (alle Erwachsenen) oder offen. Abwechselnd gibt es nicht mehr. */
+export type AssignChoice = { kind: 'person'; memberId: string } | { kind: 'all' } | { kind: 'open' };
 
 /**
  * Baut die Zeilen für die Tabelle `tasks`. Erste Fälligkeit über den Rhythmus verteilt (firstDue),
@@ -55,11 +59,9 @@ export function buildTaskRows(
       due_on: firstDue(t, i, today),
     };
     if (assign.kind === 'person') return { ...base, assignment: 'person' as const, assignee_id: assign.memberId, rotation_ids: [] };
-    if (assign.kind === 'rotate' && rotationIds.length > 0) {
-      // Startperson pro Ämtli versetzen, damit nicht alle bei derselben Person beginnen
-      const shift = i % rotationIds.length;
-      return { ...base, assignment: 'rotate' as const, rotation_ids: [...rotationIds.slice(shift), ...rotationIds.slice(0, shift)] };
-    }
-    return { ...base, assignment: 'open' as const, rotation_ids: [] };
+    // leere Liste = alle Erwachsenen, auch später Dazukommende
+    if (assign.kind === 'all' && rotationIds.length > 1)
+      return { ...base, assignment: 'all' as const, assignee_id: null, rotation_ids: [] };
+    return { ...base, assignment: 'open' as const, assignee_id: null, rotation_ids: [] };
   });
 }

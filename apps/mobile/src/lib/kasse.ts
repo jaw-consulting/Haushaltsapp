@@ -71,7 +71,20 @@ export function addMonths(iso: string, n: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
 }
 
-const MONTHS = [tr('Januar'), tr('Februar'), tr('März'), tr('April'), tr('Mai'), tr('Juni'), tr('Juli'), tr('August'), tr('September'), tr('Oktober'), tr('November'), tr('Dezember')];
+const MONTHS = [
+  tr('Januar'),
+  tr('Februar'),
+  tr('März'),
+  tr('April'),
+  tr('Mai'),
+  tr('Juni'),
+  tr('Juli'),
+  tr('August'),
+  tr('September'),
+  tr('Oktober'),
+  tr('November'),
+  tr('Dezember'),
+];
 export function monthLabel(iso: string): string {
   const [y, m] = iso.slice(0, 7).split('-').map(Number);
   return `${MONTHS[m - 1]} ${y}`;
@@ -311,5 +324,25 @@ export function monthReportHtml(input: {
   const td = (v: string, right = false) => `<td${right ? ' style="text-align:right"' : ''}>${escHtml(v)}</td>`;
   const total = input.categories.reduce((s, c) => s + cents(c.amount), 0);
   const day = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
-  return tr('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Monatsabschluss {0}</title>\n<style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;margin:32px;font-size:12px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:24px 0 8px}\ntable{width:100%;border-collapse:collapse}th,td{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}th{font-size:11px;color:#555}.muted{color:#666}</style></head><body>\n<h1>Monatsabschluss {1}</h1><div class="muted">{2} · Haushaltskasse</div>\n<h2>Bilanz pro Person</h2><table><tr><th>Person</th><th style="text-align:right">Eingezahlt</th><th style="text-align:right">Bezahlt</th><th style="text-align:right">Anteil</th><th style="text-align:right">Saldo</th><th>Stand</th></tr>\n{3}</table>\n<h2>Ausgleich</h2>{4}\n<h2>Ausgaben nach Kategorie ({5})</h2><table>{6}</table>\n<h2>Alle Ausgaben</h2><table><tr><th>Datum</th><th>Was</th><th>Kategorie</th><th>Bezahlt von</th><th style="text-align:right">Betrag</th></tr>\n{7}</table>\n<p class="muted">Nur von Hand erfasst. Ausgleich ausserhalb der App (TWINT, Überweisung).</p></body></html>', escHtml(monthLabel(input.month)), escHtml(monthLabel(input.month)), escHtml(input.household), input.people.map((p) => `<tr>${td(p.name)}${td(money2(p.deposited), true)}${td(money2(p.paid), true)}${td(money2(p.share), true)}${td(money2(p.net), true)}${td(p.status)}</tr>`).join(''), input.transfers.length ? `<ul>${input.transfers.map((t) => `<li>${escHtml(t)}</li>`).join('')}</ul>` : tr('<p>Alles ausgeglichen.</p>'), escHtml(money2(chf(total))), input.categories.map((c) => `<tr>${td(`${c.emoji} ${c.label}`)}${td(money2(c.amount), true)}</tr>`).join(''), input.expenses.map((e) => `<tr>${td(day(e.spent_on))}${td(e.title)}${td(categoryInfo(e.category).label)}${td(e.paidBy)}${td(money2(e.amount), true)}</tr>`).join(''));
+  return tr(
+    '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Monatsabschluss {0}</title>\n<style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;margin:32px;font-size:12px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:24px 0 8px}\ntable{width:100%;border-collapse:collapse}th,td{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}th{font-size:11px;color:#555}.muted{color:#666}</style></head><body>\n<h1>Monatsabschluss {1}</h1><div class="muted">{2} · Haushaltskasse</div>\n<h2>Bilanz pro Person</h2><table><tr><th>Person</th><th style="text-align:right">Eingezahlt</th><th style="text-align:right">Bezahlt</th><th style="text-align:right">Anteil</th><th style="text-align:right">Saldo</th><th>Stand</th></tr>\n{3}</table>\n<h2>Ausgleich</h2>{4}\n<h2>Ausgaben nach Kategorie ({5})</h2><table>{6}</table>\n<h2>Alle Ausgaben</h2><table><tr><th>Datum</th><th>Was</th><th>Kategorie</th><th>Bezahlt von</th><th style="text-align:right">Betrag</th></tr>\n{7}</table>\n<p class="muted">Nur von Hand erfasst. Ausgleich ausserhalb der App (TWINT, Überweisung).</p></body></html>',
+    escHtml(monthLabel(input.month)),
+    escHtml(monthLabel(input.month)),
+    escHtml(input.household),
+    input.people
+      .map(
+        (p) =>
+          `<tr>${td(p.name)}${td(money2(p.deposited), true)}${td(money2(p.paid), true)}${td(money2(p.share), true)}${td(money2(p.net), true)}${td(p.status)}</tr>`,
+      )
+      .join(''),
+    input.transfers.length ? `<ul>${input.transfers.map((t) => `<li>${escHtml(t)}</li>`).join('')}</ul>` : tr('<p>Alles ausgeglichen.</p>'),
+    escHtml(money2(chf(total))),
+    input.categories.map((c) => `<tr>${td(`${c.emoji} ${c.label}`)}${td(money2(c.amount), true)}</tr>`).join(''),
+    input.expenses
+      .map(
+        (e) =>
+          `<tr>${td(day(e.spent_on))}${td(e.title)}${td(categoryInfo(e.category).label)}${td(e.paidBy)}${td(money2(e.amount), true)}</tr>`,
+      )
+      .join(''),
+  );
 }

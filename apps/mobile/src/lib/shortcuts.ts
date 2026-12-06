@@ -10,7 +10,13 @@ export type Shortcut = {
 
 export const SHORTCUTS: Shortcut[] = [
   { id: 'quick-add', title: tr('Ämtli erfassen'), subtitle: tr('In einem Satz'), href: '/quick-add', icon: 'symbol:plus.circle' },
-  { id: 'log-done', title: tr('Erledigt eintragen'), subtitle: tr('Zählt auch ungeplant'), href: '/log-done', icon: 'symbol:checkmark.circle' },
+  {
+    id: 'log-done',
+    title: tr('Erledigt eintragen'),
+    subtitle: tr('Zählt auch ungeplant'),
+    href: '/log-done',
+    icon: 'symbol:checkmark.circle',
+  },
   { id: 'shopping', title: tr('Einkaufsliste'), subtitle: tr('Was fehlt?'), href: '/shopping', icon: 'symbol:cart' },
   { id: 'kids', title: tr('Kinder-Modus'), subtitle: tr('Ämtli mit Sternen'), href: '/kids', icon: 'symbol:star' },
 ];

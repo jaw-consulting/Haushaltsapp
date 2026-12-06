@@ -19,9 +19,11 @@ const APP = 'http://127.0.0.1:8081';
   const go = async (p, r) => { await p.goto(APP + r); await p.waitForTimeout(2200); };
 
   // T1/T2: Ben dankt Anna mit Vorlage
+  // spec 17 V2: Danke sagen über das Plus-Menü
   await go(ben, '/');
-  await B(ben, 'Jemandem danken').click(); await ben.waitForTimeout(1200);
-  ok(new URL(ben.url()).pathname === '/thanks', 'Danke-Wand öffnet «Danke sagen»');
+  await B(ben, 'Neu hinzufügen').click(); await ben.waitForTimeout(500);
+  await ben.getByRole('menuitem', { name: 'Danke sagen' }).click(); await ben.waitForTimeout(1200);
+  ok(new URL(ben.url()).pathname === '/thanks', 'Plus › Danke sagen öffnet «Danke sagen»');
   await B(ben, 'Anna', { exact: true }).click();
   await ben.getByLabel('Wofür?').fill('Wäsche');
   await ben.waitForTimeout(400);
@@ -39,25 +41,24 @@ const APP = 'http://127.0.0.1:8081';
   const t2 = db.thanks.find((t) => t.title === 'Velo gepumpt');
   ok(t2 && t2.note === 'Merci vielmal' && db.completions.find((c) => c.id === t2.completion_id)?.points === 1, 'Freier Text: klein, mit Nachricht');
 
+  // T7 + T5: Anna sieht die Danke-Wand und gibt eins zurück
+  await go(anna, '/');
+  ok(await V(anna, 'Ben dankt dir: Velo gepumpt').isVisible(), 'Danke-Zeile zeigt Bens Danke');
+  ok(await V(anna, '«Merci vielmal»').isVisible(), 'Nachricht sichtbar');
+  const before = db.completions.length;
+  await anna.getByRole('button', { name: 'Das war nicht ich' }).locator('visible=true').first().click();
+  await anna.waitForTimeout(1200);
+  ok(db.thanks.find((t) => t.title === 'Velo gepumpt')?.rejected_at && db.completions.length === before - 1, '«Das war nicht ich» nimmt Eintrag zurück');
+  await go(ben, '/');
+  ok(await V(ben, /war jemand anderes/).isVisible(), 'Ben sieht: war jemand anderes');
+  ok(await B(ben, 'Neu zuordnen').isVisible(), 'Ben kann neu zuordnen');
+
   // T3: für Abgehaktes (Annas «Geschirrspüler» von gestern)
   await go(ben, '/thanks?to=m-anna&completion=c2&title=Geschirrsp%C3%BCler%20ausr%C3%A4umen');
   await B(ben, 'Danke senden').click(); await ben.waitForTimeout(1200);
   const t3 = db.thanks.find((t) => t.kind === 'bonus');
   ok(t3 && t3.recipient_xp === 5 && t3.completion_id === 'c2', 'Abgehaktes: +5 Bonus, kein neuer Eintrag');
   ok(db.completions.filter((c) => c.task_id === 't2').length === 1, 'kein doppelter Eintrag');
-
-  // T7 + T5: Anna sieht die Danke-Wand und gibt eins zurück
-  await go(anna, '/');
-  ok(await V(anna, 'Ben dankt dir: Velo gepumpt').isVisible(), 'Danke-Wand zeigt Bens Danke');
-  ok(await V(anna, '«Merci vielmal»').isVisible(), 'Nachricht sichtbar');
-  const before = db.completions.length;
-  await anna.getByText('Ben dankt dir: Velo gepumpt').locator('visible=true').first().locator('xpath=ancestor::div[2]')
-    .getByRole('button', { name: 'Das war nicht ich' }).click();
-  await anna.waitForTimeout(1200);
-  ok(db.thanks.find((t) => t.title === 'Velo gepumpt')?.rejected_at && db.completions.length === before - 1, '«Das war nicht ich» nimmt Eintrag zurück');
-  await go(ben, '/');
-  ok(await V(ben, /war jemand anderes/).isVisible(), 'Ben sieht: war jemand anderes');
-  ok(await B(ben, 'Neu zuordnen').isVisible(), 'Ben kann neu zuordnen');
 
   // T6: Stern an Lia
   await go(anna, '/thanks?to=m-lia');

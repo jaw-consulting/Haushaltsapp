@@ -8,7 +8,11 @@ export async function shareText(fileName: string, text: string, mimeType: string
   if (file.exists) file.delete();
   file.create();
   file.write(text);
-  await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: fileName, UTI: mimeType === 'text/csv' ? 'public.comma-separated-values-text' : undefined });
+  await Sharing.shareAsync(file.uri, {
+    mimeType,
+    dialogTitle: fileName,
+    UTI: mimeType === 'text/csv' ? 'public.comma-separated-values-text' : undefined,
+  });
 }
 
 /** Erstellt aus HTML ein PDF und öffnet das Teilen-Menü. */

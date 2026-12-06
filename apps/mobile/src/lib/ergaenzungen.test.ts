@@ -67,7 +67,7 @@ describe('E-B Team-Ziel', () => {
       { done: 12, points: 25, target: 20, reached: true, thanks: 3, streak: 2, topRooms: ['Küche', 'Bad & WC'], reward: 'Pizza-Abend' },
       'Familie Weber',
     );
-    expect(t).toContain('12 Ämtli erledigt (100 % vom Team-Ziel)');
+    expect(t).toContain('12 Ämtli erledigt (100 % vom gemeinsamen Ziel)');
     expect(t).toContain('Pizza-Abend');
     expect(t).toContain('2 Wochen in Folge');
     expect(t).toContain('3 Dankeschön');

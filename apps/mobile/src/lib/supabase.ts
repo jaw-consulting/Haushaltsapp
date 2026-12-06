@@ -71,6 +71,8 @@ export type Task = {
   rotation_ids: string[];
   repeat_unit: RepeatUnit;
   repeat_every: number;
+  /** Auftrag 19: Wochentage bei wöchentlich (ISO 1 = Mo … 7 = So); null = egal */
+  repeat_weekdays?: number[] | null;
   /** Monate (1–12), in denen das Ämtli fällig sein kann; null = ganzjährig */
   season_months: number[] | null;
   due_on: string | null;
@@ -113,7 +115,7 @@ export type ShoppingItem = {
 export type Absence = { id: string; member_id: string; starts_on: string; ends_on: string; reason: string | null };
 
 export const TASK_COLUMNS =
-  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, season_months, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at, room';
+  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, repeat_weekdays, season_months, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at, room';
 
 export type Project = {
   id: string;
@@ -150,7 +152,15 @@ export type Expense = {
   paid: boolean;
 };
 
-export type Contact = { id: string; household_id: string; name: string; trade: string | null; phone: string | null; email: string | null; notes: string | null };
+export type Contact = {
+  id: string;
+  household_id: string;
+  name: string;
+  trade: string | null;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+};
 
 export type Attachment = {
   id: string;
@@ -166,7 +176,8 @@ export type Attachment = {
 };
 export const ATTACHMENT_COLUMNS = 'id, project_id, expense_id, storage_path, file_name, mime_type, size_bytes, created_at, kind, caption';
 
-export const PROJECT_COLUMNS = 'id, household_id, title, description, status, owner_id, starts_on, due_on, budget, currency, archived_at, created_at';
+export const PROJECT_COLUMNS =
+  'id, household_id, title, description, status, owner_id, starts_on, due_on, budget, currency, archived_at, created_at';
 
 export type SavingsGoal = {
   id: string;
@@ -178,9 +189,22 @@ export type SavingsGoal = {
   archived_at: string | null;
   created_at: string;
 };
-export type SavingsDeposit = { id: string; goal_id: string; amount: number; member_id: string | null; deposited_on: string; note: string | null };
+export type SavingsDeposit = {
+  id: string;
+  goal_id: string;
+  amount: number;
+  member_id: string | null;
+  deposited_on: string;
+  note: string | null;
+};
 export type SavingsMilestone = { goal_id: string; percent: number; reached_at: string };
-export type SavingsSummary = { goal_id: string; saved: number; progress: number; per_month_needed: number | null; last_milestone: number | null };
+export type SavingsSummary = {
+  goal_id: string;
+  saved: number;
+  progress: number;
+  per_month_needed: number | null;
+  last_milestone: number | null;
+};
 export const GOAL_COLUMNS = 'id, household_id, title, target_amount, target_date, currency, archived_at, created_at';
 
 // Auftrag 14: Haushaltskasse

@@ -4,7 +4,7 @@
  */
 export const deCH = {
   'tab.today': 'Heute',
-  'tab.tasks': 'Zuhause',
+  'tab.tasks': 'Ämtli',
   'tab.projects': 'Bau',
   'tab.savings': 'Sparen',
   'tab.shopping': 'Einkauf',

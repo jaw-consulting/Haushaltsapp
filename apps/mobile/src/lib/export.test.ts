@@ -5,7 +5,19 @@ import { buildSections, fileNameFor, formatDateCH, toCsv, toHtml, type ExportDat
 const data: ExportData = {
   household: { name: 'Familie Müller' },
   members: [{ id: 'm1', display_name: 'Anna', role: 'admin', user_id: 'u1', created_at: '2026-12-01T10:00:00Z' }],
-  tasks: [{ id: 't1', title: 'Abfall; "gelb"', module: 'chores', category: 'waste', assignee_id: 'm1', due_on: '2026-12-05', repeat_unit: 'week', repeat_every: 1, effort: 's' }],
+  tasks: [
+    {
+      id: 't1',
+      title: 'Abfall; "gelb"',
+      module: 'chores',
+      category: 'waste',
+      assignee_id: 'm1',
+      due_on: '2026-12-05',
+      repeat_unit: 'week',
+      repeat_every: 1,
+      effort: 's',
+    },
+  ],
   completions: [
     { task_id: 't1', member_id: 'm1', points: 1, completed_at: '2026-12-04T18:30:00Z' },
     { task_id: 't1', member_id: null, points: 1, completed_at: '2026-12-03T18:30:00Z' },
