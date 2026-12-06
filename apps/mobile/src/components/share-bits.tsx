@@ -186,7 +186,7 @@ export function CategoryBreakdown({ from, to }: { from: string; to: string }) {
 
   return (
     <View style={{ gap: Spacing.two }}>
-      <Button title={open ? tr('Bereiche ausblenden') : tr('Nach Bereichen ansehen')} variant="ghost" onPress={() => setOpen((o) => !o)} />
+      <Button title={open ? tr('Kategorien ausblenden') : tr('Nach Kategorien ansehen')} variant="ghost" onPress={() => setOpen((o) => !o)} />
       {open && groups.length === 0 ? <Hint>{tr('Noch keine Einträge in diesem Zeitraum.')}</Hint> : null}
       {open
         ? groups.map((g) => (

@@ -110,9 +110,19 @@ export default function TaskDetail() {
       />
       <Title>{`${CATEGORY_META[t.category]?.icon ?? ''} ${t.title}`}</Title>
       <Card>
-        <ThemedText type="smallBold">{who ? (standIn ? tr('{0} (für {1})', who, standIn) : who) : tr('Noch niemand')}</ThemedText>
+        <ThemedText type="smallBold">
+          {t.assignment === 'all'
+            ? t.rotation_ids.length > 0
+              ? t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(' & ')
+              : tr('Alle')
+            : who
+              ? standIn
+                ? tr('{0} (für {1})', who, standIn)
+                : who
+              : tr('offen')}
+        </ThemedText>
         <Hint>{assignText}</Hint>
-        <Hint>{`${t.done_at ? tr('Erledigt') : dueLabel(t.due_on, today)} · ${repeatLabel(t.repeat_unit, t.repeat_every)}`}</Hint>
+        <Hint>{`${t.done_at ? tr('Erledigt') : dueLabel(t.due_on, today)} · ${repeatLabel(t.repeat_unit, t.repeat_every, t.repeat_weekdays)}`}</Hint>
         <Hint>{tr('{0} · Aufwand {1}', categoryLabel(t.category), EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase())}</Hint>
       </Card>
 
@@ -123,13 +133,11 @@ export default function TaskDetail() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
             <Button title={tr('Auf morgen')} variant="secondary" onPress={() => postpone(1)} />
             <Button title={tr('In einer Woche')} variant="secondary" onPress={() => postpone(7)} />
-            {mine && !t.swap_offered_by ? (
-              <Button
-                title={tr('Tauschen')}
-                variant="secondary"
-                onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')}
-              />
-            ) : null}
+            <Button
+              title={tr('Person ändern')}
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })}
+            />
             {t.repeat_unit !== 'none' ? (
               <Button
                 title={tr('Seltener machen')}
@@ -144,13 +152,12 @@ export default function TaskDetail() {
       {!t.done_at ? (
         <View style={{ gap: Spacing.two }}>
           <Button title={tr('Erledigt')} onPress={() => done.complete(t, doer ?? undefined)} />
-          {mine && !t.swap_offered_by ? (
-            <Button
-              title={tr('Zum Tausch anbieten')}
-              variant="secondary"
-              onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')}
-            />
-          ) : null}
+          {/* spec 17 / Fund 9: statt Tauschangebot einfach die Person ändern */}
+          <Button
+            title={tr('Person ändern')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })}
+          />
           {mine && t.swap_offered_by ? (
             <Button
               title={tr('Tauschangebot zurückziehen')}

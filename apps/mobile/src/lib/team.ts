@@ -49,7 +49,7 @@ export type WeekCard = {
 export function weekShareText(c: WeekCard, household: string): string {
   const lines = [
     tr('🏠 Eure Woche · {0}', household),
-    tr('✅ {0} Ämtli erledigt ({1} % vom Team-Ziel)', c.done, Math.min(100, Math.round((c.points / Math.max(1, c.target)) * 100))),
+    tr('✅ {0} Ämtli erledigt ({1} % vom gemeinsamen Ziel)', c.done, Math.min(100, Math.round((c.points / Math.max(1, c.target)) * 100))),
   ];
   if (c.reached && c.reward) lines.push(`🎉 Ziel geschafft: ${c.reward}!`);
   if (c.streak > 1) lines.push(`🔥 ${c.streak} Wochen in Folge`);

@@ -63,6 +63,10 @@ export function TaskRow({
   const swipe = useRef<SwipeableMethods>(null);
   // Fund 15: Wisch-Aktionen erst beim Wischen zeigen (sonst lesen Web und Bildschirmleser sie vor dem Titel vor)
   const [revealed, setRevealed] = useState(false);
+  // Fund 15: verborgene Wisch-Aktionen für Bildschirmleser und Web ausblenden, bis gewischt wird
+  const hidden = revealed
+    ? {}
+    : ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true } as const);
   // Nach einem Wisch kein versehentliches Öffnen der Details (Web löst sonst zusätzlich einen Klick aus)
   const lastDrag = useRef(0);
   const today = isoDate(new Date());
@@ -126,62 +130,59 @@ export function TaskRow({
         setRevealed(true);
       }}
       onSwipeableClose={() => setRevealed(false)}
-      renderLeftActions={() =>
-        revealed ? (
-          <View style={[styles.swipeAction, { backgroundColor: theme.accent }]}>
-            <Icon name="check" size={22} color={theme.onAccent} strokeWidth={3} />
-            <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>{tr('Erledigt')}</ThemedText>
-          </View>
-        ) : null
-      }
+      renderLeftActions={() => (
+        <View {...hidden} style={[styles.swipeAction, { backgroundColor: theme.accent, opacity: revealed ? 1 : 0 }]}>
+          <Icon name="check" size={22} color={theme.onAccent} strokeWidth={3} />
+          <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>{tr('Erledigt')}</ThemedText>
+        </View>
+      )}
       renderRightActions={
         onDelete
-          ? () =>
-              revealed ? (
-                <View style={styles.rightActions}>
-                  {onEdit ? (
-                    <Pressable
-                      onPress={() => {
-                        swipe.current?.close();
-                        onEdit(task);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={tr('{0} bearbeiten', task.title)}
-                      style={[styles.rightAction, { backgroundColor: theme.accent }]}>
-                      <Icon name="edit" size={20} color={theme.onAccent} />
-                      <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
-                        {tr('Bearbeiten')}
-                      </ThemedText>
-                    </Pressable>
-                  ) : task.repeat_unit !== 'none' ? (
-                    <Pressable
-                      onPress={() => {
-                        swipe.current?.close();
-                        onDelete(task, 'once');
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={tr('Nur dieses Mal auslassen')}
-                      style={[styles.rightAction, { backgroundColor: theme.warning }]}>
-                      <ThemedText type="smallBold" style={{ color: '#fff', textAlign: 'center' }}>
-                        {tr('Nur dieses Mal')}
-                      </ThemedText>
-                    </Pressable>
-                  ) : null}
+          ? () => (
+              <View {...hidden} style={[styles.rightActions, { opacity: revealed ? 1 : 0 }]}>
+                {onEdit ? (
                   <Pressable
                     onPress={() => {
                       swipe.current?.close();
-                      onDelete(task, 'all');
+                      onEdit(task);
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel={tr('{0} löschen', task.title)}
-                    style={[styles.rightAction, { backgroundColor: theme.danger }]}>
-                    <Icon name="trash" size={20} color="#fff" />
-                    <ThemedText type="smallBold" style={{ color: '#fff' }}>
-                      {tr('Löschen')}
+                    accessibilityLabel={tr('{0} bearbeiten', task.title)}
+                    style={[styles.rightAction, { backgroundColor: theme.accent }]}>
+                    <Icon name="edit" size={20} color={theme.onAccent} />
+                    <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
+                      {tr('Bearbeiten')}
                     </ThemedText>
                   </Pressable>
-                </View>
-              ) : null
+                ) : task.repeat_unit !== 'none' ? (
+                  <Pressable
+                    onPress={() => {
+                      swipe.current?.close();
+                      onDelete(task, 'once');
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr('Nur dieses Mal auslassen')}
+                    style={[styles.rightAction, { backgroundColor: theme.warning }]}>
+                    <ThemedText type="smallBold" style={{ color: '#fff', textAlign: 'center' }}>
+                      {tr('Nur dieses Mal')}
+                    </ThemedText>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  onPress={() => {
+                    swipe.current?.close();
+                    onDelete(task, 'all');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr('{0} löschen', task.title)}
+                  style={[styles.rightAction, { backgroundColor: theme.danger }]}>
+                  <Icon name="trash" size={20} color="#fff" />
+                  <ThemedText type="smallBold" style={{ color: '#fff' }}>
+                    {tr('Löschen')}
+                  </ThemedText>
+                </Pressable>
+              </View>
+            )
           : undefined
       }>
       <View style={[styles.row, { backgroundColor: theme.backgroundElement, opacity: justDone ? 0.5 : 1 }]}>
