@@ -13,7 +13,7 @@ import { Spacing, TouchTarget } from '@/constants/theme';
 import { useOutboxSync } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { plusHandler } from '@/lib/plus-button';
-import { registerForPush } from '@/lib/push';
+import { registerForPush, webPushGranted } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
 import { TutorialCard } from '@/components/tutorial-bits';
 import { useTutorialTarget } from '@/lib/tutorial';
@@ -40,7 +40,8 @@ export default function TabsLayout() {
 
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
   useEffect(() => {
-    if (userId) registerForPush(userId).catch(() => {});
+    // Im Browser nur still erneuern, wenn schon erlaubt (die Erlaubnis braucht einen Tipp in den Einstellungen)
+    if (userId && (Platform.OS !== 'web' || webPushGranted())) registerForPush(userId).catch(() => {});
   }, [userId]);
 
   // Tipp auf eine Mitteilung öffnet den passenden Bildschirm (z. B. das angestupste Ämtli)

@@ -97,6 +97,7 @@ export default function Settings() {
               denied: tr('Mitteilungen sind in den Systemeinstellungen ausgeschaltet.'),
               unsupported: tr('Mitteilungen gehen nur auf einem echten Handy.'),
               'not-configured': tr('Mitteilungen sind in dieser Test-Version noch nicht verfügbar.'),
+              'install-first': tr('Auf dem iPhone zuerst die App installieren: Teilen › Zum Home-Bildschirm. Dann die App vom Startbildschirm öffnen und hier nochmals tippen.'),
             }[push]
           }
         </Hint>

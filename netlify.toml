@@ -8,6 +8,8 @@
   NODE_VERSION = "22"
   # Einladungslinks zeigen auf diese Adresse (öffentlich, kein Geheimnis)
   EXPO_PUBLIC_WEB_URL = "https://haushaltsapp-jaw.netlify.app"
+  # Web-Push: öffentlicher VAPID-Schlüssel (der private liegt nur als Secret in Supabase)
+  EXPO_PUBLIC_VAPID_PUBLIC_KEY = "BO08WSlHKEzlzCk3Is1PJHMLJ8wZDMCu3TWfjybHzPb8FbAdbuF8llTlInsIRnfj7kamCj050O_ee_6jygcGg6Y"
 
 [[redirects]]
   from = "/*"

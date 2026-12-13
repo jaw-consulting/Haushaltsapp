@@ -2,6 +2,7 @@
 // Aufruf alle 15 Minuten über pg_cron (siehe Migration ..._push_versand.sql) mit Header
 // "Authorization: Bearer <CRON_SECRET>". Läuft mit der Service-Rolle und umgeht RLS bewusst.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import webpush from 'npm:web-push@3.6.7';
 
 import { dailyMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
 
@@ -25,8 +26,37 @@ function toOutgoing(tokens: string[], m: PushMessage): Outgoing[] {
   return tokens.map((to) => ({ to, title: m.title, body: m.body, data: m.data, sound: 'default' }));
 }
 
-async function send(messages: Outgoing[]): Promise<number> {
+// Web-Push (installierte Web-App): Token ist die Subscription als JSON. Schlüssel als Secrets VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY.
+const VAPID_PUBLIC = Deno.env.get('VAPID_PUBLIC_KEY');
+const VAPID_PRIVATE = Deno.env.get('VAPID_PRIVATE_KEY');
+if (VAPID_PUBLIC && VAPID_PRIVATE) {
+  webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'https://haushaltsapp-jaw.netlify.app', VAPID_PUBLIC, VAPID_PRIVATE);
+}
+
+async function sendWeb(messages: Outgoing[]): Promise<number> {
+  if (!VAPID_PUBLIC || !VAPID_PRIVATE) return 0;
   let sent = 0;
+  const dead: string[] = [];
+  await Promise.all(
+    messages.map(async (m) => {
+      try {
+        await webpush.sendNotification(JSON.parse(m.to), JSON.stringify({ title: m.title, body: m.body, data: m.data }), { TTL: 6 * 3600 });
+        sent++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) dead.push(m.to); // Subscription abgelaufen oder abgemeldet
+        else console.error('web push', status, (e as Error).message);
+      }
+    }),
+  );
+  if (dead.length) await supabase.from('push_tokens').delete().in('token', dead);
+  return sent;
+}
+
+async function send(all: Outgoing[]): Promise<number> {
+  const web = all.filter((m) => m.to.startsWith('{'));
+  const messages = all.filter((m) => !m.to.startsWith('{'));
+  let sent = await sendWeb(web);
   for (let i = 0; i < messages.length; i += 100) {
     const chunk = messages.slice(i, i + 100);
     const res = await fetch('https://exp.host/--/api/v2/push/send', {

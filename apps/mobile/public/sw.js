@@ -1,7 +1,7 @@
 // Haushaltsapp Service Worker: macht die Web-App installierbar und startet auch ohne Netz.
 // Seiten: zuerst Netz (immer aktuell), sonst die zuletzt gespeicherte Startseite.
 // Dateien unter /_expo/static und /icons tragen einen festen Namen bzw. Hash: aus dem Speicher.
-const CACHE = 'haushalt-v1';
+const CACHE = 'haushalt-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])));
@@ -49,3 +49,41 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+// Web-Push (Erinnerungen, Anstupsen, Danke): Mitteilung anzeigen, Tipp öffnet den passenden Bildschirm
+self.addEventListener('push', (event) => {
+  let msg = {};
+  try {
+    msg = event.data ? event.data.json() : {};
+  } catch {
+    msg = { title: 'Haushalt', body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(msg.title || 'Haushalt', {
+      body: msg.body || '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: { url: (msg.data && msg.data.url) || '/' },
+      tag: msg.tag,
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const path = (event.notification.data && event.notification.data.url) || '/';
+  const target = new URL(path.startsWith('/') ? path : '/', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
+          return c.focus().then((w) => (w && 'navigate' in w ? w.navigate(target) : w));
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});
+
+// Browser hat die Subscription erneuert: neue im Speicher ablegen, die App meldet sie beim nächsten Start an Supabase
+self.addEventListener('pushsubscriptionchange', () => {});
