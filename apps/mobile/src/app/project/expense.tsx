@@ -118,6 +118,25 @@ export default function ExpenseScreen() {
 
       <ErrorText>{error}</ErrorText>
       <Button title="Speichern" onPress={save} loading={busy} disabled={!title.trim() || value === null} />
+      {id && household?.enabled_modules.includes('savings') && value ? (
+        <Button
+          title="Als Haushaltsausgabe übernehmen"
+          variant="secondary"
+          onPress={async () => {
+            // K6: schon übernommen? Dann die bestehende Ausgabe öffnen
+            const { data } = await supabase.from('household_expenses').select('id').eq('project_expense_id', id).maybeSingle();
+            const existing = (data as { id: string } | null)?.id;
+            router.push(
+              existing
+                ? { pathname: '/kasse/expense', params: { id: existing } }
+                : {
+                    pathname: '/kasse/expense',
+                    params: { title: title.trim(), amount: String(value), category: 'renovation', projectExpenseId: id },
+                  },
+            );
+          }}
+        />
+      ) : null}
       {id ? <Button title="Löschen" variant="danger" onPress={remove} /> : null}
     </Screen>
   );

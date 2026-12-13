@@ -1,7 +1,9 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Chips } from '@/components/controls';
+import { KasseSection } from '@/components/kasse-bits';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Accent, Button, Card, Hint, TabScreen } from '@/components/ui';
@@ -14,16 +16,37 @@ import { celebrationText, recentMilestones } from '@/lib/savings';
 import { supabase, GOAL_COLUMNS, type SavingsGoal, type SavingsMilestone, type SavingsSummary } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
-export default function Savings() {
-  const { household } = useHousehold();
+/** Auftrag 14: Bereich "Finanzen" mit Haushaltskasse (gratis) und Sparzielen (Plus). */
+export default function Finance() {
   const { withPlus } = usePlus();
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const [segment, setSegment] = useState<'kasse' | 'goals'>(tab === 'goals' ? 'goals' : 'kasse');
   // Plus-Knopf der Navigation legt hier ein neues Element an
   useFocusEffect(
     useCallback(() => {
-      setPlusHandler('/savings', withPlus(() => router.push('/savings/edit')));
+      setPlusHandler('/savings', segment === 'kasse' ? () => router.push('/kasse/expense') : withPlus(() => router.push('/savings/edit')));
       return () => setPlusHandler('/savings', null);
-    }, [withPlus]),
+    }, [withPlus, segment]),
   );
+  return (
+    <TabScreen title="Finanzen">
+      <Chips
+        options={[
+          { key: 'kasse', label: 'Haushaltskasse' },
+          { key: 'goals', label: 'Sparziele' },
+        ]}
+        value={segment}
+        onChange={setSegment}
+      />
+      {segment === 'kasse' ? <KasseSection /> : <Goals />}
+      <View style={{ height: Spacing.four }} />
+    </TabScreen>
+  );
+}
+
+function Goals() {
+  const { household } = useHousehold();
+  const { withPlus } = usePlus();
   const theme = useTheme();
   const goals = useLive<SavingsGoal>('savings_goals', GOAL_COLUMNS, (q) => q.is('archived_at', null).order('created_at'));
   const deposits = useLive<{ id: string }>('savings_deposits', 'id');
@@ -33,7 +56,9 @@ export default function Savings() {
   useEffect(() => {
     if (!household) return;
     let alive = true;
-    supabase.rpc('savings_summary', { p_household_id: household.id }).then(({ data }) => alive && setSummary((data as SavingsSummary[]) ?? []));
+    supabase
+      .rpc('savings_summary', { p_household_id: household.id })
+      .then(({ data }) => alive && setSummary((data as SavingsSummary[]) ?? []));
     return () => {
       alive = false;
     };
@@ -42,15 +67,19 @@ export default function Savings() {
   const fresh = recentMilestones(milestones.rows, new Date());
 
   return (
-    <TabScreen title="Sparziele">
+    <View style={{ gap: Spacing.three }}>
       {fresh.slice(0, 1).map((m) => (
         <Card key={`${m.goal_id}-${m.percent}`}>
-          <ThemedText style={{ fontSize: 20, lineHeight: 28 }}>{celebrationText(m.percent, goals.rows.find((g) => g.id === m.goal_id)?.title ?? 'Sparziel')}</ThemedText>
+          <ThemedText style={{ fontSize: 20, lineHeight: 28 }}>
+            {celebrationText(m.percent, goals.rows.find((g) => g.id === m.goal_id)?.title ?? 'Sparziel')}
+          </ThemedText>
         </Card>
       ))}
       <PlusNotice />
       <Button title="Neues Sparziel" onPress={withPlus(() => router.push('/savings/edit'))} />
-      {goals.rows.length === 0 && !goals.loading ? <Hint>Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.</Hint> : null}
+      {goals.rows.length === 0 && !goals.loading ? (
+        <Hint>Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.</Hint>
+      ) : null}
       {goals.rows.map((g) => {
         const s = summary.find((x) => x.goal_id === g.id);
         const pct = Math.round(Number(s?.progress ?? 0) * 100);
@@ -58,19 +87,22 @@ export default function Savings() {
           <Pressable key={g.id} onPress={() => router.push({ pathname: '/savings/[id]', params: { id: g.id } })} accessibilityRole="button">
             <Card>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <ThemedText type="smallBold" style={{ flex: 1 }}>{g.title}</ThemedText>
+                <ThemedText type="smallBold" style={{ flex: 1 }}>
+                  {g.title}
+                </ThemedText>
                 <ThemedText type="smallBold">{`${pct} %`}</ThemedText>
               </View>
               <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.backgroundSelected }}>
                 <View style={{ width: `${pct}%`, height: 10, borderRadius: 5, backgroundColor: Accent }} />
               </View>
               <Hint>{`${formatMoney(Number(s?.saved ?? 0), g.currency)} von ${formatMoney(Number(g.target_amount), g.currency)}`}</Hint>
-              {s?.per_month_needed ? <Hint>{`Noch ${formatMoney(Number(s.per_month_needed), g.currency)} pro Monat bis zum Zieldatum`}</Hint> : null}
+              {s?.per_month_needed ? (
+                <Hint>{`Noch ${formatMoney(Number(s.per_month_needed), g.currency)} pro Monat bis zum Zieldatum`}</Hint>
+              ) : null}
             </Card>
           </Pressable>
         );
       })}
-      <View style={{ height: Spacing.four }} />
-    </TabScreen>
+    </View>
   );
 }

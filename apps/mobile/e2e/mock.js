@@ -49,6 +49,7 @@ function seed() {
     thanks: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
     shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], savings_goals: [], profiles: [],
+    cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [],
     rpcCalls: [],
   };
 }
@@ -165,12 +166,40 @@ function makeHandler(db) {
         }
         return json(200, n);
       }
+      if (fn === 'save_household_expense') {
+        const adults = db.members.filter((m) => m.user_id).map((m) => m.id);
+        const split = body.p_split && body.p_split.length ? body.p_split : adults.map((id) => ({ member_id: id, value: 1 }));
+        const c = Math.round(body.p_amount * 100); const n = split.length;
+        const sh = split.map((x) => (body.p_split_mode === 'percent' ? Math.floor((c * x.value) / 100) : body.p_split_mode === 'amount' ? Math.round(x.value * 100) : Math.floor(c / n)));
+        sh[0] += c - sh.reduce((a, b) => a + b, 0);
+        const id = body.p_id || 'he' + Date.now();
+        db.household_expenses = db.household_expenses.filter((e) => e.id !== id);
+        db.expense_shares = db.expense_shares.filter((e) => e.expense_id !== id);
+        db.household_expenses.push({ id, household_id: body.p_household_id, title: body.p_title, category: body.p_category, amount: body.p_amount, spent_on: body.p_spent_on || day(0), paid_by: body.p_paid_by, split_mode: body.p_split_mode, shop: body.p_shop, receipt_path: body.p_receipt_path, recurring_id: null, project_expense_id: body.p_project_expense_id, created_at: now() });
+        split.forEach((x, i) => db.expense_shares.push({ expense_id: id, household_id: body.p_household_id, member_id: x.member_id, amount: sh[i] / 100 }));
+        return json(200, id);
+      }
+      if (fn === 'cash_balances') {
+        const inR = (d) => (!body.p_from || d >= body.p_from) && (!body.p_to || d <= body.p_to);
+        const exp = db.household_expenses.filter((e) => inR(e.spent_on));
+        return json(200, db.members.filter((m) => m.user_id).map((m) => {
+          const sum = (arr) => Math.round(arr.reduce((a, x) => a + Number(x.amount) * 100, 0)) / 100;
+          const deposited = sum(db.cash_deposits.filter((d) => d.member_id === m.id && inR(d.month)));
+          const paid = sum(exp.filter((e) => e.paid_by === m.id));
+          const share = sum(db.expense_shares.filter((s) => s.member_id === m.id && exp.some((e) => e.id === s.expense_id)));
+          const so = sum(db.settlements.filter((s) => s.from_member === m.id && inR(s.month || s.settled_on)));
+          const si = sum(db.settlements.filter((s) => s.to_member === m.id && inR(s.month || s.settled_on)));
+          return { member_id: m.id, deposited, paid, share, settled_out: so, settled_in: si, net: Math.round((deposited + paid - share + so - si) * 100) / 100 };
+        }));
+      }
+      if (fn === 'run_recurring') return json(200, []);
       if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
       return json(200, single ? null : []);
     }
     if (p.startsWith('/rest/v1/')) {
       const table = p.split('/').pop();
       const rows = db[table] ?? [];
+      if (method === 'POST' && url.searchParams.get('on_conflict')) { const keys = url.searchParams.get('on_conflict').split(','); const items = Array.isArray(body) ? body : [body]; for (const it of items) { const ex = rows.find((r) => keys.every((k) => r[k] === it[k])); if (ex) Object.assign(ex, it); else rows.push({ ...it }); } db[table] = rows; return json(201, items); }
       if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
       if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }

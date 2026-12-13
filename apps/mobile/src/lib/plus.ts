@@ -1,7 +1,7 @@
 /** P1–P6: Haushalt Plus pro Haushalt. Preise nur zur Anzeige, verkauft wird später über App Store / Google Play. */
 export const PLUS_PRICE = { monthly: 'CHF 3.50 pro Monat', yearly: 'CHF 29 pro Jahr' };
 
-export const PLUS_FEATURES = ['Bau & Umbau mit Kosten und Handwerkern', 'Sparziele', 'Belege und Fotos', 'Mehrere Einkaufslisten'];
+export const PLUS_FEATURES = ['Bau & Umbau mit Kosten und Handwerkern', 'Sparziele', 'Belege und Fotos', 'Belegscan, Daueraufträge und PDF in der Haushaltskasse', 'Mehrere Einkaufslisten'];
 
 export type PlusState = { active: boolean; trial: boolean; daysLeft: number };
 

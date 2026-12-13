@@ -1,0 +1,257 @@
+import { router } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+
+import { usePlus } from '@/components/plus-bits';
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
+import { friendlyError } from '@/lib/errors';
+import { formatDayShort } from '@/lib/format';
+import { cashOnHand, categoryInfo, depositDue, money2, monthLabel, monthStart, personStatus, settleUp, type Balance } from '@/lib/kasse';
+import { parseMoney } from '@/lib/projects';
+import {
+  supabase,
+  CASH_DEPOSIT_COLUMNS,
+  CASH_PLAN_COLUMNS,
+  HOUSEHOLD_EXPENSE_COLUMNS,
+  SETTLEMENT_COLUMNS,
+  type CashDeposit,
+  type CashPlan,
+  type HouseholdExpense,
+  type Settlement,
+} from '@/lib/supabase';
+import { isoDate } from '@/lib/tasks';
+import { useHousehold } from '@/providers/household';
+
+/** Alle Zahlen der Kasse, live. Bilanz seit Beginn (null) oder für einen Zeitraum. */
+export function useKasse(range: { from: string | null; to: string | null } = { from: null, to: null }) {
+  const { household } = useHousehold();
+  const expenses = useLive<HouseholdExpense>(
+    'household_expenses',
+    HOUSEHOLD_EXPENSE_COLUMNS,
+    (q) =>
+      (range.from ? q.gte('spent_on', range.from) : q)
+        .lte('spent_on', range.to ?? '9999-12-31')
+        .order('spent_on', { ascending: false })
+        .order('created_at', { ascending: false }),
+    [range.from, range.to],
+  );
+  const deposits = useLive<CashDeposit>('cash_deposits', CASH_DEPOSIT_COLUMNS, (q) => q.order('month', { ascending: false }));
+  const plans = useLive<CashPlan>('cash_plans', CASH_PLAN_COLUMNS);
+  const settlements = useLive<Settlement>('settlements', SETTLEMENT_COLUMNS, (q) => q.order('settled_on', { ascending: false }));
+  const [balances, setBalances] = useState<Balance[]>([]);
+  const [total, setTotal] = useState<Balance[]>([]);
+
+  const householdId = household?.id;
+  useEffect(() => {
+    if (!householdId) return;
+    let alive = true;
+    const num = (rows: unknown) =>
+      ((rows as Balance[] | null) ?? []).map((b) => ({
+        ...b,
+        net: Number(b.net),
+        deposited: Number(b.deposited),
+        paid: Number(b.paid),
+        share: Number(b.share),
+        settled_in: Number(b.settled_in),
+        settled_out: Number(b.settled_out),
+      }));
+    Promise.all([
+      supabase.rpc('cash_balances', { p_household_id: householdId, p_from: range.from, p_to: range.to }),
+      supabase.rpc('cash_balances', { p_household_id: householdId, p_to: range.to }),
+    ]).then(([a, b]) => {
+      if (!alive) return;
+      setBalances(num(a.data));
+      setTotal(num(b.data));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [householdId, range.from, range.to, expenses.rows, deposits.rows, settlements.rows]);
+
+  return { expenses, deposits, plans, settlements, balances, total };
+}
+
+/** K1: Erinnerung "Einzahlung für Dezember" mit einem Tipp erledigt. Auf Heute und in der Kasse. */
+export function DepositReminder({ deposits, plans }: { deposits: CashDeposit[]; plans: CashPlan[] }) {
+  const { household, me } = useHousehold();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const month = monthStart(isoDate(new Date()));
+  const plan = plans.find((p) => p.member_id === me?.id);
+  const paid = deposits.filter((d) => d.member_id === me?.id && d.month === month).reduce((s, d) => s + Number(d.amount), 0);
+  const due = depositDue(plan ? Number(plan.amount) : null, paid);
+  if (!household || !me || !due) return null;
+
+  async function confirm() {
+    if (!household || !me) return;
+    setBusy(true);
+    const { error } = await supabase.from('cash_deposits').insert({ household_id: household.id, member_id: me.id, amount: due, month });
+    setBusy(false);
+    if (error) setError(friendlyError(error));
+  }
+
+  return (
+    <Card>
+      <ThemedText type="smallBold">{`💰 Einzahlung ${monthLabel(month)}`}</ThemedText>
+      <Hint>{`Dein Beitrag in die Haushaltskasse: ${money2(due)}. Überweise ihn wie gewohnt und bestätige hier.`}</Hint>
+      <ErrorText>{error}</ErrorText>
+      <Button title="Eingezahlt" onPress={confirm} loading={busy} />
+    </Card>
+  );
+}
+
+/** K3: fällige wiederkehrende Ausgaben buchen; solche mit wechselndem Betrag fragen nach. */
+function RecurringAsk() {
+  const { household } = useHousehold();
+  const { active } = usePlus();
+  const [asks, setAsks] = useState<{ recurring_id: string; title: string; due_on: string }[]>([]);
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const householdId = household?.id;
+
+  const fetchAsks = useCallback(async () => {
+    if (!householdId || !active) return [];
+    const { data } = await supabase.rpc('run_recurring', { p_household_id: householdId });
+    const rows = (data as { recurring_id: string; title: string; due_on: string; booked: boolean }[] | null) ?? [];
+    return rows.filter((r) => !r.booked);
+  }, [householdId, active]);
+  const run = useCallback(() => fetchAsks().then(setAsks), [fetchAsks]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchAsks().then((rows) => alive && setAsks(rows));
+    return () => {
+      alive = false;
+    };
+  }, [fetchAsks]);
+
+  if (!asks.length) return null;
+  return (
+    <Card>
+      <ThemedText type="smallBold">Neue Beträge</ThemedText>
+      {asks.map((a) => {
+        const amount = parseMoney(values[a.recurring_id] ?? '');
+        return (
+          <View key={a.recurring_id} style={{ gap: Spacing.two }}>
+            <Field
+              label={`${a.title} (fällig ${formatDayShort(a.due_on)})`}
+              value={values[a.recurring_id] ?? ''}
+              onChangeText={(v) => setValues((s) => ({ ...s, [a.recurring_id]: v }))}
+              keyboardType="decimal-pad"
+              placeholder="Betrag in CHF"
+            />
+            <Button
+              title="Buchen"
+              variant="secondary"
+              disabled={!amount}
+              onPress={async () => {
+                const { error } = await supabase.rpc('book_recurring', { p_recurring_id: a.recurring_id, p_amount: amount });
+                if (error) return setError(friendlyError(error));
+                run();
+              }}
+            />
+          </View>
+        );
+      })}
+      <ErrorText>{error}</ErrorText>
+    </Card>
+  );
+}
+
+/** Kasse im Bereich Finanzen: Kassenstand, Bilanz live, letzte Ausgaben. */
+export function KasseSection() {
+  const theme = useTheme();
+  const { members } = useHousehold();
+  const plus = usePlus();
+  const today = isoDate(new Date());
+  const month = monthStart(today);
+  const { expenses, deposits, plans, total } = useKasse({ from: month, to: null });
+  const adults = members.filter((m) => m.user_id);
+  const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? 'Ehemalig') : 'Kasse');
+  const plan = useMemo(() => settleUp(total), [total]);
+  const onHand = cashOnHand(total);
+  const monthSum = expenses.rows.reduce((s, e) => s + Number(e.amount), 0);
+
+  return (
+    <View style={{ gap: Spacing.three }}>
+      <DepositReminder deposits={deposits.rows} plans={plans.rows} />
+      <RecurringAsk />
+      <Card>
+        <Hint>Kassenstand</Hint>
+        <ThemedText
+          style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, color: onHand < 0 ? theme.danger : theme.text }}
+          accessibilityLabel={`Kassenstand ${money2(onHand)}`}>
+          {money2(onHand)}
+        </ThemedText>
+        <Hint>{`${monthLabel(month)}: ${money2(monthSum)} ausgegeben`}</Hint>
+        <Button title="Ausgabe erfassen" icon="plus" onPress={() => router.push('/kasse/expense')} />
+      </Card>
+
+      {adults.length > 1 ? (
+        <ListGroup title="Bilanz">
+          {adults.map((m) => (
+            <ListRow key={m.id} emoji="🙂" title={m.display_name} hint={personStatus(plan, m.id)} />
+          ))}
+          <ListRow icon="check" title="Monatsabschluss" hint="Bilanz, Kategorien, Ausgleich" onPress={() => router.push('/kasse/month')} />
+        </ListGroup>
+      ) : (
+        <ListGroup>
+          <ListRow icon="check" title="Monatsabschluss" hint="Bilanz und Kategorien" onPress={() => router.push('/kasse/month')} />
+        </ListGroup>
+      )}
+
+      <ListGroup title="Einstellungen der Kasse">
+        <ListRow
+          icon="users"
+          title="Monatliche Einzahlung"
+          hint={plans.rows.length ? `${money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))} pro Monat` : 'Noch nicht festgelegt'}
+          onPress={() => router.push('/kasse/plan')}
+        />
+        <ListRow
+          icon="list"
+          title="Wiederkehrende Ausgaben"
+          hint={plus.active ? 'Miete, Strom, Serafe, Versicherungen' : 'Mit Haushalt Plus'}
+          onPress={() => router.push('/kasse/recurring')}
+        />
+      </ListGroup>
+
+      <ListGroup title={`Ausgaben ${monthLabel(month)}`}>
+        {expenses.rows.length === 0 && !expenses.loading ? (
+          <ListRow title="Noch keine Ausgaben" hint="Tippe auf «Ausgabe erfassen»" />
+        ) : null}
+        {expenses.rows.slice(0, 30).map((e) => (
+          <ListRow
+            key={e.id}
+            emoji={categoryInfo(e.category).emoji}
+            title={e.title}
+            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? `bezahlt von ${name(e.paid_by)}` : 'aus der Kasse'}${e.receipt_path ? ' · Beleg' : ''}`}
+            right={<ThemedText type="smallBold">{money2(Number(e.amount))}</ThemedText>}
+            onPress={() => router.push({ pathname: '/kasse/expense', params: { id: e.id } })}
+          />
+        ))}
+      </ListGroup>
+      <Hint>
+        Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.
+      </Hint>
+    </View>
+  );
+}
+
+/** K1 auf Heute: nur wenn Finanzen aktiv ist und ein Plan für mich besteht. */
+export function TodayDepositCard() {
+  const { household, me } = useHousehold();
+  if (!household?.enabled_modules.includes('savings') || !me?.user_id) return null;
+  return <TodayDepositInner />;
+}
+
+function TodayDepositInner() {
+  const month = monthStart(isoDate(new Date()));
+  const deposits = useLive<CashDeposit>('cash_deposits', CASH_DEPOSIT_COLUMNS, (q) => q.eq('month', month), [month]);
+  const plans = useLive<CashPlan>('cash_plans', CASH_PLAN_COLUMNS);
+  if (deposits.loading || plans.loading) return null;
+  return <DepositReminder deposits={deposits.rows} plans={plans.rows} />;
+}

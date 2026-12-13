@@ -180,3 +180,47 @@ export type SavingsDeposit = { id: string; goal_id: string; amount: number; memb
 export type SavingsMilestone = { goal_id: string; percent: number; reached_at: string };
 export type SavingsSummary = { goal_id: string; saved: number; progress: number; per_month_needed: number | null; last_milestone: number | null };
 export const GOAL_COLUMNS = 'id, household_id, title, target_amount, target_date, currency, archived_at, created_at';
+
+// Auftrag 14: Haushaltskasse
+export type CashPlan = { household_id: string; member_id: string; amount: number };
+export const CASH_PLAN_COLUMNS = 'household_id, member_id, amount';
+
+export type CashDeposit = { id: string; member_id: string; amount: number; month: string; deposited_on: string };
+export const CASH_DEPOSIT_COLUMNS = 'id, member_id, amount, month, deposited_on';
+
+export type HouseholdExpense = {
+  id: string;
+  title: string;
+  category: string;
+  amount: number;
+  spent_on: string;
+  paid_by: string | null;
+  split_mode: 'equal' | 'percent' | 'amount';
+  shop: string | null;
+  receipt_path: string | null;
+  recurring_id: string | null;
+  project_expense_id: string | null;
+  created_at: string;
+};
+export const HOUSEHOLD_EXPENSE_COLUMNS =
+  'id, title, category, amount, spent_on, paid_by, split_mode, shop, receipt_path, recurring_id, project_expense_id, created_at';
+
+export type ExpenseShare = { expense_id: string; member_id: string; amount: number };
+
+export type Settlement = { id: string; from_member: string; to_member: string; amount: number; month: string | null; settled_on: string };
+export const SETTLEMENT_COLUMNS = 'id, from_member, to_member, amount, month, settled_on';
+
+export type RecurringExpense = {
+  id: string;
+  title: string;
+  category: string;
+  amount: number;
+  paid_by: string | null;
+  split_mode: 'equal' | 'percent' | 'amount';
+  split: { member_id: string; value: number }[];
+  every_months: number;
+  next_on: string;
+  ask_amount: boolean;
+  active: boolean;
+};
+export const RECURRING_COLUMNS = 'id, title, category, amount, paid_by, split_mode, split, every_months, next_on, ask_amount, active';

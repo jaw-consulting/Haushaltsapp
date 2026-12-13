@@ -7,6 +7,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { GroupHeader, ProgressRing, SectionTitle, Toast } from '@/components/controls';
 import { Icon } from '@/components/icons';
+import { TodayDepositCard } from '@/components/kasse-bits';
 import { ProposalCard, useOpenProposal } from '@/components/share-bits';
 import { SurveyCard } from '@/components/survey-card';
 import { TaskRow, formerName } from '@/components/task-row';
@@ -217,6 +218,7 @@ export default function Today() {
   const side = (
     <View style={{ gap: Spacing.three }}>
       {proposal && me && !proposal.approved_by.includes(me.id) ? <ProposalCard proposal={proposal} onDone={reloadProposal} /> : null}
+      <TodayDepositCard />
       <SurveyCard />
 
       {groups.kids.length > 0 ? (

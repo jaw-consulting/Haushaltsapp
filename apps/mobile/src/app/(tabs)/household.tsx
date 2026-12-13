@@ -11,7 +11,7 @@ import { MODULES } from '@/lib/modules';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
-/** U1: "Mehr" bündelt Statistik, Mitglieder, Projekte, Sparziele und Einstellungen als ruhige Liste. */
+/** U1: "Mehr" bündelt Statistik, Mitglieder, Projekte, Finanzen und Einstellungen als ruhige Liste. */
 export default function More() {
   const theme = useTheme();
   const { household, members, me, isAdmin } = useHousehold();
@@ -56,7 +56,7 @@ export default function More() {
           <ListRow icon="hammer" title="Bau & Umbau" hint="Projekte, Kosten, Handwerker" onPress={() => router.navigate('/projects')} />
         ) : null}
         {has('savings') ? (
-          <ListRow icon="piggy" title="Sparziele" hint="Gemeinsam sparen" onPress={() => router.navigate('/savings')} />
+          <ListRow icon="piggy" title="Finanzen" hint="Haushaltskasse und Sparziele" onPress={() => router.navigate('/savings')} />
         ) : null}
         {members.some((m) => !m.user_id) ? (
           <ListRow icon="star" title="Kinder-Modus" hint="Ämtli mit Bildern und Sternen" onPress={() => router.push('/kids')} />
