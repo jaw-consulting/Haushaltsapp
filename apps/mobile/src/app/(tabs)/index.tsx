@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { SectionTitle, Toast } from '@/components/controls';
-import { TaskRow, memberName } from '@/components/task-row';
+import { TaskRow, formerName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -11,7 +11,7 @@ import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import type { Completion, ShoppingItem, Task, Thanks } from '@/lib/supabase';
 import { supabase, TASK_COLUMNS } from '@/lib/supabase';
-import { isoDate } from '@/lib/tasks';
+import { isoDate, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 export default function Today() {
@@ -43,6 +43,8 @@ export default function Today() {
     };
   }, [tasks.rows, members, me]);
 
+  // S4: freundlicher Vorschlag statt roter Rangliste
+  const stuck = groups.mine.find((t) => rescueDays(t.due_on, today) > 0);
   const swaps = offered.rows.filter((t) => t.swap_offered_by !== me?.id);
   const titleOf = (id: string) => recentTasks.rows.find((t) => t.id === id)?.title ?? 'Ämtli';
 
@@ -67,6 +69,13 @@ export default function Today() {
             {tasks.rows.length === 0 && !tasks.loading ? (
               <Button title="Ämtli aus Vorlagen auswählen" variant="secondary" onPress={() => router.push('/setup')} />
             ) : null}
+          </Card>
+        ) : null}
+        {stuck ? (
+          <Card>
+            <ThemedText>{`«${stuck.title}» ist seit ${rescueDays(stuck.due_on, today)} Tagen offen.`}</ThemedText>
+            <Hint>Verschieben, tauschen oder seltener machen? Alles ist okay.</Hint>
+            <Button title="Ansehen" variant="secondary" onPress={() => router.push({ pathname: '/task/[id]', params: { id: stuck.id } })} />
           </Card>
         ) : null}
         {groups.mine.map((t) => (
@@ -113,7 +122,7 @@ export default function Today() {
             <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
               <View style={{ flex: 1 }}>
                 <ThemedText numberOfLines={1}>{titleOf(c.task_id)}</ThemedText>
-                <Hint>{memberName(members, c.member_id) ?? 'Jemand'}</Hint>
+                <Hint>{formerName(members, c.member_id)}</Hint>
               </View>
               <Pressable
                 onPress={() => !own && sayThanks(c)}

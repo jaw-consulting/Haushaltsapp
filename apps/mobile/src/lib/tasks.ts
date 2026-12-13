@@ -87,3 +87,13 @@ export function weekStart(iso: string): string {
   const wd = (new Date(y, m - 1, d).getDay() + 6) % 7; // Mo = 0
   return addDays(iso, -wd);
 }
+
+/** S4: Ab so vielen Tagen Überfälligkeit schlägt die App Hilfe vor (verschieben, tauschen, Häufigkeit). */
+export const RESCUE_AFTER_DAYS = 3;
+
+/** Tage überfällig, wenn die Hilfe angezeigt werden soll, sonst 0. */
+export function rescueDays(due: string | null, today: string, doneAt: string | null = null): number {
+  if (!due || doneAt) return 0;
+  const late = daysBetween(due, today);
+  return late >= RESCUE_AFTER_DAYS ? late : 0;
+}

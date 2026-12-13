@@ -1,17 +1,30 @@
 import { useCallback, useState } from 'react';
 
+import { queueCompletion } from '@/hooks/use-outbox';
 import { friendlyError } from '@/lib/errors';
+import { isAlreadyDone, isNetworkError } from '@/lib/outbox';
 import { supabase, type Task } from '@/lib/supabase';
 
-/** Abhaken mit einem Tipp plus "Rückgängig" in der Meldung. */
+/**
+ * Abhaken mit einem Tipp plus "Rückgängig" in der Meldung.
+ * S5: Die App schickt die gesehene Fälligkeit mit; hat jemand anderes schon abgehakt, kommt "Schon erledigt von …".
+ * S6: Ohne Verbindung wird das Abhaken vorgemerkt und nachgeschickt.
+ */
 export function useComplete(onChanged?: () => void) {
   const [toast, setToast] = useState<{ message: string; completionId?: string } | null>(null);
 
   const complete = useCallback(
     async (task: Task, memberId?: string) => {
-      const { data, error } = await supabase.rpc('complete_task', { p_task_id: task.id, p_member_id: memberId ?? null });
+      const args = { p_task_id: task.id, p_seen_due: task.due_on, p_member_id: memberId ?? null };
+      const { data, error } = await supabase.rpc('complete_task_once', args);
+      if (error && isNetworkError(error)) {
+        queueCompletion({ taskId: task.id, title: task.title, seenDue: task.due_on, memberId: memberId ?? null });
+        setToast({ message: `«${task.title}» erledigt. Wird gesendet, sobald du online bist.` });
+        return;
+      }
       if (error) {
         setToast({ message: friendlyError(error) });
+        if (isAlreadyDone(error)) onChanged?.();
         return;
       }
       setToast({ message: `«${task.title}» erledigt`, completionId: data as string });

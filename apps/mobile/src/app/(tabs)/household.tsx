@@ -1,40 +1,26 @@
 import { router, Stack } from 'expo-router';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { friendlyError } from '@/lib/errors';
 import { MODULES } from '@/lib/modules';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
 export default function Home() {
-  const { household, members, me, isAdmin, refresh } = useHousehold();
+  const { household, members, me, isAdmin } = useHousehold();
   if (!household) return null;
 
+  // S7: Single-Haushalt ohne Fairness-Übersicht
+  const adults = members.filter((m) => m.user_id && m.share_weight > 0).length;
   const active = MODULES.filter((m) => household.enabled_modules.includes(m.key));
-
-  function leave() {
-    Alert.alert('Haushalt verlassen?', `Du verlässt «${household!.name}».`, [
-      { text: 'Abbrechen', style: 'cancel' },
-      {
-        text: 'Verlassen',
-        style: 'destructive',
-        onPress: async () => {
-          const { error } = await supabase.from('members').delete().eq('id', me!.id);
-          if (error) Alert.alert('Nicht möglich', friendlyError(error));
-          else refresh();
-        },
-      },
-    ]);
-  }
 
   return (
     <Screen>
       <Stack.Screen options={{ title: household.name }} />
       <View style={{ gap: Spacing.two }}>
-        <Button title="Eure Woche" variant="secondary" onPress={() => router.push('/week')} />
+        {adults > 1 ? <Button title="Eure Woche" variant="secondary" onPress={() => router.push('/week')} /> : null}
         <Button title="Abwesenheit eintragen" variant="secondary" onPress={() => router.push('/absence')} />
         <Button title="Ressorts" variant="secondary" onPress={() => router.push('/areas')} />
         <Button title="Erinnerungen" variant="secondary" onPress={() => router.push('/settings')} />
@@ -71,8 +57,10 @@ export default function Home() {
         {isAdmin ? <Button title="Module ändern" variant="secondary" onPress={() => router.push('/modules')} /> : null}
       </Card>
 
-      <Button title="Haushalt verlassen" variant="danger" onPress={leave} />
-      <Button title="Abmelden" variant="danger" onPress={() => supabase.auth.signOut()} />
+      <Button title="Abmelden" variant="secondary" onPress={() => supabase.auth.signOut()} />
+      <Button title="Haushalt verlassen" variant="danger" onPress={() => router.push('/leave')} />
+      {isAdmin ? <Button title="Haushalt löschen" variant="danger" onPress={() => router.push('/delete-household')} /> : null}
+      <Button title="Konto löschen" variant="danger" onPress={() => router.push('/delete-account')} />
     </Screen>
   );
 }
