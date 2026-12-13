@@ -45,7 +45,7 @@ export default function MemberDetail() {
       {member.user_id ? (
         <ToggleRow
           label={tr('Admin')}
-          description={tr('Darf einladen, Module ändern und Mitglieder verwalten')}
+          description={tr('Darf einladen, Funktionen ändern und Mitglieder verwalten')}
           value={member.role === 'admin'}
           onChange={(v) => save({ role: v ? 'admin' : 'member' })}
         />

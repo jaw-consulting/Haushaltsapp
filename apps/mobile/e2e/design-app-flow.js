@@ -25,15 +25,15 @@ const APP = 'http://127.0.0.1:8081';
   await page.reload(); await page.waitForTimeout(2500);
   ok((await bg()) === 'rgb(17, 19, 22)', 'Wahl bleibt nach Neuladen');
 
-  await page.goto(APP + '/household'); await page.waitForTimeout(2000);
+  await page.goto(APP + '/settings'); await page.waitForTimeout(2000);
   const design = page.getByText('Design', { exact: true }).locator('visible=true').first();
-  ok(await design.isVisible(), 'Mehr › Design vorhanden');
+  ok(await design.isVisible(), 'Einstellungen › Design vorhanden');
   await design.click(); await page.waitForTimeout(300); // dunkel -> wie das Gerät
   ok(await page.getByText('Wie das Gerät').locator('visible=true').first().isVisible(), 'Design: wie das Gerät');
   ok((await bg()) === 'rgb(244, 243, 239)', 'Folgt dem hellen Gerät');
 
   const install = page.getByText('Als App installieren').locator('visible=true').first();
-  ok(await install.isVisible(), 'Mehr › Als App installieren');
+  ok(await install.isVisible(), 'Einstellungen › Als App installieren');
   await install.click(); await page.waitForTimeout(1200);
   ok(await page.getByText('Zum Home-Bildschirm').locator('visible=true').first().isVisible(), 'Anleitung für iPhone');
 
@@ -53,8 +53,8 @@ const APP = 'http://127.0.0.1:8081';
   await page.waitForTimeout(1500);
   ok(tasksReq.length > 0, 'Lädt beim Zurückkommen frisch');
 
-  // Sprache: Mehr › Sprache › Français, App lädt neu auf Französisch
-  await page.goto(APP + '/household'); await page.waitForTimeout(2000);
+  // Sprache: Mehr › Einstellungen › Sprache › Français, App lädt neu auf Französisch
+  await page.goto(APP + '/settings'); await page.waitForTimeout(2000);
   await page.getByText('Sprache', { exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(1000);
   await page.getByText('Français', { exact: true }).locator('visible=true').first().click();
   await page.waitForTimeout(3500);

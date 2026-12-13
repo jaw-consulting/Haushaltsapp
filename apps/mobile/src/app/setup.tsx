@@ -15,6 +15,7 @@ import {
   groupLibrary,
   KID_AGES,
   setupTemplates,
+  starterIds,
   YES_NO,
   type HouseholdProfile,
   type LibraryTemplate,
@@ -22,8 +23,20 @@ import {
 import { buildTaskRows, HOUSEHOLD_TYPES, type AssignChoice, type HouseholdType } from '@/lib/templates';
 import { useHousehold } from '@/providers/household';
 
-
-const MONTHS = [tr('Jan.'), tr('Feb.'), tr('März'), tr('April'), tr('Mai'), tr('Juni'), tr('Juli'), tr('Aug.'), tr('Sept.'), tr('Okt.'), tr('Nov.'), tr('Dez.')];
+const MONTHS = [
+  tr('Jan.'),
+  tr('Feb.'),
+  tr('März'),
+  tr('April'),
+  tr('Mai'),
+  tr('Juni'),
+  tr('Juli'),
+  tr('Aug.'),
+  tr('Sept.'),
+  tr('Okt.'),
+  tr('Nov.'),
+  tr('Dez.'),
+];
 function seasonLabel(t: LibraryTemplate) {
   if (!t.season?.length) return '';
   if (t.season.length <= 2) return tr(' · im {0}', t.season.map((m) => MONTHS[m - 1]).join(' und '));
@@ -33,22 +46,24 @@ function seasonLabel(t: LibraryTemplate) {
 /**
  * A1/F2, H1/H2: Einrichtungsfragen auf einem Bildschirm, darunter die passenden Vorlagen aus der Bibliothek
  * nach Kategorien, einklappbar.
- * Zuweisung für alle auf einmal (abwechselnd, eine Person oder später), auf Wunsch einzeln.
+ * spec 17 V6: nur ein Starterpaket vorausgewählt, Zuweisung standardmässig "offen", auf Wunsch einzeln.
  */
 export default function Setup() {
   const { household, members, refresh } = useHousehold();
   const [type, setType] = useState<HouseholdType>(household?.household_type ?? 'couple');
   const [profile, setProfile] = useState<HouseholdProfile>({ ...DEFAULT_PROFILE, ...(household?.profile ?? {}) });
   const [existing, setExisting] = useState<Set<string>>(new Set());
-  const list = useMemo(
-    () => setupTemplates(profile).filter((t) => !existing.has(t.title)).map((template) => ({ template, selected: true, category: template.category })),
-    [profile, existing],
-  );
+  // spec 17 V6: nur das Starterpaket vorausgewählt; später aus der Ämtli-Liste geöffnet: nichts vorausgewählt
+  const list = useMemo(() => {
+    const all = setupTemplates(profile).filter((t) => !existing.has(t.title));
+    const starter = existing.size > 0 ? new Set<string>() : starterIds(all);
+    return all.map((template) => ({ template, selected: starter.has(template.id), category: template.category }));
+  }, [profile, existing]);
   const groups = useMemo(() => groupLibrary(list), [list]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const adults = members.filter((m) => m.share_weight > 0);
-  const [allAssign, setAllAssign] = useState<string>(adults.length > 1 ? 'rotate' : 'open');
+  const [allAssign, setAllAssign] = useState<string>('open');
   const [single, setSingle] = useState(false);
   const [assign, setAssign] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<'save' | 'later' | null>(null);
@@ -70,9 +85,9 @@ export default function Setup() {
   const count = list.filter((x) => isOn(x.template.id, x.selected)).length;
 
   const assignOptions = [
-    ...(adults.length > 1 ? [{ key: 'rotate', label: tr('Abwechselnd') }] : []),
+    { key: 'open', label: tr('Noch offen') },
     ...members.map((m) => ({ key: m.id, label: m.display_name })),
-    { key: 'open', label: tr('Später zuweisen') },
+    ...(adults.length > 1 ? [{ key: 'all', label: adults.length === 2 ? tr('Beide') : tr('Alle') }] : []),
   ];
 
   const set = (patch: Partial<HouseholdProfile>) => setProfile((p) => ({ ...p, ...patch }));
@@ -93,15 +108,22 @@ export default function Setup() {
       .filter((x) => isOn(x.template.id, x.selected))
       .map(({ template }) => {
         const a = later ? 'open' : assignOf(template.id);
-        const choice: AssignChoice = a === 'rotate' ? { kind: 'rotate' } : a === 'open' ? { kind: 'open' } : { kind: 'person', memberId: a };
+        const choice: AssignChoice = a === 'all' ? { kind: 'all' } : a === 'open' ? { kind: 'open' } : { kind: 'person', memberId: a };
         return { template, assign: choice };
       });
-    const rows = buildTaskRows(household.id, picks, adults.map((m) => m.id), isoDate(new Date()));
+    const rows = buildTaskRows(
+      household.id,
+      picks,
+      adults.map((m) => m.id),
+      isoDate(new Date()),
+    );
     const { error } = rows.length ? await supabase.from('tasks').insert(rows) : { error: null };
     setBusy(null);
     if (error) return setError(friendlyError(error));
     await refresh();
     router.replace('/');
+    // spec 17 V12: nach der ersten Einrichtung begrüsst der Hilfe-Chat und bietet den Rundgang an
+    if (existing.size === 0) setTimeout(() => router.push({ pathname: '/support', params: { intro: '1' } }), 300);
   }
 
   return (
@@ -175,7 +197,12 @@ export default function Setup() {
                         </View>
                       </Pressable>
                       {checked && single ? (
-                        <Chips scroll options={assignOptions} value={assignOf(t.id)} onChange={(k) => setAssign((a) => ({ ...a, [t.id]: k }))} />
+                        <Chips
+                          scroll
+                          options={assignOptions}
+                          value={assignOf(t.id)}
+                          onChange={(k) => setAssign((a) => ({ ...a, [t.id]: k }))}
+                        />
                       ) : null}
                     </View>
                   );
@@ -186,14 +213,30 @@ export default function Setup() {
       })}
 
       <SectionTitle>{tr('Wer macht es?')}</SectionTitle>
-      {adults.length < 2 ? <Hint>{tr('Lade zuerst die anderen ein, dann kannst du «Abwechselnd» wählen.')}</Hint> : null}
+      <Hint>{tr('«Noch offen» heisst: wer Zeit hat, nimmt es. Zuteilen könnt ihr jederzeit im Ämtli.')}</Hint>
       <Chips options={assignOptions} value={allAssign} onChange={setAllAssign} />
-      <ToggleRow label={tr('Einzeln zuweisen')} description={tr('Pro Ämtli eine andere Person wählen')} value={single} onChange={setSingle} />
+      <ToggleRow
+        label={tr('Einzeln zuweisen')}
+        description={tr('Pro Ämtli eine andere Person wählen')}
+        value={single}
+        onChange={setSingle}
+      />
 
       <ErrorText>{error}</ErrorText>
-      <Button title={count ? tr('{0} Ämtli übernehmen', count) : tr('Ohne Vorlagen weiter')} onPress={() => save(false)} loading={busy === 'save'} disabled={busy !== null} />
+      <Button
+        title={count ? tr('{0} Ämtli übernehmen', count) : tr('Ohne Vorlagen weiter')}
+        onPress={() => save(false)}
+        loading={busy === 'save'}
+        disabled={busy !== null}
+      />
       {count && allAssign !== 'open' ? (
-        <Button title={tr('Alle später zuweisen')} variant="secondary" onPress={() => save(true)} loading={busy === 'later'} disabled={busy !== null} />
+        <Button
+          title={tr('Alle später zuweisen')}
+          variant="secondary"
+          onPress={() => save(true)}
+          loading={busy === 'later'}
+          disabled={busy !== null}
+        />
       ) : null}
     </Screen>
   );

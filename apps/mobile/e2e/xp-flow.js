@@ -18,9 +18,9 @@ const APP = 'http://127.0.0.1:8081';
   const B = (p, n, o) => p.getByRole('button', { name: n, ...o }).locator('visible=true').first();
   const go = async (p, r) => { await p.goto(APP + r); await p.waitForTimeout(2200); };
 
-  // Level-Zeile auf Heute
+  // spec 17 V1: kein Level auf Heute (steht in der Statistik)
   await go(anna, '/');
-  ok(await V(anna, /^Level \d+ · /).isVisible(), 'Heute zeigt die Level-Zeile');
+  ok(!(await V(anna, /^Level \d+/).isVisible()), 'Heute zeigt kein Level mehr');
 
   // Abhaken, dann «Zusammen gemacht»
   await anna.getByRole('checkbox', { name: 'Holz heizen erledigt' }).locator('visible=true').first().click();
@@ -62,8 +62,6 @@ const APP = 'http://127.0.0.1:8081';
 
   // Zuhause: lange drücken, zwei auswählen, löschen
   await go(anna, '/tasks');
-  await B(anna, 'Bereiche', { exact: true }).click(); await anna.waitForTimeout(600);
-  await V(anna, 'Heizen', { exact: true }).click(); await anna.waitForTimeout(600);
   await anna.getByLabel(/^Asche leeren, /).locator('visible=true').first().click({ delay: 900 });
   await anna.waitForTimeout(500);
   ok(await V(anna, '1 ausgewählt').isVisible(), 'Lange drücken startet die Auswahl');
@@ -74,9 +72,9 @@ const APP = 'http://127.0.0.1:8081';
 
   // Neues Ämtli für «Beide»: erscheint bei Ben
   await go(anna, '/task/edit');
-  await anna.getByLabel('Was ist zu tun?').fill('Pflanzen giessen');
-  await B(anna, 'Beide', { exact: true }).click();
-  ok(await V(anna, /Erscheint bei allen/).isVisible(), 'Hinweis für «Beide»');
+  await anna.getByLabel('Was?').fill('Pflanzen giessen');
+  await B(anna, 'Ich', { exact: true }).click(); await B(anna, 'Ben', { exact: true }).click();
+  ok(await V(anna, /Gemeinsam: du, Ben/).isVisible(), 'Hinweis für gemeinsam');
   await B(anna, 'Speichern', { exact: true }).click(); await anna.waitForTimeout(1500);
   const neu = db.tasks.find((t) => t.title === 'Pflanzen giessen');
   ok(neu && neu.assignment === 'all', 'Ämtli mit Zuweisung «Beide» gespeichert');
@@ -84,9 +82,9 @@ const APP = 'http://127.0.0.1:8081';
   await go(ben, '/');
   ok(await V(ben, 'Pflanzen giessen').isVisible(), 'Ben sieht das «Beide»-Ämtli');
 
-  // Mehr: Level-Karte
-  await go(anna, '/household');
-  ok(await V(anna, /XP · noch \d+ XP bis Level/).isVisible(), 'Mehr zeigt die Level-Karte');
+  // Statistik: Level-Karte
+  await go(anna, '/stats');
+  ok(await V(anna, /XP · noch \d+ XP bis Level/).isVisible(), 'Statistik zeigt die Level-Karte');
 
   ok(errors.length === 0, `keine Seitenfehler${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();

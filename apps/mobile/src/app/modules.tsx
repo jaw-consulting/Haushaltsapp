@@ -34,7 +34,7 @@ export default function Modules() {
           />
         ))}
       </Card>
-      <Hint>{tr('Ausgeschaltete Module werden für alle im Haushalt ausgeblendet.')}</Hint>
+      <Hint>{tr('Ausgeschaltete Funktionen werden für alle im Haushalt ausgeblendet.')}</Hint>
       <ErrorText>{error}</ErrorText>
     </Screen>
   );

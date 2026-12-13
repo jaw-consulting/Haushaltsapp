@@ -70,7 +70,7 @@ export function LevelLine({ info, memberId }: { info: LevelInfo; memberId: strin
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two }}>
         <ThemedText type="smallBold" themeColor="accent">
-          {tr('Level {0} · {1}', info.level, info.name)}
+          {info.name}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {tr('{0} / {1} XP', info.into, info.need)}
@@ -98,9 +98,6 @@ function LevelUp({ info, onDone }: { info: LevelInfo; onDone: () => void }) {
         <View style={{ flex: 1 }}>
           <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
             {tr('Level {0} erreicht!', info.level)}
-          </ThemedText>
-          <ThemedText type="small" style={{ color: theme.onAccent }}>
-            {tr('Du bist jetzt {0}.', info.name)}
           </ThemedText>
         </View>
       </Animated.View>

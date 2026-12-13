@@ -26,25 +26,26 @@ const APP = 'http://127.0.0.1:8081';
 
   // Ben hakt sein Ämtli ab, Anna sagt Danke
   await go(ben, '/');
-  ok(await V(ben, /Guten (Morgen|Tag|Abend), Ben/).isVisible(), 'Ben sieht seinen Heute-Bildschirm');
+  ok(await V(ben, /^Heute$/).isVisible(), 'Ben sieht seinen Heute-Bildschirm');
   const box = ben.getByRole('checkbox', { name: 'Wäsche waschen und aufhängen erledigt' }).locator('visible=true').first();
   if (await box.count()) { await box.click(); await ben.waitForTimeout(1500); }
   ok(db.completions.some((c) => c.task_id === 't9' && c.member_id === 'm-ben' && c.id !== 'c1'), 'Ben hat «Wäsche» abgehakt');
-  await go(anna, '/');
-  const heart = anna.getByRole('button', { name: 'Danke sagen' }).locator('visible=true').first();
+  // spec 17 V1: Erledigtes mit Danke-Herz steht im Verlauf (Statistik › Verlauf), nicht mehr auf Heute
+  await go(anna, '/history');
+  const heart = anna.getByRole('button', { name: 'Danke', exact: true }).locator('visible=true').first();
   ok(await heart.count() > 0, 'Anna sieht Erledigtes von Ben mit Danke-Herz');
   if (await heart.count()) { await heart.click(); await anna.waitForTimeout(800); }
   ok(db.thanks.length >= 1, 'Danke gespeichert');
 
-  // Woche verteilen: Anna gibt das erste Ämtli an Ben
-  await go(anna, '/plan-week');
-  const first = (await anna.getByLabel(/^Karte /).locator('visible=true').first().getAttribute('aria-label')).replace('Karte ', '');
-  await anna.getByRole('button', { name: 'Du (Ben)' }).locator('visible=true').click(); await anna.waitForTimeout(1000);
+  // spec 17 V4: Person ändern statt «Woche verteilen»: Anna gibt «Staubsaugen» an Ben
+  await go(anna, '/task/edit?id=t4');
+  await anna.getByRole('button', { name: 'Ich', exact: true }).locator('visible=true').click();
+  await anna.getByRole('button', { name: 'Ben', exact: true }).locator('visible=true').click();
+  await anna.getByRole('button', { name: 'Speichern' }).locator('visible=true').click(); await anna.waitForTimeout(1200);
+  ok(db.tasks.find((x) => x.id === 't4').assignee_id === 'm-ben', '«Staubsaugen» ist jetzt bei Ben');
   await go(ben, '/tasks');
-  await ben.getByRole('button', { name: 'Ich', exact: true }).locator('visible=true').click().catch(() => {});
-  await ben.getByRole('button', { name: 'Bereiche', exact: true }).locator('visible=true').click(); await ben.waitForTimeout(500);
-  const t = db.tasks.find((x) => x.title === first);
-  ok(t && t.assignee_id === 'm-ben', `«${first}» ist jetzt bei Ben`);
+  await ben.getByRole('button', { name: 'Ich', exact: true }).locator('visible=true').click(); await ben.waitForTimeout(500);
+  ok(await V(ben, 'Staubsaugen').isVisible(), 'Ben sieht «Staubsaugen» unter Ich');
 
   // Kasse: Anna erfasst, Ben sieht die Bilanz
   await go(anna, '/kasse/expense');

@@ -17,14 +17,14 @@ const SIZES = {
   tablet: { ...devices['iPad (gen 7)'] },
 };
 const ALL_ROUTES = [
-  ['heute', '/'], ['zuhause', '/tasks'], ['einkauf', '/shopping'], ['mehr', '/household'],
+  ['heute', '/'], ['aemtli-liste', '/tasks'], ['einkauf', '/shopping'], ['mehr', '/household'],
   ['finanzen', '/savings'], ['sparziele', '/savings?tab=goals'], ['projekte', '/projects'],
-  ['raum', '/room/kitchen'], ['woche-verteilen', '/plan-week'], ['schnell-runde', '/quick-round'], ['team', '/team'], ['woche', '/week'],
+  ['statistik', '/stats'], ['mitglieder', '/members'], ['hilfe', '/support'], ['schnell-runde', '/quick-round'], ['team', '/team'], ['woche', '/week'],
   ['ausgabe', '/kasse/expense'], ['einzahlung', '/kasse/plan'], ['monat', '/kasse/month'], ['dauer', '/kasse/recurring'],
   ['aemtli-neu', '/task/edit'], ['danke', '/thanks'], ['danke-kind', '/thanks?to=m-lia'], ['aemtli', '/task/t1'], ['vorlagen', '/setup'], ['erledigt-eintragen', '/log-done'], ['schnell-erfassen', '/quick-add'],
   ['kinder', '/kids'], ['kind', '/kids/m-lia'], ['eltern', '/kids/parents'],
-  ['einstellungen', '/settings'], ['module', '/modules'], ['plus', '/plus'], ['abwesenheit', '/absence'], ['ressorts', '/areas'],
-  ['zielanteil', '/shares'], ['verlauf', '/history'], ['export', '/export'], ['feedback', '/feedback'], ['kurzbefehle', '/shortcuts'],
+  ['einstellungen', '/settings'], ['funktionen', '/modules'], ['plus', '/plus'], ['abwesenheit', '/absence'],
+  ['aufteilung', '/shares'], ['verlauf', '/history'], ['export', '/export'], ['feedback', '/feedback'], ['kurzbefehle', '/shortcuts'],
   ['einladen', '/invite'], ['person', '/add-person'], ['handwerker', '/contacts'], ['projekt-neu', '/project/edit'],
 ];
 const want = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
@@ -43,7 +43,7 @@ async function overlaps(page) {
       return { left: l, top: t, right: rt, bottom: b, width: rt - l, height: b - t };
     };
     const els = [...document.querySelectorAll('[role=button],[role=checkbox],[role=switch],[role=tab],a,input,button,textarea')]
-      .filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; });
+      .filter((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return !e.closest('[aria-hidden=true]') && r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && r.bottom > 0 && r.top < innerHeight; });
     const res = [];
     for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
       const a = els[i], b = els[j];

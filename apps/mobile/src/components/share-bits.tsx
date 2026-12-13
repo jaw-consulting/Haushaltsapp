@@ -55,7 +55,7 @@ export function ProposalCard({ proposal, onDone }: { proposal: ShareProposal; on
 
   return (
     <Card>
-      <ThemedText type="smallBold">{tr('Neuer Zielanteil vorgeschlagen')}</ThemedText>
+      <ThemedText type="smallBold">{tr('Neue Aufteilung vorgeschlagen')}</ThemedText>
       <Hint>{tr('{0} schlägt vor: {1}.', name(proposal.proposed_by), ids.map((id, i) => `${name(id)} ${pct[i]} %`).join(', '))}</Hint>
       {mine ? (
         <Hint>{tr('Gilt, sobald {0} zustimmt.', waiting.join(' und '))}</Hint>
@@ -143,7 +143,7 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
       {compact ? (
         <View style={{ flexDirection: 'row', gap: Spacing.two }}>
           <View style={{ flex: 1 }}>
-            <Button title={tr('Zielanteil')} variant="secondary" onPress={() => router.push('/shares')} />
+            <Button title={tr('Aufteilung')} variant="secondary" onPress={() => router.push('/shares')} />
           </View>
           <View style={{ flex: 1 }}>
             <Button title={tr('Wochenverlauf')} variant="secondary" onPress={() => router.push('/week')} />
@@ -186,7 +186,7 @@ export function CategoryBreakdown({ from, to }: { from: string; to: string }) {
 
   return (
     <View style={{ gap: Spacing.two }}>
-      <Button title={open ? tr('Bereiche ausblenden') : tr('Nach Bereichen ansehen')} variant="ghost" onPress={() => setOpen((o) => !o)} />
+      <Button title={open ? tr('Kategorien ausblenden') : tr('Nach Kategorien ansehen')} variant="ghost" onPress={() => setOpen((o) => !o)} />
       {open && groups.length === 0 ? <Hint>{tr('Noch keine Einträge in diesem Zeitraum.')}</Hint> : null}
       {open
         ? groups.map((g) => (

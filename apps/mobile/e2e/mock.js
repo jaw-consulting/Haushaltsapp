@@ -15,7 +15,7 @@ function seed() {
   ];
   const t = (id, title, category, assignee, due, unit = 'week', every = 1, effort = 's') => ({
     id, household_id: HH, module: 'chores', project_id: null, title, category, effort, assignment: assignee ? 'person' : 'open',
-    assignee_id: assignee, area_id: null, rotation_ids: [], repeat_unit: unit, repeat_every: every, season_months: null, due_on: due,
+    assignee_id: assignee, area_id: null, rotation_ids: [], repeat_unit: unit, repeat_every: every, repeat_weekdays: [], season_months: null, due_on: due,
     stand_in_for: null, swap_offered_by: null, done_at: null, archived_at: null, created_by: 'm-anna', created_at: now(),
   });
   const tasks = [
@@ -50,6 +50,8 @@ function seed() {
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
     shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], savings_goals: [], profiles: [],
     team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [],
+    support_faq: require('./faq.json'),
+    feedback: [],
     rpcCalls: [],
   };
 }
@@ -110,7 +112,7 @@ function makeHandler(db) {
         const c = { id: 'c' + (db.completions.length + 10), household_id: task.household_id, task_id: task.id, member_id: body.p_member_id ?? member.id, recorded_by: member.id, points: { s: 1, m: 2, l: 3 }[task.effort], completed_at: now() };
         db.completions.unshift(c);
         if (task.repeat_unit === 'none') task.done_at = now();
-        else { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : 30 * task.repeat_every)); task.due_on = iso(d); }
+        else { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : task.repeat_unit === 'year' ? 365 * task.repeat_every : 30 * task.repeat_every)); task.due_on = iso(d); }
         return json(200, c.id);
       }
       if (fn === 'share_completion') {
@@ -127,7 +129,7 @@ function makeHandler(db) {
       if (fn === 'skip_task') {
         const task = db.tasks.find((x) => x.id === body.p_task_id);
         const prev = task.due_on;
-        const d = new Date(prev > day(0) ? prev : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : 30 * task.repeat_every));
+        const d = new Date(prev > day(0) ? prev : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : task.repeat_unit === 'year' ? 365 * task.repeat_every : 30 * task.repeat_every));
         task.due_on = iso(d);
         return json(200, prev);
       }
@@ -259,6 +261,11 @@ function makeHandler(db) {
         else { const nat = task.stand_in_for || task.assignee_id; task.stand_in_for = nat === body.p_member_id ? null : nat; task.assignee_id = body.p_member_id; }
         db.planned = (db.planned || []).concat([{ id: task.id, member: body.p_member_id, later: !!body.p_later }]);
         return json(200, null);
+      }
+      if (fn === 'propose_shares') {
+        db.share_proposals = [{ id: 'sp' + Date.now(), household_id: body.p_household_id, proposed_by: member.id, weights: body.p_weights, approved_by: [member.id], status: 'open', created_at: now() }];
+        db.lastWeights = body.p_weights;
+        return json(200, db.share_proposals[0].id);
       }
       if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
       return json(200, single ? null : []);

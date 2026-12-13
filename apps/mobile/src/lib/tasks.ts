@@ -1,6 +1,7 @@
 import { tr } from '../i18n';
 export type Effort = 's' | 'm' | 'l';
-export type RepeatUnit = 'none' | 'day' | 'week' | 'month';
+export type RepeatUnit = 'none' | 'day' | 'week' | 'month' | 'year';
+/** rotate/area nur noch in Altdaten (Auftrag 19 wandelt sie um). */
 export type Assignment = 'person' | 'rotate' | 'area' | 'open' | 'all';
 export type Category =
   | 'cleaning'
@@ -69,10 +70,29 @@ export function categoryLabel(c: string): string {
   return CATEGORIES.find((x) => x.key === c)?.label ?? tr('Sonstiges');
 }
 
-export function repeatLabel(unit: RepeatUnit, every: number): string {
+/** Kurznamen der Wochentage, ISO 1 = Mo … 7 = So. */
+export const WEEKDAY_CHIPS: { key: number; label: string }[] = [
+  { key: 1, label: tr('Mo') },
+  { key: 2, label: tr('Di') },
+  { key: 3, label: tr('Mi') },
+  { key: 4, label: tr('Do') },
+  { key: 5, label: tr('Fr') },
+  { key: 6, label: tr('Sa') },
+  { key: 7, label: tr('So') },
+];
+
+export function repeatLabel(unit: RepeatUnit, every: number, weekdays?: number[] | null): string {
   if (unit === 'none') return tr('Einmalig');
-  if (every === 1) return { day: tr('Täglich'), week: tr('Jede Woche'), month: tr('Jeden Monat') }[unit];
-  return tr('Alle {0} {1}', every, { day: tr('Tage'), week: tr('Wochen'), month: tr('Monate') }[unit]);
+  const days =
+    unit === 'week' && weekdays && weekdays.length > 0
+      ? ' (' +
+        WEEKDAY_CHIPS.filter((w) => weekdays.includes(w.key))
+          .map((w) => w.label)
+          .join(', ') +
+        ')'
+      : '';
+  if (every === 1) return { day: tr('Täglich'), week: tr('Jede Woche'), month: tr('Jeden Monat'), year: tr('Jedes Jahr') }[unit] + days;
+  return tr('Alle {0} {1}', every, { day: tr('Tage'), week: tr('Wochen'), month: tr('Monate'), year: tr('Jahre') }[unit]) + days;
 }
 
 /** Datum als YYYY-MM-DD in lokaler Zeit (so speichert die Datenbank Fälligkeiten). */

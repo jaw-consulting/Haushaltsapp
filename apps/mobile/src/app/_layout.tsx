@@ -72,10 +72,12 @@ function RootStack() {
         <Stack.Screen name="log-done" options={{ title: tr('Erledigt eintragen'), presentation: 'modal' }} />
         <Stack.Screen name="thanks" options={{ title: tr('Danke sagen'), presentation: 'modal' }} />
         <Stack.Screen name="week" options={{ title: tr('Eure Woche') }} />
-        <Stack.Screen name="shares" options={{ title: tr('Zielanteil') }} />
-        <Stack.Screen name="areas" options={{ title: tr('Ressorts') }} />
+        <Stack.Screen name="shares" options={{ title: tr('Aufteilung') }} />
         <Stack.Screen name="absence" options={{ title: tr('Abwesenheit') }} />
         <Stack.Screen name="settings" options={{ title: tr('Einstellungen') }} />
+        <Stack.Screen name="stats" options={{ title: tr('Statistik') }} />
+        <Stack.Screen name="members" options={{ title: tr('Mitglieder') }} />
+        <Stack.Screen name="support" options={{ title: tr('Hilfe & Support') }} />
         <Stack.Screen name="project/[id]" options={{ title: tr('Projekt') }} />
         <Stack.Screen name="project/edit" options={{ title: tr('Projekt'), presentation: 'modal' }} />
         <Stack.Screen name="project/expense" options={{ title: tr('Kosten'), presentation: 'modal' }} />
@@ -90,8 +92,6 @@ function RootStack() {
         <Stack.Screen name="contacts" options={{ title: tr('Handwerker') }} />
         <Stack.Screen name="savings/[id]" options={{ title: tr('Sparziel') }} />
         <Stack.Screen name="savings/edit" options={{ title: tr('Sparziel'), presentation: 'modal' }} />
-        <Stack.Screen name="room/[key]" options={{ title: tr('Raum') }} />
-        <Stack.Screen name="plan-week" options={{ title: tr('Woche verteilen'), presentation: 'modal' }} />
         <Stack.Screen name="quick-round" options={{ title: tr('Schnell-Runde'), presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ title: tr('Gemeinsames Ziel') }} />
         <Stack.Screen name="kasse/expense" options={{ title: tr('Ausgabe'), presentation: 'modal' }} />
@@ -100,7 +100,7 @@ function RootStack() {
         <Stack.Screen name="kasse/recurring" options={{ title: tr('Wiederkehrende Ausgaben') }} />
         <Stack.Screen name="invite" options={{ title: tr('Mitglieder einladen'), presentation: 'modal' }} />
         <Stack.Screen name="add-person" options={{ title: tr('Person ohne Login'), presentation: 'modal' }} />
-        <Stack.Screen name="modules" options={{ title: tr('Module') }} />
+        <Stack.Screen name="modules" options={{ title: tr('Funktionen') }} />
         <Stack.Screen name="member/[id]" options={{ title: tr('Mitglied') }} />
         <Stack.Screen name="plus" options={{ title: tr('Haushalt Plus'), presentation: 'modal' }} />
         <Stack.Screen name="export" options={{ title: tr('Daten exportieren') }} />

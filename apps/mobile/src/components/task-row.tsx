@@ -38,6 +38,7 @@ export function TaskRow({
   members,
   onComplete,
   onDelete,
+  onEdit,
   showAssignee = true,
   selecting = false,
   selected = false,
@@ -48,6 +49,8 @@ export function TaskRow({
   onComplete: (task: Task) => void | Promise<void>;
   /** L1: nach links wischen -> "Löschen" (bei wiederkehrenden auch "Nur dieses Mal") */
   onDelete?: (task: Task, mode: 'all' | 'once') => void | Promise<void>;
+  /** spec 17 V5: in der Ämtli-Liste nach links wischen -> "Bearbeiten" und "Löschen" */
+  onEdit?: (task: Task) => void;
   showAssignee?: boolean;
   /** L1: Mehrfachauswahl (lange drücken in "Zuhause") */
   selecting?: boolean;
@@ -58,6 +61,12 @@ export function TaskRow({
   const pending = usePendingTaskIds().has(task.id);
   const [justDone, setJustDone] = useState(false);
   const swipe = useRef<SwipeableMethods>(null);
+  // Fund 15: Wisch-Aktionen erst beim Wischen zeigen (sonst lesen Web und Bildschirmleser sie vor dem Titel vor)
+  const [revealed, setRevealed] = useState(false);
+  // Fund 15: verborgene Wisch-Aktionen für Bildschirmleser und Web ausblenden, bis gewischt wird
+  const hidden = revealed
+    ? {}
+    : ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true } as const);
   // Nach einem Wisch kein versehentliches Öffnen der Details (Web löst sonst zusätzlich einen Klick aus)
   const lastDrag = useRef(0);
   const today = isoDate(new Date());
@@ -68,14 +77,16 @@ export function TaskRow({
   const parts = [
     showAssignee
       ? task.assignment === 'all'
-        ? tr('Alle')
+        ? task.rotation_ids.length > 0
+          ? task.rotation_ids.map((r) => memberName(members, r) ?? '?').join(' & ')
+          : tr('Alle')
         : who
           ? standIn
             ? tr('{0} für {1}', who, standIn)
             : who
-          : tr('Noch niemand')
+          : tr('offen')
       : null,
-    task.repeat_unit !== 'none' ? repeatLabel(task.repeat_unit, task.repeat_every) : null,
+    task.repeat_unit !== 'none' ? repeatLabel(task.repeat_unit, task.repeat_every, task.repeat_weekdays) : null,
     pending ? tr('wird gesendet') : null,
   ].filter(Boolean);
   const checked = !!task.done_at || pending || justDone;
@@ -114,9 +125,13 @@ export function TaskRow({
         // nach rechts gewischt (linke Aktion sichtbar) = erledigt; nach links = Löschen-Knöpfe stehen lassen
         if (direction === 'right') done();
       }}
-      onSwipeableOpenStartDrag={() => (lastDrag.current = Date.now())}
+      onSwipeableOpenStartDrag={() => {
+        lastDrag.current = Date.now();
+        setRevealed(true);
+      }}
+      onSwipeableClose={() => setRevealed(false)}
       renderLeftActions={() => (
-        <View style={[styles.swipeAction, { backgroundColor: theme.accent }]}>
+        <View {...hidden} style={[styles.swipeAction, { backgroundColor: theme.accent, opacity: revealed ? 1 : 0 }]}>
           <Icon name="check" size={22} color={theme.onAccent} strokeWidth={3} />
           <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>{tr('Erledigt')}</ThemedText>
         </View>
@@ -124,9 +139,25 @@ export function TaskRow({
       renderRightActions={
         onDelete
           ? () => (
-              <View style={styles.rightActions}>
-                {task.repeat_unit !== 'none' ? (
+              <View {...hidden} style={[styles.rightActions, { opacity: revealed ? 1 : 0 }]}>
+                {onEdit ? (
                   <Pressable
+                    focusable={revealed}
+                    onPress={() => {
+                      swipe.current?.close();
+                      onEdit(task);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr('{0} bearbeiten', task.title)}
+                    style={[styles.rightAction, { backgroundColor: theme.accent }]}>
+                    <Icon name="edit" size={20} color={theme.onAccent} />
+                    <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
+                      {tr('Bearbeiten')}
+                    </ThemedText>
+                  </Pressable>
+                ) : task.repeat_unit !== 'none' ? (
+                  <Pressable
+                    focusable={revealed}
                     onPress={() => {
                       swipe.current?.close();
                       onDelete(task, 'once');
@@ -140,6 +171,7 @@ export function TaskRow({
                   </Pressable>
                 ) : null}
                 <Pressable
+                  focusable={revealed}
                   onPress={() => {
                     swipe.current?.close();
                     onDelete(task, 'all');
@@ -171,7 +203,17 @@ export function TaskRow({
           }}
           style={({ pressed }) => [styles.body, { opacity: pressed ? 0.6 : 1 }]}
           accessibilityRole="button"
-          accessibilityLabel={`${task.title}, ${dueLabel(task.due_on, today)}`}>
+          accessibilityLabel={`${task.title}, ${dueLabel(task.due_on, today)}`}
+          accessibilityActions={[
+            { name: 'complete', label: tr('Erledigt') },
+            ...(onEdit ? [{ name: 'edit', label: tr('Bearbeiten') }] : []),
+            ...(onDelete ? [{ name: 'delete', label: tr('Löschen') }] : []),
+          ]}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'complete') done();
+            if (e.nativeEvent.actionName === 'edit') onEdit?.(task);
+            if (e.nativeEvent.actionName === 'delete') onDelete?.(task, 'all');
+          }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <ThemedText numberOfLines={2} style={[{ fontWeight: 600 }, justDone ? { textDecorationLine: 'line-through' } : null]}>
               {task.title}

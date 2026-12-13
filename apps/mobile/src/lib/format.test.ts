@@ -18,7 +18,7 @@ describe('Formate de-CH', () => {
     expect(formatDayLong('2026-12-13')).toBe('Sonntag, 13.12.2026');
   });
   it('Texte mit Platzhaltern und Rückfall auf Deutsch', () => {
-    expect(t('tab.tasks')).toBe('Zuhause');
+    expect(t('tab.tasks')).toBe('Ämtli');
     expect(t('survey.thanks')).toBe('Danke für deine Antwort!');
   });
 });

@@ -18,6 +18,56 @@ export function useThanks() {
   return useLive<ThanksRow>('thanks', THANKS_COLUMNS, (q) => q.order('created_at', { ascending: false }).limit(40));
 }
 
+/**
+ * spec 17 V1: schmale Danke-Zeile auf dem Dashboard, nur wenn es in den letzten 24 Stunden ein Danke gab.
+ * Zeigt das neuste (an mich zuerst) mit "Das war nicht ich", oder ein zurückgegebenes eigenes zum Neu-Zuordnen.
+ */
+export function ThanksLine({ thanks, onChanged }: { thanks: ReturnType<typeof useThanks>; onChanged?: () => void }) {
+  const theme = useTheme();
+  const { members, me } = useHousehold();
+  const [dayAgo] = useState(() => new Date(Date.now() - 86400e3).toISOString());
+  const [hidden, setHidden] = useState<string | null>(null);
+  const returned = thanks.rows.find((t) => t.rejected_at && t.member_id === me?.id && t.rejected_at > dayAgo);
+  const fresh = thanks.rows.filter((t) => !t.rejected_at && t.created_at > dayAgo && t.id !== hidden);
+  const t = fresh.find((x) => x.to_member_id === me?.id) ?? fresh[0];
+
+  async function reject(id: string) {
+    setHidden(id);
+    await supabase.rpc('reject_thanks', { p_thanks_id: id });
+    thanks.reload();
+    onChanged?.();
+  }
+
+  if (returned) {
+    return (
+      <View style={[styles.line, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        <ThemedText>↩️</ThemedText>
+        <ThemedText style={{ flex: 1 }} numberOfLines={2}>
+          {tr('{0}: «{1}» war jemand anderes', members.find((m) => m.id === returned.to_member_id)?.display_name ?? '', returned.title ?? '')}
+        </ThemedText>
+        <Pressable onPress={() => router.push({ pathname: '/thanks', params: { title: returned.title ?? '' } })} accessibilityRole="button" hitSlop={8}>
+          <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>{tr('Neu zuordnen')}</ThemedText>
+        </Pressable>
+      </View>
+    );
+  }
+  if (!t) return null;
+  const forMe = t.to_member_id === me?.id && (t.kind === 'thanks' || t.kind === 'bonus');
+  return (
+    <View style={[styles.line, { backgroundColor: theme.accentSoft, borderColor: theme.border }]}>
+      <ThemedText>{thanksEmoji(t.kind)}</ThemedText>
+      <ThemedText style={{ flex: 1 }} numberOfLines={2}>
+        {thanksLine(t, members, me?.id) + (t.note ? ` «${t.note}»` : '')}
+      </ThemedText>
+      {forMe ? (
+        <Pressable onPress={() => reject(t.id)} accessibilityRole="button" accessibilityLabel={tr('Das war nicht ich')} hitSlop={8}>
+          <ThemedText style={{ color: theme.textSecondary, fontSize: 14 }}>{tr('Das war nicht ich')}</ThemedText>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 /** T7: Danke-Wand auf "Heute". T5: "Das war nicht ich" für Empfangenes, neu zuordnen für Zurückgegebenes. */
 export function ThanksWall({ thanks, onChanged }: { thanks: ReturnType<typeof useThanks>; onChanged?: () => void }) {
   const theme = useTheme();
@@ -92,5 +142,14 @@ export function ThanksWall({ thanks, onChanged }: { thanks: ReturnType<typeof us
 }
 
 const styles = StyleSheet.create({
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
 });
