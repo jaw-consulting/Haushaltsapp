@@ -43,8 +43,12 @@ export async function registerForPush(userId: string): Promise<PushResult> {
   return 'ok';
 }
 
-/** Öffentlicher VAPID-Schlüssel für Web-Push (kein Geheimnis). */
-const VAPID_PUBLIC_KEY = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY ?? '';
+/** Öffentlicher VAPID-Schlüssel für Web-Push (kein Geheimnis): aus der Umgebung oder von Supabase. */
+async function vapidPublicKey(): Promise<string> {
+  if (process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY) return process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY;
+  const { data } = await supabase.rpc('vapid_public_key');
+  return typeof data === 'string' ? data : '';
+}
 
 function base64UrlToBytes(s: string): Uint8Array<ArrayBuffer> {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
@@ -65,11 +69,13 @@ function isStandalone(): boolean {
  * Startbildschirm installiert ist (iOS 16.4+). Die Subscription wird als JSON in push_tokens gespeichert.
  */
 async function registerWebPush(userId: string): Promise<PushResult> {
-  if (typeof window === 'undefined' || !VAPID_PUBLIC_KEY) return 'not-configured';
+  if (typeof window === 'undefined') return 'unsupported';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
     return ios && !isStandalone() ? 'install-first' : 'unsupported';
   }
+  const key = await vapidPublicKey();
+  if (!key) return 'not-configured';
   let permission = Notification.permission;
   if (permission === 'default') permission = await Notification.requestPermission();
   if (permission !== 'granted') return 'denied';
@@ -78,7 +84,7 @@ async function registerWebPush(userId: string): Promise<PushResult> {
   await navigator.serviceWorker.ready;
   const sub =
     (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(VAPID_PUBLIC_KEY) }));
+    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(key) }));
   const { error } = await supabase.from('push_tokens').upsert({ token: JSON.stringify(sub.toJSON()), user_id: userId, platform: 'web' });
   if (error) throw error;
   return 'ok';
