@@ -56,6 +56,13 @@ export default function MemberDetail() {
         </>
       )}
       <ErrorText>{error}</ErrorText>
+      {member.id !== me?.id ? (
+        <Button
+          title={member.user_id ? tr('Danke sagen') : tr('Stern schenken')}
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/thanks', params: { to: member.id } })}
+        />
+      ) : null}
       {member.id !== me?.id ? <Button title={tr('Aus dem Haushalt entfernen')} variant="danger" onPress={remove} /> : null}
     </Screen>
   );

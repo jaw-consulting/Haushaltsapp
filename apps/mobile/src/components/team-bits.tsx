@@ -10,7 +10,8 @@ import { Button, Card, Hint } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { roomInfo, roomOf } from '@/lib/rooms';
-import type { Completion, Thanks } from '@/lib/supabase';
+import type { Completion } from '@/lib/supabase';
+import { thanksLine, type ThanksRow } from '@/lib/thanks';
 import { addDays, isoDate, weekStart } from '@/lib/tasks';
 import { pointsByWeek, showWeekCard, streak, suggestTarget, weekShareText, type WeekCard } from '@/lib/team';
 import { useHousehold } from '@/providers/household';
@@ -28,7 +29,13 @@ export function useTeam() {
     (q) => q.gte('completed_at', `${since}T00:00:00`),
     [since],
   );
-  const thanks = useLive<Thanks>('thanks', 'id, completion_id, member_id');
+  const { members } = useHousehold();
+  const thanks = useLive<ThanksRow>(
+    'thanks',
+    'id, completion_id, member_id, to_member_id, kind, title, note, recipient_xp, giver_xp, rejected_at, created_at',
+    (q) => q.gte('created_at', `${since}T00:00:00`).is('rejected_at', null),
+    [since],
+  );
   const tasks = useLive<{ id: string; title: string; category: string; room: string | null }>('tasks', 'id, title, category, room');
 
   return useMemo(() => {
@@ -37,7 +44,7 @@ export function useTeam() {
     const target = g?.weekly_points ?? suggestTarget(byWeek, thisWeek);
     const card = (week: string): WeekCard => {
       const inWeek = completions.rows.filter((c) => weekStart(isoDate(new Date(c.completed_at))) === week);
-      const ids = new Set(inWeek.map((c) => c.id));
+      const weekThanks = thanks.rows.filter((t) => weekStart(isoDate(new Date(t.created_at))) === week);
       const roomCount = new Map<string, number>();
       for (const c of inWeek) {
         const t = tasks.rows.find((x) => x.id === c.task_id);
@@ -51,7 +58,8 @@ export function useTeam() {
         points,
         target,
         reached: points >= target,
-        thanks: thanks.rows.filter((t) => ids.has(t.completion_id)).length,
+        thanks: weekThanks.length,
+        thanksHighlights: weekThanks.slice(0, 3).map((t) => `${t.kind === 'heart' ? '❤️' : t.kind === 'star' ? '⭐' : '💚'} ${thanksLine(t, members)}`),
         streak: streak(byWeek, target, week),
         topRooms: [...roomCount.entries()]
           .sort((a, b) => b[1] - a[1])
@@ -61,7 +69,7 @@ export function useTeam() {
       };
     };
     return { loading: goal.loading || completions.loading, goal: g, target, byWeek, thisWeek, card };
-  }, [goal.rows, goal.loading, completions.rows, completions.loading, thanks.rows, tasks.rows, thisWeek]);
+  }, [goal.rows, goal.loading, completions.rows, completions.loading, thanks.rows, tasks.rows, thisWeek, members]);
 }
 
 /** E-B: Fortschrittsring "Diese Woche als Haushalt", Serie, gemeinsame Belohnung. */

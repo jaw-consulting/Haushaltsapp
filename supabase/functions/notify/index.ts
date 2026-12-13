@@ -1,9 +1,9 @@
-// Edge Function "notify": verschickt Morgen-Push, Wiedererinnerung, Anstupsen und Wochenrückblick.
+// Edge Function "notify": verschickt Morgen-Push, Wiedererinnerung, Anstupsen, Danke und Wochenrückblick.
 // Aufruf alle 15 Minuten über pg_cron (siehe Migration ..._push_versand.sql) mit Header
 // "Authorization: Bearer <CRON_SECRET>". Läuft mit der Service-Rolle und umgeht RLS bewusst.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { dailyMessage, isDue, localParts, milestoneMessage, nudgeMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
+import { dailyMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
 
 const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
 
@@ -55,6 +55,31 @@ async function nudges(): Promise<Outgoing[]> {
     r.to_member?.user_id && r.task ? toOutgoing(tokens.get(r.to_member.user_id) ?? [], nudgeMessage(r.task.title, r.task_id)) : [],
   );
   if (rows.length) await supabase.from('nudges').update({ sent_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
+  return out;
+}
+
+async function thanks(): Promise<Outgoing[]> {
+  const { data } = await supabase
+    .from('thanks')
+    .select('id, kind, title, note, from:members!thanks_member_id_fkey(display_name), to:members!thanks_to_member_id_fkey(user_id)')
+    .is('sent_at', null)
+    .is('rejected_at', null)
+    .in('kind', ['thanks', 'bonus', 'heart'])
+    .gte('created_at', new Date(Date.now() - 86400e3).toISOString())
+    .limit(500);
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    kind: string;
+    title: string | null;
+    note: string | null;
+    from: { display_name: string } | null;
+    to: { user_id: string | null } | null;
+  }[];
+  const tokens = await tokensFor(rows.map((r) => r.to?.user_id).filter((x): x is string => !!x));
+  const out = rows.flatMap((r) =>
+    r.to?.user_id ? toOutgoing(tokens.get(r.to.user_id) ?? [], thanksMessage(r.from?.display_name ?? 'Jemand', r.kind, r.title, r.note)) : [],
+  );
+  if (rows.length) await supabase.from('thanks').update({ sent_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
   return out;
 }
 
@@ -160,7 +185,7 @@ Deno.serve(async (req) => {
     return new Response('Nicht erlaubt', { status: 401 });
   }
   const now = new Date();
-  const messages = [...(await nudges()), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
+  const messages = [...(await nudges()), ...(await thanks()), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
   const sent = await send(messages);
   return Response.json({ queued: messages.length, sent });
 });

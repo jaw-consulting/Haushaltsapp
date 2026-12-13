@@ -16,9 +16,20 @@ export function useLevels() {
   const work = useLive<{ member_id: string | null; minutes: number }>('work_logs', 'member_id, minutes', (q) => q, [], {
     cache: 'xp-work',
   });
-  const map = useMemo(() => xpByMember(completions.rows, work.rows), [completions.rows, work.rows]);
+  const thanks = useLive<{ member_id: string; to_member_id: string; recipient_xp: number; giver_xp: number }>(
+    'thanks',
+    'member_id, to_member_id, recipient_xp, giver_xp',
+    (q) => q.or('recipient_xp.gt.0,giver_xp.gt.0'),
+    [],
+    { cache: 'xp-thanks' },
+  );
+  const map = useMemo(() => xpByMember(completions.rows, work.rows, thanks.rows), [completions.rows, work.rows, thanks.rows]);
   const of = (memberId: string | null | undefined): LevelInfo => levelFor((memberId && map.get(memberId)) || 0);
-  return { of, loading: completions.loading, reload: completions.reload };
+  const reload = () => {
+    completions.reload();
+    thanks.reload();
+  };
+  return { of, loading: completions.loading, reload };
 }
 
 function Bar({ progress, height = 6 }: { progress: number; height?: number }) {

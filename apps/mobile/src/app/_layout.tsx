@@ -70,6 +70,7 @@ function RootStack() {
         <Stack.Screen name="task/edit" options={{ title: tr('Ämtli'), presentation: 'modal' }} />
         <Stack.Screen name="history" options={{ title: tr('Verlauf') }} />
         <Stack.Screen name="log-done" options={{ title: tr('Erledigt eintragen'), presentation: 'modal' }} />
+        <Stack.Screen name="thanks" options={{ title: tr('Danke sagen'), presentation: 'modal' }} />
         <Stack.Screen name="week" options={{ title: tr('Eure Woche') }} />
         <Stack.Screen name="shares" options={{ title: tr('Zielanteil') }} />
         <Stack.Screen name="areas" options={{ title: tr('Ressorts') }} />

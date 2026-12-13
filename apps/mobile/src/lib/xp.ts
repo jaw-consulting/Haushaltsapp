@@ -42,11 +42,17 @@ export function levelFor(xp: number): LevelInfo {
 export function xpByMember(
   completions: { member_id: string | null; points: number }[],
   workLogs: { member_id: string | null; minutes: number }[] = [],
+  thanks: { member_id: string; to_member_id: string; recipient_xp: number; giver_xp: number }[] = [],
 ): Map<string, number> {
   const map = new Map<string, number>();
   const add = (id: string | null, xp: number) => id && map.set(id, (map.get(id) ?? 0) + xp);
   for (const c of completions) add(c.member_id, Number(c.points) * XP_PER_POINT);
   for (const w of workLogs) add(w.member_id, Math.round((w.minutes / 60) * XP_PER_HOUR));
+  // T2-T4/T6: Danke-Bonus für Empfänger, 5 XP fürs Hinschauen (Limits prüft die Datenbank)
+  for (const t of thanks) {
+    add(t.to_member_id, Number(t.recipient_xp) || 0);
+    add(t.member_id, Number(t.giver_xp) || 0);
+  }
   return map;
 }
 

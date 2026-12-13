@@ -21,7 +21,7 @@ import { useHousehold } from '@/providers/household';
 export default function KidView() {
   const { member } = useLocalSearchParams<{ member: string }>();
   const theme = useTheme();
-  const { household } = useHousehold();
+  const { household, members } = useHousehold();
   const { kids, claims, rewards, stars, reload } = useKids();
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', member).is('done_at', null).is('archived_at', null), [
     member,
@@ -45,6 +45,17 @@ export default function KidView() {
     setTimeout(() => setCheer(null), 2200);
     reload();
   }
+
+  // T6: Herz an Eltern oder Geschwister (die Eltern bekommen 5 XP, das Kind nichts)
+  async function heart(toId: string, name: string) {
+    setError(null);
+    const { error: e } = await supabase.rpc('kid_heart', { p_kid_id: kid!.id, p_to_member_id: toId });
+    if (e) return setError(friendlyError(e));
+    tick();
+    setCheer(tr('❤️ für {0}!', name));
+    setTimeout(() => setCheer(null), 2200);
+  }
+  const heartTo = members.filter((m) => m.id !== kid.id);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
@@ -118,6 +129,25 @@ export default function KidView() {
           </View>
         ) : null}
 
+        {heartTo.length > 0 ? (
+          <View style={{ gap: Spacing.two }}>
+            <ThemedText type="smallBold">{tr('Herz schicken')}</ThemedText>
+            <View style={styles.hearts}>
+              {heartTo.map((m) => (
+                <Pressable
+                  key={m.id}
+                  onPress={() => heart(m.id, m.display_name)}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr('Herz an {0} schicken', m.display_name)}
+                  style={({ pressed }) => [styles.heart, { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.7 : 1 }]}>
+                  <ThemedText style={{ fontSize: 32, lineHeight: 40 }}>❤️</ThemedText>
+                  <ThemedText>{m.display_name}</ThemedText>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
         <Pressable
           onLongPress={() => router.back()}
           delayLongPress={800}
@@ -152,5 +182,7 @@ const styles = StyleSheet.create({
   goal: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   track: { height: 12, borderRadius: 6, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 6 },
+  hearts: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  heart: { minWidth: 96, minHeight: 88, borderRadius: 20, alignItems: 'center', justifyContent: 'center', padding: Spacing.two },
   exit: { marginTop: 'auto', minHeight: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
 });
