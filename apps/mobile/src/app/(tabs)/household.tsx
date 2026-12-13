@@ -23,7 +23,8 @@ export default function Home() {
         {adults > 1 ? <Button title="Eure Woche" variant="secondary" onPress={() => router.push('/week')} /> : null}
         <Button title="Abwesenheit eintragen" variant="secondary" onPress={() => router.push('/absence')} />
         <Button title="Ressorts" variant="secondary" onPress={() => router.push('/areas')} />
-        <Button title="Erinnerungen" variant="secondary" onPress={() => router.push('/settings')} />
+        <Button title="Erinnerungen und Statistik" variant="secondary" onPress={() => router.push('/settings')} />
+        <Button title="Daten exportieren" variant="secondary" onPress={() => router.push('/export')} />
       </View>
       <Card>
         <ThemedText type="smallBold">Mitglieder ({members.length})</ThemedText>

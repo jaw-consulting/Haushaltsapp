@@ -9,10 +9,10 @@ import { registerForPush, type PushResult } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 
-type Profile = { reminder_time: string; daily_push: boolean; weekly_push: boolean };
-const DEFAULT: Profile = { reminder_time: '07:30:00', daily_push: true, weekly_push: true };
+type Profile = { reminder_time: string; daily_push: boolean; weekly_push: boolean; analytics_consent: boolean | null };
+const DEFAULT: Profile = { reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: null };
 
-/** A3: Morgen-Push mit Zeit pro Person, Wochenrückblick am Sonntagabend. */
+/** A3: Morgen-Push mit Zeit pro Person, Wochenrückblick am Sonntagabend. D8: Nutzungsstatistik abschaltbar. */
 export default function Settings() {
   const { session } = useAuth();
   const userId = session?.user.id;
@@ -24,7 +24,7 @@ export default function Settings() {
     if (!userId) return;
     supabase
       .from('profiles')
-      .select('reminder_time, daily_push, weekly_push')
+      .select('reminder_time, daily_push, weekly_push, analytics_consent')
       .eq('user_id', userId)
       .maybeSingle()
       .then(({ data }) => data && setProfile(data as Profile));
@@ -75,6 +75,14 @@ export default function Settings() {
           }
         </Hint>
       ) : null}
+      <Card>
+        <ToggleRow
+          label="Anonyme Nutzungsstatistik"
+          description="Hilft uns, die App zu verbessern. Ohne Inhalte: keine Ämtli-Titel, Kommentare oder Beträge."
+          value={profile.analytics_consent === true}
+          onChange={(v) => save({ analytics_consent: v })}
+        />
+      </Card>
       <ErrorText>{error}</ErrorText>
     </Screen>
   );

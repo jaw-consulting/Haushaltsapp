@@ -25,7 +25,8 @@ export default function AddPerson() {
   return (
     <Screen>
       <Hint>Für Personen ohne eigenes Handy, zum Beispiel Kinder. Ihnen können später Ämtli zugewiesen werden.</Hint>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="z. B. Lia" maxLength={50} autoFocus />
+      <Field label="Vor- oder Spitzname" value={name} onChangeText={setName} placeholder="z. B. Lia" maxLength={30} autoFocus />
+      <Hint>Bitte nur den Vor- oder Spitznamen. Mehr braucht die App nicht.</Hint>
       <ErrorText>{error}</ErrorText>
       <Button title="Hinzufügen" onPress={add} loading={busy} disabled={!name.trim()} />
     </Screen>
