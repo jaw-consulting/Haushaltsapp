@@ -1,0 +1,148 @@
+// Kleine Supabase-Nachbildung für Browser-Tests: Auth, PostgREST-Filter (eq, is, lte, gte, in, not.is), ein paar RPCs.
+const SB = 'https://ajelcfpvdfxxnmgujgwh.supabase.co';
+const now = () => new Date().toISOString();
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return iso(d); };
+
+function seed() {
+  const HH = 'hh-1';
+  const A = { id: 'u-anna', email: 'anna@test.ch', password: 'geheim123' };
+  const B = { id: 'u-ben', email: 'ben@test.ch', password: 'benpasswort' };
+  const members = [
+    { id: 'm-anna', household_id: HH, user_id: A.id, display_name: 'Anna', role: 'admin', share_weight: 1, created_at: '2026-12-01T00:00:00Z' },
+    { id: 'm-ben', household_id: HH, user_id: B.id, display_name: 'Ben', role: 'member', share_weight: 1, created_at: '2026-12-02T00:00:00Z' },
+    { id: 'm-lia', household_id: HH, user_id: null, display_name: 'Lia', role: 'member', share_weight: 0, created_at: '2026-12-03T00:00:00Z' },
+  ];
+  const t = (id, title, category, assignee, due, unit = 'week', every = 1, effort = 's') => ({
+    id, household_id: HH, module: 'chores', project_id: null, title, category, effort, assignment: assignee ? 'person' : 'open',
+    assignee_id: assignee, area_id: null, rotation_ids: [], repeat_unit: unit, repeat_every: every, due_on: due,
+    stand_in_for: null, swap_offered_by: null, done_at: null, archived_at: null, created_by: 'm-anna', created_at: now(),
+  });
+  const tasks = [
+    t('t1', 'Holz heizen', 'heating', 'm-anna', day(0), 'day'),
+    t('t2', 'Geschirrspüler ausräumen', 'kitchen', 'm-anna', day(0), 'day'),
+    t('t3', 'Küche aufräumen und abwischen', 'kitchen', 'm-anna', day(-1), 'day'),
+    t('t4', 'Staubsaugen', 'cleaning', 'm-anna', day(0), 'week', 1, 'm'),
+    t('t5', 'Bad putzen', 'cleaning', 'm-anna', day(-2), 'week', 1, 'l'),
+    t('t6', 'Spielsachen im Haus wegräumen', 'tidying', 'm-anna', day(0), 'day'),
+    t('t7', 'Herumliegende Kleider versorgen', 'tidying', 'm-anna', day(0), 'day'),
+    t('t8', 'Abfall rausbringen', 'waste', 'm-anna', day(0)),
+    t('t9', 'Wäsche waschen und aufhängen', 'laundry', 'm-ben', day(0), 'week', 1, 'm'),
+    t('t10', 'Wocheneinkauf', 'shopping', 'm-ben', day(1), 'week', 1, 'm'),
+    t('t11', 'Fenster putzen', 'cleaning', null, day(0), 'month', 3, 'l'),
+    t('t12', 'Kinderzimmer aufräumen', 'tidying', 'm-lia', day(0)),
+    t('t13', 'Asche leeren', 'heating', 'm-anna', day(2)),
+    t('t14', 'Bettwäsche wechseln', 'laundry', 'm-anna', day(3), 'week', 2, 'm'),
+    t('t15', 'Kühlschrank ausmisten', 'kitchen', 'm-ben', day(4), 'week', 2),
+    t('t16', 'Altpapier und Karton bündeln', 'waste', 'm-anna', day(5), 'week', 2),
+    t('t17', 'Rechnungen bezahlen', 'planning', 'm-anna', day(6), 'month'),
+    t('t18', 'Böden feucht aufnehmen', 'cleaning', 'm-ben', day(2), 'week', 2, 'm'),
+  ];
+  return {
+    users: [A, B],
+    households: [{ id: HH, name: 'Familie Weber', enabled_modules: ['chores', 'renovation', 'savings'], household_type: 'family', created_at: now(), plus_until: day(20), plus_source: 'trial' }],
+    members, tasks,
+    completions: [
+      { id: 'c1', household_id: HH, task_id: 't9', member_id: 'm-ben', recorded_by: 'm-ben', points: 2, completed_at: new Date(Date.now() - 3600e3).toISOString() },
+      { id: 'c2', household_id: HH, task_id: 't2', member_id: 'm-anna', recorded_by: 'm-anna', points: 1, completed_at: new Date(Date.now() - 86400e3).toISOString() },
+    ],
+    thanks: [],
+    shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
+    shopping_lists: [], share_proposals: [], areas: [], projects: [], savings_goals: [], profiles: [],
+    rpcCalls: [],
+  };
+}
+
+function filterRows(rows, url) {
+  let out = rows.slice();
+  for (const [k, v] of url.searchParams) {
+    if (['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'].includes(k)) continue;
+    const m = v.match(/^(not\.)?(eq|is|lte|gte|lt|gt|in|neq)\.(.*)$/);
+    if (!m) continue;
+    const [, not, op, raw] = m;
+    const test = (r) => {
+      const val = r[k];
+      switch (op) {
+        case 'eq': return String(val) === raw;
+        case 'neq': return String(val) !== raw;
+        case 'is': return raw === 'null' ? val == null : String(val) === raw;
+        case 'lte': return val != null && String(val) <= raw;
+        case 'gte': return val != null && String(val) >= raw;
+        case 'lt': return val != null && String(val) < raw;
+        case 'gt': return val != null && String(val) > raw;
+        case 'in': return raw.replace(/^\(|\)$/g, '').split(',').filter(Boolean).includes(String(val));
+      }
+      return true;
+    };
+    out = out.filter((r) => (not ? !test(r) : test(r)));
+  }
+  const order = url.searchParams.get('order');
+  if (order) {
+    const [col, dir] = order.split(',')[0].split('.');
+    out.sort((a, b) => (String(a[col] ?? '￿') < String(b[col] ?? '￿') ? -1 : 1) * (dir === 'desc' ? -1 : 1));
+  }
+  const limit = url.searchParams.get('limit');
+  if (limit) out = out.slice(0, Number(limit));
+  return out;
+}
+
+function makeHandler(db) {
+  return async function handler(route) {
+    const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const method = req.method();
+    let body = {}; try { body = req.postData() ? JSON.parse(req.postData()) : {}; } catch { body = {}; }
+    const json = (status, data) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(data) });
+    if (method === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
+    const me = db.users.find((u) => (req.headers()['authorization'] || '') === 'Bearer tok-' + u.id);
+    const member = me && db.members.find((m) => m.user_id === me.id);
+    const session = (u) => ({ access_token: 'tok-' + u.id, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r-' + u.id, user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: {}, user_metadata: {}, created_at: now() } });
+    if (p === '/auth/v1/settings') return json(200, { external: { email: true } });
+    if (p === '/auth/v1/token') { const u = db.users.find((x) => x.email === body.email && x.password === body.password); return u ? json(200, session(u)) : json(400, { msg: 'Invalid login credentials' }); }
+    if (p === '/auth/v1/user') return me ? json(200, session(me).user) : json(401, {});
+    if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+    const single = (req.headers()['accept'] || '').includes('pgrst.object');
+    const out = (rows) => (single ? (rows.length ? json(200, rows[0]) : json(406, { code: 'PGRST116' })) : json(200, rows));
+    if (p.startsWith('/rest/v1/rpc/')) {
+      const fn = p.split('/').pop();
+      db.rpcCalls.push(fn);
+      if (fn === 'complete_task_once' || fn === 'complete_task') {
+        const task = db.tasks.find((x) => x.id === body.p_task_id);
+        const c = { id: 'c' + (db.completions.length + 10), household_id: task.household_id, task_id: task.id, member_id: body.p_member_id ?? member.id, recorded_by: member.id, points: { s: 1, m: 2, l: 3 }[task.effort], completed_at: now() };
+        db.completions.unshift(c);
+        if (task.repeat_unit === 'none') task.done_at = now();
+        else { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : 30 * task.repeat_every)); task.due_on = iso(d); }
+        return json(200, [{ completion_id: c.id, already: false }]);
+      }
+      if (fn === 'share_review' || fn === 'weekly_review') {
+        return json(200, db.members.filter((m) => m.user_id).map((m, i) => ({ member_id: m.id, display_name: m.display_name, points: i ? 5 : 7, done: i ? 4 : 6, expected_share: 0.5, actual_share: i ? 0.42 : 0.58 })));
+      }
+      if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
+      return json(200, single ? null : []);
+    }
+    if (p.startsWith('/rest/v1/')) {
+      const table = p.split('/').pop();
+      const rows = db[table] ?? [];
+      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; items.forEach((it, i) => rows.push({ id: table + Date.now() + i, created_at: now(), checked_at: null, ...it })); db[table] = rows; return json(201, items); }
+      if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
+      if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }
+      if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false }]);
+      return out(filterRows(rows, url));
+    }
+    return json(404, {});
+  };
+}
+
+async function loggedInPage(browser, db, user, contextOptions) {
+  const ctx = await browser.newContext(contextOptions);
+  await ctx.route(SB + '/**', makeHandler(db));
+  await ctx.routeWebSocket(/supabase\.co/, () => {});
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+  await page.goto('http://127.0.0.1:8081/');
+  await page.getByPlaceholder('du@beispiel.ch').locator('visible=true').fill(user.email);
+  await page.locator('input[type=password] >> visible=true').fill(user.password);
+  await page.getByText('Anmelden', { exact: true }).locator('visible=true').first().click();
+  await page.waitForTimeout(2500);
+  return page;
+}
+
+module.exports = { seed, makeHandler, loggedInPage, SB };

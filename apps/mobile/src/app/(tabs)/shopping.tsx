@@ -1,28 +1,42 @@
-import { Stack } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
+import { Icon } from '@/components/icons';
 import { usePlus } from '@/components/plus-bits';
-import { memberName } from '@/components/task-row';
+import { memberName, tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Button, Card, Columns, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
+import { Spacing, TouchTarget } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
+import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
 export default function Shopping() {
+  const theme = useTheme();
+  const elevation = useElevation();
   const { household, members, me } = useHousehold();
   const [text, setText] = useState('');
   const [newList, setNewList] = useState<string | null>(null);
   const [current, setCurrent] = useState<string>('main');
   const [error, setError] = useState<string | null>(null);
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const plus = usePlus();
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
   const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, checked_at, checked_by, created_at', (q) =>
     q.order('created_at', { ascending: true }));
+
+  // Plus-Knopf: hier direkt ins Eingabefeld
+  useFocusEffect(
+    useCallback(() => {
+      setPlusHandler('/shopping', () => input.current?.focus());
+      return () => setPlusHandler('/shopping', null);
+    }, []),
+  );
 
   // Hauptliste (gratis) plus weitere Listen (Plus, P3)
   const listId = current === 'main' || !lists.rows.some((l) => l.id === current) ? null : current;
@@ -74,6 +88,7 @@ export default function Shopping() {
   }
 
   async function toggle(item: ShoppingItem) {
+    if (!item.checked_at) tick();
     await supabase
       .from('shopping_items')
       .update(item.checked_at ? { checked_at: null, checked_by: null } : { checked_at: new Date().toISOString(), checked_by: me?.id })
@@ -86,66 +101,124 @@ export default function Shopping() {
     list.reload();
   }
 
-  return (
-    <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Einkauf' }} />
-      <Screen>
-        {lists.rows.length > 0 ? (
-          <Chips
-            scroll
-            options={[{ key: 'main', label: 'Einkauf' }, ...lists.rows.map((l) => ({ key: l.id, label: l.name }))]}
-            value={listId ?? 'main'}
-            onChange={setCurrent}
-          />
-        ) : null}
-        <Field
-          label="Hinzufügen"
+  const addBox = (
+    <View style={{ gap: Spacing.two }}>
+      <View style={[styles.addRow, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, elevation]}>
+        <TextInput
+          ref={input}
           value={text}
           onChangeText={setText}
-          placeholder="Milch, Brot, Äpfel"
+          placeholder="Milch, Brot, Äpfel …"
+          placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
           onSubmitEditing={add}
-          blurOnSubmit={false}
+          submitBehavior="submit"
+          accessibilityLabel="Hinzufügen"
+          style={[styles.addInput, { color: theme.text }]}
         />
-        <Hint>Mehrere Dinge mit Komma trennen. Die Liste ist bei allen sofort aktuell.</Hint>
-        <ErrorText>{error}</ErrorText>
-        <SectionTitle>{`Noch zu kaufen (${open.length})`}</SectionTitle>
-        {open.map((i) => (
-          <Item key={i.id} item={i} onToggle={toggle} />
-        ))}
-        {done.length > 0 ? (
-          <>
-            <SectionTitle>Im Korb</SectionTitle>
-            {done.map((i) => (
-              <Item key={i.id} item={i} onToggle={toggle} by={memberName(members, i.checked_by)} />
-            ))}
-            <Button title="Gekauftes entfernen" variant="secondary" onPress={clearDone} />
-          </>
-        ) : null}
-
-        <SectionTitle>Listen</SectionTitle>
-        {newList === null ? (
-          <Button title="Weitere Liste (z. B. Baumarkt)" variant="secondary" onPress={plus.withPlus(() => setNewList(''))} />
-        ) : (
-          <>
-            <Field label="Name der Liste" value={newList} onChangeText={setNewList} placeholder="z. B. Baumarkt" maxLength={40} autoFocus onSubmitEditing={createList} />
-            <Button title="Liste anlegen" onPress={createList} disabled={!newList.trim()} />
-          </>
-        )}
-        {extraList ? <Button title={`«${extraList.name}» löschen`} variant="danger" onPress={() => removeList(extraList)} /> : null}
-      </Screen>
+        <Pressable
+          onPress={add}
+          disabled={!text.trim()}
+          accessibilityRole="button"
+          accessibilityLabel="Auf die Liste"
+          style={[styles.addButton, { backgroundColor: theme.accent, opacity: text.trim() ? 1 : 0.4 }]}>
+          <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
+        </Pressable>
+      </View>
+      <Hint>Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.</Hint>
+      <ErrorText>{error}</ErrorText>
     </View>
+  );
+
+  const openList = (
+    <View style={{ gap: Spacing.two }}>
+      <SectionTitle>{`Noch zu kaufen (${open.length})`}</SectionTitle>
+      {open.length === 0 && !list.loading ? (
+        <Card style={{ alignItems: 'center', paddingVertical: Spacing.four }}>
+          <ThemedText style={{ fontSize: 40, lineHeight: 48 }}>🧺</ThemedText>
+          <ThemedText style={{ fontWeight: 700 }}>Alles eingekauft</ThemedText>
+          <Hint>Neues oben eintippen oder mit dem Plus-Knopf.</Hint>
+        </Card>
+      ) : (
+        <ListGroup>
+          {open.map((i) => (
+            <Item key={i.id} item={i} onToggle={toggle} />
+          ))}
+        </ListGroup>
+      )}
+    </View>
+  );
+
+  const basket =
+    done.length > 0 ? (
+      <View style={{ gap: Spacing.two }}>
+        <SectionTitle>{`Im Korb (${done.length})`}</SectionTitle>
+        <ListGroup>
+          {done.map((i) => (
+            <Item key={i.id} item={i} onToggle={toggle} by={memberName(members, i.checked_by)} />
+          ))}
+        </ListGroup>
+        <Button title="Gekauftes entfernen" variant="secondary" icon="trash" onPress={clearDone} />
+      </View>
+    ) : null;
+
+  const listTools = (
+    <View style={{ gap: Spacing.two }}>
+      {newList === null ? (
+        <ListGroup title="Listen">
+          <ListRow icon="list" title="Weitere Liste" hint="z. B. Baumarkt oder Apotheke" onPress={plus.withPlus(() => setNewList(''))} />
+          {extraList ? <ListRow icon="trash" tone="danger" title={`«${extraList.name}» löschen`} onPress={() => removeList(extraList)} /> : null}
+        </ListGroup>
+      ) : (
+        <Card>
+          <Field label="Name der Liste" value={newList} onChangeText={setNewList} placeholder="z. B. Baumarkt" maxLength={40} autoFocus onSubmitEditing={createList} />
+          <Button title="Liste anlegen" onPress={createList} disabled={!newList.trim()} />
+          <Button title="Abbrechen" variant="ghost" onPress={() => setNewList(null)} />
+        </Card>
+      )}
+    </View>
+  );
+
+  return (
+    <TabScreen title="Einkauf" subtitle={open.length ? `${open.length} ${open.length === 1 ? 'Sache' : 'Sachen'} auf der Liste` : undefined}>
+      {lists.rows.length > 0 ? (
+        <Chips
+          scroll
+          options={[{ key: 'main', label: 'Einkauf' }, ...lists.rows.map((l) => ({ key: l.id, label: l.name }))]}
+          value={listId ?? 'main'}
+          onChange={setCurrent}
+        />
+      ) : null}
+      <Columns>
+        <View style={{ gap: Spacing.three }}>
+          {addBox}
+          {openList}
+        </View>
+        <View style={{ gap: Spacing.three }}>
+          {basket}
+          {listTools}
+        </View>
+      </Columns>
+    </TabScreen>
   );
 }
 
 function Item({ item, onToggle, by }: { item: ShoppingItem; onToggle: (i: ShoppingItem) => void; by?: string | null }) {
   return (
-    <Pressable onPress={() => onToggle(item)} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one }}>
+    <View style={styles.item}>
       <CheckCircle checked={!!item.checked_at} onPress={() => onToggle(item)} label={item.title} />
-      <View style={{ flex: 1 }}>
-        <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : undefined}>{item.title}</ThemedText>
+      <Pressable onPress={() => onToggle(item)} style={styles.itemText} accessibilityRole="button" accessibilityLabel={`${item.title} abhaken`}>
+        <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>{item.title}</ThemedText>
         {by ? <Hint>{by}</Hint> : null}
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  addRow: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1, paddingLeft: Spacing.three, paddingRight: 6, minHeight: 60 },
+  addInput: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, paddingVertical: 12, minHeight: TouchTarget },
+  addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },
+  itemText: { flex: 1, justifyContent: 'center', minHeight: 52, paddingRight: Spacing.three, paddingLeft: Spacing.one },
+});

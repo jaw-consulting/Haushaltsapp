@@ -5,13 +5,13 @@ import { Alert, View } from 'react-native';
 import { SectionTitle } from '@/components/controls';
 import { formerName, memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, HeaderButton, Hint, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, HeaderButton, Hint, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { supabase, TASK_COLUMNS, type Comment, type Completion, type Task, type Thanks } from '@/lib/supabase';
-import { addDays, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
+import { addDays, CATEGORY_META, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 import { formatDateTime } from '@/lib/format';
 
@@ -92,7 +92,8 @@ export default function TaskDetail() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: t.title, headerRight: () => <HeaderButton title="Bearbeiten" onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })} /> }} />
+      <Stack.Screen options={{ title: 'Ämtli', headerRight: () => <HeaderButton title="Bearbeiten" onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })} /> }} />
+      <Title>{`${CATEGORY_META[t.category]?.icon ?? ''} ${t.title}`}</Title>
       <Card>
         <ThemedText type="smallBold">{who ? (standIn ? `${who} (für ${standIn})` : who) : 'Noch niemand'}</ThemedText>
         <Hint>{assignText}</Hint>

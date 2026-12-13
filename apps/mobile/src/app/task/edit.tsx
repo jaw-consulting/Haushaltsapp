@@ -1,29 +1,46 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { supabase, TASK_COLUMNS, type Area, type Task } from '@/lib/supabase';
-import { addDays, CATEGORIES, dueLabel, EFFORTS, isoDate, type Assignment, type Category, type Effort, type RepeatUnit } from '@/lib/tasks';
+import {
+  addDays,
+  CATEGORIES,
+  CATEGORY_META,
+  categoryLabel,
+  dueLabel,
+  EFFORTS,
+  isoDate,
+  repeatLabel,
+  type Assignment,
+  type Category,
+  type Effort,
+  type RepeatUnit,
+} from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /** Neues Ämtli (ohne id) oder bearbeiten (mit id). */
 export default function EditTask() {
-  const { id, projectId } = useLocalSearchParams<{ id?: string; projectId?: string }>();
-  const { household, members } = useHousehold();
+  const { id, projectId } = useLocalSearchParams<{
+    id?: string;
+    projectId?: string;
+  }>();
+  const { household, members, me } = useHousehold();
   const areas = useLive<Area>('areas', 'id, household_id, name, member_id', (q) => q.order('name'));
   const today = isoDate(new Date());
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<Category>('other');
   const [effort, setEffort] = useState<Effort>('m');
-  const [assignment, setAssignment] = useState<Assignment>('open');
-  const [assignee, setAssignee] = useState<string | null>(null);
+  const [assignment, setAssignment] = useState<Assignment>(id ? 'open' : 'person');
+  const [assignee, setAssignee] = useState<string | null>(id ? null : (me?.id ?? null));
   const [rotation, setRotation] = useState<string[]>([]);
   const [areaId, setAreaId] = useState<string | null>(null);
   // Bau-Teilaufgaben sind meist einmalig, Ämtli meist wiederkehrend
@@ -33,6 +50,8 @@ export default function EditTask() {
   const [original, setOriginal] = useState<Task | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  const theme = useTheme();
 
   useEffect(() => {
     if (!id) return;
@@ -92,7 +111,10 @@ export default function EditTask() {
       original.area_id === row.area_id;
     const { assignment: _a, assignee_id: _b, rotation_ids: _c, area_id: _d, ...rest } = row;
     const { error } = id
-      ? await supabase.from('tasks').update(sameAssignment ? rest : row).eq('id', id)
+      ? await supabase
+          .from('tasks')
+          .update(sameAssignment ? rest : row)
+          .eq('id', id)
       : await supabase.from('tasks').insert(row);
     setBusy(false);
     if (error) return setError(friendlyError(error));
@@ -103,84 +125,136 @@ export default function EditTask() {
     setRotation((r) => (r.includes(memberId) ? r.filter((x) => x !== memberId) : [...r, memberId]));
   }
 
-  const memberOptions = members.map((m) => ({ key: m.id, label: m.display_name }));
+  const memberOptions = members.map((m) => ({
+    key: m.id,
+    label: m.display_name,
+  }));
+
+  // U5: Wer-Auswahl in einer Reihe: Personen direkt, dazu "Abwechselnd", "Ressort", "Noch offen"
+  const whoValue = assignment === 'person' ? assignee : assignment;
+  function pickWho(k: string) {
+    if (k === 'rotate' || k === 'area' || k === 'open') {
+      setAssignment(k);
+    } else {
+      setAssignment('person');
+      setAssignee(k);
+    }
+  }
 
   return (
     <Screen>
       <Field label="Was ist zu tun?" value={title} onChangeText={setTitle} placeholder="z. B. Bad putzen" maxLength={80} autoFocus={!id} />
 
-      <SectionTitle>Kategorie</SectionTitle>
-      <Chips options={CATEGORIES} value={category} onChange={setCategory} />
-
-      <SectionTitle>Aufwand</SectionTitle>
-      <Chips options={EFFORTS} value={effort} onChange={setEffort} />
-
-      <SectionTitle>Wer?</SectionTitle>
+      <SectionTitle>Wer macht es?</SectionTitle>
       <Chips
         options={[
-          { key: 'person', label: 'Eine Person' },
+          ...memberOptions,
           { key: 'rotate', label: 'Abwechselnd' },
-          ...(areas.rows.length > 0 ? [{ key: 'area' as const, label: 'Ressort' }] : []),
+          ...(areas.rows.length > 0 ? [{ key: 'area', label: 'Ressort' }] : []),
           { key: 'open', label: 'Noch offen' },
         ]}
-        value={assignment}
-        onChange={setAssignment}
+        value={whoValue}
+        onChange={pickWho}
       />
-      {assignment === 'person' ? <Chips options={memberOptions} value={assignee} onChange={setAssignee} /> : null}
       {assignment === 'rotate' ? (
         <>
           <Chips options={memberOptions} value={rotation} onChange={toggleRotation} />
-          <Hint>{rotation.length > 0 ? `Reihenfolge: ${rotation.map((r) => members.find((m) => m.id === r)?.display_name).join(' → ')}` : 'Wähle, wer sich abwechselt.'}</Hint>
+          <Hint>
+            {rotation.length > 0
+              ? `Reihenfolge: ${rotation.map((r) => members.find((m) => m.id === r)?.display_name).join(' → ')}`
+              : 'Wähle, wer sich abwechselt.'}
+          </Hint>
         </>
       ) : null}
       {assignment === 'area' ? (
         <Chips
-          options={areas.rows.map((a) => ({ key: a.id, label: `${a.name} (${members.find((m) => m.id === a.member_id)?.display_name ?? 'niemand'})` }))}
+          options={areas.rows.map((a) => ({
+            key: a.id,
+            label: `${a.name} (${members.find((m) => m.id === a.member_id)?.display_name ?? 'niemand'})`,
+          }))}
           value={areaId}
           onChange={setAreaId}
         />
       ) : null}
 
-      <SectionTitle>Wie oft?</SectionTitle>
-      <Chips
-        options={[
-          { key: 'none', label: 'Einmalig' },
-          { key: 'day', label: 'Täglich' },
-          { key: 'week', label: 'Wöchentlich' },
-          { key: 'month', label: 'Monatlich' },
-        ]}
-        value={repeatUnit}
-        onChange={setRepeatUnit}
-      />
-      {repeatUnit !== 'none' ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
-          <Button title="−" variant="secondary" onPress={() => setRepeatEvery((n) => Math.max(1, n - 1))} />
-          <ThemedText>{`alle ${repeatEvery} ${{ day: 'Tag(e)', week: 'Woche(n)', month: 'Monat(e)' }[repeatUnit]}`}</ThemedText>
-          <Button title="+" variant="secondary" onPress={() => setRepeatEvery((n) => Math.min(52, n + 1))} />
-        </View>
-      ) : null}
-
-      <SectionTitle>{repeatUnit === 'none' ? 'Bis wann?' : 'Nächstes Mal'}</SectionTitle>
-      <Chips
-        options={[
-          ...(repeatUnit === 'none' ? [{ key: 'none', label: 'Ohne Datum' }] : []),
-          { key: today, label: 'Heute' },
-          { key: addDays(today, 1), label: 'Morgen' },
-          { key: addDays(today, 7), label: 'In einer Woche' },
-        ]}
-        value={due ?? 'none'}
-        onChange={(k) => setDue(k === 'none' ? null : k)}
-      />
-      {due ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
-          <Button title="−1 Tag" variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, -1))} />
-          <ThemedText>{dueLabel(due, today)}</ThemedText>
-          <Button title="+1 Tag" variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, 1))} />
-        </View>
-      ) : null}
-
       <ErrorText>{error}</ErrorText>
       <Button title="Speichern" onPress={save} loading={busy} disabled={!valid} />
+
+      <Pressable
+        onPress={() => setMore((m) => !m)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: more }}
+        style={{ minHeight: 48, justifyContent: 'center' }}>
+        <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>
+          {more
+            ? 'Weniger Optionen'
+            : `Mehr Optionen (${repeatLabel(repeatUnit, repeatEvery)}, ${due ? dueLabel(due, today) : 'ohne Datum'}, ${categoryLabel(category)})`}
+        </ThemedText>
+      </Pressable>
+      {more ? (
+        <>
+          <SectionTitle>Kategorie</SectionTitle>
+          <Chips
+            options={CATEGORIES.map((c) => ({
+              key: c.key,
+              label: `${CATEGORY_META[c.key].icon} ${c.label}`,
+            }))}
+            value={category}
+            onChange={setCategory}
+          />
+
+          <SectionTitle>Aufwand</SectionTitle>
+          <Chips options={EFFORTS} value={effort} onChange={setEffort} />
+
+          <SectionTitle>Wie oft?</SectionTitle>
+          <Chips
+            options={[
+              { key: 'none', label: 'Einmalig' },
+              { key: 'day', label: 'Täglich' },
+              { key: 'week', label: 'Wöchentlich' },
+              { key: 'month', label: 'Monatlich' },
+            ]}
+            value={repeatUnit}
+            onChange={setRepeatUnit}
+          />
+          {repeatUnit !== 'none' ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: Spacing.three,
+              }}>
+              <Button title="−" variant="secondary" onPress={() => setRepeatEvery((n) => Math.max(1, n - 1))} />
+              <ThemedText>{`alle ${repeatEvery} ${{ day: 'Tag(e)', week: 'Woche(n)', month: 'Monat(e)' }[repeatUnit]}`}</ThemedText>
+              <Button title="+" variant="secondary" onPress={() => setRepeatEvery((n) => Math.min(52, n + 1))} />
+            </View>
+          ) : null}
+
+          <SectionTitle>{repeatUnit === 'none' ? 'Bis wann?' : 'Nächstes Mal'}</SectionTitle>
+          <Chips
+            options={[
+              ...(repeatUnit === 'none' ? [{ key: 'none', label: 'Ohne Datum' }] : []),
+              { key: today, label: 'Heute' },
+              { key: addDays(today, 1), label: 'Morgen' },
+              { key: addDays(today, 7), label: 'In einer Woche' },
+            ]}
+            value={due ?? 'none'}
+            onChange={(k) => setDue(k === 'none' ? null : k)}
+          />
+          {due ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: Spacing.three,
+              }}>
+              <Button title="−1 Tag" variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, -1))} />
+              <ThemedText>{dueLabel(due, today)}</ThemedText>
+              <Button title="+1 Tag" variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, 1))} />
+            </View>
+          ) : null}
+        </>
+      ) : null}
     </Screen>
   );
 }

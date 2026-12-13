@@ -1,42 +1,47 @@
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Chips, SectionTitle, Toast } from '@/components/controls';
+import { Chips, GroupHeader, Toast } from '@/components/controls';
 import { TaskRow } from '@/components/task-row';
-import { Button, Hint, Screen } from '@/components/ui';
+import { Card, Hint, ListGroup, ListRow, TabScreen, useWide } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
 import { TASK_COLUMNS, type Task } from '@/lib/supabase';
-import { CATEGORIES, dueState, isoDate, type Category } from '@/lib/tasks';
-import { Spacing } from '@/constants/theme';
+import { CATEGORIES, CATEGORY_META, dueState, isoDate, type Category } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
-type StatusFilter = 'all' | 'due' | 'overdue';
-
-export default function Tasks() {
-  const { members, me } = useHousehold();
+/**
+ * "Zuhause": alle Ämtli nach Bereichen gruppiert und eingeklappt (U3/U5), statt einer endlosen Liste.
+ * Oben ist Platz für die spätere Raum-Ansicht (spec 12, E-A).
+ */
+export default function Home() {
+  const theme = useTheme();
+  const wide = useWide();
+  const { household, members, me } = useHousehold();
   const today = isoDate(new Date());
   const [person, setPerson] = useState<string>('all');
-  const [category, setCategory] = useState<Category | 'all'>('all');
-  const [status, setStatus] = useState<StatusFilter>('all');
+  const [open, setOpen] = useState<Set<Category>>(new Set());
 
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
     q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }));
   const { complete, undo, toast, hide } = useComplete(tasks.reload);
 
-  const filtered = useMemo(
-    () =>
-      tasks.rows.filter((t) => {
-        if (person === 'open' ? t.assignee_id !== null : person !== 'all' && t.assignee_id !== person) return false;
-        if (category !== 'all' && t.category !== category) return false;
-        const s = dueState(t.due_on, today);
-        if (status === 'overdue' && s !== 'overdue') return false;
-        if (status === 'due' && s !== 'overdue' && s !== 'today') return false;
-        return true;
-      }),
-    [tasks.rows, person, category, status, today],
-  );
+  const groups = useMemo(() => {
+    const filtered = tasks.rows.filter((t) =>
+      person === 'all' ? true : person === 'open' ? t.assignee_id === null : t.assignee_id === person,
+    );
+    return CATEGORIES.map((c) => {
+      const items = filtered.filter((t) => t.category === c.key);
+      const due = items.filter((t) => ['overdue', 'today'].includes(dueState(t.due_on, today))).length;
+      return { ...c, items, due };
+    }).filter((g) => g.items.length > 0);
+  }, [tasks.rows, person, today]);
+
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const dueTotal = groups.reduce((n, g) => n + g.due, 0);
 
   const personOptions = [
     { key: 'all', label: 'Alle' },
@@ -45,38 +50,66 @@ export default function Tasks() {
     { key: 'open', label: 'Niemand' },
   ];
 
+  function toggle(c: Category) {
+    setOpen((s) => {
+      const n = new Set(s);
+      if (n.has(c)) n.delete(c);
+      else n.add(c);
+      return n;
+    });
+  }
+
+  const cards = groups.map((g) => {
+    const meta = CATEGORY_META[g.key];
+    const isOpen = open.has(g.key);
+    return (
+      <Card key={g.key} style={{ paddingVertical: Spacing.one }}>
+        <GroupHeader
+          icon={meta.icon}
+          iconBg={meta.color}
+          title={g.label}
+          count={`${g.items.length} Ämtli${g.due ? ` · ${g.due} fällig` : ''}`}
+          open={isOpen}
+          onToggle={() => toggle(g.key)}
+        />
+        {isOpen
+          ? g.items.map((t) => (
+              <View key={t.id} style={[styles.inCard, { borderTopColor: theme.border }]}>
+                <TaskRow task={t} members={members} onComplete={complete} />
+              </View>
+            ))
+          : null}
+      </Card>
+    );
+  });
+
+  // Auf breiten Bildschirmen zwei Spalten mit abwechselnd verteilten Bereichen
+  const left = cards.filter((_, i) => i % 2 === 0);
+  const right = cards.filter((_, i) => i % 2 === 1);
+
   return (
     <View style={{ flex: 1 }}>
-      <Stack.Screen options={{ title: 'Ämtli' }} />
-      <Screen>
-        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-          <View style={{ flex: 1 }}>
-            <Button title="Neues Ämtli" onPress={() => router.push('/task/edit')} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button title="Aus Vorlagen" variant="secondary" onPress={() => router.push('/setup')} />
-          </View>
-        </View>
+      <TabScreen title="Zuhause" subtitle={household?.name}>
+        <Hint>{total === 0 && !tasks.loading ? 'Keine Ämtli für diese Auswahl.' : `${total} Ämtli in ${groups.length} Bereichen · ${dueTotal} heute fällig`}</Hint>
         <Chips scroll options={personOptions} value={person} onChange={setPerson} />
-        <Chips
-          scroll
-          options={[
-            { key: 'all', label: 'Alle' },
-            { key: 'due', label: 'Fällig' },
-            { key: 'overdue', label: 'Überfällig' },
-          ]}
-          value={status}
-          onChange={(k) => setStatus(k as StatusFilter)}
-        />
-        <Chips scroll options={[{ key: 'all', label: 'Alle Kategorien' }, ...CATEGORIES]} value={category} onChange={(k) => setCategory(k as Category | 'all')} />
-        <SectionTitle>{`${filtered.length} Ämtli`}</SectionTitle>
-        {filtered.length === 0 && !tasks.loading ? <Hint>Keine Ämtli für diesen Filter.</Hint> : null}
-        {filtered.map((t) => (
-          <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
-        ))}
-        <View style={{ height: 80 }} />
-      </Screen>
+        {wide ? (
+          <View style={{ flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, gap: Spacing.three }}>{left}</View>
+            <View style={{ flex: 1, gap: Spacing.three }}>{right}</View>
+          </View>
+        ) : (
+          <View style={{ gap: Spacing.three }}>{cards}</View>
+        )}
+        <ListGroup title="Ämtli verwalten">
+          <ListRow icon="plus" title="Neues Ämtli" hint="Nur Name und Person, den Rest später" onPress={() => router.push('/task/edit')} />
+          <ListRow icon="grid" title="Aus Vorlagen auswählen" hint="Typische Ämtli nach Bereichen, mit einem Tipp übernehmen" onPress={() => router.push('/setup')} />
+        </ListGroup>
+      </TabScreen>
       <Toast message={toast?.message ?? null} action={toast?.completionId ? 'Rückgängig' : undefined} onAction={undo} onHide={hide} />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  inCard: { borderTopWidth: StyleSheet.hairlineWidth, marginHorizontal: -Spacing.three },
+});

@@ -8,7 +8,7 @@ import { Button, Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/u
 import { Spacing } from '@/constants/theme';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { isoDate, repeatLabel, type Category } from '@/lib/tasks';
+import { CATEGORY_META, isoDate, repeatLabel } from '@/lib/tasks';
 import {
   buildTaskRows,
   EXTRAS,
@@ -21,19 +21,6 @@ import {
 } from '@/lib/templates';
 import { useHousehold } from '@/providers/household';
 
-const CATEGORY_ICON: Partial<Record<Category, string>> = {
-  kitchen: '🍳',
-  cleaning: '🧽',
-  tidying: '🧸',
-  laundry: '👕',
-  shopping: '🛒',
-  waste: '♻️',
-  heating: '🔥',
-  garden: '🌿',
-  plants: '🪴',
-  pets: '🐾',
-  planning: '📋',
-};
 
 /**
  * A1/F2: Vorlagen nach Kategorien, einklappbar. Drei Fragen blenden Heizen, Garten und Haustiere ein.
@@ -132,7 +119,7 @@ export default function Setup() {
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
                 style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <ThemedText type="smallBold">{`${CATEGORY_ICON[g.category] ?? '•'}  ${g.label}`}</ThemedText>
+                <ThemedText type="smallBold">{`${CATEGORY_META[g.category].icon}  ${g.label}`}</ThemedText>
                 <Hint>{`${on} von ${g.items.length}  ${expanded ? '▾' : '▸'}`}</Hint>
               </Pressable>
             </View>

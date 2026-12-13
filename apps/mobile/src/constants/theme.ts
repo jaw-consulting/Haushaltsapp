@@ -7,20 +7,37 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/** Auftrag 11 (U6): warme, freundliche Farben; Karten heben sich vom Hintergrund ab. */
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#1B1D22',
+    background: '#F4F3EF',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#E7E5DF',
+    textSecondary: '#6A6E76',
+    border: '#E4E2DC',
+    accent: '#14916F',
+    accentSoft: '#DDF3EB',
+    onAccent: '#FFFFFF',
+    warning: '#C76A00',
+    warningSoft: '#FFF0DB',
+    danger: '#D2423B',
+    tabBar: '#FFFFFF',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: '#F2F3F5',
+    background: '#111316',
+    backgroundElement: '#1C1F24',
+    backgroundSelected: '#2A2E35',
+    textSecondary: '#A3A8B0',
+    border: '#2C3038',
+    accent: '#3CC79E',
+    accentSoft: '#173A30',
+    onAccent: '#0B1F18',
+    warning: '#F0A443',
+    warningSoft: '#3A2A14',
+    danger: '#F26D66',
+    tabBar: '#181B1F',
   },
 } as const;
 
@@ -62,4 +79,8 @@ export const Spacing = {
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const MaxContentWidth = 1100;
+/** Tippflächen nach Apple/Google-Richtlinien (U2). */
+export const TouchTarget = 44;
+/** Ab dieser Breite: Navigation seitlich, Inhalt zweispaltig (U1). */
+export const WideBreakpoint = 700;
