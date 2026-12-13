@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -10,6 +11,7 @@ import { useHousehold } from '@/providers/household';
 
 export default function Home() {
   const { household, members, me, isAdmin } = useHousehold();
+  const plus = usePlus();
   if (!household) return null;
 
   // S7: Single-Haushalt ohne Fairness-Übersicht
@@ -49,6 +51,19 @@ export default function Home() {
           <Button title="Person ohne Login hinzufügen" variant="secondary" onPress={() => router.push('/add-person')} />
         </View>
       ) : null}
+
+      <Pressable onPress={() => router.push('/plus')} accessibilityRole="button">
+        <Card>
+          <ThemedText type="smallBold">Haushalt Plus</ThemedText>
+          <Hint>
+            {plus.active
+              ? plus.trial
+                ? `Gratis-Test: noch ${plus.daysLeft} ${plus.daysLeft === 1 ? 'Tag' : 'Tage'}`
+                : 'Aktiv für alle im Haushalt'
+              : 'Nicht aktiv. Alles bleibt lesbar.'}
+          </Hint>
+        </Card>
+      </Pressable>
 
       <Card>
         <ThemedText type="smallBold">Aktive Module</ThemedText>

@@ -36,6 +36,8 @@ export type Household = {
   enabled_modules: ModuleKey[];
   household_type: HouseholdType | null;
   created_at: string;
+  plus_until: string;
+  plus_source: 'trial' | 'store' | 'gift';
 };
 
 export type Member = {
@@ -86,9 +88,12 @@ export type Thanks = { id: string; completion_id: string; member_id: string };
 
 export type Comment = { id: string; task_id: string; member_id: string | null; body: string; created_at: string };
 
+export type ShoppingList = { id: string; household_id: string; name: string; created_at: string };
+
 export type ShoppingItem = {
   id: string;
   household_id: string;
+  list_id?: string | null;
   title: string;
   note: string | null;
   checked_at: string | null;

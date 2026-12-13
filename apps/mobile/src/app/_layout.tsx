@@ -57,6 +57,7 @@ function RootStack() {
         <Stack.Screen name="modules" options={{ title: 'Module' }} />
         <Stack.Screen name="member/[id]" options={{ title: 'Mitglied' }} />
         <Stack.Screen name="consent" options={{ title: 'Statistik', presentation: 'modal', gestureEnabled: false }} />
+        <Stack.Screen name="plus" options={{ title: 'Haushalt Plus', presentation: 'modal' }} />
         <Stack.Screen name="export" options={{ title: 'Daten exportieren' }} />
         <Stack.Screen name="leave" options={{ title: 'Haushalt verlassen', presentation: 'modal' }} />
         <Stack.Screen name="delete-household" options={{ title: 'Haushalt löschen', presentation: 'modal' }} />

@@ -107,3 +107,10 @@ supabase functions deploy delete-account
 - **Export (D7):** Bildschirm «Daten exportieren»: PDF-Bericht und CSV pro Bereich (Semikolon, UTF-8 mit BOM, Daten als TT.MM.JJJJ).
 - **Löschen (D7):** Konto löschen in der App (siehe Sonderfälle). **Backups:** Aufbewahrung im Supabase-Plan höchstens 30 Tage wählen (Pro: 7 Tage). Eigene Datenbank-Dumps nicht länger als 30 Tage behalten.
 - **Statistik (D8):** `profiles.analytics_consent` (null = noch nicht gefragt, Zeitpunkt in `analytics_consent_at`). Die App fragt einmal nach dem Einrichten, Standard ist «nein», abschaltbar unter Einstellungen.
+
+## Haushalt Plus (Auftrag 7)
+
+- `households.plus_until` (+ `plus_source` trial|store|gift): beim Erstellen automatisch 30 Tage Testphase. Die App kann das Feld nicht ändern.
+- `has_plus(haushalt)`: Plus aktiv. Trigger `plus_required` verhindert **neue** Einträge in Plus-Bereichen ohne Plus: Projekte, Bau-Teilaufgaben, Kosten, Handwerker, Belege (auch Upload in den Speicher), Sparziele, Einzahlungen, weitere Einkaufslisten und deren Einträge. Lesen, Bearbeiten, Abhaken und Löschen bleiben möglich.
+- Mehrere Einkaufslisten: `shopping_lists`, `shopping_items.list_id` (null = Hauptliste, immer gratis).
+- **Noch offen:** Kauf als In-App-Abo (App Store / Google Play). Braucht die Store-Konten; danach setzt ein Server-Webhook `plus_until` und `plus_source = 'store'`.

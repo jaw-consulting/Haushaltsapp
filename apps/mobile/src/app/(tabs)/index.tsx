@@ -22,7 +22,7 @@ export default function Today() {
     q.is('archived_at', null).is('done_at', null).lte('due_on', today).order('due_on'),
   [today]);
   const offered = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.is('archived_at', null).not('swap_offered_by', 'is', null));
-  const shopping = useLive<ShoppingItem>('shopping_items', 'id, title, checked_at', (q) => q.is('checked_at', null));
+  const shopping = useLive<ShoppingItem>('shopping_items', 'id, title, checked_at', (q) => q.is('checked_at', null).is('list_id', null));
   const recent = useLive<Completion>('completions', 'id, task_id, member_id, points, completed_at', (q) =>
     q.order('completed_at', { ascending: false }).limit(5));
   const thanks = useLive<Thanks>('thanks', 'id, completion_id, member_id');
