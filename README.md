@@ -68,3 +68,11 @@ Morgen-Push (Zeit pro Person), einmalige Wiedererinnerung an Überfälliges, Ans
 1. Expo-Konto anlegen, in `apps/mobile` `npx eas init` ausführen (setzt `extra.eas.projectId` in app.json).
 2. Edge Function `notify` deployen und das Secret `CRON_SECRET` (zufälliger langer Wert) setzen.
 3. `supabase/setup/push_cron.sql` im SQL-Editor ausführen (vorher die zwei Vault-Werte eintragen).
+
+## Datenmodell (Auftrag 3: Bau & Umbau)
+
+- `projects` (Status Idee/geplant/in Arbeit/erledigt, Budget in CHF, Verantwortliche Person, Termin).
+- Teilaufgaben sind `tasks` mit `module = 'renovation'` und `project_id`; sie erscheinen in «Heute», haben Verlauf und Kommentare.
+- `expenses` (Offerte, Rechnung, Einkauf), `attachments` (privater Storage-Bucket `attachments`, Pfad `<haushalt>/<projekt>/<datei>`),
+  `contacts` und `project_contacts` (Handwerker).
+- RPC `project_summary`: Offerten, effektive Kosten, offene/erledigte Teilaufgaben, nächster Termin.

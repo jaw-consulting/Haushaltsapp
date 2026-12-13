@@ -52,6 +52,7 @@ export type Task = {
   id: string;
   household_id: string;
   module: 'chores' | 'renovation';
+  project_id: string | null;
   title: string;
   category: Category;
   effort: Effort;
@@ -98,4 +99,54 @@ export type ShoppingItem = {
 export type Absence = { id: string; member_id: string; starts_on: string; ends_on: string; reason: string | null };
 
 export const TASK_COLUMNS =
-  'id, household_id, module, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at';
+  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at';
+
+export type Project = {
+  id: string;
+  household_id: string;
+  title: string;
+  description: string | null;
+  status: import('./projects').ProjectStatus;
+  owner_id: string | null;
+  starts_on: string | null;
+  due_on: string | null;
+  budget: number | null;
+  currency: string;
+  archived_at: string | null;
+  created_at: string;
+};
+
+export type ProjectSummary = {
+  project_id: string;
+  offered: number;
+  spent: number;
+  open_tasks: number;
+  done_tasks: number;
+  next_due: string | null;
+};
+
+export type Expense = {
+  id: string;
+  project_id: string;
+  kind: import('./projects').ExpenseKind;
+  title: string;
+  amount: number;
+  spent_on: string;
+  contact_id: string | null;
+  paid: boolean;
+};
+
+export type Contact = { id: string; household_id: string; name: string; trade: string | null; phone: string | null; email: string | null; notes: string | null };
+
+export type Attachment = {
+  id: string;
+  project_id: string;
+  expense_id: string | null;
+  storage_path: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_at: string;
+};
+
+export const PROJECT_COLUMNS = 'id, household_id, title, description, status, owner_id, starts_on, due_on, budget, currency, archived_at, created_at';

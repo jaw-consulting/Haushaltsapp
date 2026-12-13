@@ -21,7 +21,7 @@ export default function Tasks() {
   const [status, setStatus] = useState<StatusFilter>('all');
 
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
-    q.is('archived_at', null).is('done_at', null).order('due_on', { nullsFirst: false }));
+    q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }));
   const { complete, undo, toast, hide } = useComplete(tasks.reload);
 
   const filtered = useMemo(

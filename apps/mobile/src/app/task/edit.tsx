@@ -14,7 +14,7 @@ import { useHousehold } from '@/providers/household';
 
 /** Neues Ämtli (ohne id) oder bearbeiten (mit id). */
 export default function EditTask() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, projectId } = useLocalSearchParams<{ id?: string; projectId?: string }>();
   const { household, members } = useHousehold();
   const areas = useLive<Area>('areas', 'id, household_id, name, member_id', (q) => q.order('name'));
   const today = isoDate(new Date());
@@ -26,7 +26,8 @@ export default function EditTask() {
   const [assignee, setAssignee] = useState<string | null>(null);
   const [rotation, setRotation] = useState<string[]>([]);
   const [areaId, setAreaId] = useState<string | null>(null);
-  const [repeatUnit, setRepeatUnit] = useState<RepeatUnit>('week');
+  // Bau-Teilaufgaben sind meist einmalig, Ämtli meist wiederkehrend
+  const [repeatUnit, setRepeatUnit] = useState<RepeatUnit>(projectId ? 'none' : 'week');
   const [repeatEvery, setRepeatEvery] = useState(1);
   const [due, setDue] = useState<string | null>(today);
   const [original, setOriginal] = useState<Task | null>(null);
@@ -80,6 +81,7 @@ export default function EditTask() {
       repeat_unit: repeatUnit,
       repeat_every: repeatEvery,
       due_on: due,
+      ...(projectId && !id ? { module: 'renovation' as const, project_id: projectId } : {}),
     };
     // Zuweisung nur mitschicken, wenn sie geändert wurde, damit laufende Vertretungen erhalten bleiben
     const sameAssignment =

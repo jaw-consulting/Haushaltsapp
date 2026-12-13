@@ -46,6 +46,10 @@ function RootStack() {
         <Stack.Screen name="areas" options={{ title: 'Ressorts' }} />
         <Stack.Screen name="absence" options={{ title: 'Abwesenheit' }} />
         <Stack.Screen name="settings" options={{ title: 'Erinnerungen' }} />
+        <Stack.Screen name="project/[id]" options={{ title: 'Projekt' }} />
+        <Stack.Screen name="project/edit" options={{ title: 'Projekt', presentation: 'modal' }} />
+        <Stack.Screen name="project/expense" options={{ title: 'Kosten', presentation: 'modal' }} />
+        <Stack.Screen name="contacts" options={{ title: 'Handwerker' }} />
         <Stack.Screen name="invite" options={{ title: 'Mitglieder einladen', presentation: 'modal' }} />
         <Stack.Screen name="add-person" options={{ title: 'Person ohne Login', presentation: 'modal' }} />
         <Stack.Screen name="modules" options={{ title: 'Module' }} />
