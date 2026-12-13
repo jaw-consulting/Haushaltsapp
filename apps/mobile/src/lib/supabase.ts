@@ -18,7 +18,8 @@ export const supabase = createClient(url, key, {
     storage: authStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: false,
+    // Web: Link aus "Passwort vergessen" / E-Mail-Bestätigung meldet direkt an
+    detectSessionInUrl: Platform.OS === 'web',
   },
 });
 

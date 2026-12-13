@@ -1,10 +1,11 @@
+import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { Platform, Share, Text } from 'react-native';
 
-import { Button, Card, ErrorText, Hint, Loading, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Hint, Loading, Screen } from '@/components/ui';
+import { shareUrl } from '@/lib/auth-links';
 import { friendlyError } from '@/lib/errors';
 import { daysLeft, invitePath } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
@@ -17,6 +18,8 @@ export default function Invite() {
   const person = memberId ? members.find((m) => m.id === memberId) : undefined;
   const [invite, setInvite] = useState<{ token: string; expires_at: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [copied, setCopied] = useState(false);
 
   async function requestInvite() {
     if (memberId) return supabase.rpc('create_member_invitation', { p_member_id: memberId, p_valid_days: 14 });
@@ -32,6 +35,7 @@ export default function Invite() {
   async function create() {
     setError(null);
     setInvite(null);
+    setCopied(false);
     apply(await requestInvite());
   }
 
@@ -60,31 +64,59 @@ export default function Invite() {
   }
   if (!invite) return <Loading />;
 
-  const link = Linking.createURL(invitePath(invite.token));
+  const link = shareUrl(invitePath(invite.token));
+  const message = person
+    ? `Hallo ${person.display_name}, hier ist dein Zugang zu unserem Haushalt «${household!.name}». Öffne den Link, erstelle ein Konto und du bist dabei: ${link}`
+    : `Tritt unserem Haushalt «${household!.name}» bei. Öffne den Link, erstelle ein Konto und du bist dabei: ${link}`;
+  const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
+
+  function sendMail() {
+    const subject = `Einladung zum Haushalt «${household!.name}»`;
+    Linking.openURL(`mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`);
+  }
+
+  async function copy() {
+    await Clipboard.setStringAsync(link);
+    setCopied(true);
+  }
+
+  async function share() {
+    // Web ohne Teilen-Funktion (z. B. Desktop-Browser): Link kopieren
+    if (Platform.OS === 'web' && !(typeof navigator !== 'undefined' && 'share' in navigator)) return copy();
+    try {
+      await Share.share({ message });
+    } catch {
+      await copy();
+    }
+  }
 
   return (
     <Screen>
-      <Hint>Lass die Person den QR-Code mit der Handykamera scannen oder schick ihr den Link.</Hint>
+      <Hint>
+        {person
+          ? `Lade ${person.display_name} ein. Wer den Link öffnet, erstellt ein Konto und übernimmt «${person.display_name}» mit allen Ämtli und dem Verlauf. Gültig ${daysLeft(invite.expires_at)} Tage, nur einmal.`
+          : `Wer den Link öffnet, erstellt ein Konto und ist danach direkt in eurem Haushalt. Gültig ${daysLeft(invite.expires_at)} Tage.`}
+      </Hint>
       <Card>
-        <View style={{ alignItems: 'center', padding: 16, backgroundColor: '#fff', borderRadius: 12 }}>
-          <QRCode value={link} size={220} />
-        </View>
-        <Hint>
-          {person
-            ? `Gültig für ${daysLeft(invite.expires_at)} Tage und nur einmal. Wer den Link öffnet, übernimmt «${person.display_name}» mit allen Ämtli und dem Verlauf.`
-            : `Gültig für ${daysLeft(invite.expires_at)} Tage. Alle mit diesem Link können beitreten, bis er abläuft.`}
-        </Hint>
+        <Field
+          label="Per E-Mail einladen"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="name@beispiel.ch"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+        />
+        <Button title="E-Mail schreiben" onPress={sendMail} disabled={!validEmail} />
+        <Hint>Öffnet dein Mailprogramm mit fertigem Text und Link.</Hint>
       </Card>
-      <Button
-        title="Link teilen"
-        onPress={() =>
-          Share.share({
-            message: person
-              ? `Hallo ${person.display_name}, hier ist dein Zugang zu unserem Haushalt «${household!.name}»: ${link}`
-              : `Tritt unserem Haushalt «${household!.name}» bei: ${link}`,
-          })
-        }
-      />
+      <Card>
+        <Text selectable style={{ fontSize: 13, color: '#687076' }}>
+          {link}
+        </Text>
+        <Button title="Link teilen (z. B. WhatsApp)" onPress={share} />
+        <Button title={copied ? 'Link kopiert' : 'Link kopieren'} variant="secondary" onPress={copy} />
+      </Card>
       <Button title="Link ungültig machen und neuen erstellen" variant="danger" onPress={revoke} />
     </Screen>
   );

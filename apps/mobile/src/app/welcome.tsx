@@ -1,9 +1,17 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 
 import { Button, Hint, Screen, Title } from '@/components/ui';
+import { pendingInvite } from '@/lib/pending-invite';
 import { supabase } from '@/lib/supabase';
 
 export default function Welcome() {
+  // Wer über eine Einladung kam, landet nach dem Registrieren direkt wieder dort
+  useEffect(() => {
+    const token = pendingInvite();
+    if (token) router.replace(`/join/${token}`);
+  }, []);
+
   return (
     <Screen>
       <Title>Los geht’s</Title>

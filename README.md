@@ -34,16 +34,23 @@ alle Migrationen und danach die Tests ein. Ein Fehlschlag bricht mit `FEHLGESCHL
 
 ## Einmalige Einrichtung in Supabase
 
-1. **E-Mail-Code statt Link:** Authentication → Email Templates → «Magic Link»: im Text `{{ .Token }}` einfügen,
-   z. B. `Dein Anmeldecode: <b>{{ .Token }}</b>`. Die App fragt den 6-stelligen Code ab.
-2. **E-Mail-Versand:** Der eingebaute Versand von Supabase schickt nur wenige Mails pro Stunde und nur an Mitglieder
+Anmeldung: E-Mail und Passwort (Auftrag 9), dazu Apple/Google. Die App zeigt Apple/Google nur, wenn der Anbieter in
+Supabase eingeschaltet ist (liest `/auth/v1/settings`).
+
+1. **Ohne eigenen SMTP:** Authentication → Sign In / Providers → Email → «Confirm email» aus. Sonst braucht jede
+   Registrierung eine Mail, und der eingebaute Versand erreicht eingeladene Personen nicht.
+2. **Rücksprung-Adressen:** Authentication → URL Configuration: Site URL = Web-Adresse,
+   Redirect URLs: `https://haushaltsapp-jaw.netlify.app/**` und `haushaltsapp://**` (App).
+3. **Apple/Google (optional):** Authentication → Sign In / Providers → Google bzw. Apple mit Client-ID/Secret aus
+   Google Cloud bzw. Apple Developer. Callback-URL steht dort.
+4. **E-Mail-Versand:** Der eingebaute Versand von Supabase schickt nur wenige Mails pro Stunde und nur an Mitglieder
    der Supabase-Organisation. Für echte Nutzer einen eigenen SMTP-Dienst eintragen (Authentication → SMTP).
 
 ## Datenmodell (Auftrag 1)
 
 - `households`: Name, `enabled_modules` (`chores` immer, `renovation`, `savings`)
 - `members`: Mitglied eines Haushalts; `user_id` leer = Person ohne Login (z. B. Kind); Rolle `admin` oder `member`
-- `invitations`: Token für Link/QR, Ablaufdatum, widerrufbar
+- `invitations`: Token für den Einladungslink (per Mail oder Teilen), Ablaufdatum, widerrufbar
 
 Regeln, die die Datenbank durchsetzt: nur Mitglieder sehen ihren Haushalt; nur Admins laden ein, ändern Module und
 verwalten Mitglieder; Ämtli ist nicht abwählbar; jeder Haushalt behält mindestens eine Admin-Person.

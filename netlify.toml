@@ -6,6 +6,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Einladungslinks zeigen auf diese Adresse (öffentlich, kein Geheimnis)
+  EXPO_PUBLIC_WEB_URL = "https://haushaltsapp-jaw.netlify.app"
 
 [[redirects]]
   from = "/*"

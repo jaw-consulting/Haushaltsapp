@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { SignInForm } from '@/components/sign-in-form';
 import { Button, Card, ErrorText, Field, Hint, Loading, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
-import { daysLeft, parseInviteToken } from '@/lib/invite';
+import { daysLeft, invitePath, parseInviteToken } from '@/lib/invite';
+import { forgetInvite, rememberInvite } from '@/lib/pending-invite';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 import { useHousehold } from '@/providers/household';
@@ -20,6 +21,16 @@ export default function Join() {
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Ohne Konto: Einladung merken, damit sie nach dem Registrieren wieder erscheint
+  useEffect(() => {
+    if (token && !session) rememberInvite(token);
+  }, [token, session]);
+
+  // Erledigt (beigetreten, schon dabei, ungültig): nicht mehr dorthin zurückführen
+  useEffect(() => {
+    if (preview === null || preview?.already_member || preview?.is_valid === false) forgetInvite();
+  }, [preview]);
 
   useEffect(() => {
     if (!session || !token) return;
@@ -42,8 +53,8 @@ export default function Join() {
     return (
       <Screen>
         <Title>Du wurdest eingeladen</Title>
-        <Hint>Melde dich an, um dem Haushalt beizutreten.</Hint>
-        <SignInForm />
+        <Hint>Erstelle ein Konto oder melde dich an. Danach trittst du dem Haushalt mit einem Tipp bei.</Hint>
+        <SignInForm returnPath={invitePath(token)} />
       </Screen>
     );
   }
@@ -100,6 +111,7 @@ export default function Join() {
       setError(friendlyError(error));
       return;
     }
+    forgetInvite();
     await refresh();
     router.replace('/');
   }
