@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { tr } from '@/i18n';
 
 import HeuteWidget from '@/widgets/heute';
 import { widgetProps } from '@/lib/widget-data';
@@ -26,12 +27,12 @@ import { useHousehold } from '@/providers/household';
 /** U3: höchstens so viele Ämtli stehen offen da, der Rest liegt unter "Diese Woche". */
 const MAX_NOW = 5;
 
-const DAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const DAYS = [tr('Sonntag'), tr('Montag'), tr('Dienstag'), tr('Mittwoch'), tr('Donnerstag'), tr('Freitag'), tr('Samstag')];
+const MONTHS = [tr('Januar'), tr('Februar'), tr('März'), tr('April'), tr('Mai'), tr('Juni'), tr('Juli'), tr('August'), tr('September'), tr('Oktober'), tr('November'), tr('Dezember')];
 
 function greeting(d: Date) {
   const h = d.getHours();
-  return h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend';
+  return h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
 }
 
 const EFFORT_ORDER = { s: 0, m: 1, l: 2 } as const;
@@ -112,7 +113,7 @@ export default function Today() {
   // S4: freundlicher Vorschlag statt roter Rangliste
   const stuck = groups.now.find((t) => rescueDays(t.due_on, today) > 0);
   const swaps = offered.rows.filter((t) => t.swap_offered_by !== me?.id);
-  const titleOf = (id: string) => recentTasks.rows.find((t) => t.id === id)?.title ?? 'Ämtli';
+  const titleOf = (id: string) => recentTasks.rows.find((t) => t.id === id)?.title ?? tr('Ämtli');
   const nextUp = groups.week[0];
 
   async function sayThanks(c: Completion) {
@@ -134,66 +135,66 @@ export default function Today() {
         </ProgressRing>
         <View style={{ flex: 1 }}>
           <ThemedText style={{ fontWeight: 800, fontSize: 18 }}>
-            {allDone ? 'Alles erledigt für heute' : `Noch ${groups.mineNowCount} Ämtli für dich`}
+            {allDone ? tr('Alles erledigt für heute') : tr('Noch {0} Ämtli für dich', groups.mineNowCount)}
           </ThemedText>
           <Hint>
             {allDone
-              ? 'Geniess den Rest des Tages.'
+              ? tr('Geniess den Rest des Tages.')
               : doneToday > 0
-                ? `${doneToday} schon geschafft. Weiter so!`
-                : 'Kreis antippen oder nach rechts wischen zum Abhaken.'}
+                ? tr('{0} schon geschafft. Weiter so!', doneToday)
+                : tr('Kreis antippen oder nach rechts wischen zum Abhaken.')}
           </Hint>
         </View>
       </Card>
       <ListGroup>
-        <ListRow icon="today" title="Ich hab 10 Minuten" hint="Kleine Ämtli mit Timer" onPress={() => router.push('/quick-round')} />
+        <ListRow icon="today" title={tr('Ich hab 10 Minuten')} hint={tr('Kleine Ämtli mit Timer')} onPress={() => router.push('/quick-round')} />
         {new Date().getDay() === 0 || new Date().getDay() === 6 ? (
           <ListRow
             icon="users"
-            title="Woche verteilen"
-            hint="2 Minuten: Ich mach's, Du, Später"
+            title={tr('Woche verteilen')}
+            hint={tr('2 Minuten: Ich mach\'s, Du, Später')}
             onPress={() => router.push('/plan-week')}
           />
         ) : null}
         <ListRow
           icon="check"
-          title="Erledigt eintragen"
-          hint="Etwas Ungeplantes gemacht? Zählt auch."
+          title={tr('Erledigt eintragen')}
+          hint={tr('Etwas Ungeplantes gemacht? Zählt auch.')}
           onPress={() => router.push('/log-done')}
         />
         {kidClaims.rows.length > 0 ? (
           <ListRow
             icon="star"
-            title={`${kidClaims.rows.length} von Kindern gemeldet`}
-            hint="Bestätigen gibt Sterne"
+            title={tr('{0} von Kindern gemeldet', kidClaims.rows.length)}
+            hint={tr('Bestätigen gibt Sterne')}
             onPress={() => router.push('/kids/parents')}
           />
         ) : null}
       </ListGroup>
 
       {allDone && !emptyHousehold ? (
-        <Celebration next={nextUp ? `Als Nächstes: ${nextUp.title}, ${dueLabel(nextUp.due_on, today)}` : null} />
+        <Celebration next={nextUp ? tr('Als Nächstes: {0}, {1}', nextUp.title, dueLabel(nextUp.due_on, today)) : null} />
       ) : null}
 
       {emptyHousehold ? (
         <Card>
-          <ThemedText style={{ fontWeight: 700 }}>Noch keine Ämtli</ThemedText>
-          <Hint>Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.</Hint>
-          <Button title="Ämtli auswählen" onPress={() => router.push('/setup')} />
+          <ThemedText style={{ fontWeight: 700 }}>{tr('Noch keine Ämtli')}</ThemedText>
+          <Hint>{tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}</Hint>
+          <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
         </Card>
       ) : null}
 
       {stuck ? (
         <Card style={{ backgroundColor: theme.warningSoft }}>
-          <ThemedText style={{ fontWeight: 700 }}>{`«${stuck.title}» wartet seit ${rescueDays(stuck.due_on, today)} Tagen`}</ThemedText>
-          <Hint>Verschieben, tauschen oder seltener machen? Alles ist okay.</Hint>
-          <Button title="Ansehen" variant="secondary" onPress={() => router.push({ pathname: '/task/[id]', params: { id: stuck.id } })} />
+          <ThemedText style={{ fontWeight: 700 }}>{tr('«{0}» wartet seit {1} Tagen', stuck.title, rescueDays(stuck.due_on, today))}</ThemedText>
+          <Hint>{tr('Verschieben, tauschen oder seltener machen? Alles ist okay.')}</Hint>
+          <Button title={tr('Ansehen')} variant="secondary" onPress={() => router.push({ pathname: '/task/[id]', params: { id: stuck.id } })} />
         </Card>
       ) : null}
 
       {groups.now.length > 0 ? (
         <>
-          <SectionTitle>Jetzt dran</SectionTitle>
+          <SectionTitle>{tr('Jetzt dran')}</SectionTitle>
           <ListGroup>
             {groups.now.map((t) => (
               <TaskRow key={t.id} task={t} members={members} onComplete={complete} showAssignee={!!t.stand_in_for} />
@@ -207,7 +208,7 @@ export default function Today() {
           <GroupHeader
             icon="📅"
             iconBg={theme.accentSoft}
-            title="Diese Woche"
+            title={tr('Diese Woche')}
             count={`${groups.week.length} weitere Ämtli`}
             open={weekOpen}
             onToggle={() => setWeekOpen((o) => !o)}
@@ -236,7 +237,7 @@ export default function Today() {
 
       {groups.kids.length > 0 ? (
         <>
-          <SectionTitle>Für die Kinder</SectionTitle>
+          <SectionTitle>{tr('Für die Kinder')}</SectionTitle>
           <ListGroup>
             {groups.kids.map((t) => (
               <TaskRow key={t.id} task={t} members={members} onComplete={(x) => complete(x, x.assignee_id ?? undefined)} />
@@ -247,14 +248,14 @@ export default function Today() {
 
       {groups.open.length > 0 || swaps.length > 0 ? (
         <>
-          <SectionTitle>Wer übernimmt?</SectionTitle>
+          <SectionTitle>{tr('Wer übernimmt?')}</SectionTitle>
           <ListGroup>
             {[...swaps, ...groups.open].slice(0, 3).map((t) => (
               <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
             ))}
           </ListGroup>
           {groups.open.length + swaps.length > 3 ? (
-            <Button title={`Alle ${groups.open.length + swaps.length} ansehen`} variant="ghost" onPress={() => router.navigate('/tasks')} />
+            <Button title={tr('Alle {0} ansehen', groups.open.length + swaps.length)} variant="ghost" onPress={() => router.navigate('/tasks')} />
           ) : null}
         </>
       ) : null}
@@ -264,8 +265,8 @@ export default function Today() {
           icon="cart"
           title={
             shopping.rows.length === 0
-              ? 'Einkaufsliste ist leer'
-              : `Einkaufen: ${shopping.rows.length} ${shopping.rows.length === 1 ? 'Sache' : 'Sachen'}`
+              ? tr('Einkaufsliste ist leer')
+              : tr('Einkaufen: {0} {1}', shopping.rows.length, shopping.rows.length === 1 ? tr('Sache') : tr('Sachen'))
           }
           hint={
             shopping.rows.length
@@ -273,15 +274,15 @@ export default function Today() {
                   .slice(0, 3)
                   .map((s) => s.title)
                   .join(', ') + (shopping.rows.length > 3 ? ' …' : '')
-              : 'Tippe zum Ergänzen'
+              : tr('Tippe zum Ergänzen')
           }
           onPress={() => router.navigate('/shopping')}
         />
         {groups.others.length > 0 ? (
           <ListRow
             icon="users"
-            title={`Bei den anderen: ${groups.others.length} Ämtli heute`}
-            hint="Alle Ämtli ansehen"
+            title={tr('Bei den anderen: {0} Ämtli heute', groups.others.length)}
+            hint={tr('Alle Ämtli ansehen')}
             onPress={() => router.navigate('/tasks')}
           />
         ) : null}
@@ -289,7 +290,7 @@ export default function Today() {
 
       {recent.rows.length > 0 ? (
         <>
-          <SectionTitle>Zuletzt erledigt</SectionTitle>
+          <SectionTitle>{tr('Zuletzt erledigt')}</SectionTitle>
           <ListGroup>
             {recent.rows.slice(0, 3).map((c) => {
               const count = thanks.rows.filter((t) => t.completion_id === c.id).length;
@@ -305,7 +306,7 @@ export default function Today() {
                     onPress={() => !own && sayThanks(c)}
                     disabled={own}
                     accessibilityRole="button"
-                    accessibilityLabel={mineThanks ? 'Danke zurücknehmen' : 'Danke sagen'}
+                    accessibilityLabel={mineThanks ? tr('Danke zurücknehmen') : tr('Danke sagen')}
                     style={[
                       styles.thanks,
                       { backgroundColor: mineThanks ? theme.warningSoft : theme.backgroundSelected, opacity: own && count === 0 ? 0.4 : 1 },
@@ -315,7 +316,7 @@ export default function Today() {
                 </View>
               );
             })}
-            <ListRow icon="list" title="Ganzer Verlauf" onPress={() => router.push('/history')} />
+            <ListRow icon="list" title={tr('Ganzer Verlauf')} onPress={() => router.push('/history')} />
           </ListGroup>
         </>
       ) : null}
@@ -326,13 +327,13 @@ export default function Today() {
     <View style={{ flex: 1 }}>
       <TabScreen
         title={`${greeting(now)}${me ? `, ${me.display_name}` : ''}`}
-        subtitle={`${DAYS[now.getDay()]}, ${now.getDate()}. ${MONTHS[now.getMonth()]}`}>
+        subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}>
         <Columns>
           {main}
           {side}
         </Columns>
       </TabScreen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? 'Rückgängig' : undefined} onAction={undo} onHide={hide} />
+      <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
     </View>
   );
 }
@@ -349,12 +350,12 @@ function Celebration({ next }: { next: string | null }) {
       <Animated.Text style={{ fontSize: 56, transform: [{ scale }] }} accessibilityElementsHidden>
         🎉
       </Animated.Text>
-      <ThemedText style={{ fontWeight: 800, fontSize: 20, textAlign: 'center' }}>Super gemacht!</ThemedText>
-      <Hint>{next ?? 'Für diese Woche ist bei dir nichts mehr offen.'}</Hint>
+      <ThemedText style={{ fontWeight: 800, fontSize: 20, textAlign: 'center' }}>{tr('Super gemacht!')}</ThemedText>
+      <Hint>{next ?? tr('Für diese Woche ist bei dir nichts mehr offen.')}</Hint>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.one, minHeight: TouchTarget }}>
         <Icon name="star" size={18} color={theme.accent} />
         <ThemedText type="small" style={{ color: theme.accent, fontWeight: 700 }}>
-          Danke im Namen des ganzen Haushalts
+          {tr('Danke im Namen des ganzen Haushalts')}
         </ThemedText>
       </View>
     </Card>

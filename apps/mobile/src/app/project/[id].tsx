@@ -1,6 +1,7 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { PhaseTimeline } from '@/components/bau-bits';
 import { DrawingCanvas } from '@/components/drawing-canvas';
@@ -142,15 +143,15 @@ export default function ProjectDetail() {
   async function toShopping() {
     const ids = materials.rows.filter((m) => materialState(m) === 'open').map((m) => m.id);
     const { data, error } = await supabase.rpc('materials_to_shopping', { p_ids: ids });
-    setMessage(error ? friendlyError(error) : `${data ?? ids.length} in die Einkaufsliste übernommen`);
+    setMessage(error ? friendlyError(error) : tr('{0} in die Einkaufsliste übernommen', data ?? ids.length));
     materials.reload();
   }
 
   function remove() {
-    Alert.alert('Projekt löschen?', `«${p.title}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.`, [
-      { text: 'Abbrechen', style: 'cancel' },
+    Alert.alert(tr('Projekt löschen?'), tr('«{0}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.', p.title), [
+      { text: tr('Abbrechen'), style: 'cancel' },
       {
-        text: 'Löschen',
+        text: tr('Löschen'),
         style: 'destructive',
         onPress: async () => {
           const paths = attachments.rows.map((a) => a.storage_path);
@@ -169,9 +170,9 @@ export default function ProjectDetail() {
     <View style={{ flex: 1 }}>
       <Stack.Screen
         options={{
-          title: 'Projekt',
+          title: tr('Projekt'),
           headerRight: () => (
-            <HeaderButton title="Bearbeiten" onPress={() => router.push({ pathname: '/project/edit', params: { id: p.id } })} />
+            <HeaderButton title={tr('Bearbeiten')} onPress={() => router.push({ pathname: '/project/edit', params: { id: p.id } })} />
           ),
         }}
       />
@@ -184,14 +185,14 @@ export default function ProjectDetail() {
             <Chips options={PROJECT_STATUSES} value={p.status} onChange={setStatus} />
             {p.description ? <ThemedText>{p.description}</ThemedText> : null}
             <Card>
-              <Hint>{`Verantwortlich: ${memberName(members, p.owner_id) ?? 'niemand'}`}</Hint>
+              <Hint>{tr('Verantwortlich: {0}', memberName(members, p.owner_id) ?? 'niemand')}</Hint>
               <BudgetBar spent={s?.spent ?? 0} budget={p.budget} currency={p.currency} />
-              {s && Number(s.offered) > 0 ? <Hint>{`Offerten: ${formatMoney(Number(s.offered), p.currency)}`}</Hint> : null}
+              {s && Number(s.offered) > 0 ? <Hint>{tr('Offerten: {0}', formatMoney(Number(s.offered), p.currency))}</Hint> : null}
               <Hint>
                 {[
-                  `${open.length} Teilaufgaben offen`,
+                  tr('{0} Teilaufgaben offen', open.length),
                   time.total > 0 ? `${formatMinutes(time.total)} gearbeitet` : null,
-                  mat.open > 0 ? `${mat.open} Material zu kaufen` : null,
+                  mat.open > 0 ? tr('{0} Material zu kaufen', mat.open) : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -200,16 +201,16 @@ export default function ProjectDetail() {
             <SectionTitle
               right={
                 <Button
-                  title="Phase"
+                  title={tr('Phase')}
                   icon="plus"
                   variant="ghost"
                   onPress={() => router.push({ pathname: '/project/phase', params: { projectId: p.id } })}
                 />
               }>
-              Zeitachse
+              {tr('Zeitachse')}
             </SectionTitle>
             {phases.rows.length === 0 ? (
-              <Hint>Teile das Projekt in Phasen, z. B. Planen, Material besorgen, Bauen. Sie erscheinen hier als Zeitachse.</Hint>
+              <Hint>{tr('Teile das Projekt in Phasen, z. B. Planen, Material besorgen, Bauen. Sie erscheinen hier als Zeitachse.')}</Hint>
             ) : (
               <Card>
                 <PhaseTimeline
@@ -219,23 +220,23 @@ export default function ProjectDetail() {
                 />
               </Card>
             )}
-            <SectionTitle>Handwerker</SectionTitle>
+            <SectionTitle>{tr('Handwerker')}</SectionTitle>
             {linked.map((c) => (
               <Card key={c.id}>
                 <ThemedText type="smallBold">{c.name}</ThemedText>
                 {c.trade ? <Hint>{c.trade}</Hint> : null}
                 <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-                  {c.phone ? <Button title="Anrufen" variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
-                  {c.email ? <Button title="E-Mail" variant="secondary" onPress={() => Linking.openURL(`mailto:${c.email}`)} /> : null}
+                  {c.phone ? <Button title={tr('Anrufen')} variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
+                  {c.email ? <Button title={tr('E-Mail')} variant="secondary" onPress={() => Linking.openURL(`mailto:${c.email}`)} /> : null}
                 </View>
               </Card>
             ))}
             <Button
-              title="Handwerker verknüpfen"
+              title={tr('Handwerker verknüpfen')}
               variant="secondary"
               onPress={() => router.push({ pathname: '/contacts', params: { projectId: p.id } })}
             />
-            <Button title="Projekt löschen" variant="danger" onPress={remove} />
+            <Button title={tr('Projekt löschen')} variant="danger" onPress={remove} />
           </>
         ) : null}
 
@@ -246,17 +247,17 @@ export default function ProjectDetail() {
               if (!ph && list.length === 0 && phases.rows.length > 0) return null;
               return (
                 <View key={ph?.id ?? 'none'} style={{ gap: Spacing.two }}>
-                  <SectionTitle right={<Button title="Aufgabe" icon="plus" variant="ghost" onPress={() => goTask(ph?.id)} />}>
+                  <SectionTitle right={<Button title={tr('Aufgabe')} icon="plus" variant="ghost" onPress={() => goTask(ph?.id)} />}>
                     {ph
                       ? `${ph.title}${ph.done_at ? ' ✓' : ''}`
                       : phases.rows.length
-                        ? 'Ohne Phase'
-                        : `Teilaufgaben (${open.length} offen)`}
+                        ? tr('Ohne Phase')
+                        : tr('Teilaufgaben ({0} offen)', open.length)}
                   </SectionTitle>
                   {list.map((t) => (
                     <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
                   ))}
-                  {list.length === 0 ? <Hint>Keine offenen Aufgaben.</Hint> : null}
+                  {list.length === 0 ? <Hint>{tr('Keine offenen Aufgaben.')}</Hint> : null}
                 </View>
               );
             })}
@@ -279,14 +280,14 @@ export default function ProjectDetail() {
             <Card>
               <Hint>
                 {[
-                  `${materials.rows.length} Positionen`,
-                  mat.planned > 0 ? `geschätzt ${formatMoney(mat.planned, p.currency)}` : null,
+                  tr('{0} Positionen', materials.rows.length),
+                  mat.planned > 0 ? tr('geschätzt {0}', formatMoney(mat.planned, p.currency)) : null,
                   mat.bought > 0 ? `davon gekauft ${formatMoney(mat.bought, p.currency)}` : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
               </Hint>
-              {mat.open > 0 ? <Button title={`${mat.open} in die Einkaufsliste`} icon="cart" onPress={toShopping} /> : null}
+              {mat.open > 0 ? <Button title={tr('{0} in die Einkaufsliste', mat.open)} icon="cart" onPress={toShopping} /> : null}
             </Card>
             {materials.rows.length > 0 ? (
               <ListGroup>
@@ -301,7 +302,7 @@ export default function ProjectDetail() {
                         quantityLabel(m),
                         m.price != null ? formatMoney(Number(m.price), p.currency) : null,
                         phases.rows.find((x) => x.id === m.phase_id)?.title,
-                        st === 'bought' ? 'gekauft' : st === 'listed' ? 'auf der Einkaufsliste' : null,
+                        st === 'bought' ? 'gekauft' : st === 'listed' ? tr('auf der Einkaufsliste') : null,
                       ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -311,10 +312,10 @@ export default function ProjectDetail() {
                 })}
               </ListGroup>
             ) : (
-              <Hint>Erfasse, was du brauchst. Mit einem Tipp landet alles in der Einkaufsliste des Haushalts.</Hint>
+              <Hint>{tr('Erfasse, was du brauchst. Mit einem Tipp landet alles in der Einkaufsliste des Haushalts.')}</Hint>
             )}
             <Button
-              title="Material erfassen"
+              title={tr('Material erfassen')}
               icon="plus"
               variant="secondary"
               onPress={() => router.push({ pathname: '/project/material', params: { projectId: p.id } })}
@@ -350,7 +351,7 @@ export default function ProjectDetail() {
       </Screen>
       <Toast
         message={message ?? toast?.message ?? null}
-        action={!message && toast?.completionId ? 'Rückgängig' : undefined}
+        action={!message && toast?.completionId ? tr('Rückgängig') : undefined}
         onAction={undo}
         onHide={() => {
           setMessage(null);
@@ -376,7 +377,7 @@ function CostList({
 }) {
   return (
     <>
-      {expenses.length === 0 ? <Hint>Offerten, Rechnungen und Einkäufe mit Foto vom Beleg.</Hint> : null}
+      {expenses.length === 0 ? <Hint>{tr('Offerten, Rechnungen und Einkäufe mit Foto vom Beleg.')}</Hint> : null}
       {expenses.map((e) => (
         <Pressable
           key={e.id}
@@ -400,7 +401,7 @@ function CostList({
         </Pressable>
       ))}
       <Button
-        title="Kosten oder Offerte erfassen"
+        title={tr('Kosten oder Offerte erfassen')}
         variant="secondary"
         onPress={() => router.push({ pathname: '/project/expense', params: { projectId } })}
       />
@@ -435,7 +436,7 @@ function PlansSection({
       .insert({
         household_id: householdId,
         project_id: projectId,
-        title: `Skizze ${drawings.filter((d) => !d.attachment_id).length + 1}`,
+        title: tr('Skizze {0}', drawings.filter((d) => !d.attachment_id).length + 1),
         width: 1000,
         height: 700,
       })
@@ -466,7 +467,7 @@ function PlansSection({
         household_id: householdId,
         project_id: projectId,
         attachment_id: up.id,
-        title: file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || 'Plan',
+        title: file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 80) || tr('Plan'),
         width: w,
         height: h,
       })
@@ -479,11 +480,11 @@ function PlansSection({
 
   return (
     <>
-      <Hint>Lade Pläne oder Fotos hoch und zeichne Notizen, Pfeile und Masse ein. Oder skizziere selbst mit Massen.</Hint>
+      <Hint>{tr('Lade Pläne oder Fotos hoch und zeichne Notizen, Pfeile und Masse ein. Oder skizziere selbst mit Massen.')}</Hint>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
-        <Button title="Plan hochladen" icon="download" variant="secondary" loading={busy} onPress={async () => upload(await pickFile())} />
-        {Platform.OS !== 'web' ? <Button title="Foto" variant="secondary" onPress={async () => upload(await takePhoto())} /> : null}
-        <Button title="Neue Skizze" icon="plus" variant="secondary" onPress={newSketch} disabled={busy} />
+        <Button title={tr('Plan hochladen')} icon="download" variant="secondary" loading={busy} onPress={async () => upload(await pickFile())} />
+        {Platform.OS !== 'web' ? <Button title={tr('Foto')} variant="secondary" onPress={async () => upload(await takePhoto())} /> : null}
+        <Button title={tr('Neue Skizze')} icon="plus" variant="secondary" onPress={newSketch} disabled={busy} />
       </View>
       <ErrorText>{error}</ErrorText>
       <View style={styles.thumbGrid}>
@@ -494,7 +495,7 @@ function PlansSection({
               key={d.id}
               style={styles.thumb}
               accessibilityRole="button"
-              accessibilityLabel={`${d.attachment_id ? 'Plan' : 'Skizze'} ${d.title} öffnen`}
+              accessibilityLabel={tr('{0} {1} öffnen', d.attachment_id ? tr('Plan') : tr('Skizze'), d.title)}
               onPress={() => router.push({ pathname: '/project/drawing', params: { id: d.id } })}>
               <View pointerEvents="none">
                 <DrawingCanvas
@@ -508,19 +509,19 @@ function PlansSection({
               <ThemedText type="smallBold" numberOfLines={1}>
                 {d.title}
               </ThemedText>
-              <Hint>{`${d.attachment_id ? 'Plan' : 'Skizze'} · ${(d.shapes ?? []).length} Einträge`}</Hint>
+              <Hint>{tr('{0} · {1} Einträge', d.attachment_id ? tr('Plan') : tr('Skizze'), (d.shapes ?? []).length)}</Hint>
             </Pressable>
           );
         })}
       </View>
       {files.length > 0 ? (
-        <ListGroup title="Dateien und Belege">
+        <ListGroup title={tr('Dateien und Belege')}>
           {files.map((a) => (
             <ListRow
               key={a.id}
               icon="list"
               title={a.file_name}
-              hint={a.kind === 'plan' ? 'Plan' : a.expense_id ? 'Beleg' : undefined}
+              hint={a.kind === 'plan' ? tr('Plan') : a.expense_id ? tr('Beleg') : undefined}
               onPress={() => onOpenFile(a)}
             />
           ))}
@@ -619,12 +620,12 @@ function TimeSection({
   return (
     <>
       <Card>
-        <ThemedText type="smallBold">{`Total ${formatMinutes(sum.total)}`}</ThemedText>
+        <ThemedText type="smallBold">{tr('Total {0}', formatMinutes(sum.total))}</ThemedText>
         {[...sum.byMember.entries()].map(([mid, min]) => (
-          <Hint key={mid ?? 'x'}>{`${memberName(members, mid) ?? 'Ehemaliges Mitglied'}: ${formatMinutes(min)}`}</Hint>
+          <Hint key={mid ?? 'x'}>{`${memberName(members, mid) ?? tr('Ehemaliges Mitglied')}: ${formatMinutes(min)}`}</Hint>
         ))}
       </Card>
-      <SectionTitle>Arbeitszeit eintragen</SectionTitle>
+      <SectionTitle>{tr('Arbeitszeit eintragen')}</SectionTitle>
       <Chips
         options={QUICK_TIMES}
         value={custom.trim() ? null : minutes}
@@ -633,26 +634,26 @@ function TimeSection({
           setCustom('');
         }}
       />
-      <Field label="Andere Dauer" value={custom} onChangeText={setCustom} placeholder="z. B. 1.5 h oder 1:45" />
-      {custom.trim() && !value ? <ErrorText>Bitte eine Dauer wie 90, 1.5 h oder 1:30 eingeben.</ErrorText> : null}
+      <Field label={tr('Andere Dauer')} value={custom} onChangeText={setCustom} placeholder={tr('z. B. 1.5 h oder 1:45')} />
+      {custom.trim() && !value ? <ErrorText>{tr('Bitte eine Dauer wie 90, 1.5 h oder 1:30 eingeben.')}</ErrorText> : null}
       {adults.length > 1 ? (
         <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={who} onChange={setWho} />
       ) : null}
       <Field
-        label="Was wurde gemacht? (optional)"
+        label={tr('Was wurde gemacht? (optional)')}
         value={note}
         onChangeText={setNote}
         maxLength={200}
-        placeholder="z. B. Latten zugeschnitten"
+        placeholder={tr('z. B. Latten zugeschnitten')}
       />
       <ErrorText>{error}</ErrorText>
-      <Button title={value ? `${formatMinutes(value)} eintragen` : 'Eintragen'} onPress={save} disabled={!value} />
+      <Button title={value ? `${formatMinutes(value)} eintragen` : tr('Eintragen')} onPress={save} disabled={!value} />
       {logs.length > 0 ? (
-        <ListGroup title="Verlauf">
+        <ListGroup title={tr('Verlauf')}>
           {logs.map((l) => (
             <ListRow
               key={l.id}
-              title={`${formatMinutes(l.minutes)} · ${memberName(members, l.member_id) ?? 'Ehemaliges Mitglied'}`}
+              title={`${formatMinutes(l.minutes)} · ${memberName(members, l.member_id) ?? tr('Ehemaliges Mitglied')}`}
               hint={[formatDayShort(l.worked_on), l.note].filter(Boolean).join(' · ')}
               right={<TrashButton onPress={() => remove(l.id)} />}
             />
@@ -666,7 +667,7 @@ function TimeSection({
 function TrashButton({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Eintrag löschen" onPress={onPress} style={styles.iconHit}>
+    <Pressable accessibilityRole="button" accessibilityLabel={tr('Eintrag löschen')} onPress={onPress} style={styles.iconHit}>
       <Icon name="trash" size={18} color={theme.textSecondary} />
     </Pressable>
   );
@@ -724,12 +725,12 @@ function FeedSection({
     <>
       {before && after ? (
         <Card>
-          <ThemedText type="smallBold">Vorher / Nachher</ThemedText>
+          <ThemedText type="smallBold">{tr('Vorher / Nachher')}</ThemedText>
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
             {[before, after].map((x) => (
               <View key={x.id} style={{ flex: 1, gap: Spacing.one }}>
                 <Photo uri={urlOf(x.attachment_id)} />
-                <Hint>{`${x.kind === 'before' ? 'Vorher' : 'Nachher'}, ${formatDate(x.created_at)}`}</Hint>
+                <Hint>{`${x.kind === 'before' ? tr('Vorher') : tr('Nachher')}, ${formatDate(x.created_at)}`}</Hint>
               </View>
             ))}
           </View>
@@ -737,30 +738,30 @@ function FeedSection({
       ) : null}
       <Card>
         <Chips options={POST_KINDS} value={kind} onChange={setKind} />
-        <Field label="Was gibt es Neues?" value={body} onChangeText={setBody} multiline maxLength={1000} placeholder="z. B. Regal steht!" />
+        <Field label={tr('Was gibt es Neues?')} value={body} onChangeText={setBody} multiline maxLength={1000} placeholder={tr('z. B. Regal steht!')} />
         {photo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
             <ThemedText style={{ flex: 1 }} numberOfLines={1}>{`📷 ${photo.name}`}</ThemedText>
-            <Button title="Entfernen" variant="ghost" onPress={() => setPhoto(null)} />
+            <Button title={tr('Entfernen')} variant="ghost" onPress={() => setPhoto(null)} />
           </View>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
             {Platform.OS !== 'web' ? (
-              <Button title="Foto machen" variant="secondary" onPress={async () => setPhoto(await takePhoto())} />
+              <Button title={tr('Foto machen')} variant="secondary" onPress={async () => setPhoto(await takePhoto())} />
             ) : null}
-            <Button title="Bild wählen" variant="secondary" onPress={async () => setPhoto(await pickImage())} />
+            <Button title={tr('Bild wählen')} variant="secondary" onPress={async () => setPhoto(await pickImage())} />
           </View>
         )}
-        {needsPhoto ? <Hint>Für Vorher und Nachher braucht es ein Foto.</Hint> : null}
+        {needsPhoto ? <Hint>{tr('Für Vorher und Nachher braucht es ein Foto.')}</Hint> : null}
         <ErrorText>{error}</ErrorText>
-        <Button title="Teilen" icon="send" onPress={post} loading={busy} disabled={(!body.trim() && !photo) || needsPhoto} />
+        <Button title={tr('Teilen')} icon="send" onPress={post} loading={busy} disabled={(!body.trim() && !photo) || needsPhoto} />
       </Card>
-      {posts.length === 0 ? <Hint>Alle im Haushalt sehen hier, wie das Projekt vorankommt.</Hint> : null}
+      {posts.length === 0 ? <Hint>{tr('Alle im Haushalt sehen hier, wie das Projekt vorankommt.')}</Hint> : null}
       {posts.map((x) => (
         <Card key={x.id}>
           <Hint>
             {[
-              memberName(members, x.created_by) ?? 'Ehemaliges Mitglied',
+              memberName(members, x.created_by) ?? tr('Ehemaliges Mitglied'),
               formatDate(x.created_at, true),
               x.kind !== 'update' ? POST_KINDS.find((k) => k.key === x.kind)?.label : null,
             ]
@@ -779,7 +780,7 @@ function Photo({ uri }: { uri?: string }) {
   const theme = useTheme();
   return (
     <View style={[styles.photo, { backgroundColor: theme.backgroundSelected }]}>
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel="Foto" /> : null}
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={tr('Foto')} /> : null}
     </View>
   );
 }

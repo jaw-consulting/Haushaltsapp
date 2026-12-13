@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Hint } from '@/components/ui';
@@ -45,7 +46,7 @@ export function PhaseTimeline({ phases, today, onPress }: { phases: Phase[]; tod
               key={b.id}
               onPress={() => onPress(phase)}
               accessibilityRole="button"
-              accessibilityLabel={`Phase ${b.title}, ${formatDayShort(b.from)} bis ${formatDayShort(b.to)}${b.done ? ', erledigt' : ''}`}
+              accessibilityLabel={tr('Phase {0}, {1} bis {2}{3}', b.title, formatDayShort(b.from), formatDayShort(b.to), b.done ? ', erledigt' : '')}
               style={styles.row}>
               <ThemedText
                 type="small"
@@ -61,13 +62,13 @@ export function PhaseTimeline({ phases, today, onPress }: { phases: Phase[]; tod
           );
         })}
       </View>
-      {t.today !== null ? <Hint>Rote Linie = heute</Hint> : null}
+      {t.today !== null ? <Hint>{tr('Rote Linie = heute')}</Hint> : null}
       {t.undated.map((p) => (
         <Pressable key={p.id} onPress={() => onPress(p)} accessibilityRole="button" style={styles.row}>
           <ThemedText type="small" style={styles.rowTitle}>
             {p.title}
           </ThemedText>
-          <Hint>ohne Datum</Hint>
+          <Hint>{tr('ohne Datum')}</Hint>
         </Pressable>
       ))}
     </View>

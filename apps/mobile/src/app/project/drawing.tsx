@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { DrawingCanvas } from '@/components/drawing-canvas';
 import { Chips, SectionTitle } from '@/components/controls';
@@ -30,10 +31,10 @@ type Line = Exclude<Shape, { t: 'note' }>;
 type Pending = { kind: 'note'; x: number; y: number } | { kind: 'measure'; shape: Line } | null;
 
 const COLORS: { key: ShapeColor; label: string }[] = [
-  { key: 'red', label: 'Rot' },
-  { key: 'blue', label: 'Blau' },
-  { key: 'green', label: 'Grün' },
-  { key: 'black', label: 'Schwarz' },
+  { key: 'red', label: tr('Rot') },
+  { key: 'blue', label: tr('Blau') },
+  { key: 'green', label: tr('Grün') },
+  { key: 'black', label: tr('Schwarz') },
 ];
 // Skizze: 1 Einheit = 1 cm, Raster 50 cm, einrasten auf 10 cm
 const GRID = 50;
@@ -86,9 +87,9 @@ export default function DrawingScreen() {
   async function persist(next: Shape[]) {
     setHistory((h) => [...h.slice(-30), shapes]);
     setShapes(next);
-    setStatus('Speichert …');
+    setStatus(tr('Speichert …'));
     const { error: e } = await supabase.from('drawings').update({ shapes: next }).eq('id', id);
-    setStatus(e ? null : 'Gespeichert');
+    setStatus(e ? null : tr('Gespeichert'));
     setError(e ? friendlyError(e) : null);
   }
 
@@ -98,7 +99,7 @@ export default function DrawingScreen() {
     setHistory((h) => h.slice(0, -1));
     setShapes(prev);
     const { error: e } = await supabase.from('drawings').update({ shapes: prev }).eq('id', id);
-    setStatus(e ? null : 'Gespeichert');
+    setStatus(e ? null : tr('Gespeichert'));
   }
 
   async function saveTitle() {
@@ -161,20 +162,20 @@ export default function DrawingScreen() {
   }
 
   const help: Record<Mode, string> = {
-    note: 'Tippe auf die Stelle für die Notiz.',
-    arrow: 'Ziehe vom Anfang zur Spitze des Pfeils.',
-    measure: sketch ? 'Ziehe eine Masslinie, die Länge steht automatisch dran.' : 'Ziehe eine Masslinie und gib danach das Mass ein.',
-    line: 'Ziehe eine Wand. Ein Kästchen sind 50 cm.',
-    rect: 'Ziehe ein Rechteck für Raum oder Möbel.',
-    erase: 'Tippe auf eine Form, um sie zu entfernen.',
+    note: tr('Tippe auf die Stelle für die Notiz.'),
+    arrow: tr('Ziehe vom Anfang zur Spitze des Pfeils.'),
+    measure: sketch ? tr('Ziehe eine Masslinie, die Länge steht automatisch dran.') : tr('Ziehe eine Masslinie und gib danach das Mass ein.'),
+    line: tr('Ziehe eine Wand. Ein Kästchen sind 50 cm.'),
+    rect: tr('Ziehe ein Rechteck für Raum oder Möbel.'),
+    erase: tr('Tippe auf eine Form, um sie zu entfernen.'),
   };
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: sketch ? 'Skizze' : 'Plan' }} />
-      <Field label="Titel" value={title} onChangeText={setTitle} onBlur={saveTitle} maxLength={80} />
+      <Stack.Screen options={{ title: sketch ? tr('Skizze') : tr('Plan') }} />
+      <Field label={tr('Titel')} value={title} onChangeText={setTitle} onBlur={saveTitle} maxLength={80} />
       <Chips
-        options={[...tools, { key: 'erase' as const, label: 'Radieren' }]}
+        options={[...tools, { key: 'erase' as const, label: tr('Radieren') }]}
         value={mode}
         onChange={(m) => (setMode(m), setPending(null))}
       />
@@ -194,22 +195,22 @@ export default function DrawingScreen() {
       {pending ? (
         <View style={{ gap: Spacing.two }}>
           <Field
-            label={pending.kind === 'note' ? 'Notiz' : 'Mass'}
+            label={pending.kind === 'note' ? tr('Notiz') : tr('Mass')}
             value={text}
             onChangeText={setText}
-            placeholder={pending.kind === 'note' ? 'z. B. Steckdose' : 'z. B. 2.40 m oder 240'}
+            placeholder={pending.kind === 'note' ? tr('z. B. Steckdose') : tr('z. B. 2.40 m oder 240')}
             autoFocus
             maxLength={60}
             onSubmitEditing={confirmPending}
           />
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-            <Button title="Setzen" onPress={confirmPending} disabled={!text.trim()} />
-            <Button title="Abbrechen" variant="ghost" onPress={() => setPending(null)} />
+            <Button title={tr('Setzen')} onPress={confirmPending} disabled={!text.trim()} />
+            <Button title={tr('Abbrechen')} variant="ghost" onPress={() => setPending(null)} />
           </View>
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
-        <Button title="Rückgängig" variant="secondary" onPress={undo} disabled={history.length === 0} />
+        <Button title={tr('Rückgängig')} variant="secondary" onPress={undo} disabled={history.length === 0} />
         <ThemedText type="small" themeColor="textSecondary">
           {status ?? ''}
         </ThemedText>
@@ -217,8 +218,8 @@ export default function DrawingScreen() {
       <ErrorText>{error}</ErrorText>
       {sketch ? (
         <>
-          <SectionTitle>Massstab</SectionTitle>
-          <Hint>{`Ein Kästchen = 50 cm, die ganze Fläche ${drawing.width / 100} × ${drawing.height / 100} m.`}</Hint>
+          <SectionTitle>{tr('Massstab')}</SectionTitle>
+          <Hint>{tr('Ein Kästchen = 50 cm, die ganze Fläche {0} × {1} m.', drawing.width / 100, drawing.height / 100)}</Hint>
         </>
       ) : null}
     </Screen>

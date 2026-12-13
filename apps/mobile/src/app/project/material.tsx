@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
@@ -12,7 +13,7 @@ import { parseMoney } from '@/lib/projects';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
-const UNITS = ['Stk', 'm', 'm²', 'kg', 'l', 'Pack'];
+const UNITS = [tr('Stk'), 'm', 'm²', 'kg', 'l', tr('Pack')];
 
 /** H5: Material für ein Projekt erfassen. */
 export default function MaterialScreen() {
@@ -89,18 +90,18 @@ export default function MaterialScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: id ? 'Material' : 'Material erfassen' }} />
-      <Field label="Was?" value={title} onChangeText={setTitle} placeholder="z. B. Dachlatten 24x48" maxLength={80} autoFocus={!id} />
+      <Stack.Screen options={{ title: id ? tr('Material') : tr('Material erfassen') }} />
+      <Field label={tr('Was?')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Dachlatten 24x48')} maxLength={80} autoFocus={!id} />
       <View style={{ flexDirection: 'row', gap: Spacing.two }}>
         <View style={{ flex: 1 }}>
-          <Field label="Menge (optional)" value={quantity} onChangeText={setQuantity} keyboardType="decimal-pad" placeholder="6" />
+          <Field label={tr('Menge (optional)')} value={quantity} onChangeText={setQuantity} keyboardType="decimal-pad" placeholder="6" />
         </View>
         <View style={{ flex: 1 }}>
-          <Field label="Preis CHF (optional)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="36.00" />
+          <Field label={tr('Preis CHF (optional)')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="36.00" />
         </View>
       </View>
-      {invalid ? <ErrorText>Bitte Menge und Preis als Zahl eingeben, z. B. 6 oder 36.50.</ErrorText> : null}
-      <SectionTitle>Einheit</SectionTitle>
+      {invalid ? <ErrorText>{tr('Bitte Menge und Preis als Zahl eingeben, z. B. 6 oder 36.50.')}</ErrorText> : null}
+      <SectionTitle>{tr('Einheit')}</SectionTitle>
       <Chips
         options={[...new Set([...UNITS, ...(unit ? [unit] : [])])].map((u) => ({ key: u, label: u }))}
         value={unit}
@@ -108,7 +109,7 @@ export default function MaterialScreen() {
       />
       {phases.rows.length > 0 ? (
         <>
-          <SectionTitle>Phase (optional)</SectionTitle>
+          <SectionTitle>{tr('Phase (optional)')}</SectionTitle>
           <Chips
             scroll
             options={phases.rows.map((p) => ({ key: p.id, label: p.title }))}
@@ -118,21 +119,21 @@ export default function MaterialScreen() {
         </>
       ) : null}
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={() => save(false)} loading={busy} disabled={!title.trim() || invalid} />
+      <Button title={tr('Speichern')} onPress={() => save(false)} loading={busy} disabled={!title.trim() || invalid} />
       {!id ? (
-        <Button title="Speichern und nächstes" variant="secondary" onPress={() => save(true)} disabled={busy || !title.trim() || invalid} />
+        <Button title={tr('Speichern und nächstes')} variant="secondary" onPress={() => save(true)} disabled={busy || !title.trim() || invalid} />
       ) : null}
       {original ? (
         <>
           <Hint>
             {materialState(original) === 'bought'
-              ? 'Gekauft.'
+              ? tr('Gekauft.')
               : materialState(original) === 'listed'
-                ? 'Steht auf der Einkaufsliste.'
-                : 'Noch nicht auf der Einkaufsliste.'}
+                ? tr('Steht auf der Einkaufsliste.')
+                : tr('Noch nicht auf der Einkaufsliste.')}
           </Hint>
-          <Button title={original.bought_at ? 'Doch nicht gekauft' : 'Als gekauft markieren'} variant="secondary" onPress={toggleBought} />
-          <Button title="Löschen" variant="danger" onPress={remove} />
+          <Button title={original.bought_at ? tr('Doch nicht gekauft') : tr('Als gekauft markieren')} variant="secondary" onPress={toggleBought} />
+          <Button title={tr('Löschen')} variant="danger" onPress={remove} />
         </>
       ) : null}
     </Screen>

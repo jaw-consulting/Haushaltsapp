@@ -1,0 +1,100 @@
+auf der Einkaufsliste	sur la liste de courses	on the shopping list
+Erfasse, was du brauchst. Mit einem Tipp landet alles in der Einkaufsliste des Haushalts.	Note ce dont tu as besoin. D’un geste, tout part dans la liste de courses du ménage.	Add what you need. With one tap it all goes to the household shopping list.
+Material erfassen	Saisir du matériel	Add materials
+Offerten, Rechnungen und Einkäufe mit Foto vom Beleg.	Offres, factures et achats avec photo du justificatif.	Quotes, invoices and purchases with a photo of the receipt.
+Kosten oder Offerte erfassen	Saisir un coût ou une offre	Add cost or quote
+Skizze {0}	Croquis {0}	Sketch {0}
+Lade Pläne oder Fotos hoch und zeichne Notizen, Pfeile und Masse ein. Oder skizziere selbst mit Massen.	Charge des plans ou des photos et dessine-y des notes, des flèches et des cotes. Ou fais ton propre croquis avec cotes.	Upload plans or photos and draw notes, arrows and measurements on them. Or sketch your own with measurements.
+Plan hochladen	Charger un plan	Upload plan
+Foto	Photo	Photo
+Neue Skizze	Nouveau croquis	New sketch
+{0} {1} öffnen	Ouvrir {0} {1}	Open {0} {1}
+{0} · {1} Einträge	{0} · {1} entrées	{0} · {1} entries
+Dateien und Belege	Fichiers et justificatifs	Files and receipts
+Total {0}	Total {0}	Total {0}
+Ehemaliges Mitglied	Ancien membre	Former member
+Arbeitszeit eintragen	Noter le temps de travail	Log working time
+Andere Dauer	Autre durée	Other duration
+z. B. 1.5 h oder 1:45	p. ex. 1.5 h ou 1:45	e.g. 1.5 h or 1:45
+Bitte eine Dauer wie 90, 1.5 h oder 1:30 eingeben.	Saisis une durée comme 90, 1.5 h ou 1:30.	Please enter a duration like 90, 1.5 h or 1:30.
+Was wurde gemacht? (optional)	Qu’est-ce qui a été fait ? (facultatif)	What was done? (optional)
+z. B. Latten zugeschnitten	p. ex. lattes coupées	e.g. cut the battens
+Eintrag löschen	Supprimer l’entrée	Delete entry
+Vorher / Nachher	Avant / après	Before / after
+Vorher	Avant	Before
+Nachher	Après	After
+Was gibt es Neues?	Quoi de neuf ?	What’s new?
+z. B. Regal steht!	p. ex. L’étagère est montée !	e.g. Shelf is up!
+Foto machen	Prendre une photo	Take photo
+Bild wählen	Choisir une image	Choose picture
+Für Vorher und Nachher braucht es ein Foto.	Il faut une photo pour avant et après.	Before and after needs a photo.
+Teilen	Partager	Share
+Alle im Haushalt sehen hier, wie das Projekt vorankommt.	Tout le ménage voit ici comment avance le projet.	Everyone in the household sees here how the project is going.
+Rot	Rouge	Red
+Blau	Bleu	Blue
+Grün	Vert	Green
+Schwarz	Noir	Black
+Speichert …	Enregistrement …	Saving …
+Gespeichert	Enregistré	Saved
+Tippe auf die Stelle für die Notiz.	Touche l’endroit de la note.	Tap where the note should go.
+Ziehe vom Anfang zur Spitze des Pfeils.	Glisse du début à la pointe de la flèche.	Drag from the start to the tip of the arrow.
+Ziehe eine Masslinie, die Länge steht automatisch dran.	Trace une ligne de cote, la longueur s’affiche automatiquement.	Draw a measuring line, the length is added automatically.
+Ziehe eine Masslinie und gib danach das Mass ein.	Trace une ligne de cote, puis saisis la mesure.	Draw a measuring line, then enter the measurement.
+Ziehe eine Wand. Ein Kästchen sind 50 cm.	Trace un mur. Un carreau = 50 cm.	Draw a wall. One square is 50 cm.
+Ziehe ein Rechteck für Raum oder Möbel.	Trace un rectangle pour une pièce ou un meuble.	Draw a rectangle for a room or furniture.
+Tippe auf eine Form, um sie zu entfernen.	Touche une forme pour la retirer.	Tap a shape to remove it.
+Skizze	Croquis	Sketch
+Titel	Titre	Title
+Radieren	Gommer	Erase
+Notiz	Note	Note
+Mass	Cote	Measure
+z. B. Steckdose	p. ex. prise	e.g. socket
+z. B. 2.40 m oder 240	p. ex. 2.40 m ou 240	e.g. 2.40 m or 240
+Setzen	Placer	Place
+Massstab	Échelle	Scale
+Ein Kästchen = 50 cm, die ganze Fläche {0} × {1} m.	Un carreau = 50 cm, toute la surface {0} × {1} m.	One square = 50 cm, whole area {0} × {1} m.
+z. B. Estrich Outdoor-Ecke	p. ex. coin outdoor au galetas	e.g. attic outdoor corner
+Beschreibung (optional)	Description (facultatif)	Description (optional)
+Status	Statut	Status
+Wer kümmert sich?	Qui s’en occupe ?	Who’s in charge?
+Budget in CHF (optional)	Budget en CHF (facultatif)	Budget in CHF (optional)
+z. B. 1500	p. ex. 1500	e.g. 1500
+Bitte einen Betrag wie 1500 oder 1’500.50 eingeben.	Saisis un montant comme 1500 ou 1’500.50.	Please enter an amount like 1500 or 1’500.50.
+Fertig bis	Terminé d’ici	Done by
+In einem Monat	Dans un mois	In one month
+In drei Monaten	Dans trois mois	In three months
+Gespeichert, aber der Beleg konnte nicht hochgeladen werden: {0}	Enregistré, mais le justificatif n’a pas pu être chargé : {0}	Saved, but the receipt couldn’t be uploaded: {0}
+Offerten zählen nicht als Ausgabe, sie zeigen, was geplant ist.	Les offres ne comptent pas comme dépenses, elles montrent ce qui est prévu.	Quotes don’t count as spending, they show what’s planned.
+Zählt zu den effektiven Kosten.	Compte dans les coûts effectifs.	Counts towards actual costs.
+z. B. Schrauben und Haken	p. ex. vis et crochets	e.g. screws and hooks
+Bitte einen Betrag wie 49.90 eingeben.	Saisis un montant comme 49.90.	Please enter an amount like 49.90.
+Firma (optional)	Entreprise (facultatif)	Company (optional)
+Bezahlt	Payé	Paid
+Als Haushaltsausgabe übernehmen	Reprendre comme dépense du ménage	Add as household expense
+Stk	pce	pcs
+Pack	paquet	pack
+z. B. Dachlatten 24x48	p. ex. lattes de toit 24x48	e.g. roof battens 24x48
+Menge (optional)	Quantité (facultatif)	Quantity (optional)
+Preis CHF (optional)	Prix CHF (facultatif)	Price CHF (optional)
+Bitte Menge und Preis als Zahl eingeben, z. B. 6 oder 36.50.	Saisis la quantité et le prix en chiffres, p. ex. 6 ou 36.50.	Please enter quantity and price as numbers, e.g. 6 or 36.50.
+Einheit	Unité	Unit
+Phase (optional)	Phase (facultatif)	Phase (optional)
+Speichern und nächstes	Enregistrer et suivant	Save and next
+Gekauft.	Acheté.	Bought.
+Steht auf der Einkaufsliste.	Sur la liste de courses.	On the shopping list.
+Noch nicht auf der Einkaufsliste.	Pas encore sur la liste de courses.	Not on the shopping list yet.
+Doch nicht gekauft	Finalement pas acheté	Not bought after all
+Als gekauft markieren	Marquer comme acheté	Mark as bought
+Planen	Planifier	Plan
+Material besorgen	Acheter le matériel	Get materials
+Vorbereiten	Préparer	Prepare
+Bauen	Construire	Build
+Aufräumen	Ranger	Tidy up
+1 Tag	1 jour	1 day
+{0} Tage	{0} jours	{0} days
+Neue Phase	Nouvelle phase	New phase
+z. B. Material besorgen	p. ex. acheter le matériel	e.g. get materials
+Mit Datum	Avec date	With date
+Erscheint auf der Zeitachse.	Apparaît sur la chronologie.	Shows on the timeline.
+Beginnt	Commence	Starts
+Beginn	Début	Start

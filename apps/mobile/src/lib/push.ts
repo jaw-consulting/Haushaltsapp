@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
+import { tr } from '../i18n';
 
 import { supabase } from './supabase';
 
@@ -28,7 +29,7 @@ export async function registerForPush(userId: string): Promise<PushResult> {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Erinnerungen',
+      name: tr('Erinnerungen'),
       importance: AndroidImportance.DEFAULT,
     });
   }

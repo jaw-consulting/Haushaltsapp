@@ -1,5 +1,6 @@
 /** Auftrag 12 H5: Bauplaner (Phasen, Zeitachse, Skizzen, Material, Arbeitszeit, Feed). Reine Logik, testbar. */
 import { addDays, daysBetween } from './tasks';
+import { tr } from '../i18n';
 
 export type Phase = {
   id: string;
@@ -40,9 +41,9 @@ export type ProjectPost = {
 };
 export const POST_COLUMNS = 'id, project_id, kind, body, attachment_id, created_by, created_at';
 export const POST_KINDS: { key: PostKind; label: string }[] = [
-  { key: 'update', label: 'Neuigkeit' },
-  { key: 'before', label: 'Vorher' },
-  { key: 'after', label: 'Nachher' },
+  { key: 'update', label: tr('Neuigkeit') },
+  { key: 'before', label: tr('Vorher') },
+  { key: 'after', label: tr('Nachher') },
 ];
 
 export type Drawing = {
@@ -65,25 +66,25 @@ export type Shape =
 export type Tool = Shape['t'];
 export const SHAPE_COLORS: Record<ShapeColor, string> = { red: '#D2423B', blue: '#2F6FDE', green: '#14916F', black: '#1B1D22' };
 export const ANNOTATE_TOOLS: { key: Tool; label: string }[] = [
-  { key: 'note', label: 'Notiz' },
-  { key: 'arrow', label: 'Pfeil' },
-  { key: 'measure', label: 'Mass' },
+  { key: 'note', label: tr('Notiz') },
+  { key: 'arrow', label: tr('Pfeil') },
+  { key: 'measure', label: tr('Mass') },
 ];
 export const SKETCH_TOOLS: { key: Tool; label: string }[] = [
-  { key: 'line', label: 'Wand' },
-  { key: 'rect', label: 'Rechteck' },
+  { key: 'line', label: tr('Wand') },
+  { key: 'rect', label: tr('Rechteck') },
   ...ANNOTATE_TOOLS,
 ];
 
 export type ProjectSection = 'overview' | 'tasks' | 'plans' | 'material' | 'costs' | 'time' | 'feed';
 export const PROJECT_SECTIONS: { key: ProjectSection; label: string }[] = [
-  { key: 'overview', label: 'Übersicht' },
-  { key: 'tasks', label: 'Aufgaben' },
-  { key: 'plans', label: 'Pläne' },
-  { key: 'material', label: 'Material' },
-  { key: 'costs', label: 'Kosten' },
-  { key: 'time', label: 'Zeit' },
-  { key: 'feed', label: 'Feed' },
+  { key: 'overview', label: tr('Übersicht') },
+  { key: 'tasks', label: tr('Aufgaben') },
+  { key: 'plans', label: tr('Pläne') },
+  { key: 'material', label: tr('Material') },
+  { key: 'costs', label: tr('Kosten') },
+  { key: 'time', label: tr('Zeit') },
+  { key: 'feed', label: tr('Feed') },
 ];
 
 // --- Zeitachse ---------------------------------------------------------------

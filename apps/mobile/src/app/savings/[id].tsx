@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { usePlus } from '@/components/plus-bits';
@@ -60,9 +61,9 @@ export default function GoalDetail() {
   }
 
   function removeDeposit(d: SavingsDeposit) {
-    Alert.alert('Einzahlung löschen?', formatMoney(Number(d.amount), g.currency), [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Löschen', style: 'destructive', onPress: async () => { await supabase.from('savings_deposits').delete().eq('id', d.id); deposits.reload(); } },
+    Alert.alert(tr('Einzahlung löschen?'), formatMoney(Number(d.amount), g.currency), [
+      { text: tr('Abbrechen'), style: 'cancel' },
+      { text: tr('Löschen'), style: 'destructive', onPress: async () => { await supabase.from('savings_deposits').delete().eq('id', d.id); deposits.reload(); } },
     ]);
   }
 
@@ -73,7 +74,7 @@ export default function GoalDetail() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: g.title, headerRight: () => <HeaderButton title="Bearbeiten" onPress={() => router.push({ pathname: '/savings/edit', params: { id: g.id } })} /> }} />
+      <Stack.Screen options={{ title: g.title, headerRight: () => <HeaderButton title={tr('Bearbeiten')} onPress={() => router.push({ pathname: '/savings/edit', params: { id: g.id } })} /> }} />
       {fresh ? (
         <Card>
           <ThemedText style={{ fontSize: 20, lineHeight: 28 }}>{celebrationText(fresh.percent, g.title)}</ThemedText>
@@ -81,32 +82,32 @@ export default function GoalDetail() {
       ) : null}
       <Card>
         <ThemedText style={{ fontSize: 28, lineHeight: 34, fontWeight: 700 }}>{formatMoney(Number(summary?.saved ?? 0), g.currency)}</ThemedText>
-        <Hint>{`von ${formatMoney(Number(g.target_amount), g.currency)}${g.target_date ? ` bis ${formatDate(g.target_date)}` : ''}`}</Hint>
+        <Hint>{g.target_date ? tr('von {0} bis {1}', formatMoney(Number(g.target_amount), g.currency), formatDate(g.target_date)) : tr('von {0}', formatMoney(Number(g.target_amount), g.currency))}</Hint>
         <View style={{ height: 12, borderRadius: 6, backgroundColor: theme.backgroundSelected }}>
           <View style={{ width: `${pct}%`, height: 12, borderRadius: 6, backgroundColor: Accent }} />
           {MILESTONES.slice(0, 3).map((m) => (
             <View key={m} style={{ position: 'absolute', left: `${m}%`, width: 2, height: 12, backgroundColor: theme.background }} />
           ))}
         </View>
-        {summary?.per_month_needed ? <Hint>{`Noch ${formatMoney(Number(summary.per_month_needed), g.currency)} pro Monat, um das Ziel rechtzeitig zu erreichen.`}</Hint> : null}
+        {summary?.per_month_needed ? <Hint>{tr('Noch {0} pro Monat, um das Ziel rechtzeitig zu erreichen.', formatMoney(Number(summary.per_month_needed), g.currency))}</Hint> : null}
       </Card>
 
-      <SectionTitle>Einzahlung erfassen</SectionTitle>
-      <Field label="Betrag in CHF" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100" onSubmitEditing={deposit} />
+      <SectionTitle>{tr('Einzahlung erfassen')}</SectionTitle>
+      <Field label={tr('Betrag in CHF')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="100" onSubmitEditing={deposit} />
       <Chips options={members.filter((m) => m.user_id).map((m) => ({ key: m.id, label: m.display_name }))} value={who} onChange={(k) => setWho(k === who ? null : k)} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Einzahlen" onPress={deposit} disabled={!value} />
+      <Button title={tr('Einzahlen')} onPress={deposit} disabled={!value} />
 
-      <SectionTitle>Verlauf</SectionTitle>
-      {deposits.rows.length === 0 ? <Hint>Noch keine Einzahlungen.</Hint> : null}
+      <SectionTitle>{tr('Verlauf')}</SectionTitle>
+      {deposits.rows.length === 0 ? <Hint>{tr('Noch keine Einzahlungen.')}</Hint> : null}
       {deposits.rows.map((d) => (
         <Pressable key={d.id} onLongPress={() => removeDeposit(d)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: Spacing.one }}>
           <Hint>{`${formatDate(d.deposited_on)}${d.member_id ? ` · ${memberName(members, d.member_id)}` : ''}`}</Hint>
           <ThemedText>{formatMoney(Number(d.amount), g.currency)}</ThemedText>
         </Pressable>
       ))}
-      {deposits.rows.length > 0 ? <Hint>Lange drücken, um eine Einzahlung zu löschen.</Hint> : null}
-      <Button title="Sparziel archivieren" variant="danger" onPress={archive} />
+      {deposits.rows.length > 0 ? <Hint>{tr('Lange drücken, um eine Einzahlung zu löschen.')}</Hint> : null}
+      <Button title={tr('Sparziel archivieren')} variant="danger" onPress={archive} />
     </Screen>
   );
 }

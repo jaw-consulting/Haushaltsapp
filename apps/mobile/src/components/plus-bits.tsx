@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint } from '@/components/ui';
@@ -19,9 +20,9 @@ export function PlusNotice() {
   if (active) return null;
   return (
     <Card>
-      <ThemedText type="smallBold">Nur lesen</ThemedText>
-      <Hint>Die Gratis-Testphase von Haushalt Plus ist vorbei. Alles bleibt sichtbar, für Neues braucht ihr Plus.</Hint>
-      <Button title="Haushalt Plus ansehen" variant="secondary" onPress={() => router.push('/plus')} />
+      <ThemedText type="smallBold">{tr('Nur lesen')}</ThemedText>
+      <Hint>{tr('Die Gratis-Testphase von Haushalt Plus ist vorbei. Alles bleibt sichtbar, für Neues braucht ihr Plus.')}</Hint>
+      <Button title={tr('Haushalt Plus ansehen')} variant="secondary" onPress={() => router.push('/plus')} />
     </Card>
   );
 }

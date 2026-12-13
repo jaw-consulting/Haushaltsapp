@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { LEVEL_TEXT, useLevelColor } from '@/components/room-bits';
 import { TaskRow } from '@/components/task-row';
@@ -34,7 +35,7 @@ export default function RoomScreen() {
     <View style={{ flex: 1 }}>
       <Screen>
         <Stack.Screen options={{ title: `${room.emoji} ${room.label}` }} />
-        {list.length === 0 && !tasks.loading ? <Hint>In diesem Raum gibt es keine Ämtli.</Hint> : null}
+        {list.length === 0 && !tasks.loading ? <Hint>{tr('In diesem Raum gibt es keine Ämtli.')}</Hint> : null}
         <ListGroup>
           {list.map(({ t, level }) => (
             <View key={t.id}>
@@ -53,9 +54,9 @@ export default function RoomScreen() {
             </View>
           ))}
         </ListGroup>
-        <Hint>Grün: noch Zeit. Orange: ungefähr jetzt. Rot: deutlich drüber. Den Raum eines Ämtlis änderst du unter «Mehr Optionen».</Hint>
+        <Hint>{tr('Grün: noch Zeit. Orange: ungefähr jetzt. Rot: deutlich drüber. Den Raum eines Ämtlis änderst du unter «Mehr Optionen».')}</Hint>
       </Screen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? 'Rückgängig' : undefined} onAction={undo} onHide={hide} />
+      <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
     </View>
   );
 }

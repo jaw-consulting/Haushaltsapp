@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { memberName } from '@/components/task-row';
@@ -34,11 +35,11 @@ export default function Projects() {
   const shown = projects.rows.filter((p) => (filter === 'active' ? p.status !== 'done' : p.status === filter));
 
   return (
-    <TabScreen title="Bau & Umbau">
+    <TabScreen title={tr('Bau & Umbau')}>
       <PlusNotice />
-      <Button title="Neues Projekt" onPress={withPlus(() => router.push('/project/edit'))} />
-      <Chips scroll options={[{ key: 'active', label: 'Laufend' }, ...PROJECT_STATUSES]} value={filter} onChange={(k) => setFilter(k as ProjectStatus | 'active')} />
-      {shown.length === 0 && !projects.loading ? <Hint>Keine Projekte. Vom kleinen Regal bis zum Badumbau: alles hat hier Platz.</Hint> : null}
+      <Button title={tr('Neues Projekt')} onPress={withPlus(() => router.push('/project/edit'))} />
+      <Chips scroll options={[{ key: 'active', label: tr('Laufend') }, ...PROJECT_STATUSES]} value={filter} onChange={(k) => setFilter(k as ProjectStatus | 'active')} />
+      {shown.length === 0 && !projects.loading ? <Hint>{tr('Keine Projekte. Vom kleinen Regal bis zum Badumbau: alles hat hier Platz.')}</Hint> : null}
       {shown.map((p) => {
         const s = summaries.find((x) => x.project_id === p.id);
         return (
@@ -52,7 +53,7 @@ export default function Projects() {
                 {[
                   memberName(members, p.owner_id),
                   s ? `${s.done_tasks}/${Number(s.open_tasks) + Number(s.done_tasks)} Aufgaben` : null,
-                  s?.next_due ? `nächster Termin ${dueLabel(s.next_due, today)}` : null,
+                  s?.next_due ? tr('nächster Termin {0}', dueLabel(s.next_due, today)) : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -62,8 +63,8 @@ export default function Projects() {
           </Pressable>
         );
       })}
-      <SectionTitle>Adressbuch</SectionTitle>
-      <Button title="Handwerker und Firmen" variant="secondary" onPress={() => router.push('/contacts')} />
+      <SectionTitle>{tr('Adressbuch')}</SectionTitle>
+      <Button title={tr('Handwerker und Firmen')} variant="secondary" onPress={() => router.push('/contacts')} />
     </TabScreen>
   );
 }

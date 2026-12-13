@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Icon } from '@/components/icons';
 import { TouchTarget } from '@/constants/theme';
@@ -14,7 +15,7 @@ export function ThemeToggle() {
     <Pressable
       onPress={() => setThemePref(dark ? 'light' : 'dark')}
       accessibilityRole="button"
-      accessibilityLabel={dark ? 'Helles Design einschalten' : 'Dunkles Design einschalten'}
+      accessibilityLabel={dark ? tr('Helles Design einschalten') : tr('Dunkles Design einschalten')}
       hitSlop={8}
       style={({ pressed }) => [styles.btn, { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.6 : 1 }]}>
       <Icon name={dark ? 'sun' : 'moon'} size={20} color={theme.text} />

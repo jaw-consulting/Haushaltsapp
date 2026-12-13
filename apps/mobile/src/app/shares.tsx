@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { ProposalCard, useOpenProposal } from '@/components/share-bits';
@@ -48,19 +49,19 @@ export default function Shares() {
     if (error) return setError(friendlyError(error));
     await Promise.all([refresh(), reload()]);
     setEdits({});
-    setSent(adults.length > 1 ? 'Vorschlag gesendet. Er gilt, sobald die anderen zustimmen.' : 'Gespeichert.');
+    setSent(adults.length > 1 ? tr('Vorschlag gesendet. Er gilt, sobald die anderen zustimmen.') : tr('Gespeichert.'));
   }
 
   if (!household || !me) return null;
 
   return (
     <Screen>
-      <Hint>Wer öfter zuhause ist, übernimmt mehr. Der Zielanteil bestimmt, was in der Statistik als fair gilt. Abwesenheiten rechnet die App selbst heraus.</Hint>
+      <Hint>{tr('Wer öfter zuhause ist, übernimmt mehr. Der Zielanteil bestimmt, was in der Statistik als fair gilt. Abwesenheiten rechnet die App selbst heraus.')}</Hint>
 
       {proposal ? <ProposalCard proposal={proposal} onDone={reload} /> : null}
 
       <Card>
-        <ThemedText type="smallBold">Gilt jetzt</ThemedText>
+        <ThemedText type="smallBold">{tr('Gilt jetzt')}</ThemedText>
         {adults.map((m, i) => (
           <View key={m.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <ThemedText>{m.display_name}</ThemedText>
@@ -70,20 +71,20 @@ export default function Shares() {
       </Card>
 
       {adults.length < 2 ? (
-        <Hint>Sobald eine zweite erwachsene Person dabei ist, könnt ihr hier den Anteil festlegen.</Hint>
+        <Hint>{tr('Sobald eine zweite erwachsene Person dabei ist, könnt ihr hier den Anteil festlegen.')}</Hint>
       ) : (
         <>
-          <SectionTitle>Hilfe: Tage pro Woche tagsüber zuhause</SectionTitle>
+          <SectionTitle>{tr('Hilfe: Tage pro Woche tagsüber zuhause')}</SectionTitle>
           {adults.map((m) => (
             <View key={m.id} style={{ gap: Spacing.one }}>
               <ThemedText>{m.display_name}</ThemedText>
               <Chips scroll options={DAYS} value={String(days[m.id] ?? '')} onChange={(k) => setDays((d) => ({ ...d, [m.id]: Number(k) }))} />
             </View>
           ))}
-          <Button title="Vorschlag berechnen" variant="secondary" onPress={suggest} disabled={adults.some((m) => days[m.id] === undefined)} />
+          <Button title={tr('Vorschlag berechnen')} variant="secondary" onPress={suggest} disabled={adults.some((m) => days[m.id] === undefined)} />
 
-          <SectionTitle>Neuer Zielanteil</SectionTitle>
-          <Hint>Teile pro Person: 2 und 1 heisst zwei Drittel und ein Drittel.</Hint>
+          <SectionTitle>{tr('Neuer Zielanteil')}</SectionTitle>
+          <Hint>{tr('Teile pro Person: 2 und 1 heisst zwei Drittel und ein Drittel.')}</Hint>
           {adults.map((m, i) => (
             <View key={m.id} style={{ gap: Spacing.one }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -95,7 +96,7 @@ export default function Shares() {
           ))}
           <ErrorText>{error}</ErrorText>
           {sent ? <Hint>{sent}</Hint> : null}
-          <Button title="Zur Bestätigung vorschlagen" onPress={propose} loading={busy} disabled={!changed} />
+          <Button title={tr('Zur Bestätigung vorschlagen')} onPress={propose} loading={busy} disabled={!changed} />
         </>
       )}
     </Screen>

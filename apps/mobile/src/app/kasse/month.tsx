@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { SectionTitle } from '@/components/controls';
 import { useKasse } from '@/components/kasse-bits';
@@ -38,7 +39,7 @@ export default function MonthScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? 'Ehemalig') : 'Kasse');
+  const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
   const cats = totalsByCategory(expenses.rows);
   const maxCat = Math.max(1, ...cats.map((c) => c.amount));
@@ -90,7 +91,7 @@ export default function MonthScreen() {
           })),
           transfers: [
             ...plan.transfers.map((t) => `${name(t.from)} gleicht ${money2(t.amount)} an ${name(t.to)} aus`),
-            ...plan.topUps.map((t) => `${name(t.member_id)} zahlt ${money2(t.amount)} in die Kasse`),
+            ...plan.topUps.map((t) => tr('{0} zahlt {1} in die Kasse', name(t.member_id), money2(t.amount))),
           ],
         }),
       );
@@ -101,7 +102,7 @@ export default function MonthScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Monatsabschluss' }} />
+      <Stack.Screen options={{ title: tr('Monatsabschluss') }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
         <Button title="‹" variant="secondary" onPress={() => setMonth(addMonths(month, -1))} />
         <ThemedText type="smallBold" style={{ flex: 1, textAlign: 'center' }}>
@@ -110,23 +111,23 @@ export default function MonthScreen() {
         <Button title="›" variant="secondary" disabled={month >= thisMonth} onPress={() => setMonth(addMonths(month, 1))} />
       </View>
 
-      <SectionTitle>Bilanz pro Person</SectionTitle>
+      <SectionTitle>{tr('Bilanz pro Person')}</SectionTitle>
       {balances.map((b) => (
         <Card key={b.member_id}>
           <ThemedText type="smallBold">{name(b.member_id)}</ThemedText>
-          <Hint>{`Eingezahlt ${money2(b.deposited)} · Bezahlt ${money2(b.paid)} · Anteil ${money2(b.share)}`}</Hint>
+          <Hint>{tr('Eingezahlt {0} · Bezahlt {1} · Anteil {2}', money2(b.deposited), money2(b.paid), money2(b.share))}</Hint>
           <ThemedText>{personStatus(plan, b.member_id)}</ThemedText>
         </Card>
       ))}
 
-      <SectionTitle>Ausgleich</SectionTitle>
-      {plan.transfers.length === 0 && plan.topUps.length === 0 ? <Hint>Alles ausgeglichen. Nichts zu tun.</Hint> : null}
+      <SectionTitle>{tr('Ausgleich')}</SectionTitle>
+      {plan.transfers.length === 0 && plan.topUps.length === 0 ? <Hint>{tr('Alles ausgeglichen. Nichts zu tun.')}</Hint> : null}
       {plan.transfers.map((t) => (
         <Card key={`${t.from}-${t.to}`}>
           <ThemedText>{`${name(t.from)} gleicht ${money2(t.amount)} an ${name(t.to)} aus`}</ThemedText>
-          <Hint>Per TWINT oder Überweisung, danach hier als erledigt markieren.</Hint>
+          <Hint>{tr('Per TWINT oder Überweisung, danach hier als erledigt markieren.')}</Hint>
           <Button
-            title="Erledigt"
+            title={tr('Erledigt')}
             variant="secondary"
             loading={busy === `${t.from}-${t.to}`}
             onPress={() => settle(t.from, t.to, t.amount)}
@@ -135,16 +136,16 @@ export default function MonthScreen() {
       ))}
       {plan.topUps.map((t) => (
         <Card key={t.member_id}>
-          <ThemedText>{`${name(t.member_id)} zahlt ${money2(t.amount)} in die Kasse`}</ThemedText>
-          <Button title="Eingezahlt" variant="secondary" loading={busy === t.member_id} onPress={() => topUp(t.member_id, t.amount)} />
+          <ThemedText>{tr('{0} zahlt {1} in die Kasse', name(t.member_id), money2(t.amount))}</ThemedText>
+          <Button title={tr('Eingezahlt')} variant="secondary" loading={busy === t.member_id} onPress={() => topUp(t.member_id, t.amount)} />
         </Card>
       ))}
       {monthSettlements.length ? (
-        <Hint>{`Erledigt: ${monthSettlements.map((s) => `${name(s.from_member)} → ${name(s.to_member)} ${money2(Number(s.amount))}`).join(' · ')}`}</Hint>
+        <Hint>{tr('Erledigt: {0}', monthSettlements.map((s) => `${name(s.from_member)} → ${name(s.to_member)} ${money2(Number(s.amount))}`).join(' · '))}</Hint>
       ) : null}
 
-      <SectionTitle>{`Ausgaben nach Kategorie (${money2(cats.reduce((s, c) => s + c.amount, 0))})`}</SectionTitle>
-      {cats.length === 0 ? <Hint>Keine Ausgaben in diesem Monat.</Hint> : null}
+      <SectionTitle>{tr('Ausgaben nach Kategorie ({0})', money2(cats.reduce((s, c) => s + c.amount, 0)))}</SectionTitle>
+      {cats.length === 0 ? <Hint>{tr('Keine Ausgaben in diesem Monat.')}</Hint> : null}
       {cats.map((c) => (
         <View key={c.key} style={{ gap: Spacing.one }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -159,7 +160,7 @@ export default function MonthScreen() {
 
       <ErrorText>{error}</ErrorText>
       <Button
-        title={plus.active ? 'Als PDF exportieren' : 'Als PDF exportieren (Plus)'}
+        title={plus.active ? tr('Als PDF exportieren') : tr('Als PDF exportieren (Plus)')}
         variant="secondary"
         icon="download"
         onPress={plus.withPlus(exportPdf)}

@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen } from '@/components/ui';
@@ -14,8 +15,8 @@ export default function Install() {
     return (
       <Screen>
         <Card>
-          <ThemedText type="smallBold">Schon installiert</ThemedText>
-          <Hint>Die Haushaltsapp liegt auf deinem Home-Bildschirm. Öffne sie am besten immer von dort.</Hint>
+          <ThemedText type="smallBold">{tr('Schon installiert')}</ThemedText>
+          <Hint>{tr('Die Haushaltsapp liegt auf deinem Home-Bildschirm. Öffne sie am besten immer von dort.')}</Hint>
         </Card>
       </Screen>
     );
@@ -25,39 +26,38 @@ export default function Install() {
     <Screen>
       {canPrompt ? (
         <Card>
-          <ThemedText type="smallBold">Mit einem Tipp installieren</ThemedText>
-          <Hint>Die App bekommt ein eigenes Symbol, startet im Vollbild und ist auch ohne Browser schnell da.</Hint>
-          <Button title="Jetzt installieren" onPress={async () => setDone(await promptInstall())} />
+          <ThemedText type="smallBold">{tr('Mit einem Tipp installieren')}</ThemedText>
+          <Hint>{tr('Die App bekommt ein eigenes Symbol, startet im Vollbild und ist auch ohne Browser schnell da.')}</Hint>
+          <Button title={tr('Jetzt installieren')} onPress={async () => setDone(await promptInstall())} />
         </Card>
       ) : null}
       {kind === 'ios' ? (
         <Card>
-          <ThemedText type="smallBold">iPhone und iPad</ThemedText>
-          <Hint>1. Öffne diese Seite in Safari.</Hint>
-          <Hint>2. Tippe unten auf «Teilen» (Quadrat mit Pfeil nach oben).</Hint>
-          <Hint>3. Wähle «Zum Home-Bildschirm» und tippe auf «Hinzufügen».</Hint>
+          <ThemedText type="smallBold">{tr('iPhone und iPad')}</ThemedText>
+          <Hint>{tr('1. Öffne diese Seite in Safari.')}</Hint>
+          <Hint>{tr('2. Tippe unten auf «Teilen» (Quadrat mit Pfeil nach oben).')}</Hint>
+          <Hint>{tr('3. Wähle «Zum Home-Bildschirm» und tippe auf «Hinzufügen».')}</Hint>
         </Card>
       ) : null}
       {kind === 'android' && !canPrompt ? (
         <Card>
-          <ThemedText type="smallBold">Android</ThemedText>
-          <Hint>1. Öffne diese Seite in Chrome.</Hint>
-          <Hint>2. Tippe oben rechts auf die drei Punkte.</Hint>
-          <Hint>3. Wähle «App installieren» oder «Zum Startbildschirm hinzufügen».</Hint>
+          <ThemedText type="smallBold">{tr('Android')}</ThemedText>
+          <Hint>{tr('1. Öffne diese Seite in Chrome.')}</Hint>
+          <Hint>{tr('2. Tippe oben rechts auf die drei Punkte.')}</Hint>
+          <Hint>{tr('3. Wähle «App installieren» oder «Zum Startbildschirm hinzufügen».')}</Hint>
         </Card>
       ) : null}
       {kind === 'desktop' && !canPrompt ? (
         <Card>
-          <ThemedText type="smallBold">Computer</ThemedText>
+          <ThemedText type="smallBold">{tr('Computer')}</ThemedText>
           <Hint>
-            In Chrome oder Edge: Symbol «Installieren» rechts in der Adresszeile anklicken. Safari auf dem Mac: Ablage › Zum Dock
-            hinzufügen.
+            {tr('In Chrome oder Edge: Symbol «Installieren» rechts in der Adresszeile anklicken. Safari auf dem Mac: Ablage › Zum Dock hinzufügen.')}
           </Hint>
         </Card>
       ) : null}
       <Card>
-        <ThemedText type="smallBold">Gut zu wissen</ThemedText>
-        <Hint>Deine Daten bleiben dieselben. Du kannst dich auf dem Home-Bildschirm einmal neu anmelden müssen.</Hint>
+        <ThemedText type="smallBold">{tr('Gut zu wissen')}</ThemedText>
+        <Hint>{tr('Deine Daten bleiben dieselben. Du kannst dich auf dem Home-Bildschirm einmal neu anmelden müssen.')}</Hint>
       </Card>
     </Screen>
   );

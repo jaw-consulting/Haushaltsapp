@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Button, ErrorText, Field, Hint, Screen, ToggleRow } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -23,10 +24,10 @@ export default function MemberDetail() {
   }
 
   function remove() {
-    Alert.alert('Entfernen?', `${member!.display_name} wird aus dem Haushalt entfernt.`, [
-      { text: 'Abbrechen', style: 'cancel' },
+    Alert.alert(tr('Entfernen?'), tr('{0} wird aus dem Haushalt entfernt.', member!.display_name), [
+      { text: tr('Abbrechen'), style: 'cancel' },
       {
-        text: 'Entfernen',
+        text: tr('Entfernen'),
         style: 'destructive',
         onPress: async () => {
           const { error } = await supabase.from('members').delete().eq('id', member!.id);
@@ -40,22 +41,22 @@ export default function MemberDetail() {
 
   return (
     <Screen>
-      <Field label="Name" value={name} onChangeText={setName} maxLength={50} onEndEditing={() => name.trim() && save({ display_name: name.trim() })} />
+      <Field label={tr('Name')} value={name} onChangeText={setName} maxLength={50} onEndEditing={() => name.trim() && save({ display_name: name.trim() })} />
       {member.user_id ? (
         <ToggleRow
-          label="Admin"
-          description="Darf einladen, Module ändern und Mitglieder verwalten"
+          label={tr('Admin')}
+          description={tr('Darf einladen, Module ändern und Mitglieder verwalten')}
           value={member.role === 'admin'}
           onChange={(v) => save({ role: v ? 'admin' : 'member' })}
         />
       ) : (
         <>
-          <Hint>Person ohne Login. Möchte sie die App selbst nutzen, schick ihr eine persönliche Einladung. Ihr bisheriger Verlauf bleibt erhalten.</Hint>
+          <Hint>{tr('Person ohne Login. Möchte sie die App selbst nutzen, schick ihr eine persönliche Einladung. Ihr bisheriger Verlauf bleibt erhalten.')}</Hint>
           <Button title={`${member.display_name} einladen`} variant="secondary" onPress={() => router.push({ pathname: '/invite', params: { memberId: member.id } })} />
         </>
       )}
       <ErrorText>{error}</ErrorText>
-      {member.id !== me?.id ? <Button title="Aus dem Haushalt entfernen" variant="danger" onPress={remove} /> : null}
+      {member.id !== me?.id ? <Button title={tr('Aus dem Haushalt entfernen')} variant="danger" onPress={remove} /> : null}
     </Screen>
   );
 }

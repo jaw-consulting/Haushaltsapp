@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { KidAvatar, StarCount, useKids } from '@/components/kid-bits';
 import { ThemedText } from '@/components/themed-text';
@@ -16,23 +17,23 @@ export default function KidsHome() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Kinder-Modus' }} />
+      <Stack.Screen options={{ title: tr('Kinder-Modus') }} />
       {kids.length === 0 ? (
         <>
-          <Hint>Füge zuerst ein Kind als «Person ohne Login» hinzu. Es braucht kein eigenes Handy und kein Konto.</Hint>
-          <Button title="Person ohne Login hinzufügen" onPress={() => router.push('/add-person')} />
+          <Hint>{tr('Füge zuerst ein Kind als «Person ohne Login» hinzu. Es braucht kein eigenes Handy und kein Konto.')}</Hint>
+          <Button title={tr('Person ohne Login hinzufügen')} onPress={() => router.push('/add-person')} />
         </>
       ) : (
         <>
           <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
-            Wer bist du?
+            {tr('Wer bist du?')}
           </ThemedText>
           <View style={styles.grid}>
             {kids.map((k) => (
               <Pressable
                 key={k.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Ich bin ${k.display_name}`}
+                accessibilityLabel={tr('Ich bin {0}', k.display_name)}
                 onPress={() => router.push({ pathname: '/kids/[member]', params: { member: k.id } })}
                 style={({ pressed }) => [
                   styles.tile,
@@ -46,11 +47,11 @@ export default function KidsHome() {
           </View>
         </>
       )}
-      <ListGroup title="Für Eltern">
+      <ListGroup title={tr('Für Eltern')}>
         <ListRow
           icon="check"
-          title="Bestätigen und Belohnungen"
-          hint={waiting > 0 ? `${waiting} ${waiting === 1 ? 'Meldung wartet' : 'Meldungen warten'}` : 'Sterne, Belohnungen, Bilder'}
+          title={tr('Bestätigen und Belohnungen')}
+          hint={waiting > 0 ? `${waiting} ${waiting === 1 ? tr('Meldung wartet') : tr('Meldungen warten')}` : tr('Sterne, Belohnungen, Bilder')}
           onPress={() => router.push('/kids/parents')}
         />
       </ListGroup>

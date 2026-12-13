@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { useTeam, type TeamGoal } from '@/components/team-bits';
@@ -38,18 +39,17 @@ function TeamForm({ goal, suggested }: { goal: TeamGoal | null; suggested: numbe
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Gemeinsames Ziel' }} />
+      <Stack.Screen options={{ title: tr('Gemeinsames Ziel') }} />
       <Hint>
-        Ihr spielt als Team, nicht gegeneinander. Erreicht ihr das Wochenziel, gibt es die Belohnung für alle. Klein 1, mittel 2, gross 3
-        Punkte.
+        {tr('Ihr spielt als Team, nicht gegeneinander. Erreicht ihr das Wochenziel, gibt es die Belohnung für alle. Klein 1, mittel 2, gross 3 Punkte.')}
       </Hint>
-      <Field label="Punkte pro Woche" value={points} onChangeText={(v) => setPoints(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
-      <Hint>{`Vorschlag aus euren letzten Wochen: ${suggested} Punkte.`}</Hint>
-      <SectionTitle>Belohnung</SectionTitle>
+      <Field label={tr('Punkte pro Woche')} value={points} onChangeText={(v) => setPoints(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
+      <Hint>{tr('Vorschlag aus euren letzten Wochen: {0} Punkte.', suggested)}</Hint>
+      <SectionTitle>{tr('Belohnung')}</SectionTitle>
       <Chips options={REWARD_IDEAS.map((r) => ({ key: r, label: r }))} value={reward} onChange={setReward} />
-      <Field label="Oder eigene Idee" value={reward} onChangeText={setReward} maxLength={80} placeholder="z. B. Pizza-Abend" />
+      <Field label={tr('Oder eigene Idee')} value={reward} onChangeText={setReward} maxLength={80} placeholder={tr('z. B. Pizza-Abend')} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!valid} />
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!valid} />
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, GroupHeader, Toast } from '@/components/controls';
 import { RoomGrid } from '@/components/room-bits';
@@ -57,10 +58,10 @@ export default function Home() {
   const dueTotal = groups.reduce((n, g) => n + g.due, 0);
 
   const personOptions = [
-    { key: 'all', label: 'Alle' },
-    ...(me ? [{ key: me.id, label: 'Ich' }] : []),
+    { key: 'all', label: tr('Alle') },
+    ...(me ? [{ key: me.id, label: tr('Ich') }] : []),
     ...members.filter((m) => m.id !== me?.id).map((m) => ({ key: m.id, label: m.display_name })),
-    { key: 'open', label: 'Niemand' },
+    { key: 'open', label: tr('Niemand') },
   ];
 
   function toggle(c: Category) {
@@ -81,7 +82,7 @@ export default function Home() {
           icon={meta.icon}
           iconBg={meta.color}
           title={g.label}
-          count={`${g.items.length} Ämtli${g.due ? ` · ${g.due} fällig` : ''}`}
+          count={`${g.items.length} Ämtli${g.due ? tr(' · {0} fällig', g.due) : ''}`}
           open={isOpen}
           onToggle={() => toggle(g.key)}
         />
@@ -102,25 +103,25 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabScreen title="Zuhause" subtitle={household?.name}>
+      <TabScreen title={tr('Zuhause')} subtitle={household?.name}>
         <Hint>
           {total === 0 && !tasks.loading
-            ? 'Keine Ämtli für diese Auswahl.'
-            : `${total} Ämtli in ${groups.length} Bereichen · ${dueTotal} heute fällig`}
+            ? tr('Keine Ämtli für diese Auswahl.')
+            : tr('{0} Ämtli in {1} Bereichen · {2} heute fällig', total, groups.length, dueTotal)}
         </Hint>
         <Chips scroll options={personOptions} value={person} onChange={setPerson} />
         <ListGroup>
           <ListRow
             icon="users"
-            title="Woche verteilen"
-            hint="Ämtli durchwischen: Ich mach's, Du, Später"
+            title={tr('Woche verteilen')}
+            hint={tr('Ämtli durchwischen: Ich mach\'s, Du, Später')}
             onPress={() => router.push('/plan-week')}
           />
         </ListGroup>
         <Chips
           options={[
-            { key: 'rooms', label: 'Räume' },
-            { key: 'areas', label: 'Bereiche' },
+            { key: 'rooms', label: tr('Räume') },
+            { key: 'areas', label: tr('Bereiche') },
           ]}
           value={view}
           onChange={setView}
@@ -135,17 +136,17 @@ export default function Home() {
         ) : (
           <View style={{ gap: Spacing.three }}>{cards}</View>
         )}
-        <ListGroup title="Ämtli verwalten">
-          <ListRow icon="plus" title="Neues Ämtli" hint="Nur Name und Person, den Rest später" onPress={() => router.push('/task/edit')} />
+        <ListGroup title={tr('Ämtli verwalten')}>
+          <ListRow icon="plus" title={tr('Neues Ämtli')} hint={tr('Nur Name und Person, den Rest später')} onPress={() => router.push('/task/edit')} />
           <ListRow
             icon="grid"
-            title="Aus Vorlagen auswählen"
-            hint="Typische Ämtli nach Bereichen, mit einem Tipp übernehmen"
+            title={tr('Aus Vorlagen auswählen')}
+            hint={tr('Typische Ämtli nach Bereichen, mit einem Tipp übernehmen')}
             onPress={() => router.push('/setup')}
           />
         </ListGroup>
       </TabScreen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? 'Rückgängig' : undefined} onAction={undo} onHide={hide} />
+      <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
     </View>
   );
 }

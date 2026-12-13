@@ -1,5 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -56,18 +57,18 @@ function PlanForm({ saved }: { saved: CashPlan[] }) {
 
   const month = monthStart(isoDate(new Date()));
   const manual = parseMoney(manualAmount);
-  const name = (id: string) => members.find((m) => m.id === id)?.display_name ?? 'Ehemalig';
+  const name = (id: string) => members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig');
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Monatliche Einzahlung' }} />
+      <Stack.Screen options={{ title: tr('Monatliche Einzahlung') }} />
       <Hint>
-        Jede Person zahlt monatlich in die gemeinsame Kasse ein. Die App erinnert am Monatsanfang und ihr bestätigt mit einem Tipp.
+        {tr('Jede Person zahlt monatlich in die gemeinsame Kasse ein. Die App erinnert am Monatsanfang und ihr bestätigt mit einem Tipp.')}
       </Hint>
       <Chips
         options={[
-          { key: 'fixed', label: 'Fester Betrag' },
-          { key: 'percent', label: 'Nach Anteil, z. B. 60/40' },
+          { key: 'fixed', label: tr('Fester Betrag') },
+          { key: 'percent', label: tr('Nach Anteil, z. B. 60/40') },
         ]}
         value={mode}
         onChange={setMode}
@@ -76,7 +77,7 @@ function PlanForm({ saved }: { saved: CashPlan[] }) {
         adults.map((m) => (
           <Field
             key={m.id}
-            label={`${m.display_name} pro Monat (CHF)`}
+            label={tr('{0} pro Monat (CHF)', m.display_name)}
             value={fixed[m.id] ?? ''}
             onChangeText={(v) => setFixed((s) => ({ ...s, [m.id]: v }))}
             keyboardType="decimal-pad"
@@ -85,33 +86,33 @@ function PlanForm({ saved }: { saved: CashPlan[] }) {
         ))
       ) : (
         <>
-          <Field label="Gesamt pro Monat (CHF)" value={total} onChangeText={setTotal} keyboardType="decimal-pad" placeholder="2000" />
+          <Field label={tr('Gesamt pro Monat (CHF)')} value={total} onChangeText={setTotal} keyboardType="decimal-pad" placeholder="2000" />
           {adults.map((m) => (
             <Field
               key={m.id}
-              label={`Anteil ${m.display_name} in %`}
+              label={tr('Anteil {0} in %', m.display_name)}
               value={percent[m.id] ?? ''}
               onChangeText={(v) => setPercent((s) => ({ ...s, [m.id]: v.replace(/[^\d]/g, '') }))}
               keyboardType="number-pad"
             />
           ))}
-          {pctSum !== 100 && totalAmount ? <ErrorText>{`Zusammen ${pctSum} %. Es braucht 100 %.`}</ErrorText> : null}
+          {pctSum !== 100 && totalAmount ? <ErrorText>{tr('Zusammen {0} %. Es braucht 100 %.', pctSum)}</ErrorText> : null}
           {fromPercent ? <Hint>{fromPercent.map((r) => `${name(r.member_id)}: ${money2(r.amount)}`).join(' · ')}</Hint> : null}
         </>
       )}
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!valid} />
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!valid} />
 
-      <SectionTitle>Einzahlung nachtragen</SectionTitle>
+      <SectionTitle>{tr('Einzahlung nachtragen')}</SectionTitle>
       <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={manualWho} onChange={setManualWho} />
       <Field
-        label={`Betrag für ${monthLabel(month)} (CHF)`}
+        label={tr('Betrag für {0} (CHF)', monthLabel(month))}
         value={manualAmount}
         onChangeText={setManualAmount}
         keyboardType="decimal-pad"
       />
       <Button
-        title="Einzahlung erfassen"
+        title={tr('Einzahlung erfassen')}
         variant="secondary"
         disabled={!manualWho || !manual}
         onPress={async () => {
@@ -125,7 +126,7 @@ function PlanForm({ saved }: { saved: CashPlan[] }) {
       />
 
       {deposits.rows.length ? (
-        <ListGroup title="Letzte Einzahlungen">
+        <ListGroup title={tr('Letzte Einzahlungen')}>
           {deposits.rows.map((d) => (
             <ListRow
               key={d.id}

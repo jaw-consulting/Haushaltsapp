@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips } from '@/components/controls';
 import { KasseSection } from '@/components/kasse-bits';
@@ -29,11 +30,11 @@ export default function Finance() {
     }, [withPlus, segment]),
   );
   return (
-    <TabScreen title="Finanzen">
+    <TabScreen title={tr('Finanzen')}>
       <Chips
         options={[
-          { key: 'kasse', label: 'Haushaltskasse' },
-          { key: 'goals', label: 'Sparziele' },
+          { key: 'kasse', label: tr('Haushaltskasse') },
+          { key: 'goals', label: tr('Sparziele') },
         ]}
         value={segment}
         onChange={setSegment}
@@ -71,14 +72,14 @@ function Goals() {
       {fresh.slice(0, 1).map((m) => (
         <Card key={`${m.goal_id}-${m.percent}`}>
           <ThemedText style={{ fontSize: 20, lineHeight: 28 }}>
-            {celebrationText(m.percent, goals.rows.find((g) => g.id === m.goal_id)?.title ?? 'Sparziel')}
+            {celebrationText(m.percent, goals.rows.find((g) => g.id === m.goal_id)?.title ?? tr('Sparziel'))}
           </ThemedText>
         </Card>
       ))}
       <PlusNotice />
-      <Button title="Neues Sparziel" onPress={withPlus(() => router.push('/savings/edit'))} />
+      <Button title={tr('Neues Sparziel')} onPress={withPlus(() => router.push('/savings/edit'))} />
       {goals.rows.length === 0 && !goals.loading ? (
-        <Hint>Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.</Hint>
+        <Hint>{tr('Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.')}</Hint>
       ) : null}
       {goals.rows.map((g) => {
         const s = summary.find((x) => x.goal_id === g.id);
@@ -97,7 +98,7 @@ function Goals() {
               </View>
               <Hint>{`${formatMoney(Number(s?.saved ?? 0), g.currency)} von ${formatMoney(Number(g.target_amount), g.currency)}`}</Hint>
               {s?.per_month_needed ? (
-                <Hint>{`Noch ${formatMoney(Number(s.per_month_needed), g.currency)} pro Monat bis zum Zieldatum`}</Hint>
+                <Hint>{tr('Noch {0} pro Monat bis zum Zieldatum', formatMoney(Number(s.per_month_needed), g.currency))}</Hint>
               ) : null}
             </Card>
           </Pressable>

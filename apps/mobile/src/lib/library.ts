@@ -1,7 +1,9 @@
-import { LIBRARY } from './library-data';
+import { LIBRARY as RAW_LIBRARY } from './library-data';
 import { addDays, CATEGORIES, type Category, type Effort, type RepeatUnit } from './tasks';
+import { tr } from '../i18n';
 
-export { LIBRARY };
+/** Vorlagen in der aktuellen Sprache (Titel per tr übersetzt; Deutsch = Original). */
+export const LIBRARY: LibraryTemplate[] = RAW_LIBRARY.map((x) => ({ ...x, title: tr(x.title) }));
 
 /**
  * H1/H2: Vorlagen-Bibliothek (spec 13, claude/vorlagen.md) und Einrichtungsfragen.
@@ -63,23 +65,23 @@ export const DEFAULT_PROFILE: HouseholdProfile = { home: 'apartment', tenure: 'r
 
 /** Ja/Nein-Fragen der Einrichtung, in dieser Reihenfolge (ein Bildschirm). */
 export const YES_NO: { key: keyof HouseholdProfile; label: string; icon: string }[] = [
-  { key: 'car', label: 'Auto', icon: '🚗' },
-  { key: 'bike', label: 'Velo / E-Bike', icon: '🚲' },
-  { key: 'garden', label: 'Garten', icon: '🌿' },
-  { key: 'balcony', label: 'Balkon / Terrasse', icon: '🪴' },
-  { key: 'dog', label: 'Hund', icon: '🐕' },
-  { key: 'cat', label: 'Katze', icon: '🐈' },
-  { key: 'otherPets', label: 'Andere Tiere', icon: '🐇' },
-  { key: 'wood', label: 'Holzheizung / Cheminée', icon: '🔥' },
-  { key: 'pool', label: 'Pool / Whirlpool', icon: '🏊' },
-  { key: 'dishwasher', label: 'Geschirrspüler', icon: '🍽️' },
-  { key: 'dryer', label: 'Tumbler', icon: '🌀' },
+  { key: 'car', label: tr('Auto'), icon: '🚗' },
+  { key: 'bike', label: tr('Velo / E-Bike'), icon: '🚲' },
+  { key: 'garden', label: tr('Garten'), icon: '🌿' },
+  { key: 'balcony', label: tr('Balkon / Terrasse'), icon: '🪴' },
+  { key: 'dog', label: tr('Hund'), icon: '🐕' },
+  { key: 'cat', label: tr('Katze'), icon: '🐈' },
+  { key: 'otherPets', label: tr('Andere Tiere'), icon: '🐇' },
+  { key: 'wood', label: tr('Holzheizung / Cheminée'), icon: '🔥' },
+  { key: 'pool', label: tr('Pool / Whirlpool'), icon: '🏊' },
+  { key: 'dishwasher', label: tr('Geschirrspüler'), icon: '🍽️' },
+  { key: 'dryer', label: tr('Tumbler'), icon: '🌀' },
 ];
 
 export const KID_AGES: { key: 'baby' | 'toddler' | 'school'; label: string }[] = [
-  { key: 'baby', label: 'Baby (0–2)' },
-  { key: 'toddler', label: 'Kleinkind (3–6)' },
-  { key: 'school', label: 'Schulkind (7+)' },
+  { key: 'baby', label: tr('Baby (0–2)') },
+  { key: 'toddler', label: tr('Kleinkind (3–6)') },
+  { key: 'school', label: tr('Schulkind (7+)') },
 ];
 
 /** Welche Bedingungen ein Profil erfüllt. */

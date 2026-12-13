@@ -4,12 +4,12 @@ import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'ex
 import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tr , t } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { useWide } from '@/components/ui';
 import { Spacing, TouchTarget } from '@/constants/theme';
-import { t } from '@/i18n';
 import { useOutboxSync } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { plusHandler } from '@/lib/plus-button';
@@ -131,7 +131,7 @@ function PlusButton({ onPress, wide, compact }: { onPress: () => void; wide?: bo
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel="Neu hinzufügen"
+        accessibilityLabel={tr('Neu hinzufügen')}
         style={({ pressed }) => [
           styles.plus,
           compact ? { width: 48, height: 48, borderRadius: 16 } : null,

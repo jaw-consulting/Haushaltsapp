@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Button, ErrorText, Field, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -44,21 +45,21 @@ export default function Feedback() {
   if (sent) {
     return (
       <Screen>
-        <Title>Danke!</Title>
-        <Hint>Dein Feedback ist bei uns angekommen. Wir lesen alles.</Hint>
-        <Button title="Schliessen" onPress={() => router.back()} />
+        <Title>{tr('Danke!')}</Title>
+        <Hint>{tr('Dein Feedback ist bei uns angekommen. Wir lesen alles.')}</Hint>
+        <Button title={tr('Schliessen')} onPress={() => router.back()} />
       </Screen>
     );
   }
 
   return (
     <Screen>
-      <Hint>Was gefällt dir, was stört, was fehlt? Schreib es uns direkt.</Hint>
-      <Field label="Dein Feedback" value={message} onChangeText={setMessage} multiline maxLength={4000} placeholder="z. B. Ich hätte gern …" numberOfLines={5} />
-      <Button title={shot ? `Screenshot: ${shot.name}` : 'Screenshot anhängen (optional)'} variant="secondary" onPress={async () => setShot(await pickImage())} />
-      <Hint>Das Feedback ist mit deinem Konto verknüpft, damit wir bei Fragen nachhaken können.</Hint>
+      <Hint>{tr('Was gefällt dir, was stört, was fehlt? Schreib es uns direkt.')}</Hint>
+      <Field label={tr('Dein Feedback')} value={message} onChangeText={setMessage} multiline maxLength={4000} placeholder={tr('z. B. Ich hätte gern …')} numberOfLines={5} />
+      <Button title={shot ? tr('Screenshot: {0}', shot.name) : tr('Screenshot anhängen (optional)')} variant="secondary" onPress={async () => setShot(await pickImage())} />
+      <Hint>{tr('Das Feedback ist mit deinem Konto verknüpft, damit wir bei Fragen nachhaken können.')}</Hint>
       <ErrorText>{error}</ErrorText>
-      <Button title="Senden" loading={busy} disabled={!message.trim()} onPress={send} />
+      <Button title={tr('Senden')} loading={busy} disabled={!message.trim()} onPress={send} />
     </Screen>
   );
 }

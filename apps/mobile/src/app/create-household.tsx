@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 
@@ -39,12 +40,12 @@ export default function CreateHousehold() {
 
   return (
     <Screen>
-      <Field label="Name des Haushalts" value={name} onChangeText={setName} placeholder="z. B. Familie Weber" maxLength={80} />
-      <Field label="Dein Name im Haushalt" value={displayName} onChangeText={setDisplayName} placeholder="z. B. Jamal" maxLength={50} />
-      <SectionTitle>Wer wohnt hier?</SectionTitle>
+      <Field label={tr('Name des Haushalts')} value={name} onChangeText={setName} placeholder={tr('z. B. Familie Weber')} maxLength={80} />
+      <Field label={tr('Dein Name im Haushalt')} value={displayName} onChangeText={setDisplayName} placeholder={tr('z. B. Jamal')} maxLength={50} />
+      <SectionTitle>{tr('Wer wohnt hier?')}</SectionTitle>
       <Chips options={HOUSEHOLD_TYPES} value={type} onChange={setType} />
       <Card>
-        <Hint>Welche Bereiche wollt ihr nutzen? Du kannst das später ändern.</Hint>
+        <Hint>{tr('Welche Bereiche wollt ihr nutzen? Du kannst das später ändern.')}</Hint>
         {MODULES.map((m) => (
           <ToggleRow
             key={m.key}
@@ -57,7 +58,7 @@ export default function CreateHousehold() {
         ))}
       </Card>
       <ErrorText>{error}</ErrorText>
-      <Button title="Haushalt erstellen" onPress={create} loading={busy} disabled={!name.trim() || !displayName.trim()} />
+      <Button title={tr('Haushalt erstellen')} onPress={create} loading={busy} disabled={!name.trim() || !displayName.trim()} />
     </Screen>
   );
 }

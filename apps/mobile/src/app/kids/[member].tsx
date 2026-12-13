@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { tr } from '@/i18n';
 
 import { KidAvatar, StarCount, useKids } from '@/components/kid-bits';
 import { tick } from '@/components/task-row';
@@ -40,7 +41,7 @@ export default function KidView() {
     const { error: e } = await supabase.rpc('kid_claim', { p_task_id: t.id, p_member_id: kid!.id });
     if (e) return setError(friendlyError(e));
     tick();
-    setCheer(`Super, ${kid!.display_name}! ${'⭐'.repeat(starsFor(t.effort))}`);
+    setCheer(tr('Super, {0}! {1}', kid!.display_name, '⭐'.repeat(starsFor(t.effort))));
     setTimeout(() => setCheer(null), 2200);
     reload();
   }
@@ -52,9 +53,9 @@ export default function KidView() {
         <View style={styles.header}>
           <KidAvatar kid={kid} size={72} />
           <View style={{ flex: 1 }}>
-            <ThemedText type="subtitle">{`Hallo ${kid.display_name}!`}</ThemedText>
+            <ThemedText type="subtitle">{tr('Hallo {0}!', kid.display_name)}</ThemedText>
             <StarCount value={have} size={26} />
-            {pending > 0 ? <Hint>{`${pending} ${pending === 1 ? 'Stern wartet' : 'Sterne warten'} auf Mami oder Papi`}</Hint> : null}
+            {pending > 0 ? <Hint>{tr('{0} {1} auf Mami oder Papi', pending, pending === 1 ? tr('Stern wartet') : tr('Sterne warten'))}</Hint> : null}
           </View>
         </View>
 
@@ -70,7 +71,7 @@ export default function KidView() {
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText style={styles.emoji}>🎉</ThemedText>
               <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
-                Alles erledigt für heute!
+                {tr('Alles erledigt für heute!')}
               </ThemedText>
             </View>
           ) : null}
@@ -80,7 +81,7 @@ export default function KidView() {
               disabled={claimed}
               onPress={() => claim(task)}
               accessibilityRole="button"
-              accessibilityLabel={claimed ? `${task.title}, gemeldet, wartet auf Bestätigung` : `${task.title} ist fertig`}
+              accessibilityLabel={claimed ? tr('{0}, gemeldet, wartet auf Bestätigung', task.title) : `${task.title} ist fertig`}
               style={({ pressed }) => [
                 styles.card,
                 {
@@ -93,7 +94,7 @@ export default function KidView() {
                 {task.title}
               </ThemedText>
               <ThemedText style={{ fontSize: 20, color: '#1B1D22' }}>
-                {claimed ? 'Wartet auf Bestätigung' : '⭐'.repeat(starsFor(task.effort))}
+                {claimed ? tr('Wartet auf Bestätigung') : '⭐'.repeat(starsFor(task.effort))}
               </ThemedText>
             </Pressable>
           ))}
@@ -101,12 +102,12 @@ export default function KidView() {
 
         {goals.length > 0 ? (
           <View style={{ gap: Spacing.two }}>
-            <ThemedText type="smallBold">Dafür sammelst du</ThemedText>
+            <ThemedText type="smallBold">{tr('Dafür sammelst du')}</ThemedText>
             {goals.map(({ reward, progress, ready }) => (
               <View key={reward.id} style={styles.goal}>
                 <ThemedText style={{ fontSize: 28 }}>{reward.emoji ?? '🎁'}</ThemedText>
                 <View style={{ flex: 1, gap: 4 }}>
-                  <ThemedText>{`${reward.title}${ready ? ' – geschafft!' : ''}`}</ThemedText>
+                  <ThemedText>{`${reward.title}${ready ? tr(' – geschafft!') : ''}`}</ThemedText>
                   <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
                     <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: ready ? theme.accent : theme.warning }]} />
                   </View>
@@ -121,10 +122,10 @@ export default function KidView() {
           onLongPress={() => router.back()}
           delayLongPress={800}
           accessibilityRole="button"
-          accessibilityLabel="Kinder-Modus verlassen, gedrückt halten"
+          accessibilityLabel={tr('Kinder-Modus verlassen, gedrückt halten')}
           style={[styles.exit, { borderColor: theme.border }]}>
           <ThemedText type="small" themeColor="textSecondary">
-            Für Eltern: gedrückt halten zum Verlassen
+            {tr('Für Eltern: gedrückt halten zum Verlassen')}
           </ThemedText>
         </Pressable>
       </ScrollView>

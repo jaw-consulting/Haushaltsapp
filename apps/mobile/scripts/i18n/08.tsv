@@ -1,0 +1,98 @@
+Neuer Zielanteil vorgeschlagen	Nouvelle part visée proposée	New target share proposed
+{0} schlägt vor: {1}.	{0} propose : {1}.	{0} suggests: {1}.
+Gilt, sobald {0} zustimmt.	S’applique dès que {0} accepte.	Applies once {0} agrees.
+Er gilt erst, wenn alle Erwachsenen zustimmen.	Elle ne s’applique que si tous les adultes acceptent.	It only applies once all adults agree.
+Zustimmen	Accepter	Agree
+Ablehnen	Refuser	Decline
+Wer macht wie viel?	Qui fait combien ?	Who does how much?
+Woche	Semaine	Week
+Monat	Mois	Month
+Diese Woche wurde noch nichts erledigt.	Rien n’a encore été fait cette semaine.	Nothing done yet this week.
+Diesen Monat wurde noch nichts erledigt.	Rien n’a encore été fait ce mois-ci.	Nothing done yet this month.
+Ziel {0} Prozent	Objectif {0} pour cent	Target {0} percent
+{0} erledigt · Ziel {1} %	{0} faites · objectif {1} %	{0} done · target {1} %
+Wochenverlauf	Évolution de la semaine	Week trend
+Bereiche ausblenden	Masquer les domaines	Hide areas
+Nach Bereichen ansehen	Voir par domaine	View by area
+Noch keine Einträge in diesem Zeitraum.	Aucune entrée pour cette période.	No entries in this period yet.
+{0} {1} Prozent	{0} {1} pour cent	{0} {1} percent
+Mit Apple anmelden	Se connecter avec Apple	Sign in with Apple
+Mit Google anmelden	Se connecter avec Google	Sign in with Google
+Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link in der Mail und melde dich dann an.	Presque fini : confirme ton adresse e-mail via le lien reçu, puis connecte-toi.	Almost there: please confirm your email address via the link in the email, then sign in.
+Wir haben dir einen Link geschickt, mit dem du ein neues Passwort setzen kannst.	Nous t’avons envoyé un lien pour définir un nouveau mot de passe.	We sent you a link to set a new password.
+oder mit E-Mail und Passwort	ou avec e-mail et mot de passe	or with email and password
+Anmelden	Se connecter	Sign in
+Konto erstellen	Créer un compte	Create account
+Link senden	Envoyer le lien	Send link
+Neu hier? Konto erstellen	Nouveau ici ? Créer un compte	New here? Create account
+Passwort vergessen?	Mot de passe oublié ?	Forgot password?
+Zurück zur Anmeldung	Retour à la connexion	Back to sign in
+{0} für {1}	{0} pour {1}	{0} for {1}
+Zum Tausch	À échanger	Up for swap
+Wochenziel geschafft!	Objectif de la semaine atteint !	Weekly goal reached!
+Diese Woche als Haushalt {0} % geschafft	Cette semaine, le ménage a atteint {0} %	This week the household reached {0} %
+🎉 Zeit für: {0}	🎉 C’est l’heure de : {0}	🎉 Time for: {0}
+Ziel: {0} Punkte für «{1}»	Objectif : {0} points pour « {1} »	Goal: {0} points for “{1}”
+Gemeinsames Ziel: {0} Punkte pro Woche	Objectif commun : {0} points par semaine	Shared goal: {0} points per week
+🔥 {0} Wochen in Folge	🔥 {0} semaines d’affilée	🔥 {0} weeks in a row
+Belohnung wählen	Choisir une récompense	Choose reward
+Eure letzte Woche	Votre semaine passée	Your last week
+Kopiert	Copié	Copied
+Helles Design einschalten	Passer en mode clair	Switch to light mode
+Dunkles Design einschalten	Passer en mode sombre	Switch to dark mode
+Lädt	Chargement	Loading
+«{0}» erledigt. Wird gesendet, sobald du online bist.	« {0} » fait. Envoi dès que tu seras en ligne.	“{0}” done. Will sync once you’re online.
+«{0}» erledigt	« {0} » fait	“{0}” done
+Neuigkeit	Nouvelle	Update
+Pfeil	Flèche	Arrow
+Wand	Mur	Wall
+Rechteck	Rectangle	Rectangle
+Übersicht	Aperçu	Overview
+Aufgaben	Tâches	Tasks
+Pläne	Plans	Plans
+Zeit	Temps	Time
+Feed	Fil	Feed
+Diese Einladung ist abgelaufen. Bitte um einen neuen Link.	Cette invitation a expiré. Demande un nouveau lien.	This invitation has expired. Ask for a new link.
+Diese Einladung gibt es nicht. Prüfe den Link.	Cette invitation n’existe pas. Vérifie le lien.	This invitation doesn’t exist. Check the link.
+Ein Haushalt braucht mindestens eine Admin-Person. Ernenne zuerst jemand anderen.	Un ménage a besoin d’au moins un·e admin. Nomme d’abord quelqu’un d’autre.	A household needs at least one admin. Make someone else admin first.
+Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.	Le lien a expiré ou a déjà été utilisé. Demandes-en un nouveau.	The link has expired or was already used. Request a new one.
+Diese Anmeldeart ist noch nicht eingerichtet. Nimm E-Mail und Passwort.	Ce mode de connexion n’est pas encore configuré. Utilise e-mail et mot de passe.	This sign-in method isn’t set up yet. Use email and password.
+E-Mail oder Passwort stimmt nicht.	E-mail ou mot de passe incorrect.	Email or password is wrong.
+Für diese E-Mail gibt es schon ein Konto. Melde dich an oder setz das Passwort zurück.	Un compte existe déjà pour cet e-mail. Connecte-toi ou réinitialise le mot de passe.	There’s already an account for this email. Sign in or reset the password.
+Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der Mail.	Confirme d’abord ton adresse e-mail via le lien reçu.	Please confirm your email address via the link in the email first.
+Das Passwort braucht mindestens 8 Zeichen.	Le mot de passe doit comporter au moins 8 caractères.	The password needs at least 8 characters.
+Zu viele Versuche. Bitte warte kurz.	Trop de tentatives. Attends un instant.	Too many attempts. Please wait a moment.
+Keine Verbindung. Bitte später nochmals versuchen.	Pas de connexion. Réessaie plus tard.	No connection. Please try again later.
+Etwas ist schiefgelaufen.	Quelque chose s’est mal passé.	Something went wrong.
+Mitglieder	Membres	Members
+Rolle	Rôle	Role
+Dabei seit	Membre depuis	Member since
+Bereich	Domaine	Area
+Zuständig	Responsable	Assigned
+Fällig	Échéance	Due
+Wiederholung	Répétition	Repeat
+Bau: {0}	Travaux : {0}	Building: {0}
+gelöscht	supprimé	deleted
+Erledigt am	Fait le	Done on
+Wer	Qui	Who
+Punkte	Points	Points
+Text	Texte	Text
+Abwesenheiten	Absences	Absences
+Grund	Motif	Reason
+Einkaufsliste	Liste de courses	Shopping list
+Artikel	Article	Item
+Erfasst	Saisi	Added
+Abgehakt	Coché	Ticked off
+Projekte	Projets	Projects
+Verantwortlich	Responsable	Responsible
+Start	Début	Start
+Ziel	Objectif	Goal
+Budget	Budget	Budget
+Währung	Monnaie	Currency
+Art	Type	Type
+Betrag	Montant	Amount
+Gewerk	Corps de métier	Trade
+Notizen	Notes	Notes
+Archiviert	Archivé	Archived
+Einzahlungen	Versements	Deposits
+So	di	Su

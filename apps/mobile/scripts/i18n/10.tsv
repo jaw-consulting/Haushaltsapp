@@ -1,0 +1,100 @@
+Auto & Velo	Voiture & vélo	Car & bike
+Haus & Technik	Maison & technique	House & maintenance
+Garten & Aussen	Jardin & extérieur	Garden & outdoors
+Pflanzen	Plantes	Plants
+Haustiere	Animaux	Pets
+Admin & Finanzen	Administratif & finances	Admin & finances
+Familie & Soziales	Famille & social	Family & social
+Sonstiges	Divers	Other
+Klein	Petit	Small
+Mittel	Moyen	Medium
+Gross	Grand	Large
+Jede Woche	Chaque semaine	Every week
+Jeden Monat	Chaque mois	Every month
+Alle {0} {1}	Tous les {0} {1}	Every {0} {1}
+Seit gestern fällig	En retard depuis hier	Due since yesterday
+Seit {0} Tagen fällig	En retard depuis {0} jours	Due for {0} days
+Seit gestern	Depuis hier	Since yesterday
+Seit {0} Tagen	Depuis {0} jours	For {0} days
+Glace essen	Manger une glace	Have ice cream
+Filmabend	Soirée film	Movie night
+Ausflug am Sonntag	Sortie le dimanche	Sunday outing
+Brunch	Brunch	Brunch
+Spielabend	Soirée jeux	Games night
+🏠 Eure Woche · {0}	🏠 Votre semaine · {0}	🏠 Your week · {0}
+✅ {0} Ämtli erledigt ({1} % vom Team-Ziel)	✅ {0} tâches faites ({1} % de l’objectif d’équipe)	✅ {0} chores done ({1} % of the team goal)
+Single	Seul·e	Single
+Paar	Couple	Couple
+Familie	Famille	Family
+Alles erledigt	Tout est fait	All done
+1 Ämtli heute	1 tâche aujourd’hui	1 chore today
+{0} Ämtli heute	{0} tâches aujourd’hui	{0} chores today
+Bau	Travaux	Building
+Sparen	Épargne	Savings
+Kurze Frage	Petite question	Quick question
+Gibt es bei euch weniger Diskussionen über den Haushalt?	Avez-vous moins de discussions sur le ménage ?	Are there fewer arguments about housework at your place?
+1 = gar nicht, 5 = viel weniger	1 = pas du tout, 5 = beaucoup moins	1 = not at all, 5 = much less
+Überspringen	Passer	Skip
+Danke für deine Antwort!	Merci pour ta réponse !	Thanks for your answer!
+Geschirrspüler ausräumen	Vider le lave-vaisselle	Empty the dishwasher
+Geschirrspüler einräumen und starten	Remplir et lancer le lave-vaisselle	Load and start the dishwasher
+Abwaschen von Hand	Faire la vaisselle à la main	Wash up by hand
+Kochen Abendessen	Préparer le souper	Cook dinner
+Frühstück bereitstellen	Préparer le petit-déjeuner	Set out breakfast
+Küchenablage und Herd abwischen	Essuyer le plan de travail et la cuisinière	Wipe worktop and hob
+Kühlschrank ausmisten (Abgelaufenes)	Trier le frigo (produits périmés)	Clear out the fridge (expired food)
+Kühlschrank reinigen	Nettoyer le frigo	Clean the fridge
+Backofen reinigen	Nettoyer le four	Clean the oven
+Mikrowelle reinigen	Nettoyer le micro-ondes	Clean the microwave
+Dampfabzug-Filter entfetten	Dégraisser le filtre de la hotte	Degrease the cooker hood filter
+Kaffeemaschine entkalken	Détartrer la machine à café	Descale the coffee machine
+Wasserkocher entkalken	Détartrer la bouilloire	Descale the kettle
+Geschirrspüler-Filter reinigen	Nettoyer le filtre du lave-vaisselle	Clean the dishwasher filter
+Geschirrspüler Salz/Klarspüler nachfüllen	Remettre sel/produit de rinçage au lave-vaisselle	Refill dishwasher salt/rinse aid
+Vorratsschrank aufräumen, Ablaufdaten prüfen	Ranger le garde-manger, vérifier les dates	Tidy the pantry, check use-by dates
+Küchentücher und Lappen wechseln	Changer les linges et lavettes	Change tea towels and cloths
+Menüplan für die Woche machen	Faire le menu de la semaine	Plan the week’s meals
+Staubsaugen ganze Wohnung	Passer l’aspirateur partout	Vacuum the whole flat
+Böden feucht aufnehmen	Passer la serpillière	Mop the floors
+Bad: WC putzen	Salle de bains : nettoyer les WC	Bathroom: clean the toilet
+Bad: Lavabo und Spiegel	Salle de bains : lavabo et miroir	Bathroom: sink and mirror
+Bad: Dusche/Badewanne	Salle de bains : douche/baignoire	Bathroom: shower/bath
+Bad: Abflüsse von Haaren befreien	Salle de bains : enlever les cheveux des écoulements	Bathroom: clear hair from drains
+Staub wischen	Faire la poussière	Dust
+Fenster putzen innen	Laver les vitres (intérieur)	Clean windows inside
+Fenster putzen aussen	Laver les vitres (extérieur)	Clean windows outside
+Storen/Lamellen reinigen	Nettoyer les stores	Clean blinds
+Bettwäsche wechseln	Changer les draps	Change the bed linen
+Matratzen lüften und wenden	Aérer et retourner les matelas	Air and turn the mattresses
+Türen und Lichtschalter abwischen	Essuyer portes et interrupteurs	Wipe doors and light switches
+Heizkörper abstauben	Dépoussiérer les radiateurs	Dust the radiators
+Eingang/Garderobe reinigen	Nettoyer l’entrée/le vestiaire	Clean the entrance/coat area
+Saugroboter leeren, Bürsten reinigen	Vider le robot aspirateur, nettoyer les brosses	Empty robot vacuum, clean brushes
+Frühlingsputz (Schränke innen, Ecken)	Nettoyage de printemps (armoires, coins)	Spring clean (inside cupboards, corners)
+Wohnzimmer aufräumen	Ranger le salon	Tidy the living room
+Herumliegende Kleider wegräumen	Ranger les habits qui traînent	Put away clothes lying around
+Spielsachen im Haus einsammeln	Ramasser les jouets	Pick up toys around the house
+Kinderzimmer aufräumen	Ranger la chambre d’enfant	Tidy the kids’ room
+Schuhe im Eingang ordnen	Ranger les chaussures de l’entrée	Sort the shoes in the entrance
+Post sortieren, Altpapier raus	Trier le courrier, sortir le vieux papier	Sort the post, put out paper
+Kleiderschrank ausmisten	Trier l’armoire à habits	Clear out the wardrobe
+Keller/Estrich aufräumen	Ranger la cave/le galetas	Tidy cellar/attic
+Garage aufräumen	Ranger le garage	Tidy the garage
+Wäsche aufhängen	Étendre la lessive	Hang up the laundry
+Tumbler leeren, Flusensieb reinigen	Vider le sèche-linge, nettoyer le filtre	Empty the dryer, clean the lint filter
+Wäsche zusammenlegen und versorgen	Plier et ranger le linge	Fold and put away laundry
+Bügeln	Repasser	Ironing
+Waschmaschine reinigen (Heisswäsche, Dichtung)	Nettoyer la machine à laver (lavage chaud, joint)	Clean the washing machine (hot wash, seal)
+Waschküchen-Termin eintragen/einhalten	Noter/respecter son tour de buanderie	Book/keep your laundry room slot
+Kinderkleider aussortieren (zu klein)	Trier les habits d’enfants (trop petits)	Sort out kids’ clothes (too small)
+Saisonwechsel Kleider (Winter/Sommer)	Changer les habits de saison (hiver/été)	Swap seasonal clothes (winter/summer)
+Wocheneinkauf	Courses de la semaine	Weekly shop
+Einkaufsliste nachführen	Mettre à jour la liste de courses	Update the shopping list
+Drogerie/Apotheke (Hygiene, Medikamente)	Droguerie/pharmacie (hygiène, médicaments)	Drugstore/pharmacy (toiletries, medicine)
+Babynahrung/Schoppenmilch kaufen	Acheter nourriture bébé/lait en poudre	Buy baby food/formula
+Hausapotheke prüfen (Ablaufdaten)	Vérifier la pharmacie de ménage (dates)	Check the medicine cabinet (expiry dates)
+Getränke/Harasse zurückbringen	Rapporter boissons/harasses	Return drinks crates
+Kehrichtsack rausstellen (Abfuhrtag)	Sortir le sac poubelle (jour de ramassage)	Put out the rubbish bag (collection day)
+Gebührensäcke/Marken kaufen	Acheter des sacs taxés/vignettes	Buy official rubbish bags/tags
+Karton bündeln und bereitstellen	Ficeler et sortir le carton	Bundle and put out cardboard
+Altpapier bündeln und bereitstellen	Ficeler et sortir le vieux papier	Bundle and put out waste paper

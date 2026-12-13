@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -24,11 +25,11 @@ export default function AddPerson() {
 
   return (
     <Screen>
-      <Hint>Für Personen ohne eigenes Handy, zum Beispiel Kinder. Ihnen können später Ämtli zugewiesen werden.</Hint>
-      <Field label="Vor- oder Spitzname" value={name} onChangeText={setName} placeholder="z. B. Lia" maxLength={30} autoFocus />
-      <Hint>Bitte nur den Vor- oder Spitznamen. Mehr braucht die App nicht.</Hint>
+      <Hint>{tr('Für Personen ohne eigenes Handy, zum Beispiel Kinder. Ihnen können später Ämtli zugewiesen werden.')}</Hint>
+      <Field label={tr('Vor- oder Spitzname')} value={name} onChangeText={setName} placeholder={tr('z. B. Lia')} maxLength={30} autoFocus />
+      <Hint>{tr('Bitte nur den Vor- oder Spitznamen. Mehr braucht die App nicht.')}</Hint>
       <ErrorText>{error}</ErrorText>
-      <Button title="Hinzufügen" onPress={add} loading={busy} disabled={!name.trim()} />
+      <Button title={tr('Hinzufügen')} onPress={add} loading={busy} disabled={!name.trim()} />
     </Screen>
   );
 }

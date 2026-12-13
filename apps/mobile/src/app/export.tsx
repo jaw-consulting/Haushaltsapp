@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { SectionTitle } from '@/components/controls';
 import { Button, Card, ErrorText, Hint, Screen } from '@/components/ui';
@@ -60,25 +61,25 @@ export default function Export() {
   }
 
   const csvKeys = sections?.map((s) => ({ key: s.key, title: s.title, count: s.rows.length })) ?? [
-    { key: 'aemtli', title: 'Ämtli', count: -1 },
-    { key: 'verlauf', title: 'Verlauf', count: -1 },
+    { key: 'aemtli', title: tr('Ämtli'), count: -1 },
+    { key: 'verlauf', title: tr('Verlauf'), count: -1 },
   ];
 
   return (
     <Screen>
-      <Hint>Hier kannst du jederzeit alle Daten eures Haushalts mitnehmen. Alle Mitglieder sehen und exportieren dieselben Daten.</Hint>
+      <Hint>{tr('Hier kannst du jederzeit alle Daten eures Haushalts mitnehmen. Alle Mitglieder sehen und exportieren dieselben Daten.')}</Hint>
       <Card>
         <Button
-          title="Alles als PDF"
+          title={tr('Alles als PDF')}
           loading={busy === 'pdf'}
           disabled={!!busy}
           onPress={() => run('pdf', (s) => sharePdf(fileNameFor(household.name, 'export', 'pdf', day), toHtml(household.name, s)))}
         />
-        <Hint>Ein übersichtlicher Bericht zum Ablegen oder Ausdrucken.</Hint>
+        <Hint>{tr('Ein übersichtlicher Bericht zum Ablegen oder Ausdrucken.')}</Hint>
       </Card>
-      <SectionTitle>Tabellen (CSV für Excel)</SectionTitle>
+      <SectionTitle>{tr('Tabellen (CSV für Excel)')}</SectionTitle>
       {!sections ? (
-        <Button title="Bereiche laden" variant="secondary" loading={busy === 'load'} disabled={!!busy} onPress={() => run('load', async () => {})} />
+        <Button title={tr('Bereiche laden')} variant="secondary" loading={busy === 'load'} disabled={!!busy} onPress={() => run('load', async () => {})} />
       ) : (
         csvKeys.map((k) => (
           <Button
@@ -97,7 +98,7 @@ export default function Export() {
         ))
       )}
       <ErrorText>{error}</ErrorText>
-      <Hint>Belege und Fotos sind nicht im Export enthalten. Du findest sie im jeweiligen Projekt.</Hint>
+      <Hint>{tr('Belege und Fotos sind nicht im Export enthalten. Du findest sie im jeweiligen Projekt.')}</Hint>
     </Screen>
   );
 }

@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Button, ErrorText, Field, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -22,11 +23,11 @@ export default function ResetPassword() {
 
   return (
     <Screen>
-      <Title>Neues Passwort</Title>
-      <Field label="Neues Passwort" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" placeholder="mindestens 8 Zeichen" />
+      <Title>{tr('Neues Passwort')}</Title>
+      <Field label={tr('Neues Passwort')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" placeholder={tr('mindestens 8 Zeichen')} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={password.length < 8} />
-      <Hint>Danach bist du angemeldet.</Hint>
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={password.length < 8} />
+      <Hint>{tr('Danach bist du angemeldet.')}</Hint>
     </Screen>
   );
 }

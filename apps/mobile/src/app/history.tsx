@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { formerName } from '@/components/task-row';
@@ -41,21 +42,21 @@ export default function History() {
   const today = isoDate(new Date());
   return (
     <Screen>
-      <Chips scroll options={[{ key: 'all', label: 'Alle' }, ...members.map((m) => ({ key: m.id, label: m.display_name }))]} value={person} onChange={setPerson} />
-      {list.rows.length === 0 && !list.loading ? <Hint>Noch nichts erledigt.</Hint> : null}
+      <Chips scroll options={[{ key: 'all', label: tr('Alle') }, ...members.map((m) => ({ key: m.id, label: m.display_name }))]} value={person} onChange={setPerson} />
+      {list.rows.length === 0 && !list.loading ? <Hint>{tr('Noch nichts erledigt.')}</Hint> : null}
       {byDay.map(([day, items]) => (
         <View key={day} style={{ gap: Spacing.two }}>
-          <SectionTitle>{day === today ? 'Heute' : formatDayLong(day)}</SectionTitle>
+          <SectionTitle>{day === today ? tr('Heute') : formatDayLong(day)}</SectionTitle>
           {items.map((c) => {
             const n = thanks.rows.filter((t) => t.completion_id === c.id).length;
             const mine = thanks.rows.some((t) => t.completion_id === c.id && t.member_id === me?.id);
             return (
               <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
                 <View style={{ flex: 1 }}>
-                  <ThemedText>{tasks.rows.find((t) => t.id === c.task_id)?.title ?? 'Ämtli'}</ThemedText>
+                  <ThemedText>{tasks.rows.find((t) => t.id === c.task_id)?.title ?? tr('Ämtli')}</ThemedText>
                   <Hint>{formerName(members, c.member_id)}</Hint>
                 </View>
-                <Pressable onPress={() => toggleThanks(c)} disabled={c.member_id === me?.id} hitSlop={8} accessibilityRole="button" accessibilityLabel="Danke">
+                <Pressable onPress={() => toggleThanks(c)} disabled={c.member_id === me?.id} hitSlop={8} accessibilityRole="button" accessibilityLabel={tr('Danke')}>
                   <ThemedText>{`${mine ? '💛' : '🤍'} ${n || ''}`}</ThemedText>
                 </Pressable>
               </View>

@@ -1,21 +1,22 @@
 import type { Category, RepeatUnit } from './tasks';
 import { daysBetween } from './tasks';
+import { tr } from '../i18n';
 
 /** E-A: Räume für die Zuhause-Ansicht (Vorbild Tody/Sweepy). */
 export type RoomKey = 'kitchen' | 'bath' | 'living' | 'bedroom' | 'kids' | 'hall' | 'laundry' | 'outside' | 'heating' | 'office' | 'whole';
 
 export const ROOMS: { key: RoomKey; label: string; emoji: string }[] = [
-  { key: 'kitchen', label: 'Küche', emoji: '🍳' },
-  { key: 'bath', label: 'Bad & WC', emoji: '🛁' },
-  { key: 'living', label: 'Wohnzimmer', emoji: '🛋️' },
-  { key: 'bedroom', label: 'Schlafzimmer', emoji: '🛏️' },
-  { key: 'kids', label: 'Kinderzimmer', emoji: '🧸' },
-  { key: 'hall', label: 'Eingang & Gang', emoji: '🚪' },
-  { key: 'laundry', label: 'Waschküche', emoji: '👕' },
-  { key: 'outside', label: 'Aussen & Garten', emoji: '🌿' },
-  { key: 'heating', label: 'Heizen', emoji: '🔥' },
-  { key: 'office', label: 'Büro & Admin', emoji: '📋' },
-  { key: 'whole', label: 'Ganzes Zuhause', emoji: '🏠' },
+  { key: 'kitchen', label: tr('Küche'), emoji: '🍳' },
+  { key: 'bath', label: tr('Bad & WC'), emoji: '🛁' },
+  { key: 'living', label: tr('Wohnzimmer'), emoji: '🛋️' },
+  { key: 'bedroom', label: tr('Schlafzimmer'), emoji: '🛏️' },
+  { key: 'kids', label: tr('Kinderzimmer'), emoji: '🧸' },
+  { key: 'hall', label: tr('Eingang & Gang'), emoji: '🚪' },
+  { key: 'laundry', label: tr('Waschküche'), emoji: '👕' },
+  { key: 'outside', label: tr('Aussen & Garten'), emoji: '🌿' },
+  { key: 'heating', label: tr('Heizen'), emoji: '🔥' },
+  { key: 'office', label: tr('Büro & Admin'), emoji: '📋' },
+  { key: 'whole', label: tr('Ganzes Zuhause'), emoji: '🏠' },
 ];
 
 export function roomInfo(key: string) {
@@ -66,7 +67,7 @@ export function intervalDays(unit: RepeatUnit, every: number): number {
 export function approxLabel(unit: RepeatUnit, every: number): string {
   if (unit === 'none') return 'einmalig';
   const d = intervalDays(unit, every);
-  return d <= 1 ? 'täglich' : `ungefähr alle ${d} Tage`;
+  return d <= 1 ? tr('täglich') : tr('ungefähr alle {0} Tage', d);
 }
 
 export type Level = 'fresh' | 'soon' | 'due';

@@ -1,9 +1,12 @@
+// Zuerst: Speicher bereitstellen, damit Sprache und Design beim Start gelesen werden können
+import '@/lib/storage';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { tr } from '@/i18n';
 
 import { Colors } from '@/constants/theme';
 import { useShortcuts } from '@/hooks/use-shortcuts';
@@ -44,71 +47,72 @@ function RootStack() {
   return (
     <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
       {/* Beitritt per Link ist immer erreichbar; der Bildschirm zeigt bei Bedarf die Anmeldung */}
-      <Stack.Screen name="join/[token]" options={{ title: 'Einladung' }} />
+      <Stack.Screen name="join/[token]" options={{ title: tr('Einladung') }} />
 
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn && consent.needed}>
-        <Stack.Screen name="consent" options={{ title: 'Statistik', headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen name="consent" options={{ title: tr('Statistik'), headerBackVisible: false, gestureEnabled: false }} />
       </Stack.Protected>
 
       <Stack.Protected guard={setUp && !hasHousehold}>
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
-        <Stack.Screen name="create-household" options={{ title: 'Haushalt erstellen' }} />
-        <Stack.Screen name="enter-invite" options={{ title: 'Einladung eingeben' }} />
+        <Stack.Screen name="create-household" options={{ title: tr('Haushalt erstellen') }} />
+        <Stack.Screen name="enter-invite" options={{ title: tr('Einladung eingeben') }} />
       </Stack.Protected>
 
       <Stack.Protected guard={setUp && hasHousehold}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="setup" options={{ title: 'Ämtli auswählen', gestureEnabled: false, headerBackVisible: false }} />
-        <Stack.Screen name="task/[id]" options={{ title: 'Ämtli' }} />
-        <Stack.Screen name="task/edit" options={{ title: 'Ämtli', presentation: 'modal' }} />
-        <Stack.Screen name="history" options={{ title: 'Verlauf' }} />
-        <Stack.Screen name="log-done" options={{ title: 'Erledigt eintragen', presentation: 'modal' }} />
-        <Stack.Screen name="week" options={{ title: 'Eure Woche' }} />
-        <Stack.Screen name="shares" options={{ title: 'Zielanteil' }} />
-        <Stack.Screen name="areas" options={{ title: 'Ressorts' }} />
-        <Stack.Screen name="absence" options={{ title: 'Abwesenheit' }} />
-        <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />
-        <Stack.Screen name="project/[id]" options={{ title: 'Projekt' }} />
-        <Stack.Screen name="project/edit" options={{ title: 'Projekt', presentation: 'modal' }} />
-        <Stack.Screen name="project/expense" options={{ title: 'Kosten', presentation: 'modal' }} />
-        <Stack.Screen name="project/phase" options={{ title: 'Phase', presentation: 'modal' }} />
-        <Stack.Screen name="project/material" options={{ title: 'Material', presentation: 'modal' }} />
-        <Stack.Screen name="project/drawing" options={{ title: 'Plan' }} />
-        <Stack.Screen name="shortcuts" options={{ title: 'Kurzbefehle' }} />
-        <Stack.Screen name="quick-add" options={{ title: 'Schnell erfassen', presentation: 'modal' }} />
-        <Stack.Screen name="kids/index" options={{ title: 'Kinder-Modus' }} />
+        <Stack.Screen name="setup" options={{ title: tr('Ämtli auswählen'), gestureEnabled: false, headerBackVisible: false }} />
+        <Stack.Screen name="task/[id]" options={{ title: tr('Ämtli') }} />
+        <Stack.Screen name="task/edit" options={{ title: tr('Ämtli'), presentation: 'modal' }} />
+        <Stack.Screen name="history" options={{ title: tr('Verlauf') }} />
+        <Stack.Screen name="log-done" options={{ title: tr('Erledigt eintragen'), presentation: 'modal' }} />
+        <Stack.Screen name="week" options={{ title: tr('Eure Woche') }} />
+        <Stack.Screen name="shares" options={{ title: tr('Zielanteil') }} />
+        <Stack.Screen name="areas" options={{ title: tr('Ressorts') }} />
+        <Stack.Screen name="absence" options={{ title: tr('Abwesenheit') }} />
+        <Stack.Screen name="settings" options={{ title: tr('Einstellungen') }} />
+        <Stack.Screen name="project/[id]" options={{ title: tr('Projekt') }} />
+        <Stack.Screen name="project/edit" options={{ title: tr('Projekt'), presentation: 'modal' }} />
+        <Stack.Screen name="project/expense" options={{ title: tr('Kosten'), presentation: 'modal' }} />
+        <Stack.Screen name="project/phase" options={{ title: tr('Phase'), presentation: 'modal' }} />
+        <Stack.Screen name="project/material" options={{ title: tr('Material'), presentation: 'modal' }} />
+        <Stack.Screen name="project/drawing" options={{ title: tr('Plan') }} />
+        <Stack.Screen name="shortcuts" options={{ title: tr('Kurzbefehle') }} />
+        <Stack.Screen name="quick-add" options={{ title: tr('Schnell erfassen'), presentation: 'modal' }} />
+        <Stack.Screen name="kids/index" options={{ title: tr('Kinder-Modus') }} />
         <Stack.Screen name="kids/[member]" options={{ headerShown: false }} />
-        <Stack.Screen name="kids/parents" options={{ title: 'Für Eltern' }} />
-        <Stack.Screen name="contacts" options={{ title: 'Handwerker' }} />
-        <Stack.Screen name="savings/[id]" options={{ title: 'Sparziel' }} />
-        <Stack.Screen name="savings/edit" options={{ title: 'Sparziel', presentation: 'modal' }} />
-        <Stack.Screen name="room/[key]" options={{ title: 'Raum' }} />
-        <Stack.Screen name="plan-week" options={{ title: 'Woche verteilen', presentation: 'modal' }} />
-        <Stack.Screen name="quick-round" options={{ title: 'Schnell-Runde', presentation: 'modal' }} />
-        <Stack.Screen name="team" options={{ title: 'Gemeinsames Ziel' }} />
-        <Stack.Screen name="kasse/expense" options={{ title: 'Ausgabe', presentation: 'modal' }} />
-        <Stack.Screen name="kasse/plan" options={{ title: 'Monatliche Einzahlung' }} />
-        <Stack.Screen name="kasse/month" options={{ title: 'Monatsabschluss' }} />
-        <Stack.Screen name="kasse/recurring" options={{ title: 'Wiederkehrende Ausgaben' }} />
-        <Stack.Screen name="invite" options={{ title: 'Mitglieder einladen', presentation: 'modal' }} />
-        <Stack.Screen name="add-person" options={{ title: 'Person ohne Login', presentation: 'modal' }} />
-        <Stack.Screen name="modules" options={{ title: 'Module' }} />
-        <Stack.Screen name="member/[id]" options={{ title: 'Mitglied' }} />
-        <Stack.Screen name="plus" options={{ title: 'Haushalt Plus', presentation: 'modal' }} />
-        <Stack.Screen name="export" options={{ title: 'Daten exportieren' }} />
-        <Stack.Screen name="install" options={{ title: 'Als App installieren' }} />
-        <Stack.Screen name="leave" options={{ title: 'Haushalt verlassen', presentation: 'modal' }} />
-        <Stack.Screen name="delete-household" options={{ title: 'Haushalt löschen', presentation: 'modal' }} />
+        <Stack.Screen name="kids/parents" options={{ title: tr('Für Eltern') }} />
+        <Stack.Screen name="contacts" options={{ title: tr('Handwerker') }} />
+        <Stack.Screen name="savings/[id]" options={{ title: tr('Sparziel') }} />
+        <Stack.Screen name="savings/edit" options={{ title: tr('Sparziel'), presentation: 'modal' }} />
+        <Stack.Screen name="room/[key]" options={{ title: tr('Raum') }} />
+        <Stack.Screen name="plan-week" options={{ title: tr('Woche verteilen'), presentation: 'modal' }} />
+        <Stack.Screen name="quick-round" options={{ title: tr('Schnell-Runde'), presentation: 'modal' }} />
+        <Stack.Screen name="team" options={{ title: tr('Gemeinsames Ziel') }} />
+        <Stack.Screen name="kasse/expense" options={{ title: tr('Ausgabe'), presentation: 'modal' }} />
+        <Stack.Screen name="kasse/plan" options={{ title: tr('Monatliche Einzahlung') }} />
+        <Stack.Screen name="kasse/month" options={{ title: tr('Monatsabschluss') }} />
+        <Stack.Screen name="kasse/recurring" options={{ title: tr('Wiederkehrende Ausgaben') }} />
+        <Stack.Screen name="invite" options={{ title: tr('Mitglieder einladen'), presentation: 'modal' }} />
+        <Stack.Screen name="add-person" options={{ title: tr('Person ohne Login'), presentation: 'modal' }} />
+        <Stack.Screen name="modules" options={{ title: tr('Module') }} />
+        <Stack.Screen name="member/[id]" options={{ title: tr('Mitglied') }} />
+        <Stack.Screen name="plus" options={{ title: tr('Haushalt Plus'), presentation: 'modal' }} />
+        <Stack.Screen name="export" options={{ title: tr('Daten exportieren') }} />
+        <Stack.Screen name="language" options={{ title: tr('Sprache') }} />
+        <Stack.Screen name="install" options={{ title: tr('Als App installieren') }} />
+        <Stack.Screen name="leave" options={{ title: tr('Haushalt verlassen'), presentation: 'modal' }} />
+        <Stack.Screen name="delete-household" options={{ title: tr('Haushalt löschen'), presentation: 'modal' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="reset-password" options={{ title: 'Passwort' }} />
-        <Stack.Screen name="feedback" options={{ title: 'Feedback', presentation: 'modal' }} />
-        <Stack.Screen name="delete-account" options={{ title: 'Konto löschen', presentation: 'modal' }} />
+        <Stack.Screen name="reset-password" options={{ title: tr('Passwort') }} />
+        <Stack.Screen name="feedback" options={{ title: tr('Feedback'), presentation: 'modal' }} />
+        <Stack.Screen name="delete-account" options={{ title: tr('Konto löschen'), presentation: 'modal' }} />
       </Stack.Protected>
     </Stack>
   );

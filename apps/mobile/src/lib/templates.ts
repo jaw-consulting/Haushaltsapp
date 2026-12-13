@@ -1,12 +1,13 @@
 import { firstDue, type LibraryTemplate } from './library';
+import { tr } from '../i18n';
 
 export type HouseholdType = 'single' | 'couple' | 'family' | 'shared';
 
 export const HOUSEHOLD_TYPES: { key: HouseholdType; label: string }[] = [
-  { key: 'single', label: 'Single' },
-  { key: 'couple', label: 'Paar' },
-  { key: 'family', label: 'Familie' },
-  { key: 'shared', label: 'WG' },
+  { key: 'single', label: tr('Single') },
+  { key: 'couple', label: tr('Paar') },
+  { key: 'family', label: tr('Familie') },
+  { key: 'shared', label: tr('WG') },
 ];
 
 /** Wer öfter zuhause ist, übernimmt mehr: Vorschlag für den Zielanteil aus Tagen pro Woche tagsüber zuhause. */

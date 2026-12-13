@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { tr } from '@/i18n';
 
 import { DateStepper } from '@/components/bau-bits';
 import { Chips, SectionTitle } from '@/components/controls';
@@ -10,7 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { addDays, daysBetween, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
-const SUGGESTIONS = ['Planen', 'Material besorgen', 'Vorbereiten', 'Bauen', 'Aufräumen'];
+const SUGGESTIONS = [tr('Planen'), tr('Material besorgen'), tr('Vorbereiten'), tr('Bauen'), tr('Aufräumen')];
 const DURATIONS = [1, 3, 7, 14, 30];
 
 /** H5: Phase anlegen oder bearbeiten (Titel, Start, Dauer, erledigt). */
@@ -77,31 +78,31 @@ export default function PhaseScreen() {
 
   const durationOptions = [...new Set([...DURATIONS, days])]
     .sort((a, b) => a - b)
-    .map((d) => ({ key: String(d), label: d === 1 ? '1 Tag' : `${d} Tage` }));
+    .map((d) => ({ key: String(d), label: d === 1 ? tr('1 Tag') : tr('{0} Tage', d) }));
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: id ? 'Phase' : 'Neue Phase' }} />
-      <Field label="Phase" value={title} onChangeText={setTitle} placeholder="z. B. Material besorgen" maxLength={60} autoFocus={!id} />
+      <Stack.Screen options={{ title: id ? tr('Phase') : tr('Neue Phase') }} />
+      <Field label={tr('Phase')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Material besorgen')} maxLength={60} autoFocus={!id} />
       {!id && !title ? <Chips options={SUGGESTIONS.map((s) => ({ key: s, label: s }))} value={null} onChange={setTitle} /> : null}
-      <ToggleRow label="Mit Datum" description="Erscheint auf der Zeitachse." value={dated} onChange={setDated} />
+      <ToggleRow label={tr('Mit Datum')} description={tr('Erscheint auf der Zeitachse.')} value={dated} onChange={setDated} />
       {dated ? (
         <>
-          <SectionTitle>Beginnt</SectionTitle>
-          <DateStepper label="Beginn" value={start} onChange={setStart} />
-          <SectionTitle>Dauer</SectionTitle>
+          <SectionTitle>{tr('Beginnt')}</SectionTitle>
+          <DateStepper label={tr('Beginn')} value={start} onChange={setStart} />
+          <SectionTitle>{tr('Dauer')}</SectionTitle>
           <Chips options={durationOptions} value={String(days)} onChange={(k) => setDays(Number(k))} />
-          <Hint>{`Bis ${addDays(start, days - 1)
+          <Hint>{tr('Bis {0}', addDays(start, days - 1)
             .split('-')
             .reverse()
-            .join('.')}`}</Hint>
+            .join('.'))}</Hint>
         </>
       ) : null}
-      {id ? <ToggleRow label="Phase abgeschlossen" value={done} onChange={setDone} /> : null}
+      {id ? <ToggleRow label={tr('Phase abgeschlossen')} value={done} onChange={setDone} /> : null}
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!title.trim()} />
-      {id ? <Button title="Phase löschen" variant="danger" onPress={remove} /> : null}
-      {id ? <Hint>Teilaufgaben und Material der Phase bleiben im Projekt.</Hint> : null}
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim()} />
+      {id ? <Button title={tr('Phase löschen')} variant="danger" onPress={remove} /> : null}
+      {id ? <Hint>{tr('Teilaufgaben und Material der Phase bleiben im Projekt.')}</Hint> : null}
     </Screen>
   );
 }

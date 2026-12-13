@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { tr } from '@/i18n';
 
 import { queueCompletion } from '@/hooks/use-outbox';
 import { friendlyError } from '@/lib/errors';
@@ -19,7 +20,7 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
       const { data, error } = await supabase.rpc('complete_task_once', args);
       if (error && isNetworkError(error)) {
         queueCompletion({ taskId: task.id, title: task.title, seenDue: task.due_on, memberId: memberId ?? null });
-        setToast({ message: `«${task.title}» erledigt. Wird gesendet, sobald du online bist.` });
+        setToast({ message: tr('«{0}» erledigt. Wird gesendet, sobald du online bist.', task.title) });
         return;
       }
       if (error) {
@@ -27,7 +28,7 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
         if (isAlreadyDone(error)) onChanged?.();
         return;
       }
-      setToast({ message: `«${task.title}» erledigt`, completionId: data as string });
+      setToast({ message: tr('«{0}» erledigt', task.title), completionId: data as string });
       await onChanged?.();
     },
     [onChanged],

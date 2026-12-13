@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Toast } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -15,18 +16,17 @@ export default function Shortcuts() {
     <View style={{ flex: 1 }}>
       <Screen>
         <Card>
-          <ThemedText type="smallBold">App-Symbol lange drücken</ThemedText>
+          <ThemedText type="smallBold">{tr('App-Symbol lange drücken')}</ThemedText>
           <Hint>
             {Platform.OS === 'android'
-              ? 'Halte das Symbol der App gedrückt. Du kannst einen Eintrag auch als eigenes Symbol auf den Startbildschirm ziehen.'
-              : 'Halte das Symbol der App gedrückt, dann erscheinen diese vier Kurzbefehle.'}
+              ? tr('Halte das Symbol der App gedrückt. Du kannst einen Eintrag auch als eigenes Symbol auf den Startbildschirm ziehen.')
+              : tr('Halte das Symbol der App gedrückt, dann erscheinen diese vier Kurzbefehle.')}
           </Hint>
         </Card>
         <Card>
-          <ThemedText type="smallBold">Mit Siri</ThemedText>
+          <ThemedText type="smallBold">{tr('Mit Siri')}</ThemedText>
           <Hint>
-            Öffne die App «Kurzbefehle», tippe auf +, wähle «URL öffnen» und füge den Link ein. Gib dem Kurzbefehl einen Namen, z. B. «Ämtli
-            erfassen». Dann reicht: «Hey Siri, Ämtli erfassen».
+            {tr('Öffne die App «Kurzbefehle», tippe auf +, wähle «URL öffnen» und füge den Link ein. Gib dem Kurzbefehl einen Namen, z. B. «Ämtli erfassen». Dann reicht: «Hey Siri, Ämtli erfassen».')}
           </Hint>
         </Card>
         {SHORTCUTS.map((s) => (
@@ -34,11 +34,11 @@ export default function Shortcuts() {
             <ThemedText type="smallBold">{s.title}</ThemedText>
             <Hint>{shortcutUrl(s)}</Hint>
             <Button
-              title="Link kopieren"
+              title={tr('Link kopieren')}
               variant="secondary"
               onPress={async () => {
                 await Clipboard.setStringAsync(shortcutUrl(s));
-                setToast('Link kopiert');
+                setToast(tr('Link kopiert'));
               }}
             />
           </Card>

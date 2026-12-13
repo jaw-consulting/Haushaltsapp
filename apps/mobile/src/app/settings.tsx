@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/ui';
@@ -47,19 +48,19 @@ export default function Settings() {
   return (
     <Screen>
       <Card>
-        <ToggleRow label="Morgen-Erinnerung" description="Eine Mitteilung mit deinen Ämtli des Tages" value={profile.daily_push} onChange={(v) => save({ daily_push: v })} />
+        <ToggleRow label={tr('Morgen-Erinnerung')} description={tr('Eine Mitteilung mit deinen Ämtli des Tages')} value={profile.daily_push} onChange={(v) => save({ daily_push: v })} />
         {profile.daily_push ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
-            <Button title="−30 Min" variant="secondary" onPress={() => shiftTime(-30)} />
+            <Button title={tr('−30 Min')} variant="secondary" onPress={() => shiftTime(-30)} />
             <ThemedText style={{ flex: 1, textAlign: 'center', fontSize: 22 }}>{profile.reminder_time.slice(0, 5)}</ThemedText>
-            <Button title="+30 Min" variant="secondary" onPress={() => shiftTime(30)} />
+            <Button title={tr('+30 Min')} variant="secondary" onPress={() => shiftTime(30)} />
           </View>
         ) : null}
-        <ToggleRow label="Wochenrückblick" description="Sonntagabend: Was ihr diese Woche geschafft habt" value={profile.weekly_push} onChange={(v) => save({ weekly_push: v })} />
+        <ToggleRow label={tr('Wochenrückblick')} description={tr('Sonntagabend: Was ihr diese Woche geschafft habt')} value={profile.weekly_push} onChange={(v) => save({ weekly_push: v })} />
       </Card>
-      <Hint>Überfällige Ämtli erinnern wir einmal nach 24 Stunden. Anstupsen kommt immer neutral von der App.</Hint>
+      <Hint>{tr('Überfällige Ämtli erinnern wir einmal nach 24 Stunden. Anstupsen kommt immer neutral von der App.')}</Hint>
       <Button
-        title="Mitteilungen auf diesem Gerät erlauben"
+        title={tr('Mitteilungen auf diesem Gerät erlauben')}
         variant="secondary"
         onPress={async () => userId && setPush(await registerForPush(userId))}
       />
@@ -67,18 +68,18 @@ export default function Settings() {
         <Hint>
           {
             {
-              ok: 'Mitteilungen sind eingerichtet.',
-              denied: 'Mitteilungen sind in den Systemeinstellungen ausgeschaltet.',
-              unsupported: 'Mitteilungen gehen nur auf einem echten Handy.',
-              'not-configured': 'Mitteilungen sind in dieser Test-Version noch nicht verfügbar.',
+              ok: tr('Mitteilungen sind eingerichtet.'),
+              denied: tr('Mitteilungen sind in den Systemeinstellungen ausgeschaltet.'),
+              unsupported: tr('Mitteilungen gehen nur auf einem echten Handy.'),
+              'not-configured': tr('Mitteilungen sind in dieser Test-Version noch nicht verfügbar.'),
             }[push]
           }
         </Hint>
       ) : null}
       <Card>
         <ToggleRow
-          label="Anonyme Nutzungsstatistik"
-          description="Hilft uns, die App zu verbessern. Ohne Inhalte: keine Ämtli-Titel, Kommentare oder Beträge."
+          label={tr('Anonyme Nutzungsstatistik')}
+          description={tr('Hilft uns, die App zu verbessern. Ohne Inhalte: keine Ämtli-Titel, Kommentare oder Beträge.')}
           value={profile.analytics_consent === true}
           onChange={(v) => save({ analytics_consent: v })}
         />

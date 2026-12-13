@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips } from '@/components/controls';
 import { tick } from '@/components/task-row';
@@ -40,7 +41,7 @@ function Deck({ initial, today }: { initial: Task[]; today: string }) {
   const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const others = adults.filter((m) => m.id !== me?.id);
-  const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? 'Ehemalig') : 'Offen');
+  const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Offen'));
   const card = deck[index];
 
   const [pos] = useState(() => new Animated.ValueXY());
@@ -91,17 +92,17 @@ function Deck({ initial, today }: { initial: Task[]; today: string }) {
 
   if (!card) {
     const lines = Object.entries(result).map(([k, n]) =>
-      k === 'later' ? `Später: ${n}` : `${name(k)}${k === me?.id ? ' (du)' : ''}: ${n}`,
+      k === 'later' ? tr('Später: {0}', n) : `${name(k)}${k === me?.id ? ' (du)' : ''}: ${n}`,
     );
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Woche verteilen' }} />
+        <Stack.Screen options={{ title: tr('Woche verteilen') }} />
         <Card style={{ alignItems: 'center', paddingVertical: Spacing.four }}>
           <ThemedText style={{ fontSize: 44, lineHeight: 52 }}>🗓️</ThemedText>
-          <ThemedText style={{ fontWeight: 800, fontSize: 20 }}>{deck.length ? 'Woche verteilt' : 'Nichts zu verteilen'}</ThemedText>
-          <Hint>{deck.length ? lines.join(' · ') : 'Für die nächsten sieben Tage steht nichts an.'}</Hint>
+          <ThemedText style={{ fontWeight: 800, fontSize: 20 }}>{deck.length ? tr('Woche verteilt') : tr('Nichts zu verteilen')}</ThemedText>
+          <Hint>{deck.length ? lines.join(' · ') : tr('Für die nächsten sieben Tage steht nichts an.')}</Hint>
         </Card>
-        <Button title="Fertig" onPress={() => router.back()} />
+        <Button title={tr('Fertig')} onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -110,16 +111,16 @@ function Deck({ initial, today }: { initial: Task[]; today: string }) {
   const meOpacity = pos.x.interpolate({ inputRange: [0, SWIPE], outputRange: [0, 1], extrapolate: 'clamp' });
   const youOpacity = pos.x.interpolate({ inputRange: [-SWIPE, 0], outputRange: [1, 0], extrapolate: 'clamp' });
   const meta = CATEGORY_META[card.category];
-  const youLabel = others.length === 1 ? `Du (${others[0].display_name})` : 'Jemand anderes';
+  const youLabel = others.length === 1 ? tr('Du ({0})', others[0].display_name) : tr('Jemand anderes');
 
   return (
     <Screen scroll={false}>
-      <Stack.Screen options={{ title: 'Woche verteilen' }} />
-      <Hint>{`${index + 1} von ${deck.length} · Rechts: Ich mach's · Links: ${others.length === 1 ? others[0].display_name : 'jemand anderes'} · Hoch: Später`}</Hint>
+      <Stack.Screen options={{ title: tr('Woche verteilen') }} />
+      <Hint>{tr('{0} von {1} · Rechts: Ich mach\'s · Links: {2} · Hoch: Später', index + 1, deck.length, others.length === 1 ? others[0].display_name : tr('jemand anderes'))}</Hint>
       <View style={{ flex: 1, justifyContent: 'center', minHeight: 320 }}>
         <Animated.View
           {...pan.panHandlers}
-          accessibilityLabel={`Karte ${card.title}`}
+          accessibilityLabel={tr('Karte {0}', card.title)}
           style={[
             styles.card,
             { backgroundColor: theme.backgroundElement, transform: [{ translateX: pos.x }, { translateY: pos.y }, { rotate }] },
@@ -136,12 +137,12 @@ function Deck({ initial, today }: { initial: Task[]; today: string }) {
           </View>
           <ThemedText style={{ fontSize: 22, lineHeight: 28, fontWeight: 800, textAlign: 'center' }}>{card.title}</ThemedText>
           <Hint>{`${dueLabel(card.due_on, today)} · ${approxLabel(card.repeat_unit, card.repeat_every)} · ${EFFORTS.find((e) => e.key === card.effort)?.label ?? ''}`}</Hint>
-          <Hint>{card.assignment === 'open' && !card.assignee_id ? 'Bisher offen' : `Bisher: ${name(card.assignee_id)}`}</Hint>
+          <Hint>{card.assignment === 'open' && !card.assignee_id ? tr('Bisher offen') : tr('Bisher: {0}', name(card.assignee_id))}</Hint>
         </Animated.View>
       </View>
       {choosing ? (
         <Card>
-          <ThemedText type="smallBold">Wer übernimmt?</ThemedText>
+          <ThemedText type="smallBold">{tr('Wer übernimmt?')}</ThemedText>
           <Chips options={others.map((m) => ({ key: m.id, label: m.display_name }))} value={null} onChange={(k) => act('you', k)} />
         </Card>
       ) : null}
@@ -151,10 +152,10 @@ function Deck({ initial, today }: { initial: Task[]; today: string }) {
           <Button title={youLabel} variant="secondary" onPress={() => act('you')} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title="Später" variant="ghost" onPress={() => act('later')} />
+          <Button title={tr('Später')} variant="ghost" onPress={() => act('later')} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title="Ich mach's" onPress={() => act('me')} />
+          <Button title={tr('Ich mach\'s')} onPress={() => act('me')} />
         </View>
       </View>
     </Screen>

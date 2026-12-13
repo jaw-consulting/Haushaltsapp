@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { tr } from '@/i18n';
 
 import { SignInForm } from '@/components/sign-in-form';
 import { Button, Card, ErrorText, Field, Hint, Loading, Screen, Title } from '@/components/ui';
@@ -43,8 +44,8 @@ export default function Join() {
   if (!token) {
     return (
       <Screen>
-        <Title>Ungültiger Link</Title>
-        <Hint>Dieser Einladungslink ist unvollständig. Bitte um einen neuen Link.</Hint>
+        <Title>{tr('Ungültiger Link')}</Title>
+        <Hint>{tr('Dieser Einladungslink ist unvollständig. Bitte um einen neuen Link.')}</Hint>
       </Screen>
     );
   }
@@ -52,8 +53,8 @@ export default function Join() {
   if (!session) {
     return (
       <Screen>
-        <Title>Du wurdest eingeladen</Title>
-        <Hint>Erstelle ein Konto oder melde dich an. Danach trittst du dem Haushalt mit einem Tipp bei.</Hint>
+        <Title>{tr('Du wurdest eingeladen')}</Title>
+        <Hint>{tr('Erstelle ein Konto oder melde dich an. Danach trittst du dem Haushalt mit einem Tipp bei.')}</Hint>
         <SignInForm returnPath={invitePath(token)} />
       </Screen>
     );
@@ -64,9 +65,9 @@ export default function Join() {
   if (!preview) {
     return (
       <Screen>
-        <Title>Einladung nicht gefunden</Title>
+        <Title>{tr('Einladung nicht gefunden')}</Title>
         <ErrorText>{error}</ErrorText>
-        <Hint>Prüfe den Link oder bitte um einen neuen.</Hint>
+        <Hint>{tr('Prüfe den Link oder bitte um einen neuen.')}</Hint>
       </Screen>
     );
   }
@@ -74,9 +75,9 @@ export default function Join() {
   if (preview.already_member) {
     return (
       <Screen>
-        <Title>Schon dabei</Title>
-        <Hint>Du bist bereits Mitglied von «{preview.household_name}».</Hint>
-        <Button title="Zum Haushalt" onPress={() => router.replace('/')} />
+        <Title>{tr('Schon dabei')}</Title>
+        <Hint>{tr('Du bist bereits Mitglied von «{0}».', preview.household_name)}</Hint>
+        <Button title={tr('Zum Haushalt')} onPress={() => router.replace('/')} />
       </Screen>
     );
   }
@@ -84,11 +85,8 @@ export default function Join() {
   if (household) {
     return (
       <Screen>
-        <Title>Bereits in einem Haushalt</Title>
-        <Hint>
-          Du gehörst schon zu «{household.name}». Im Moment kann man nur einem Haushalt angehören. Tritt zuerst aus, um
-          «{preview.household_name}» beizutreten.
-        </Hint>
+        <Title>{tr('Bereits in einem Haushalt')}</Title>
+        <Hint>{tr('Du gehörst schon zu «{0}». Im Moment kann man nur einem Haushalt angehören. Tritt zuerst aus, um «{1}» beizutreten.', household.name, preview.household_name)}</Hint>
       </Screen>
     );
   }
@@ -96,8 +94,8 @@ export default function Join() {
   if (!preview.is_valid) {
     return (
       <Screen>
-        <Title>Einladung abgelaufen</Title>
-        <Hint>Die Einladung zu «{preview.household_name}» gilt nicht mehr. Bitte um einen neuen Link.</Hint>
+        <Title>{tr('Einladung abgelaufen')}</Title>
+        <Hint>{tr('Die Einladung zu «{0}» gilt nicht mehr. Bitte um einen neuen Link.', preview.household_name)}</Hint>
       </Screen>
     );
   }
@@ -121,20 +119,20 @@ export default function Join() {
       <Title>{preview.household_name}</Title>
       <Card>
         {preview.for_member_name ? (
-          <Hint>{`Du übernimmst «${preview.for_member_name}» mit allen Ämtli und dem bisherigen Verlauf. Die Einladung gilt noch ${daysLeft(preview.expires_at)} Tag(e).`}</Hint>
+          <Hint>{tr('Du übernimmst «{0}» mit allen Ämtli und dem bisherigen Verlauf. Die Einladung gilt noch {1} Tag(e).', preview.for_member_name, daysLeft(preview.expires_at))}</Hint>
         ) : (
-          <Hint>Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {daysLeft(preview.expires_at)} Tag(e).</Hint>
+          <Hint>{tr('Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {0}Tag(e).', daysLeft(preview.expires_at))}</Hint>
         )}
       </Card>
       <Field
-        label="Dein Name im Haushalt"
+        label={tr('Dein Name im Haushalt')}
         value={displayName}
         onChangeText={setDisplayName}
-        placeholder={preview.for_member_name ?? 'z. B. Sara'}
+        placeholder={preview.for_member_name ?? tr('z. B. Sara')}
         maxLength={50}
       />
       <ErrorText>{error}</ErrorText>
-      <Button title="Beitreten" onPress={accept} loading={busy} disabled={!displayName.trim() && !preview.for_member_name} />
+      <Button title={tr('Beitreten')} onPress={accept} loading={busy} disabled={!displayName.trim() && !preview.for_member_name} />
     </Screen>
   );
 }

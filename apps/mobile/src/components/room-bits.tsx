@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
 import { useElevation, useWide } from '@/components/ui';
@@ -27,7 +28,7 @@ export function RoomGrid({ rooms }: { rooms: RoomStatus[] }) {
           key={r.key}
           onPress={() => router.push({ pathname: '/room/[key]', params: { key: r.key } })}
           accessibilityRole="button"
-          accessibilityLabel={`${r.label}, ${LEVEL_TEXT[r.level]}, ${r.open} von ${r.count} Ämtli dran`}
+          accessibilityLabel={tr('{0}, {1}, {2} von {3} Ämtli dran', r.label, LEVEL_TEXT[r.level], r.open, r.count)}
           style={({ pressed }) => [
             styles.tile,
             { width: wide ? '31.5%' : '48%', backgroundColor: theme.backgroundElement, opacity: pressed ? 0.8 : 1 },
@@ -41,7 +42,7 @@ export function RoomGrid({ rooms }: { rooms: RoomStatus[] }) {
             <View style={[styles.bar, { width: `${Math.max(6, Math.round(r.score * 100))}%`, backgroundColor: color(r.level) }]} />
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            {r.open ? `${r.open} von ${r.count} dran` : `${r.count} Ämtli, alles gut`}
+            {r.open ? `${r.open} von ${r.count} dran` : tr('{0} Ämtli, alles gut', r.count)}
           </ThemedText>
         </Pressable>
       ))}

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Button, Card, ErrorText, Field, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
-const CONFIRM = 'LÖSCHEN';
+const CONFIRM = tr('LÖSCHEN');
 
 /** S9 / D7: Konto löschen. Persönliche Daten weg, frühere Beiträge bleiben im Haushalt anonym. */
 export default function DeleteAccount() {
@@ -28,26 +29,26 @@ export default function DeleteAccount() {
   }
 
   function confirm() {
-    Alert.alert('Konto endgültig löschen?', 'Das lässt sich nicht rückgängig machen.', [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Konto löschen', style: 'destructive', onPress: remove },
+    Alert.alert(tr('Konto endgültig löschen?'), tr('Das lässt sich nicht rückgängig machen.'), [
+      { text: tr('Abbrechen'), style: 'cancel' },
+      { text: tr('Konto löschen'), style: 'destructive', onPress: remove },
     ]);
   }
 
   return (
     <Screen>
-      <Title>Konto löschen</Title>
+      <Title>{tr('Konto löschen')}</Title>
       <Card>
-        <Hint>Gelöscht werden deine E-Mail-Adresse, dein Name, deine Einstellungen und Geräte für Mitteilungen.</Hint>
-        <Hint>Was du im Haushalt erledigt oder eingezahlt hast, bleibt für die anderen sichtbar, aber ohne deinen Namen («Ehemaliges Mitglied»).</Hint>
+        <Hint>{tr('Gelöscht werden deine E-Mail-Adresse, dein Name, deine Einstellungen und Geräte für Mitteilungen.')}</Hint>
+        <Hint>{tr('Was du im Haushalt erledigt oder eingezahlt hast, bleibt für die anderen sichtbar, aber ohne deinen Namen («Ehemaliges Mitglied»).')}</Hint>
         {household && lastLogin ? (
-          <Hint>{`Du bist die letzte Person mit Konto in «${household.name}». Der Haushalt wird mit allen Daten gelöscht.`}</Hint>
+          <Hint>{tr('Du bist die letzte Person mit Konto in «{0}». Der Haushalt wird mit allen Daten gelöscht.', household.name)}</Hint>
         ) : null}
-        <Hint>Sicherungskopien werden nach spätestens 30 Tagen überschrieben.</Hint>
+        <Hint>{tr('Sicherungskopien werden nach spätestens 30 Tagen überschrieben.')}</Hint>
       </Card>
-      <Field label={`Zum Bestätigen ${CONFIRM} eintippen`} value={text} onChangeText={setText} autoCapitalize="characters" autoCorrect={false} />
+      <Field label={tr('Zum Bestätigen {0} eintippen', CONFIRM)} value={text} onChangeText={setText} autoCapitalize="characters" autoCorrect={false} />
       <ErrorText>{error}</ErrorText>
-      <Button title="Konto löschen" variant="danger" loading={busy} disabled={text.trim().toUpperCase() !== CONFIRM} onPress={confirm} />
+      <Button title={tr('Konto löschen')} variant="danger" loading={busy} disabled={text.trim().toUpperCase() !== CONFIRM} onPress={confirm} />
     </Screen>
   );
 }

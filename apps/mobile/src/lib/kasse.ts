@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 /**
  * Auftrag 14: Haushaltskasse (spec 14). Reine Rechenlogik, damit sie ohne App testbar ist.
  * Wortwahl: nie "Schuld". Positiv = "bekommt", negativ = "gleicht aus".
@@ -17,17 +18,17 @@ export type CashCategory =
   | 'other';
 
 export const CASH_CATEGORIES: { key: CashCategory; label: string; emoji: string }[] = [
-  { key: 'groceries', label: 'Lebensmittel', emoji: '🛒' },
-  { key: 'household', label: 'Haushalt', emoji: '🧽' },
-  { key: 'rent', label: 'Miete & Nebenkosten', emoji: '🏠' },
-  { key: 'energy', label: 'Strom & Internet', emoji: '⚡' },
-  { key: 'insurance', label: 'Versicherungen', emoji: '🛡️' },
-  { key: 'mobility', label: 'Mobilität', emoji: '🚆' },
-  { key: 'kids', label: 'Kinder', emoji: '🧸' },
-  { key: 'leisure', label: 'Freizeit & Ferien', emoji: '🎈' },
-  { key: 'health', label: 'Gesundheit', emoji: '💊' },
-  { key: 'renovation', label: 'Wohnen & Umbau', emoji: '🔨' },
-  { key: 'other', label: 'Anderes', emoji: '📦' },
+  { key: 'groceries', label: tr('Lebensmittel'), emoji: '🛒' },
+  { key: 'household', label: tr('Haushalt'), emoji: '🧽' },
+  { key: 'rent', label: tr('Miete & Nebenkosten'), emoji: '🏠' },
+  { key: 'energy', label: tr('Strom & Internet'), emoji: '⚡' },
+  { key: 'insurance', label: tr('Versicherungen'), emoji: '🛡️' },
+  { key: 'mobility', label: tr('Mobilität'), emoji: '🚆' },
+  { key: 'kids', label: tr('Kinder'), emoji: '🧸' },
+  { key: 'leisure', label: tr('Freizeit & Ferien'), emoji: '🎈' },
+  { key: 'health', label: tr('Gesundheit'), emoji: '💊' },
+  { key: 'renovation', label: tr('Wohnen & Umbau'), emoji: '🔨' },
+  { key: 'other', label: tr('Anderes'), emoji: '📦' },
 ];
 
 export function categoryInfo(key: string) {
@@ -36,17 +37,17 @@ export function categoryInfo(key: string) {
 
 export type SplitMode = 'equal' | 'percent' | 'amount';
 export const SPLIT_MODES: { key: SplitMode; label: string }[] = [
-  { key: 'equal', label: 'Gleich' },
-  { key: 'percent', label: 'In Prozent' },
-  { key: 'amount', label: 'In Beträgen' },
+  { key: 'equal', label: tr('Gleich') },
+  { key: 'percent', label: tr('In Prozent') },
+  { key: 'amount', label: tr('In Beträgen') },
 ];
 
 export const EVERY_MONTHS: { key: '1' | '2' | '3' | '6' | '12'; label: string }[] = [
-  { key: '1', label: 'Monatlich' },
-  { key: '2', label: 'Alle 2 Monate' },
-  { key: '3', label: 'Vierteljährlich' },
-  { key: '6', label: 'Halbjährlich' },
-  { key: '12', label: 'Jährlich' },
+  { key: '1', label: tr('Monatlich') },
+  { key: '2', label: tr('Alle 2 Monate') },
+  { key: '3', label: tr('Vierteljährlich') },
+  { key: '6', label: tr('Halbjährlich') },
+  { key: '12', label: tr('Jährlich') },
 ];
 
 const cents = (n: number) => Math.round(n * 100);
@@ -70,7 +71,7 @@ export function addMonths(iso: string, n: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`;
 }
 
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONTHS = [tr('Januar'), tr('Februar'), tr('März'), tr('April'), tr('Mai'), tr('Juni'), tr('Juli'), tr('August'), tr('September'), tr('Oktober'), tr('November'), tr('Dezember')];
 export function monthLabel(iso: string): string {
   const [y, m] = iso.slice(0, 7).split('-').map(Number);
   return `${MONTHS[m - 1]} ${y}`;
@@ -80,7 +81,7 @@ export function monthLabel(iso: string): string {
 export function money2(amount: number): string {
   const fixed = Math.abs(amount).toFixed(2);
   const [int, dec] = fixed.split('.');
-  return `${amount < -0.004 ? '−' : ''}CHF ${int.replace(/\B(?=(\d{3})+(?!\d))/g, '’')}.${dec}`;
+  return tr('{0}CHF {1}.{2}', amount < -0.004 ? '−' : '', int.replace(/\B(?=(\d{3})+(?!\d))/g, '’'), dec);
 }
 
 /** K4: neutral formulierter Saldo. */
@@ -203,27 +204,27 @@ export function depositDue(planAmount: number | null | undefined, depositsThisMo
 // ---------- K2 (Plus): Beleg lesen ----------
 
 const SHOPS: { re: RegExp; name: string; category: CashCategory }[] = [
-  { re: /migrolino/i, name: 'Migrolino', category: 'groceries' },
-  { re: /migros/i, name: 'Migros', category: 'groceries' },
-  { re: /\bcoop\s*pronto/i, name: 'Coop Pronto', category: 'groceries' },
-  { re: /\bcoop\b/i, name: 'Coop', category: 'groceries' },
-  { re: /denner/i, name: 'Denner', category: 'groceries' },
-  { re: /\baldi\b/i, name: 'Aldi', category: 'groceries' },
-  { re: /\blidl\b/i, name: 'Lidl', category: 'groceries' },
-  { re: /\bvolg\b/i, name: 'Volg', category: 'groceries' },
-  { re: /\bspar\b/i, name: 'Spar', category: 'groceries' },
-  { re: /\bmanor\b/i, name: 'Manor', category: 'household' },
+  { re: /migrolino/i, name: tr('Migrolino'), category: 'groceries' },
+  { re: /migros/i, name: tr('Migros'), category: 'groceries' },
+  { re: /\bcoop\s*pronto/i, name: tr('Coop Pronto'), category: 'groceries' },
+  { re: /\bcoop\b/i, name: tr('Coop'), category: 'groceries' },
+  { re: /denner/i, name: tr('Denner'), category: 'groceries' },
+  { re: /\baldi\b/i, name: tr('Aldi'), category: 'groceries' },
+  { re: /\blidl\b/i, name: tr('Lidl'), category: 'groceries' },
+  { re: /\bvolg\b/i, name: tr('Volg'), category: 'groceries' },
+  { re: /\bspar\b/i, name: tr('Spar'), category: 'groceries' },
+  { re: /\bmanor\b/i, name: tr('Manor'), category: 'household' },
   { re: /\bikea\b/i, name: 'IKEA', category: 'household' },
-  { re: /\blandi\b/i, name: 'Landi', category: 'renovation' },
-  { re: /\bjumbo\b/i, name: 'Jumbo', category: 'renovation' },
-  { re: /hornbach/i, name: 'Hornbach', category: 'renovation' },
-  { re: /bauhaus/i, name: 'Bauhaus', category: 'renovation' },
+  { re: /\blandi\b/i, name: tr('Landi'), category: 'renovation' },
+  { re: /\bjumbo\b/i, name: tr('Jumbo'), category: 'renovation' },
+  { re: /hornbach/i, name: tr('Hornbach'), category: 'renovation' },
+  { re: /bauhaus/i, name: tr('Bauhaus'), category: 'renovation' },
   { re: /\bobi\b/i, name: 'OBI', category: 'renovation' },
-  { re: /do\s*it\s*\+?\s*garden/i, name: 'Do it + Garden', category: 'renovation' },
-  { re: /apotheke|amavita|sun\s*store|pharmacie/i, name: 'Apotheke', category: 'health' },
-  { re: /drogerie|\bdm\b|müller/i, name: 'Drogerie', category: 'household' },
+  { re: /do\s*it\s*\+?\s*garden/i, name: tr('Do it + Garden'), category: 'renovation' },
+  { re: /apotheke|amavita|sun\s*store|pharmacie/i, name: tr('Apotheke'), category: 'health' },
+  { re: /drogerie|\bdm\b|müller/i, name: tr('Drogerie'), category: 'household' },
   { re: /\bsbb\b/i, name: 'SBB', category: 'mobility' },
-  { re: /interdiscount|digitec|galaxus|media\s*markt/i, name: 'Elektronik', category: 'household' },
+  { re: /interdiscount|digitec|galaxus|media\s*markt/i, name: tr('Elektronik'), category: 'household' },
 ];
 
 const AMOUNT = /(\d{1,3}(?:['’ ]\d{3})*|\d+)[.,](\d{2})(?!\d)/g;
@@ -310,15 +311,5 @@ export function monthReportHtml(input: {
   const td = (v: string, right = false) => `<td${right ? ' style="text-align:right"' : ''}>${escHtml(v)}</td>`;
   const total = input.categories.reduce((s, c) => s + cents(c.amount), 0);
   const day = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
-  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Monatsabschluss ${escHtml(monthLabel(input.month))}</title>
-<style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;margin:32px;font-size:12px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:24px 0 8px}
-table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}th{font-size:11px;color:#555}.muted{color:#666}</style></head><body>
-<h1>Monatsabschluss ${escHtml(monthLabel(input.month))}</h1><div class="muted">${escHtml(input.household)} · Haushaltskasse</div>
-<h2>Bilanz pro Person</h2><table><tr><th>Person</th><th style="text-align:right">Eingezahlt</th><th style="text-align:right">Bezahlt</th><th style="text-align:right">Anteil</th><th style="text-align:right">Saldo</th><th>Stand</th></tr>
-${input.people.map((p) => `<tr>${td(p.name)}${td(money2(p.deposited), true)}${td(money2(p.paid), true)}${td(money2(p.share), true)}${td(money2(p.net), true)}${td(p.status)}</tr>`).join('')}</table>
-<h2>Ausgleich</h2>${input.transfers.length ? `<ul>${input.transfers.map((t) => `<li>${escHtml(t)}</li>`).join('')}</ul>` : '<p>Alles ausgeglichen.</p>'}
-<h2>Ausgaben nach Kategorie (${escHtml(money2(chf(total)))})</h2><table>${input.categories.map((c) => `<tr>${td(`${c.emoji} ${c.label}`)}${td(money2(c.amount), true)}</tr>`).join('')}</table>
-<h2>Alle Ausgaben</h2><table><tr><th>Datum</th><th>Was</th><th>Kategorie</th><th>Bezahlt von</th><th style="text-align:right">Betrag</th></tr>
-${input.expenses.map((e) => `<tr>${td(day(e.spent_on))}${td(e.title)}${td(categoryInfo(e.category).label)}${td(e.paidBy)}${td(money2(e.amount), true)}</tr>`).join('')}</table>
-<p class="muted">Nur von Hand erfasst. Ausgleich ausserhalb der App (TWINT, Überweisung).</p></body></html>`;
+  return tr('<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Monatsabschluss {0}</title>\n<style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1d1d1f;margin:32px;font-size:12px}h1{font-size:20px;margin:0}h2{font-size:14px;margin:24px 0 8px}\ntable{width:100%;border-collapse:collapse}th,td{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}th{font-size:11px;color:#555}.muted{color:#666}</style></head><body>\n<h1>Monatsabschluss {1}</h1><div class="muted">{2} · Haushaltskasse</div>\n<h2>Bilanz pro Person</h2><table><tr><th>Person</th><th style="text-align:right">Eingezahlt</th><th style="text-align:right">Bezahlt</th><th style="text-align:right">Anteil</th><th style="text-align:right">Saldo</th><th>Stand</th></tr>\n{3}</table>\n<h2>Ausgleich</h2>{4}\n<h2>Ausgaben nach Kategorie ({5})</h2><table>{6}</table>\n<h2>Alle Ausgaben</h2><table><tr><th>Datum</th><th>Was</th><th>Kategorie</th><th>Bezahlt von</th><th style="text-align:right">Betrag</th></tr>\n{7}</table>\n<p class="muted">Nur von Hand erfasst. Ausgleich ausserhalb der App (TWINT, Überweisung).</p></body></html>', escHtml(monthLabel(input.month)), escHtml(monthLabel(input.month)), escHtml(input.household), input.people.map((p) => `<tr>${td(p.name)}${td(money2(p.deposited), true)}${td(money2(p.paid), true)}${td(money2(p.share), true)}${td(money2(p.net), true)}${td(p.status)}</tr>`).join(''), input.transfers.length ? `<ul>${input.transfers.map((t) => `<li>${escHtml(t)}</li>`).join('')}</ul>` : tr('<p>Alles ausgeglichen.</p>'), escHtml(money2(chf(total))), input.categories.map((c) => `<tr>${td(`${c.emoji} ${c.label}`)}${td(money2(c.amount), true)}</tr>`).join(''), input.expenses.map((e) => `<tr>${td(day(e.spent_on))}${td(e.title)}${td(categoryInfo(e.category).label)}${td(e.paidBy)}${td(money2(e.amount), true)}</tr>`).join(''));
 }

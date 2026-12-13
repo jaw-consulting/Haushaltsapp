@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { tr } from '@/i18n';
 
 import { Button, ErrorText, Field, Hint } from '@/components/ui';
 import { enabledProviders, returnUrl, signInWithProvider, type OAuthProvider } from '@/lib/auth-links';
@@ -7,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 
 type Mode = 'login' | 'register' | 'forgot';
 
-const PROVIDER_LABEL: Record<OAuthProvider, string> = { apple: 'Mit Apple anmelden', google: 'Mit Google anmelden' };
+const PROVIDER_LABEL: Record<OAuthProvider, string> = { apple: tr('Mit Apple anmelden'), google: tr('Mit Google anmelden') };
 
 /**
  * Anmeldung mit E-Mail und Passwort, dazu Apple/Google (nur wenn im Supabase-Projekt eingeschaltet).
@@ -59,11 +60,11 @@ export function SignInForm({ returnPath = '' }: { returnPath?: string }) {
     } else if (mode === 'register') {
       const { data, error } = await supabase.auth.signUp({ email: mail, password, options: { emailRedirectTo: returnUrl(returnPath) } });
       if (error) setError(friendlyError(error));
-      else if (!data.session) setInfo('Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link in der Mail und melde dich dann an.');
+      else if (!data.session) setInfo(tr('Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link in der Mail und melde dich dann an.'));
     } else {
       const { error } = await supabase.auth.resetPasswordForEmail(mail, { redirectTo: returnUrl('reset-password') });
       if (error) setError(friendlyError(error));
-      else setInfo('Wir haben dir einen Link geschickt, mit dem du ein neues Passwort setzen kannst.');
+      else setInfo(tr('Wir haben dir einen Link geschickt, mit dem du ein neues Passwort setzen kannst.'));
     }
     setBusy(false);
   }
@@ -75,9 +76,9 @@ export function SignInForm({ returnPath = '' }: { returnPath?: string }) {
       {mode !== 'forgot'
         ? providers.map((p) => <Button key={p} title={PROVIDER_LABEL[p]} variant="secondary" onPress={() => oauth(p)} />)
         : null}
-      {mode !== 'forgot' && providers.length ? <Hint>oder mit E-Mail und Passwort</Hint> : null}
+      {mode !== 'forgot' && providers.length ? <Hint>{tr('oder mit E-Mail und Passwort')}</Hint> : null}
       <Field
-        label="E-Mail"
+        label={tr('E-Mail')}
         value={email}
         onChangeText={setEmail}
         placeholder="du@beispiel.ch"
@@ -88,10 +89,10 @@ export function SignInForm({ returnPath = '' }: { returnPath?: string }) {
       />
       {mode !== 'forgot' ? (
         <Field
-          label="Passwort"
+          label={tr('Passwort')}
           value={password}
           onChangeText={setPassword}
-          placeholder={mode === 'register' ? 'mindestens 8 Zeichen' : ''}
+          placeholder={mode === 'register' ? tr('mindestens 8 Zeichen') : ''}
           secureTextEntry
           autoCapitalize="none"
           autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
@@ -102,18 +103,18 @@ export function SignInForm({ returnPath = '' }: { returnPath?: string }) {
       <ErrorText>{error}</ErrorText>
       {info ? <Hint>{info}</Hint> : null}
       <Button
-        title={mode === 'login' ? 'Anmelden' : mode === 'register' ? 'Konto erstellen' : 'Link senden'}
+        title={mode === 'login' ? tr('Anmelden') : mode === 'register' ? tr('Konto erstellen') : tr('Link senden')}
         onPress={submit}
         loading={busy}
         disabled={!canSubmit}
       />
       {mode === 'login' ? (
         <>
-          <Button title="Neu hier? Konto erstellen" variant="secondary" onPress={() => switchTo('register')} />
-          <Button title="Passwort vergessen?" variant="secondary" onPress={() => switchTo('forgot')} />
+          <Button title={tr('Neu hier? Konto erstellen')} variant="secondary" onPress={() => switchTo('register')} />
+          <Button title={tr('Passwort vergessen?')} variant="secondary" onPress={() => switchTo('forgot')} />
         </>
       ) : (
-        <Button title="Zurück zur Anmeldung" variant="secondary" onPress={() => switchTo('login')} />
+        <Button title={tr('Zurück zur Anmeldung')} variant="secondary" onPress={() => switchTo('login')} />
       )}
     </>
   );

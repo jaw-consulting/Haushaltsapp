@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 export type Effort = 's' | 'm' | 'l';
 export type RepeatUnit = 'none' | 'day' | 'week' | 'month';
 export type Assignment = 'person' | 'rotate' | 'area' | 'open';
@@ -20,22 +21,22 @@ export type Category =
   | 'other';
 
 export const CATEGORIES: { key: Category; label: string }[] = [
-  { key: 'kitchen', label: 'Küche' },
-  { key: 'cleaning', label: 'Putzen' },
-  { key: 'tidying', label: 'Aufräumen' },
-  { key: 'laundry', label: 'Wäsche' },
-  { key: 'shopping', label: 'Einkauf & Vorrat' },
-  { key: 'waste', label: 'Abfall & Recycling' },
-  { key: 'children', label: 'Kinder' },
-  { key: 'vehicle', label: 'Auto & Velo' },
-  { key: 'house', label: 'Haus & Technik' },
-  { key: 'heating', label: 'Heizen' },
-  { key: 'garden', label: 'Garten & Aussen' },
-  { key: 'plants', label: 'Pflanzen' },
-  { key: 'pets', label: 'Haustiere' },
-  { key: 'planning', label: 'Admin & Finanzen' },
-  { key: 'family', label: 'Familie & Soziales' },
-  { key: 'other', label: 'Sonstiges' },
+  { key: 'kitchen', label: tr('Küche') },
+  { key: 'cleaning', label: tr('Putzen') },
+  { key: 'tidying', label: tr('Aufräumen') },
+  { key: 'laundry', label: tr('Wäsche') },
+  { key: 'shopping', label: tr('Einkauf & Vorrat') },
+  { key: 'waste', label: tr('Abfall & Recycling') },
+  { key: 'children', label: tr('Kinder') },
+  { key: 'vehicle', label: tr('Auto & Velo') },
+  { key: 'house', label: tr('Haus & Technik') },
+  { key: 'heating', label: tr('Heizen') },
+  { key: 'garden', label: tr('Garten & Aussen') },
+  { key: 'plants', label: tr('Pflanzen') },
+  { key: 'pets', label: tr('Haustiere') },
+  { key: 'planning', label: tr('Admin & Finanzen') },
+  { key: 'family', label: tr('Familie & Soziales') },
+  { key: 'other', label: tr('Sonstiges') },
 ];
 
 /** U6: Icon und Farbe je Kategorie (Farbe als Hintergrund des Icons, hell und dunkel lesbar). */
@@ -59,19 +60,19 @@ export const CATEGORY_META: Record<Category, { icon: string; color: string }> = 
 };
 
 export const EFFORTS: { key: Effort; label: string; points: number }[] = [
-  { key: 's', label: 'Klein', points: 1 },
-  { key: 'm', label: 'Mittel', points: 2 },
-  { key: 'l', label: 'Gross', points: 3 },
+  { key: 's', label: tr('Klein'), points: 1 },
+  { key: 'm', label: tr('Mittel'), points: 2 },
+  { key: 'l', label: tr('Gross'), points: 3 },
 ];
 
 export function categoryLabel(c: string): string {
-  return CATEGORIES.find((x) => x.key === c)?.label ?? 'Sonstiges';
+  return CATEGORIES.find((x) => x.key === c)?.label ?? tr('Sonstiges');
 }
 
 export function repeatLabel(unit: RepeatUnit, every: number): string {
-  if (unit === 'none') return 'Einmalig';
-  if (every === 1) return { day: 'Täglich', week: 'Jede Woche', month: 'Jeden Monat' }[unit];
-  return `Alle ${every} ${{ day: 'Tage', week: 'Wochen', month: 'Monate' }[unit]}`;
+  if (unit === 'none') return tr('Einmalig');
+  if (every === 1) return { day: tr('Täglich'), week: tr('Jede Woche'), month: tr('Jeden Monat') }[unit];
+  return tr('Alle {0} {1}', every, { day: tr('Tage'), week: tr('Wochen'), month: tr('Monate') }[unit]);
 }
 
 /** Datum als YYYY-MM-DD in lokaler Zeit (so speichert die Datenbank Fälligkeiten). */
@@ -93,15 +94,15 @@ export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
 }
 
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WEEKDAYS = [tr('So'), tr('Mo'), tr('Di'), tr('Mi'), tr('Do'), tr('Fr'), tr('Sa')];
 
 export function dueLabel(due: string | null, today: string): string {
-  if (!due) return 'Ohne Datum';
+  if (!due) return tr('Ohne Datum');
   const diff = daysBetween(today, due);
-  if (diff === 0) return 'Heute';
-  if (diff === 1) return 'Morgen';
-  if (diff === -1) return 'Seit gestern fällig';
-  if (diff < 0) return `Seit ${-diff} Tagen fällig`;
+  if (diff === 0) return tr('Heute');
+  if (diff === 1) return tr('Morgen');
+  if (diff === -1) return tr('Seit gestern fällig');
+  if (diff < 0) return tr('Seit {0} Tagen fällig', -diff);
   const [y, m, d] = due.split('-').map(Number);
   const wd = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${wd} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;
@@ -109,12 +110,12 @@ export function dueLabel(due: string | null, today: string): string {
 
 /** Kurze Fälligkeit für Marken in Listen: "Heute", "Morgen", "Seit 2 Tagen", "Di", "12.12.". */
 export function dueShort(due: string | null, today: string): string {
-  if (!due) return 'Ohne Datum';
+  if (!due) return tr('Ohne Datum');
   const diff = daysBetween(today, due);
-  if (diff === 0) return 'Heute';
-  if (diff === 1) return 'Morgen';
-  if (diff === -1) return 'Seit gestern';
-  if (diff < 0) return `Seit ${-diff} Tagen`;
+  if (diff === 0) return tr('Heute');
+  if (diff === 1) return tr('Morgen');
+  if (diff === -1) return tr('Seit gestern');
+  if (diff < 0) return tr('Seit {0} Tagen', -diff);
   const [y, m, d] = due.split('-').map(Number);
   if (diff < 7) return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${d}.${m}.`;

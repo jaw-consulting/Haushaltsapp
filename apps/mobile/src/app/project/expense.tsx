@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
@@ -71,7 +72,7 @@ export default function ExpenseScreen() {
       const upErr = await uploadAttachment(household.id, projectId, (res.data as { id: string }).id, file);
       if (upErr) {
         setBusy(false);
-        return setError(`Gespeichert, aber der Beleg konnte nicht hochgeladen werden: ${friendlyError(upErr)}`);
+        return setError(tr('Gespeichert, aber der Beleg konnte nicht hochgeladen werden: {0}', friendlyError(upErr)));
       }
     }
     setBusy(false);
@@ -88,14 +89,14 @@ export default function ExpenseScreen() {
     <Screen>
       <Chips options={EXPENSE_KINDS} value={kind} onChange={setKind} />
       <Hint>
-        {kind === 'offer' ? 'Offerten zählen nicht als Ausgabe, sie zeigen, was geplant ist.' : 'Zählt zu den effektiven Kosten.'}
+        {kind === 'offer' ? tr('Offerten zählen nicht als Ausgabe, sie zeigen, was geplant ist.') : tr('Zählt zu den effektiven Kosten.')}
       </Hint>
-      <Field label="Wofür?" value={title} onChangeText={setTitle} placeholder="z. B. Schrauben und Haken" maxLength={120} />
-      <Field label="Betrag in CHF" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="49.90" />
-      {amount && value === null ? <ErrorText>Bitte einen Betrag wie 49.90 eingeben.</ErrorText> : null}
+      <Field label={tr('Wofür?')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Schrauben und Haken')} maxLength={120} />
+      <Field label={tr('Betrag in CHF')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="49.90" />
+      {amount && value === null ? <ErrorText>{tr('Bitte einen Betrag wie 49.90 eingeben.')}</ErrorText> : null}
       {contacts.rows.length > 0 ? (
         <>
-          <SectionTitle>Firma (optional)</SectionTitle>
+          <SectionTitle>{tr('Firma (optional)')}</SectionTitle>
           <Chips
             scroll
             options={contacts.rows.map((c) => ({ key: c.id, label: c.name }))}
@@ -104,23 +105,23 @@ export default function ExpenseScreen() {
           />
         </>
       ) : null}
-      {kind !== 'offer' ? <ToggleRow label="Bezahlt" value={paid} onChange={setPaid} /> : null}
+      {kind !== 'offer' ? <ToggleRow label={tr('Bezahlt')} value={paid} onChange={setPaid} /> : null}
 
-      <SectionTitle>Beleg</SectionTitle>
+      <SectionTitle>{tr('Beleg')}</SectionTitle>
       {file ? (
         <ThemedText>{`📎 ${file.name}`}</ThemedText>
       ) : (
         <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-          <Button title="Foto machen" variant="secondary" onPress={async () => setFile(await takePhoto())} />
-          <Button title="Datei wählen" variant="secondary" onPress={async () => setFile(await pickFile())} />
+          <Button title={tr('Foto machen')} variant="secondary" onPress={async () => setFile(await takePhoto())} />
+          <Button title={tr('Datei wählen')} variant="secondary" onPress={async () => setFile(await pickFile())} />
         </View>
       )}
 
       <ErrorText>{error}</ErrorText>
-      <Button title="Speichern" onPress={save} loading={busy} disabled={!title.trim() || value === null} />
+      <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim() || value === null} />
       {id && household?.enabled_modules.includes('savings') && value ? (
         <Button
-          title="Als Haushaltsausgabe übernehmen"
+          title={tr('Als Haushaltsausgabe übernehmen')}
           variant="secondary"
           onPress={async () => {
             // K6: schon übernommen? Dann die bestehende Ausgabe öffnen
@@ -137,7 +138,7 @@ export default function ExpenseScreen() {
           }}
         />
       ) : null}
-      {id ? <Button title="Löschen" variant="danger" onPress={remove} /> : null}
+      {id ? <Button title={tr('Löschen')} variant="danger" onPress={remove} /> : null}
     </Screen>
   );
 }
