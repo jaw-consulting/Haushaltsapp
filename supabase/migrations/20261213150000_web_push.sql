@@ -40,13 +40,17 @@ $$;
 revoke execute on function public.vapid_public_key() from public, anon;
 grant execute on function public.vapid_public_key() to authenticated;
 
-create extension if not exists pg_cron;
-create extension if not exists pg_net with schema extensions;
-
-select cron.schedule(
+-- Zeitplan nur, wo pg_cron/pg_net verfügbar sind (Supabase; nicht in der lokalen Test-Datenbank)
+do $do$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron')
+     and exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    create extension if not exists pg_cron;
+    create extension if not exists pg_net with schema extensions;
+    perform cron.schedule(
   'notify-every-15-min',
   '*/15 * * * *',
-  $$
+  $cron$
   select net.http_post(
     url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/notify',
     headers := jsonb_build_object(
@@ -55,5 +59,7 @@ select cron.schedule(
     ),
     body := '{}'::jsonb
   );
-  $$
+  $cron$
 );
+  end if;
+end $do$;
