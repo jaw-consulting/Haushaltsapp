@@ -1,7 +1,8 @@
 // Edge Function "notify": verschickt Morgen-Push, Wiedererinnerung, Anstupsen, Danke und Wochenrückblick.
-// Aufruf alle 15 Minuten über pg_cron (siehe Migration ..._push_versand.sql) mit Header
+// Aufruf alle 15 Minuten über pg_cron (siehe Migration ..._web_push.sql) mit Header
 // "Authorization: Bearer <CRON_SECRET>". Läuft mit der Service-Rolle und umgeht RLS bewusst.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import webpush from 'npm:web-push@3.6.7';
 
 import { dailyMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
 
@@ -25,8 +26,56 @@ function toOutgoing(tokens: string[], m: PushMessage): Outgoing[] {
   return tokens.map((to) => ({ to, title: m.title, body: m.body, data: m.data, sound: 'default' }));
 }
 
-async function send(messages: Outgoing[]): Promise<number> {
+// Web-Push (installierte Web-App): Token ist die Subscription als JSON.
+// Schlüssel und CRON_SECRET kommen aus Env-Secrets oder, falls nicht gesetzt, aus dem Vault (RPC notify_config, nur Service-Rolle).
+type Config = { vapid_public: string | null; vapid_private: string | null; cron_secret: string | null };
+let config: Config | null = null;
+async function loadConfig(): Promise<Config> {
+  if (config) return config;
+  let { data } = await supabase.rpc('notify_config');
+  if (!(data as Partial<Config> | null)?.vapid_public && !Deno.env.get('VAPID_PUBLIC_KEY')) {
+    // erster Lauf: Schlüssel hier erzeugen und im Vault ablegen (verlassen den Server nie)
+    const k = webpush.generateVAPIDKeys();
+    await supabase.rpc('set_vapid_keys', { p_public: k.publicKey, p_private: k.privateKey });
+    ({ data } = await supabase.rpc('notify_config'));
+  }
+  const c = (data ?? {}) as Partial<Config>;
+  config = {
+    vapid_public: Deno.env.get('VAPID_PUBLIC_KEY') ?? c.vapid_public ?? null,
+    vapid_private: Deno.env.get('VAPID_PRIVATE_KEY') ?? c.vapid_private ?? null,
+    cron_secret: Deno.env.get('CRON_SECRET') ?? c.cron_secret ?? null,
+  };
+  if (config.vapid_public && config.vapid_private) {
+    webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT') ?? 'https://haushaltsapp-jaw.netlify.app', config.vapid_public, config.vapid_private);
+  }
+  return config;
+}
+
+async function sendWeb(messages: Outgoing[]): Promise<number> {
+  const { vapid_public, vapid_private } = await loadConfig();
+  if (!vapid_public || !vapid_private || messages.length === 0) return 0;
   let sent = 0;
+  const dead: string[] = [];
+  await Promise.all(
+    messages.map(async (m) => {
+      try {
+        await webpush.sendNotification(JSON.parse(m.to), JSON.stringify({ title: m.title, body: m.body, data: m.data }), { TTL: 6 * 3600 });
+        sent++;
+      } catch (e) {
+        const status = (e as { statusCode?: number }).statusCode;
+        if (status === 404 || status === 410) dead.push(m.to); // Subscription abgelaufen oder abgemeldet
+        else console.error('web push', status, (e as Error).message);
+      }
+    }),
+  );
+  if (dead.length) await supabase.from('push_tokens').delete().in('token', dead);
+  return sent;
+}
+
+async function send(all: Outgoing[]): Promise<number> {
+  const web = all.filter((m) => m.to.startsWith('{'));
+  const messages = all.filter((m) => !m.to.startsWith('{'));
+  let sent = await sendWeb(web);
   for (let i = 0; i < messages.length; i += 100) {
     const chunk = messages.slice(i, i + 100);
     const res = await fetch('https://exp.host/--/api/v2/push/send', {
@@ -180,7 +229,7 @@ async function weekly(now: Date): Promise<Outgoing[]> {
 }
 
 Deno.serve(async (req) => {
-  const secret = Deno.env.get('CRON_SECRET');
+  const secret = (await loadConfig()).cron_secret;
   if (!secret || req.headers.get('Authorization') !== `Bearer ${secret}`) {
     return new Response('Nicht erlaubt', { status: 401 });
   }
