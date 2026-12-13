@@ -1,0 +1,66 @@
+import { router, Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Accent, Button, Card, Hint, Screen } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
+import { formatMoney } from '@/lib/projects';
+import { celebrationText, recentMilestones } from '@/lib/savings';
+import { supabase, GOAL_COLUMNS, type SavingsGoal, type SavingsMilestone, type SavingsSummary } from '@/lib/supabase';
+import { useHousehold } from '@/providers/household';
+
+export default function Savings() {
+  const { household } = useHousehold();
+  const theme = useTheme();
+  const goals = useLive<SavingsGoal>('savings_goals', GOAL_COLUMNS, (q) => q.is('archived_at', null).order('created_at'));
+  const deposits = useLive<{ id: string }>('savings_deposits', 'id');
+  const milestones = useLive<SavingsMilestone>('savings_milestones', 'goal_id, percent, reached_at');
+  const [summary, setSummary] = useState<SavingsSummary[]>([]);
+
+  useEffect(() => {
+    if (!household) return;
+    let alive = true;
+    supabase.rpc('savings_summary', { p_household_id: household.id }).then(({ data }) => alive && setSummary((data as SavingsSummary[]) ?? []));
+    return () => {
+      alive = false;
+    };
+  }, [household, goals.rows, deposits.rows]);
+
+  const fresh = recentMilestones(milestones.rows, new Date());
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: 'Sparziele' }} />
+      {fresh.slice(0, 1).map((m) => (
+        <Card key={`${m.goal_id}-${m.percent}`}>
+          <ThemedText style={{ fontSize: 20, lineHeight: 28 }}>{celebrationText(m.percent, goals.rows.find((g) => g.id === m.goal_id)?.title ?? 'Sparziel')}</ThemedText>
+        </Card>
+      ))}
+      <Button title="Neues Sparziel" onPress={() => router.push('/savings/edit')} />
+      {goals.rows.length === 0 && !goals.loading ? <Hint>Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.</Hint> : null}
+      {goals.rows.map((g) => {
+        const s = summary.find((x) => x.goal_id === g.id);
+        const pct = Math.round(Number(s?.progress ?? 0) * 100);
+        return (
+          <Pressable key={g.id} onPress={() => router.push({ pathname: '/savings/[id]', params: { id: g.id } })} accessibilityRole="button">
+            <Card>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <ThemedText type="smallBold" style={{ flex: 1 }}>{g.title}</ThemedText>
+                <ThemedText type="smallBold">{`${pct} %`}</ThemedText>
+              </View>
+              <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.backgroundSelected }}>
+                <View style={{ width: `${pct}%`, height: 10, borderRadius: 5, backgroundColor: Accent }} />
+              </View>
+              <Hint>{`${formatMoney(Number(s?.saved ?? 0), g.currency)} von ${formatMoney(Number(g.target_amount), g.currency)}`}</Hint>
+              {s?.per_month_needed ? <Hint>{`Noch ${formatMoney(Number(s.per_month_needed), g.currency)} pro Monat bis zum Zieldatum`}</Hint> : null}
+            </Card>
+          </Pressable>
+        );
+      })}
+      <View style={{ height: Spacing.four }} />
+    </Screen>
+  );
+}

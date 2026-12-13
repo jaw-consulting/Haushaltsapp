@@ -3,7 +3,7 @@
 // "Authorization: Bearer <CRON_SECRET>". Läuft mit der Service-Rolle und umgeht RLS bewusst.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-import { dailyMessage, isDue, localParts, nudgeMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
+import { dailyMessage, isDue, localParts, milestoneMessage, nudgeMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
 
 const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
 
@@ -55,6 +55,34 @@ async function nudges(): Promise<Outgoing[]> {
     r.to_member?.user_id && r.task ? toOutgoing(tokens.get(r.to_member.user_id) ?? [], nudgeMessage(r.task.title, r.task_id)) : [],
   );
   if (rows.length) await supabase.from('nudges').update({ sent_at: new Date().toISOString() }).in('id', rows.map((r) => r.id));
+  return out;
+}
+
+async function milestones(): Promise<Outgoing[]> {
+  const { data } = await supabase
+    .from('savings_milestones')
+    .select('goal_id, percent, household_id, goal:savings_goals(title)')
+    .is('sent_at', null)
+    .limit(200);
+  const rows = (data ?? []) as unknown as { goal_id: string; percent: number; household_id: string; goal: { title: string } | null }[];
+  if (rows.length === 0) return [];
+  // pro Ziel nur die höchste neue Stufe feiern
+  const best = new Map<string, (typeof rows)[number]>();
+  for (const r of rows) if (!best.has(r.goal_id) || best.get(r.goal_id)!.percent < r.percent) best.set(r.goal_id, r);
+  const { data: members } = await supabase
+    .from('members')
+    .select('household_id, user_id')
+    .in('household_id', [...new Set(rows.map((r) => r.household_id))])
+    .not('user_id', 'is', null);
+  const tokens = await tokensFor((members ?? []).map((m) => m.user_id as string));
+  const out: Outgoing[] = [];
+  for (const r of best.values()) {
+    const msg = milestoneMessage(r.percent, r.goal?.title ?? 'Sparziel', r.goal_id);
+    for (const m of (members ?? []).filter((x) => x.household_id === r.household_id)) out.push(...toOutgoing(tokens.get(m.user_id as string) ?? [], msg));
+  }
+  for (const r of rows) {
+    await supabase.from('savings_milestones').update({ sent_at: new Date().toISOString() }).eq('goal_id', r.goal_id).eq('percent', r.percent);
+  }
   return out;
 }
 
@@ -132,7 +160,7 @@ Deno.serve(async (req) => {
     return new Response('Nicht erlaubt', { status: 401 });
   }
   const now = new Date();
-  const messages = [...(await nudges()), ...(await daily(now)), ...(await weekly(now))];
+  const messages = [...(await nudges()), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
   const sent = await send(messages);
   return Response.json({ queued: messages.length, sent });
 });

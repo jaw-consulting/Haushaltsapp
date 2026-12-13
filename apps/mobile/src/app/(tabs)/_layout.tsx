@@ -15,6 +15,7 @@ export default function TabsLayout() {
   const { session } = useAuth();
   const { household } = useHousehold();
   const renovation = !!household?.enabled_modules.includes('renovation');
+  const savings = !!household?.enabled_modules.includes('savings');
   const userId = session?.user.id;
 
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
@@ -47,6 +48,10 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="projects" hidden={!renovation}>
         <NativeTabs.Trigger.Label>Bau</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'hammer', selected: 'hammer.fill' }} md="construction" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="savings" hidden={!savings}>
+        <NativeTabs.Trigger.Label>Sparen</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'banknote', selected: 'banknote.fill' }} md="savings" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="shopping">
         <NativeTabs.Trigger.Label>Einkauf</NativeTabs.Trigger.Label>

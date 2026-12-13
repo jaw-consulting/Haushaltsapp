@@ -77,3 +77,12 @@ export function weeklyMessage(rows: WeekRow[], alert: boolean): PushMessage | nu
   else body += ' Danke allen!';
   return { title: 'Eure Woche', body, data: { url: '/week' } };
 }
+
+/** A7: kleine Feier für alle bei 25, 50, 75 und 100 %. */
+export function milestoneMessage(percent: number, goalTitle: string, goalId: string): PushMessage {
+  return {
+    title: percent >= 100 ? 'Sparziel erreicht! 🎉' : `${percent} % geschafft! 🎉`,
+    body: percent >= 100 ? `Ihr habt «${goalTitle}» erreicht. Bravo!` : `Ihr habt ${percent} % von «${goalTitle}» zusammen.`,
+    data: { url: `/savings/${goalId}` },
+  };
+}
