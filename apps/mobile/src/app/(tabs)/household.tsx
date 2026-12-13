@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -32,6 +32,13 @@ export default function Home() {
 
   return (
     <Screen>
+      <Stack.Screen options={{ title: household.name }} />
+      <View style={{ gap: Spacing.two }}>
+        <Button title="Eure Woche" variant="secondary" onPress={() => router.push('/week')} />
+        <Button title="Abwesenheit eintragen" variant="secondary" onPress={() => router.push('/absence')} />
+        <Button title="Ressorts" variant="secondary" onPress={() => router.push('/areas')} />
+        <Button title="Erinnerungen" variant="secondary" onPress={() => router.push('/settings')} />
+      </View>
       <Card>
         <ThemedText type="smallBold">Mitglieder ({members.length})</ThemedText>
         {members.map((m) => (

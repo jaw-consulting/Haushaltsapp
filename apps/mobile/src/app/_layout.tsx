@@ -37,7 +37,15 @@ function RootStack() {
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn && hasHousehold}>
-        <Stack.Screen name="index" options={{ title: household?.name ?? 'Haushalt' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="setup" options={{ title: 'Ämtli auswählen', gestureEnabled: false, headerBackVisible: false }} />
+        <Stack.Screen name="task/[id]" options={{ title: 'Ämtli' }} />
+        <Stack.Screen name="task/edit" options={{ title: 'Ämtli', presentation: 'modal' }} />
+        <Stack.Screen name="history" options={{ title: 'Verlauf' }} />
+        <Stack.Screen name="week" options={{ title: 'Eure Woche' }} />
+        <Stack.Screen name="areas" options={{ title: 'Ressorts' }} />
+        <Stack.Screen name="absence" options={{ title: 'Abwesenheit' }} />
+        <Stack.Screen name="settings" options={{ title: 'Erinnerungen' }} />
         <Stack.Screen name="invite" options={{ title: 'Mitglieder einladen', presentation: 'modal' }} />
         <Stack.Screen name="add-person" options={{ title: 'Person ohne Login', presentation: 'modal' }} />
         <Stack.Screen name="modules" options={{ title: 'Module' }} />

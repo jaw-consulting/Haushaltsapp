@@ -1,9 +1,11 @@
-import 'expo-sqlite/localStorage/install';
-
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { authStorage } from './storage';
+
 import type { ModuleKey } from './modules';
+import type { Assignment, Category, Effort, RepeatUnit } from './tasks';
+import type { HouseholdType } from './templates';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -13,7 +15,7 @@ if (!url || !key) {
 
 export const supabase = createClient(url, key, {
   auth: {
-    storage: localStorage,
+    storage: authStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
@@ -32,6 +34,7 @@ export type Household = {
   id: string;
   name: string;
   enabled_modules: ModuleKey[];
+  household_type: HouseholdType | null;
   created_at: string;
 };
 
@@ -41,5 +44,58 @@ export type Member = {
   user_id: string | null;
   display_name: string;
   role: 'admin' | 'member';
+  share_weight: number;
   created_at: string;
 };
+
+export type Task = {
+  id: string;
+  household_id: string;
+  module: 'chores' | 'renovation';
+  title: string;
+  category: Category;
+  effort: Effort;
+  assignment: Assignment;
+  assignee_id: string | null;
+  area_id: string | null;
+  rotation_ids: string[];
+  repeat_unit: RepeatUnit;
+  repeat_every: number;
+  due_on: string | null;
+  stand_in_for: string | null;
+  swap_offered_by: string | null;
+  done_at: string | null;
+  archived_at: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type Area = { id: string; household_id: string; name: string; member_id: string | null };
+
+export type Completion = {
+  id: string;
+  task_id: string;
+  member_id: string | null;
+  recorded_by: string | null;
+  points: number;
+  completed_at: string;
+};
+
+export type Thanks = { id: string; completion_id: string; member_id: string };
+
+export type Comment = { id: string; task_id: string; member_id: string | null; body: string; created_at: string };
+
+export type ShoppingItem = {
+  id: string;
+  household_id: string;
+  title: string;
+  note: string | null;
+  checked_at: string | null;
+  checked_by: string | null;
+  created_at: string;
+};
+
+export type Absence = { id: string; member_id: string; starts_on: string; ends_on: string; reason: string | null };
+
+export const TASK_COLUMNS =
+  'id, household_id, module, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at';

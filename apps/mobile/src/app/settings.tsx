@@ -1,0 +1,81 @@
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { friendlyError } from '@/lib/errors';
+import { registerForPush, type PushResult } from '@/lib/push';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/providers/auth';
+
+type Profile = { reminder_time: string; daily_push: boolean; weekly_push: boolean };
+const DEFAULT: Profile = { reminder_time: '07:30:00', daily_push: true, weekly_push: true };
+
+/** A3: Morgen-Push mit Zeit pro Person, Wochenrückblick am Sonntagabend. */
+export default function Settings() {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  const [profile, setProfile] = useState<Profile>(DEFAULT);
+  const [push, setPush] = useState<PushResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    supabase
+      .from('profiles')
+      .select('reminder_time, daily_push, weekly_push')
+      .eq('user_id', userId)
+      .maybeSingle()
+      .then(({ data }) => data && setProfile(data as Profile));
+  }, [userId]);
+
+  async function save(patch: Partial<Profile>) {
+    if (!userId) return;
+    const next = { ...profile, ...patch };
+    setProfile(next);
+    const { error } = await supabase.from('profiles').upsert({ user_id: userId, ...next });
+    setError(error ? friendlyError(error) : null);
+  }
+
+  function shiftTime(minutes: number) {
+    const [h, m] = profile.reminder_time.split(':').map(Number);
+    const total = (h * 60 + m + minutes + 24 * 60) % (24 * 60);
+    save({ reminder_time: `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00` });
+  }
+
+  return (
+    <Screen>
+      <Card>
+        <ToggleRow label="Morgen-Erinnerung" description="Eine Mitteilung mit deinen Ämtli des Tages" value={profile.daily_push} onChange={(v) => save({ daily_push: v })} />
+        {profile.daily_push ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+            <Button title="−30 Min" variant="secondary" onPress={() => shiftTime(-30)} />
+            <ThemedText style={{ flex: 1, textAlign: 'center', fontSize: 22 }}>{profile.reminder_time.slice(0, 5)}</ThemedText>
+            <Button title="+30 Min" variant="secondary" onPress={() => shiftTime(30)} />
+          </View>
+        ) : null}
+        <ToggleRow label="Wochenrückblick" description="Sonntagabend: Was ihr diese Woche geschafft habt" value={profile.weekly_push} onChange={(v) => save({ weekly_push: v })} />
+      </Card>
+      <Hint>Überfällige Ämtli erinnern wir einmal nach 24 Stunden. Anstupsen kommt immer neutral von der App.</Hint>
+      <Button
+        title="Mitteilungen auf diesem Gerät erlauben"
+        variant="secondary"
+        onPress={async () => userId && setPush(await registerForPush(userId))}
+      />
+      {push ? (
+        <Hint>
+          {
+            {
+              ok: 'Mitteilungen sind eingerichtet.',
+              denied: 'Mitteilungen sind in den Systemeinstellungen ausgeschaltet.',
+              unsupported: 'Mitteilungen gehen nur auf einem echten Handy.',
+              'not-configured': 'Mitteilungen sind in dieser Test-Version noch nicht verfügbar.',
+            }[push]
+          }
+        </Hint>
+      ) : null}
+      <ErrorText>{error}</ErrorText>
+    </Screen>
+  );
+}

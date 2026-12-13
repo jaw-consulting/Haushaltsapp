@@ -140,3 +140,11 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, padding: Spacing.three, gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one },
 });
+
+export function HeaderButton({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button">
+      <ThemedText style={{ color: Accent, fontWeight: 600 }}>{title}</ThemedText>
+    </Pressable>
+  );
+}

@@ -1,0 +1,89 @@
+export type Effort = 's' | 'm' | 'l';
+export type RepeatUnit = 'none' | 'day' | 'week' | 'month';
+export type Assignment = 'person' | 'rotate' | 'area' | 'open';
+export type Category =
+  | 'cleaning'
+  | 'laundry'
+  | 'kitchen'
+  | 'waste'
+  | 'shopping'
+  | 'plants'
+  | 'pets'
+  | 'planning'
+  | 'other';
+
+export const CATEGORIES: { key: Category; label: string }[] = [
+  { key: 'cleaning', label: 'Putzen' },
+  { key: 'laundry', label: 'Wäsche' },
+  { key: 'kitchen', label: 'Küche' },
+  { key: 'waste', label: 'Abfall & Recycling' },
+  { key: 'shopping', label: 'Einkauf' },
+  { key: 'plants', label: 'Pflanzen & Garten' },
+  { key: 'pets', label: 'Haustiere' },
+  { key: 'planning', label: 'Planung & Papierkram' },
+  { key: 'other', label: 'Sonstiges' },
+];
+
+export const EFFORTS: { key: Effort; label: string; points: number }[] = [
+  { key: 's', label: 'Klein', points: 1 },
+  { key: 'm', label: 'Mittel', points: 2 },
+  { key: 'l', label: 'Gross', points: 3 },
+];
+
+export function categoryLabel(c: string): string {
+  return CATEGORIES.find((x) => x.key === c)?.label ?? 'Sonstiges';
+}
+
+export function repeatLabel(unit: RepeatUnit, every: number): string {
+  if (unit === 'none') return 'Einmalig';
+  if (every === 1) return { day: 'Täglich', week: 'Jede Woche', month: 'Jeden Monat' }[unit];
+  return `Alle ${every} ${{ day: 'Tage', week: 'Wochen', month: 'Monate' }[unit]}`;
+}
+
+/** Datum als YYYY-MM-DD in lokaler Zeit (so speichert die Datenbank Fälligkeiten). */
+export function isoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return isoDate(new Date(y, m - 1, d + days));
+}
+
+export function daysBetween(fromIso: string, toIso: string): number {
+  const [y1, m1, d1] = fromIso.split('-').map(Number);
+  const [y2, m2, d2] = toIso.split('-').map(Number);
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+}
+
+const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+export function dueLabel(due: string | null, today: string): string {
+  if (!due) return 'Ohne Datum';
+  const diff = daysBetween(today, due);
+  if (diff === 0) return 'Heute';
+  if (diff === 1) return 'Morgen';
+  if (diff === -1) return 'Seit gestern fällig';
+  if (diff < 0) return `Seit ${-diff} Tagen fällig`;
+  const [y, m, d] = due.split('-').map(Number);
+  const wd = WEEKDAYS[new Date(y, m - 1, d).getDay()];
+  return `${wd}, ${d}.${m}.`;
+}
+
+export type DueState = 'overdue' | 'today' | 'upcoming' | 'none';
+
+export function dueState(due: string | null, today: string): DueState {
+  if (!due) return 'none';
+  const diff = daysBetween(today, due);
+  return diff < 0 ? 'overdue' : diff === 0 ? 'today' : 'upcoming';
+}
+
+/** Montag der Woche, in der das Datum liegt. */
+export function weekStart(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const wd = (new Date(y, m - 1, d).getDay() + 6) % 7; // Mo = 0
+  return addDays(iso, -wd);
+}

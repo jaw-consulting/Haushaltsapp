@@ -1,0 +1,67 @@
+import { useMemo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { Chips, SectionTitle } from '@/components/controls';
+import { memberName } from '@/components/task-row';
+import { ThemedText } from '@/components/themed-text';
+import { Hint, Screen } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useLive } from '@/hooks/use-live';
+import { supabase, type Completion, type Task, type Thanks } from '@/lib/supabase';
+import { isoDate } from '@/lib/tasks';
+import { useHousehold } from '@/providers/household';
+
+/** F8 Verlauf: wer hat was erledigt, mit Danke (F9). */
+export default function History() {
+  const { household, members, me } = useHousehold();
+  const [person, setPerson] = useState('all');
+  const list = useLive<Completion>('completions', 'id, task_id, member_id, recorded_by, points, completed_at', (q) =>
+    (person === 'all' ? q : q.eq('member_id', person)).order('completed_at', { ascending: false }).limit(100), [person]);
+  const tasks = useLive<Task>('tasks', 'id, title', (q) => q.in('id', [...new Set(list.rows.map((c) => c.task_id))]), [list.rows]);
+  const thanks = useLive<Thanks>('thanks', 'id, completion_id, member_id');
+
+  const byDay = useMemo(() => {
+    const groups = new Map<string, Completion[]>();
+    for (const c of list.rows) {
+      const day = isoDate(new Date(c.completed_at));
+      groups.set(day, [...(groups.get(day) ?? []), c]);
+    }
+    return [...groups.entries()];
+  }, [list.rows]);
+
+  async function toggleThanks(c: Completion) {
+    if (!me || !household || c.member_id === me.id) return;
+    const mine = thanks.rows.find((t) => t.completion_id === c.id && t.member_id === me.id);
+    if (mine) await supabase.from('thanks').delete().eq('id', mine.id);
+    else await supabase.from('thanks').insert({ household_id: household.id, completion_id: c.id, member_id: me.id });
+    thanks.reload();
+  }
+
+  const today = isoDate(new Date());
+  return (
+    <Screen>
+      <Chips scroll options={[{ key: 'all', label: 'Alle' }, ...members.map((m) => ({ key: m.id, label: m.display_name }))]} value={person} onChange={setPerson} />
+      {list.rows.length === 0 && !list.loading ? <Hint>Noch nichts erledigt.</Hint> : null}
+      {byDay.map(([day, items]) => (
+        <View key={day} style={{ gap: Spacing.two }}>
+          <SectionTitle>{day === today ? 'Heute' : new Date(day).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' })}</SectionTitle>
+          {items.map((c) => {
+            const n = thanks.rows.filter((t) => t.completion_id === c.id).length;
+            const mine = thanks.rows.some((t) => t.completion_id === c.id && t.member_id === me?.id);
+            return (
+              <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
+                <View style={{ flex: 1 }}>
+                  <ThemedText>{tasks.rows.find((t) => t.id === c.task_id)?.title ?? 'Ämtli'}</ThemedText>
+                  <Hint>{memberName(members, c.member_id) ?? 'Ehemaliges Mitglied'}</Hint>
+                </View>
+                <Pressable onPress={() => toggleThanks(c)} disabled={c.member_id === me?.id} hitSlop={8} accessibilityRole="button" accessibilityLabel="Danke">
+                  <ThemedText>{`${mine ? '💛' : '🤍'} ${n || ''}`}</ThemedText>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+      ))}
+    </Screen>
+  );
+}
