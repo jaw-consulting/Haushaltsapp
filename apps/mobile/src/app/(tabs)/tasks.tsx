@@ -29,7 +29,7 @@ export default function Home() {
   const [view, setView] = useState<'rooms' | 'areas'>('rooms');
 
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
-    q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }),
+    q.is('archived_at', null).is('done_at', null).eq('module', 'chores').order('due_on', { nullsFirst: false }), [], { cache: 'zuhause' },
   );
   const { complete, undo, toast, hide } = useComplete(tasks.reload);
 

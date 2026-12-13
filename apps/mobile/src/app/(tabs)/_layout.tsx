@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router, usePathname } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icons';
@@ -108,8 +108,10 @@ function TabButton({ icon, label, wide, compact, isFocused, forceFocused, ...pro
   return (
     <Pressable
       {...props}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: !!focused }}
+      // Web: Links mit aria-current (eine Tab-Liste darf keinen Plus-Knopf enthalten), App: Tabs für VoiceOver/TalkBack
+      accessibilityRole={Platform.OS === 'web' ? 'link' : 'tab'}
+      accessibilityState={Platform.OS === 'web' ? undefined : { selected: !!focused }}
+      aria-current={focused ? 'page' : undefined}
       accessibilityLabel={label}
       style={({ pressed }) => [wide ? styles.railTab : styles.tab, wide && compact ? { minHeight: 56 } : null, { opacity: pressed ? 0.7 : 1 }]}>
       <View style={[styles.iconPill, { backgroundColor: focused ? theme.accentSoft : 'transparent' }]}>

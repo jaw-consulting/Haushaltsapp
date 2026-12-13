@@ -51,7 +51,7 @@ export function Chips<K extends string>({
 export function CheckCircle({ checked, onPress, label }: { checked: boolean; onPress: () => void; label: string }) {
   const theme = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={label} style={styles.checkHit}>
+    <Pressable onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked }} aria-checked={checked} accessibilityLabel={label} style={styles.checkHit}>
       {({ pressed }) => (
         <View
           style={[

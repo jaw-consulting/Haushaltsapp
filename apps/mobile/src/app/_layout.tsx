@@ -1,11 +1,13 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
 import { useShortcuts } from '@/hooks/use-shortcuts';
+import '@/lib/pwa';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { ConsentProvider, useConsent } from '@/providers/consent';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
@@ -98,6 +100,7 @@ function RootStack() {
         <Stack.Screen name="member/[id]" options={{ title: 'Mitglied' }} />
         <Stack.Screen name="plus" options={{ title: 'Haushalt Plus', presentation: 'modal' }} />
         <Stack.Screen name="export" options={{ title: 'Daten exportieren' }} />
+        <Stack.Screen name="install" options={{ title: 'Als App installieren' }} />
         <Stack.Screen name="leave" options={{ title: 'Haushalt verlassen', presentation: 'modal' }} />
         <Stack.Screen name="delete-household" options={{ title: 'Haushalt löschen', presentation: 'modal' }} />
       </Stack.Protected>
@@ -113,6 +116,14 @@ function RootStack() {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  // Web: Browserleiste und Formularfelder passen sich der Sonne/Mond-Wahl an
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const bg = Colors[colorScheme].background;
+    document.documentElement.style.colorScheme = colorScheme;
+    document.body.style.backgroundColor = bg;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
+  }, [colorScheme]);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={navTheme(colorScheme === 'dark')}>

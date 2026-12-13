@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { Platform, View } from 'react-native';
 
 import { usePlus } from '@/components/plus-bits';
 import { ProposalCard, ShareStats, useOpenProposal } from '@/components/share-bits';
@@ -8,8 +9,13 @@ import { Columns, ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { MODULES } from '@/lib/modules';
+import { isInstalled } from '@/lib/pwa';
+import { getThemePref, setThemePref, subscribeThemePref, type ThemePref } from '@/lib/theme-pref';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
+
+const THEME_LABEL: Record<ThemePref, string> = { auto: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' };
+const NEXT_THEME: Record<ThemePref, ThemePref> = { auto: 'light', light: 'dark', dark: 'auto' };
 
 /** U1: "Mehr" bündelt Statistik, Mitglieder, Projekte, Finanzen und Einstellungen als ruhige Liste. */
 export default function More() {
@@ -17,6 +23,7 @@ export default function More() {
   const { household, members, me, isAdmin } = useHousehold();
   const plus = usePlus();
   const { proposal, reload } = useOpenProposal();
+  const themePref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
   if (!household) return null;
 
   // S7: Single-Haushalt ohne Fairness-Übersicht
@@ -71,6 +78,15 @@ export default function More() {
 
       <ListGroup title="Einstellungen">
         <ListRow icon="bell" title="Erinnerungen und Statistik" onPress={() => router.push('/settings')} />
+        <ListRow
+          icon={themePref === 'dark' ? 'moon' : 'sun'}
+          title="Design"
+          hint={THEME_LABEL[themePref]}
+          onPress={() => setThemePref(NEXT_THEME[themePref])}
+        />
+        {Platform.OS === 'web' && !isInstalled() ? (
+          <ListRow icon="download" title="Als App installieren" hint="Home-Bildschirm, Vollbild" onPress={() => router.push('/install')} />
+        ) : null}
         <ListRow icon="send" title="Kurzbefehle" hint="App-Symbol, Siri" onPress={() => router.push('/shortcuts')} />
         <ListRow
           icon="grid"
