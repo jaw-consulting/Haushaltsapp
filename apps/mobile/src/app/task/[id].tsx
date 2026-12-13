@@ -13,11 +13,7 @@ import { friendlyError } from '@/lib/errors';
 import { supabase, TASK_COLUMNS, type Comment, type Completion, type Task, type Thanks } from '@/lib/supabase';
 import { addDays, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
-
-function formatTime(iso: string) {
-  const d = new Date(iso);
-  return `${d.getDate()}.${d.getMonth() + 1}. ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+import { formatDateTime } from '@/lib/format';
 
 export default function TaskDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -158,7 +154,7 @@ export default function TaskDetail() {
         const n = thanks.rows.filter((x) => x.completion_id === c.id).length;
         return (
           <Hint key={c.id}>
-            {`${formatTime(c.completed_at)} · ${formerName(members, c.member_id)}${c.recorded_by && c.recorded_by !== c.member_id ? ` (eingetragen von ${formerName(members, c.recorded_by)})` : ''}${n ? ` · 💛 ${n}` : ''}`}
+            {`${formatDateTime(c.completed_at)} · ${formerName(members, c.member_id)}${c.recorded_by && c.recorded_by !== c.member_id ? ` (eingetragen von ${formerName(members, c.recorded_by)})` : ''}${n ? ` · 💛 ${n}` : ''}`}
           </Hint>
         );
       })}

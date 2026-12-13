@@ -14,7 +14,7 @@ describe('Datum', () => {
     expect(dueLabel('2026-12-05', today)).toBe('Morgen');
     expect(dueLabel('2026-12-03', today)).toBe('Seit gestern fällig');
     expect(dueLabel('2026-12-01', today)).toBe('Seit 3 Tagen fällig');
-    expect(dueLabel('2026-12-08', today)).toBe('Di, 8.12.');
+    expect(dueLabel('2026-12-08', today)).toBe('Di 08.12.2026');
     expect(dueLabel(null, today)).toBe('Ohne Datum');
   });
   it('bestimmt Status', () => {

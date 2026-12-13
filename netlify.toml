@@ -1,0 +1,13 @@
+# Web-Version der App (Expo Web) auf Netlify. Baut aus apps/mobile, Supabase-Werte kommen aus den Netlify-Umgebungsvariablen.
+[build]
+  base = "apps/mobile"
+  command = "npm ci && npx expo export -p web --output-dir dist"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -15,6 +15,7 @@ import { formatMoney, parseMoney } from '@/lib/projects';
 import { celebrationText, MILESTONES, recentMilestones } from '@/lib/savings';
 import { supabase, GOAL_COLUMNS, type SavingsDeposit, type SavingsGoal, type SavingsMilestone, type SavingsSummary } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
+import { formatDate } from '@/lib/format';
 
 export default function GoalDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -80,7 +81,7 @@ export default function GoalDetail() {
       ) : null}
       <Card>
         <ThemedText style={{ fontSize: 28, lineHeight: 34, fontWeight: 700 }}>{formatMoney(Number(summary?.saved ?? 0), g.currency)}</ThemedText>
-        <Hint>{`von ${formatMoney(Number(g.target_amount), g.currency)}${g.target_date ? ` bis ${new Date(g.target_date).toLocaleDateString('de-CH')}` : ''}`}</Hint>
+        <Hint>{`von ${formatMoney(Number(g.target_amount), g.currency)}${g.target_date ? ` bis ${formatDate(g.target_date)}` : ''}`}</Hint>
         <View style={{ height: 12, borderRadius: 6, backgroundColor: theme.backgroundSelected }}>
           <View style={{ width: `${pct}%`, height: 12, borderRadius: 6, backgroundColor: Accent }} />
           {MILESTONES.slice(0, 3).map((m) => (
@@ -100,7 +101,7 @@ export default function GoalDetail() {
       {deposits.rows.length === 0 ? <Hint>Noch keine Einzahlungen.</Hint> : null}
       {deposits.rows.map((d) => (
         <Pressable key={d.id} onLongPress={() => removeDeposit(d)} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: Spacing.one }}>
-          <Hint>{`${new Date(d.deposited_on).toLocaleDateString('de-CH')}${d.member_id ? ` · ${memberName(members, d.member_id)}` : ''}`}</Hint>
+          <Hint>{`${formatDate(d.deposited_on)}${d.member_id ? ` · ${memberName(members, d.member_id)}` : ''}`}</Hint>
           <ThemedText>{formatMoney(Number(d.amount), g.currency)}</ThemedText>
         </Pressable>
       ))}

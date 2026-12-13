@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { SectionTitle, Toast } from '@/components/controls';
+import { SurveyCard } from '@/components/survey-card';
 import { TaskRow, formerName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen } from '@/components/ui';
@@ -62,6 +63,7 @@ export default function Today() {
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: 'Heute' }} />
       <Screen>
+        <SurveyCard />
         <SectionTitle>{`Meine Ämtli (${groups.mine.length})`}</SectionTitle>
         {nothing ? (
           <Card>

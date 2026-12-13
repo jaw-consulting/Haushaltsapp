@@ -5,6 +5,7 @@ import { CheckCircle } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Danger } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { t } from '@/i18n';
 import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import type { Member, Task } from '@/lib/supabase';
@@ -16,7 +17,7 @@ export function memberName(members: Member[], id: string | null): string | null 
 
 /** S2: Personen, die nicht mehr im Haushalt sind, erscheinen im Verlauf als "Ehemaliges Mitglied". */
 export function formerName(members: Member[], id: string | null): string {
-  return memberName(members, id) ?? 'Ehemaliges Mitglied';
+  return memberName(members, id) ?? t('common.formerMember');
 }
 
 export function TaskRow({

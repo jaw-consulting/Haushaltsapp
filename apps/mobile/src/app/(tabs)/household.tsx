@@ -73,6 +73,7 @@ export default function Home() {
         {isAdmin ? <Button title="Module ändern" variant="secondary" onPress={() => router.push('/modules')} /> : null}
       </Card>
 
+      <Button title="Feedback an das Team" variant="secondary" onPress={() => router.push('/feedback')} />
       <Button title="Abmelden" variant="secondary" onPress={() => supabase.auth.signOut()} />
       <Button title="Haushalt verlassen" variant="danger" onPress={() => router.push('/leave')} />
       {isAdmin ? <Button title="Haushalt löschen" variant="danger" onPress={() => router.push('/delete-household')} /> : null}
