@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { SectionTitle } from '@/components/controls';
@@ -21,9 +21,18 @@ export default function TaskDetail() {
   const { household, members, me } = useHousehold();
   const today = isoDate(new Date());
   const task = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('id', id), [id]);
-  const comments = useLive<Comment>('comments', 'id, task_id, member_id, body, created_at', (q) => q.eq('task_id', id).order('created_at'), [id]);
-  const history = useLive<Completion>('completions', 'id, task_id, member_id, recorded_by, points, completed_at', (q) =>
-    q.eq('task_id', id).order('completed_at', { ascending: false }).limit(20), [id]);
+  const comments = useLive<Comment>(
+    'comments',
+    'id, task_id, member_id, body, created_at',
+    (q) => q.eq('task_id', id).order('created_at'),
+    [id],
+  );
+  const history = useLive<Completion>(
+    'completions',
+    'id, task_id, member_id, recorded_by, points, completed_at',
+    (q) => q.eq('task_id', id).order('completed_at', { ascending: false }).limit(20),
+    [id],
+  );
   const thanks = useLive<Thanks>('thanks', 'id, completion_id, member_id');
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +55,9 @@ export default function TaskDetail() {
         ? tr('Über Ressort')
         : t.assignment === 'open'
           ? tr('Noch niemand zuständig')
-          : tr('Feste Person');
+          : t.assignment === 'all'
+            ? tr('Alle: wer es macht, bekommt die Gutschrift')
+            : tr('Feste Person');
 
   async function rpc(fn: string, args: Record<string, unknown>, ok: string) {
     setError(null);
@@ -60,7 +71,10 @@ export default function TaskDetail() {
 
   async function postpone(days: number) {
     setError(null);
-    const { error } = await supabase.from('tasks').update({ due_on: addDays(today, days) }).eq('id', t.id);
+    const { error } = await supabase
+      .from('tasks')
+      .update({ due_on: addDays(today, days) })
+      .eq('id', t.id);
     if (error) setError(friendlyError(error));
     else setInfo(days === 1 ? tr('Auf morgen verschoben.') : tr('Um {0} Tage verschoben.', days));
     task.reload();
@@ -71,29 +85,30 @@ export default function TaskDetail() {
 
   async function addComment() {
     if (!comment.trim() || !household || !me) return;
-    const { error } = await supabase.from('comments').insert({ household_id: household.id, task_id: t.id, member_id: me.id, body: comment.trim() });
+    const { error } = await supabase
+      .from('comments')
+      .insert({ household_id: household.id, task_id: t.id, member_id: me.id, body: comment.trim() });
     if (error) return setError(friendlyError(error));
     setComment('');
     comments.reload();
   }
 
-  function archive() {
-    Alert.alert(tr('Ämtli löschen?'), tr('«{0}» verschwindet für alle. Der Verlauf bleibt erhalten.', t.title), [
-      { text: tr('Abbrechen'), style: 'cancel' },
-      {
-        text: tr('Löschen'),
-        style: 'destructive',
-        onPress: async () => {
-          await supabase.from('tasks').update({ archived_at: new Date().toISOString() }).eq('id', t.id);
-          router.back();
-        },
-      },
-    ]);
+  // L1: Löschen ohne Rückfrage. 5 Sekunden "Rückgängig", danach zurück zur Liste.
+  async function removeTask(mode: 'all' | 'once') {
+    await done.remove(t, mode);
+    setTimeout(() => router.canGoBack() && router.back(), 5000);
   }
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: tr('Ämtli'), headerRight: () => <HeaderButton title={tr('Bearbeiten')} onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })} /> }} />
+      <Stack.Screen
+        options={{
+          title: tr('Ämtli'),
+          headerRight: () => (
+            <HeaderButton title={tr('Bearbeiten')} onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })} />
+          ),
+        }}
+      />
       <Title>{`${CATEGORY_META[t.category]?.icon ?? ''} ${t.title}`}</Title>
       <Card>
         <ThemedText type="smallBold">{who ? (standIn ? tr('{0} (für {1})', who, standIn) : who) : tr('Noch niemand')}</ThemedText>
@@ -110,10 +125,18 @@ export default function TaskDetail() {
             <Button title={tr('Auf morgen')} variant="secondary" onPress={() => postpone(1)} />
             <Button title={tr('In einer Woche')} variant="secondary" onPress={() => postpone(7)} />
             {mine && !t.swap_offered_by ? (
-              <Button title={tr('Tauschen')} variant="secondary" onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')} />
+              <Button
+                title={tr('Tauschen')}
+                variant="secondary"
+                onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')}
+              />
             ) : null}
             {t.repeat_unit !== 'none' ? (
-              <Button title={tr('Seltener machen')} variant="secondary" onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })} />
+              <Button
+                title={tr('Seltener machen')}
+                variant="secondary"
+                onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })}
+              />
             ) : null}
           </View>
         </Card>
@@ -123,21 +146,36 @@ export default function TaskDetail() {
         <View style={{ gap: Spacing.two }}>
           <Button title={tr('Erledigt')} onPress={() => done.complete(t, doer ?? undefined)} />
           {mine && !t.swap_offered_by ? (
-            <Button title={tr('Zum Tausch anbieten')} variant="secondary" onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')} />
+            <Button
+              title={tr('Zum Tausch anbieten')}
+              variant="secondary"
+              onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: true }, 'Die anderen sehen jetzt, dass du tauschen möchtest.')}
+            />
           ) : null}
           {mine && t.swap_offered_by ? (
-            <Button title={tr('Tauschangebot zurückziehen')} variant="secondary" onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: false }, 'Angebot zurückgezogen.')} />
+            <Button
+              title={tr('Tauschangebot zurückziehen')}
+              variant="secondary"
+              onPress={() => rpc('offer_swap', { p_task_id: t.id, p_offer: false }, 'Angebot zurückgezogen.')}
+            />
           ) : null}
           {!mine && t.swap_offered_by ? (
-            <Button title={tr('Ich übernehme')} onPress={() => rpc('take_swap', { p_task_id: t.id }, 'Du hast übernommen. Danach geht es normal weiter.')} />
+            <Button
+              title={tr('Ich übernehme')}
+              onPress={() => rpc('take_swap', { p_task_id: t.id }, 'Du hast übernommen. Danach geht es normal weiter.')}
+            />
           ) : null}
           {!mine && t.assignee_id && members.find((m) => m.id === t.assignee_id)?.user_id ? (
-            <Button title={tr('Anstupsen')} variant="secondary" onPress={() => rpc('nudge_task', { p_task_id: t.id }, `${who} bekommt eine freundliche Erinnerung.`)} />
+            <Button
+              title={tr('Anstupsen')}
+              variant="secondary"
+              onPress={() => rpc('nudge_task', { p_task_id: t.id }, `${who} bekommt eine freundliche Erinnerung.`)}
+            />
           ) : null}
         </View>
       ) : null}
       {info ? <Hint>{info}</Hint> : null}
-      {done.toast ? <Hint>{done.toast.message}</Hint> : null}
+      {done.toast && !done.toast.deleted ? <Hint>{done.toast.message}</Hint> : null}
       <ErrorText>{error}</ErrorText>
 
       <SectionTitle>{tr('Kommentare')}</SectionTitle>
@@ -147,7 +185,14 @@ export default function TaskDetail() {
           <ThemedText>{c.body}</ThemedText>
         </View>
       ))}
-      <Field label={tr('Kommentar')} value={comment} onChangeText={setComment} placeholder={tr('z. B. Kartonsammlung ist am Mittwoch')} multiline onSubmitEditing={addComment} />
+      <Field
+        label={tr('Kommentar')}
+        value={comment}
+        onChangeText={setComment}
+        placeholder={tr('z. B. Kartonsammlung ist am Mittwoch')}
+        multiline
+        onSubmitEditing={addComment}
+      />
       <Button title={tr('Senden')} variant="secondary" onPress={addComment} disabled={!comment.trim()} />
 
       <SectionTitle>{tr('Verlauf')}</SectionTitle>
@@ -161,7 +206,19 @@ export default function TaskDetail() {
         );
       })}
 
-      <Button title={tr('Ämtli löschen')} variant="danger" onPress={archive} />
+      {done.toast?.deleted ? (
+        <Card>
+          <Hint>{done.toast.message}</Hint>
+          <Button title={tr('Rückgängig')} variant="secondary" onPress={done.undo} />
+        </Card>
+      ) : (
+        <>
+          {t.repeat_unit !== 'none' ? (
+            <Button title={tr('Nur dieses Mal auslassen')} variant="secondary" onPress={() => removeTask('once')} />
+          ) : null}
+          <Button title={tr('Ämtli löschen')} variant="danger" onPress={() => removeTask('all')} />
+        </>
+      )}
     </Screen>
   );
 }

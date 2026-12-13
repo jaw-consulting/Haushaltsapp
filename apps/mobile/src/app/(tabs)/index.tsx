@@ -6,12 +6,14 @@ import HeuteWidget from '@/widgets/heute';
 import { widgetProps } from '@/lib/widget-data';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { GroupHeader, ProgressRing, SectionTitle, Toast } from '@/components/controls';
+import { GroupHeader, ProgressRing, SectionTitle } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { TodayDepositCard } from '@/components/kasse-bits';
 import { SundayCard, TeamCard } from '@/components/team-bits';
 import { ProposalCard, useOpenProposal } from '@/components/share-bits';
 import { SurveyCard } from '@/components/survey-card';
+import { TaskToast } from '@/components/task-toast';
+import { LevelLine, useLevels } from '@/components/level-bits';
 import { TaskRow, formerName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
@@ -28,7 +30,20 @@ import { useHousehold } from '@/providers/household';
 const MAX_NOW = 5;
 
 const DAYS = [tr('Sonntag'), tr('Montag'), tr('Dienstag'), tr('Mittwoch'), tr('Donnerstag'), tr('Freitag'), tr('Samstag')];
-const MONTHS = [tr('Januar'), tr('Februar'), tr('März'), tr('April'), tr('Mai'), tr('Juni'), tr('Juli'), tr('August'), tr('September'), tr('Oktober'), tr('November'), tr('Dezember')];
+const MONTHS = [
+  tr('Januar'),
+  tr('Februar'),
+  tr('März'),
+  tr('April'),
+  tr('Mai'),
+  tr('Juni'),
+  tr('Juli'),
+  tr('August'),
+  tr('September'),
+  tr('Oktober'),
+  tr('November'),
+  tr('Dezember'),
+];
 
 function greeting(d: Date) {
   const h = d.getHours();
@@ -83,16 +98,20 @@ export default function Today() {
     [recent.rows],
   );
 
-  const { complete, undo, toast, hide } = useComplete(() => {
+  const levels = useLevels();
+  const actions = useComplete(() => {
     tasks.reload();
     recent.reload();
+    levels.reload();
   });
+  const { complete, remove } = actions;
 
   const meId = me?.id;
   const groups = (() => {
     const kids = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
     const dueNow = tasks.rows.filter((t) => t.due_on && t.due_on <= today);
-    const mineAll = tasks.rows.filter((t) => t.assignee_id === meId).sort(byUrgency);
+    // L2: "Beide/Alle" erscheint bei allen, wer abhakt, bekommt die Gutschrift
+    const mineAll = tasks.rows.filter((t) => t.assignee_id === meId || (t.assignment === 'all' && !t.assignee_id)).sort(byUrgency);
     const mineNow = mineAll.filter((t) => t.due_on && t.due_on <= today);
     return {
       now: mineNow.slice(0, MAX_NOW),
@@ -100,7 +119,7 @@ export default function Today() {
       week: [...mineNow.slice(MAX_NOW), ...mineAll.filter((t) => t.due_on && t.due_on > today)],
       mineNowCount: mineNow.length,
       kids: dueNow.filter((t) => t.assignee_id && kids.has(t.assignee_id)),
-      open: dueNow.filter((t) => !t.assignee_id),
+      open: dueNow.filter((t) => !t.assignee_id && t.assignment !== 'all'),
       others: dueNow.filter((t) => t.assignee_id && t.assignee_id !== meId && !kids.has(t.assignee_id)),
     };
   })();
@@ -147,12 +166,17 @@ export default function Today() {
         </View>
       </Card>
       <ListGroup>
-        <ListRow icon="today" title={tr('Ich hab 10 Minuten')} hint={tr('Kleine Ämtli mit Timer')} onPress={() => router.push('/quick-round')} />
+        <ListRow
+          icon="today"
+          title={tr('Ich hab 10 Minuten')}
+          hint={tr('Kleine Ämtli mit Timer')}
+          onPress={() => router.push('/quick-round')}
+        />
         {new Date().getDay() === 0 || new Date().getDay() === 6 ? (
           <ListRow
             icon="users"
             title={tr('Woche verteilen')}
-            hint={tr('2 Minuten: Ich mach\'s, Du, Später')}
+            hint={tr("2 Minuten: Ich mach's, Du, Später")}
             onPress={() => router.push('/plan-week')}
           />
         ) : null}
@@ -186,9 +210,15 @@ export default function Today() {
 
       {stuck ? (
         <Card style={{ backgroundColor: theme.warningSoft }}>
-          <ThemedText style={{ fontWeight: 700 }}>{tr('«{0}» wartet seit {1} Tagen', stuck.title, rescueDays(stuck.due_on, today))}</ThemedText>
+          <ThemedText style={{ fontWeight: 700 }}>
+            {tr('«{0}» wartet seit {1} Tagen', stuck.title, rescueDays(stuck.due_on, today))}
+          </ThemedText>
           <Hint>{tr('Verschieben, tauschen oder seltener machen? Alles ist okay.')}</Hint>
-          <Button title={tr('Ansehen')} variant="secondary" onPress={() => router.push({ pathname: '/task/[id]', params: { id: stuck.id } })} />
+          <Button
+            title={tr('Ansehen')}
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/task/[id]', params: { id: stuck.id } })}
+          />
         </Card>
       ) : null}
 
@@ -197,7 +227,7 @@ export default function Today() {
           <SectionTitle>{tr('Jetzt dran')}</SectionTitle>
           <ListGroup>
             {groups.now.map((t) => (
-              <TaskRow key={t.id} task={t} members={members} onComplete={complete} showAssignee={!!t.stand_in_for} />
+              <TaskRow key={t.id} task={t} members={members} onComplete={complete} onDelete={remove} showAssignee={!!t.stand_in_for} />
             ))}
           </ListGroup>
         </>
@@ -218,7 +248,7 @@ export default function Today() {
                 <View
                   key={t.id}
                   style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border, marginHorizontal: -Spacing.three }}>
-                  <TaskRow task={t} members={members} onComplete={complete} showAssignee={!!t.stand_in_for} />
+                  <TaskRow task={t} members={members} onComplete={complete} onDelete={remove} showAssignee={!!t.stand_in_for} />
                 </View>
               ))
             : null}
@@ -240,7 +270,13 @@ export default function Today() {
           <SectionTitle>{tr('Für die Kinder')}</SectionTitle>
           <ListGroup>
             {groups.kids.map((t) => (
-              <TaskRow key={t.id} task={t} members={members} onComplete={(x) => complete(x, x.assignee_id ?? undefined)} />
+              <TaskRow
+                key={t.id}
+                task={t}
+                members={members}
+                onComplete={(x) => complete(x, x.assignee_id ?? undefined)}
+                onDelete={remove}
+              />
             ))}
           </ListGroup>
         </>
@@ -251,11 +287,15 @@ export default function Today() {
           <SectionTitle>{tr('Wer übernimmt?')}</SectionTitle>
           <ListGroup>
             {[...swaps, ...groups.open].slice(0, 3).map((t) => (
-              <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
+              <TaskRow key={t.id} task={t} members={members} onComplete={complete} onDelete={remove} />
             ))}
           </ListGroup>
           {groups.open.length + swaps.length > 3 ? (
-            <Button title={tr('Alle {0} ansehen', groups.open.length + swaps.length)} variant="ghost" onPress={() => router.navigate('/tasks')} />
+            <Button
+              title={tr('Alle {0} ansehen', groups.open.length + swaps.length)}
+              variant="ghost"
+              onPress={() => router.navigate('/tasks')}
+            />
           ) : null}
         </>
       ) : null}
@@ -328,12 +368,13 @@ export default function Today() {
       <TabScreen
         title={`${greeting(now)}${me ? `, ${me.display_name}` : ''}`}
         subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}>
+        {me ? <LevelLine info={levels.of(me.id)} memberId={me.id} /> : null}
         <Columns>
           {main}
           {side}
         </Columns>
       </TabScreen>
-      <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
+      <TaskToast actions={actions} />
     </View>
   );
 }

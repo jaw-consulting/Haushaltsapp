@@ -1,0 +1,27 @@
+import { Toast } from '@/components/controls';
+import { tr } from '@/i18n';
+import type { useComplete } from '@/hooks/use-complete';
+import { useHousehold } from '@/providers/household';
+
+/**
+ * Meldung nach Abhaken oder Löschen: "Rückgängig" und (L2) "Zusammen gemacht".
+ * Bei zwei Erwachsenen ein Knopf "Zusammen gemacht", sonst je ein Knopf pro Person (höchstens drei).
+ */
+export function TaskToast({ actions }: { actions: ReturnType<typeof useComplete> }) {
+  const { members, me } = useHousehold();
+  const { toast, undo, hide, together } = actions;
+  const partners = toast?.sharable ? members.filter((m) => m.id !== me?.id && m.share_weight > 0).slice(0, 3) : [];
+  const extra =
+    partners.length === 1
+      ? [{ label: tr('Zusammen gemacht'), onPress: () => together(partners[0].id, partners[0].display_name) }]
+      : partners.map((p) => ({ label: tr('Mit {0}', p.display_name), onPress: () => together(p.id, p.display_name) }));
+  return (
+    <Toast
+      message={toast?.message ?? null}
+      action={toast?.completionId || toast?.deleted ? tr('Rückgängig') : undefined}
+      onAction={undo}
+      onHide={hide}
+      extra={extra}
+    />
+  );
+}

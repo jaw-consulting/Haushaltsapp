@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
-import { tr , LANGS, getLangPref } from '@/i18n';
+import { tr, LANGS, getLangPref } from '@/i18n';
 
 import { usePlus } from '@/components/plus-bits';
+import { LevelCard, useLevels } from '@/components/level-bits';
 import { ProposalCard, ShareStats, useOpenProposal } from '@/components/share-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Columns, ListGroup, ListRow, TabScreen } from '@/components/ui';
@@ -24,6 +25,7 @@ export default function More() {
   const { household, members, me, isAdmin } = useHousehold();
   const plus = usePlus();
   const { proposal, reload } = useOpenProposal();
+  const levels = useLevels();
   const themePref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
   if (!household) return null;
 
@@ -35,6 +37,7 @@ export default function More() {
   const left = (
     <View style={{ gap: Spacing.three }}>
       {proposal ? <ProposalCard proposal={proposal} onDone={reload} /> : null}
+      {me ? <LevelCard info={levels.of(me.id)} /> : null}
       {adults > 1 ? <ShareStats compact /> : null}
 
       <ListGroup title={tr('Mitglieder ({0})', members.length)}>
@@ -43,7 +46,12 @@ export default function More() {
             key={m.id}
             emoji={m.user_id ? '🙂' : '🧒'}
             title={m.id === me?.id ? tr('{0} (du)', m.display_name) : m.display_name}
-            hint={m.role === 'admin' ? tr('Admin') : m.user_id ? tr('Mitglied') : tr('ohne Login')}
+            hint={[
+              m.role === 'admin' ? tr('Admin') : m.user_id ? tr('Mitglied') : tr('ohne Login'),
+              m.share_weight > 0 ? tr('Level {0}', levels.of(m.id).level) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
             onPress={isAdmin ? () => router.push({ pathname: '/member/[id]', params: { id: m.id } }) : undefined}
           />
         ))}
@@ -51,7 +59,12 @@ export default function More() {
           <ListRow icon="send" title={tr('Mitglieder einladen')} hint={tr('Per Link oder E-Mail')} onPress={() => router.push('/invite')} />
         ) : null}
         {isAdmin ? (
-          <ListRow icon="plus" title={tr('Person ohne Login')} hint={tr('z. B. für kleine Kinder')} onPress={() => router.push('/add-person')} />
+          <ListRow
+            icon="plus"
+            title={tr('Person ohne Login')}
+            hint={tr('z. B. für kleine Kinder')}
+            onPress={() => router.push('/add-person')}
+          />
         ) : null}
       </ListGroup>
     </View>
@@ -61,10 +74,20 @@ export default function More() {
     <View style={{ gap: Spacing.three }}>
       <ListGroup title={tr('Haushalt')}>
         {has('renovation') ? (
-          <ListRow icon="hammer" title={tr('Bau & Umbau')} hint={tr('Projekte, Kosten, Handwerker')} onPress={() => router.navigate('/projects')} />
+          <ListRow
+            icon="hammer"
+            title={tr('Bau & Umbau')}
+            hint={tr('Projekte, Kosten, Handwerker')}
+            onPress={() => router.navigate('/projects')}
+          />
         ) : null}
         {has('savings') ? (
-          <ListRow icon="piggy" title={tr('Finanzen')} hint={tr('Haushaltskasse und Sparziele')} onPress={() => router.navigate('/savings')} />
+          <ListRow
+            icon="piggy"
+            title={tr('Finanzen')}
+            hint={tr('Haushaltskasse und Sparziele')}
+            onPress={() => router.navigate('/savings')}
+          />
         ) : null}
         {members.some((m) => !m.user_id) ? (
           <ListRow icon="star" title={tr('Kinder-Modus')} hint={tr('Ämtli mit Bildern und Sternen')} onPress={() => router.push('/kids')} />
@@ -92,7 +115,12 @@ export default function More() {
           onPress={() => router.push('/language')}
         />
         {Platform.OS === 'web' && !isInstalled() ? (
-          <ListRow icon="download" title={tr('Als App installieren')} hint={tr('Home-Bildschirm, Vollbild')} onPress={() => router.push('/install')} />
+          <ListRow
+            icon="download"
+            title={tr('Als App installieren')}
+            hint={tr('Home-Bildschirm, Vollbild')}
+            onPress={() => router.push('/install')}
+          />
         ) : null}
         <ListRow icon="send" title={tr('Kurzbefehle')} hint={tr('App-Symbol, Siri')} onPress={() => router.push('/shortcuts')} />
         <ListRow
@@ -120,7 +148,9 @@ export default function More() {
       <ListGroup title={tr('Konto')}>
         <ListRow icon="logout" title={tr('Abmelden')} onPress={() => supabase.auth.signOut()} />
         <ListRow icon="logout" tone="danger" title={tr('Haushalt verlassen')} onPress={() => router.push('/leave')} />
-        {isAdmin ? <ListRow icon="trash" tone="danger" title={tr('Haushalt löschen')} onPress={() => router.push('/delete-household')} /> : null}
+        {isAdmin ? (
+          <ListRow icon="trash" tone="danger" title={tr('Haushalt löschen')} onPress={() => router.push('/delete-household')} />
+        ) : null}
         <ListRow icon="trash" tone="danger" title={tr('Konto löschen')} onPress={() => router.push('/delete-account')} />
       </ListGroup>
       <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center' }}>

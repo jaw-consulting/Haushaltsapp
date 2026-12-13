@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 export type Effort = 's' | 'm' | 'l';
 export type RepeatUnit = 'none' | 'day' | 'week' | 'month';
-export type Assignment = 'person' | 'rotate' | 'area' | 'open';
+export type Assignment = 'person' | 'rotate' | 'area' | 'open' | 'all';
 export type Category =
   | 'cleaning'
   | 'tidying'
