@@ -3,22 +3,28 @@ export type RepeatUnit = 'none' | 'day' | 'week' | 'month';
 export type Assignment = 'person' | 'rotate' | 'area' | 'open';
 export type Category =
   | 'cleaning'
+  | 'tidying'
   | 'laundry'
   | 'kitchen'
   | 'waste'
   | 'shopping'
+  | 'heating'
+  | 'garden'
   | 'plants'
   | 'pets'
   | 'planning'
   | 'other';
 
 export const CATEGORIES: { key: Category; label: string }[] = [
-  { key: 'cleaning', label: 'Putzen' },
-  { key: 'laundry', label: 'Wäsche' },
   { key: 'kitchen', label: 'Küche' },
+  { key: 'cleaning', label: 'Putzen' },
+  { key: 'tidying', label: 'Aufräumen' },
+  { key: 'laundry', label: 'Wäsche' },
+  { key: 'shopping', label: 'Einkauf & Vorrat' },
   { key: 'waste', label: 'Abfall & Recycling' },
-  { key: 'shopping', label: 'Einkauf' },
-  { key: 'plants', label: 'Pflanzen & Garten' },
+  { key: 'heating', label: 'Heizen' },
+  { key: 'garden', label: 'Garten & Aussen' },
+  { key: 'plants', label: 'Pflanzen' },
   { key: 'pets', label: 'Haustiere' },
   { key: 'planning', label: 'Planung & Papierkram' },
   { key: 'other', label: 'Sonstiges' },

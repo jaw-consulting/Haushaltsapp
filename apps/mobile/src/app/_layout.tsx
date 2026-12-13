@@ -51,6 +51,7 @@ function RootStack() {
         <Stack.Screen name="task/edit" options={{ title: 'Ämtli', presentation: 'modal' }} />
         <Stack.Screen name="history" options={{ title: 'Verlauf' }} />
         <Stack.Screen name="week" options={{ title: 'Eure Woche' }} />
+        <Stack.Screen name="shares" options={{ title: 'Zielanteil' }} />
         <Stack.Screen name="areas" options={{ title: 'Ressorts' }} />
         <Stack.Screen name="absence" options={{ title: 'Abwesenheit' }} />
         <Stack.Screen name="settings" options={{ title: 'Einstellungen' }} />

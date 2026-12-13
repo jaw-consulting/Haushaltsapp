@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { SectionTitle, Toast } from '@/components/controls';
+import { ProposalCard, useOpenProposal } from '@/components/share-bits';
 import { SurveyCard } from '@/components/survey-card';
 import { TaskRow, formerName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
@@ -17,6 +18,7 @@ import { useHousehold } from '@/providers/household';
 
 export default function Today() {
   const { household, members, me } = useHousehold();
+  const { proposal, reload: reloadProposal } = useOpenProposal();
   const today = isoDate(new Date());
 
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
@@ -63,6 +65,7 @@ export default function Today() {
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: 'Heute' }} />
       <Screen>
+        {proposal && me && !proposal.approved_by.includes(me.id) ? <ProposalCard proposal={proposal} onDone={reloadProposal} /> : null}
         <SurveyCard />
         <SectionTitle>{`Meine Ämtli (${groups.mine.length})`}</SectionTitle>
         {nothing ? (

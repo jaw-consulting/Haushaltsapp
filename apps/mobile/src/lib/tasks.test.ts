@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, dueLabel, dueState, repeatLabel, rescueDays, weekStart } from './tasks';
-import { buildTaskRows, templatesFor, TEMPLATES } from './templates';
+import { buildTaskRows, groupByCategory, sharePercents, templatesFor, TEMPLATES, weightFromDaysHome } from './templates';
 
 describe('Datum', () => {
   it('rechnet Tage über Monats- und Jahresgrenzen', () => {
@@ -45,6 +45,29 @@ describe('Vorlagen', () => {
   it('Familie bekommt Kinder-Ämtli, Single nicht', () => {
     expect(templatesFor('family').some((x) => x.template.id === 'school')).toBe(true);
     expect(templatesFor('single').some((x) => x.template.id === 'school')).toBe(false);
+  });
+  it('Holzheizung, Garten und Haustiere erscheinen nur nach Ja', () => {
+    expect(templatesFor('couple').some((x) => x.template.category === 'heating')).toBe(false);
+    const withWood = templatesFor('couple', ['wood']);
+    const fire = withWood.find((x) => x.template.id === 'wood_fire');
+    expect(fire?.selected).toBe(true);
+    expect(fire?.template.repeat_unit).toBe('day');
+    expect(templatesFor('couple', ['garden']).some((x) => x.template.category === 'garden')).toBe(true);
+    expect(templatesFor('couple').some((x) => x.template.category === 'pets')).toBe(false);
+  });
+  it('gruppiert nach Kategorie in fester Reihenfolge', () => {
+    const groups = groupByCategory(templatesFor('family', ['wood']));
+    expect(groups[0].label).toBe('Küche');
+    expect(groups.map((g) => g.label)).toContain('Aufräumen');
+    expect(groups.find((g) => g.label === 'Aufräumen')?.items.map((x) => x.template.id)).toEqual(['kidsroom', 'toys', 'clothes', 'living', 'entrance']);
+    expect(groups.every((g) => g.items.length > 0)).toBe(true);
+  });
+  it('Zielanteil: mehr Tage zuhause = mehr Anteil, Prozent ergeben 100', () => {
+    expect(weightFromDaysHome(5)).toBeGreaterThan(weightFromDaysHome(1));
+    expect(weightFromDaysHome(9)).toBe(10);
+    expect(sharePercents([7, 3])).toEqual([70, 30]);
+    expect(sharePercents([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(sharePercents([0, 0])).toEqual([0, 0]);
   });
   it('IDs sind eindeutig', () => {
     expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
