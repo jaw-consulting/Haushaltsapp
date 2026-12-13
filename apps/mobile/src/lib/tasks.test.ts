@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays, daysBetween, dueLabel, dueState, repeatLabel, rescueDays, weekStart } from './tasks';
-import { buildTaskRows, groupByCategory, sharePercents, templatesFor, TEMPLATES, weightFromDaysHome } from './templates';
+import { conditionsOf, firstDue, groupLibrary, LIBRARY, searchLibrary, seasonDue, setupTemplates, type HouseholdProfile } from './library';
+import { buildTaskRows, sharePercents, weightFromDaysHome } from './templates';
 
 describe('Datum', () => {
   it('rechnet Tage über Monats- und Jahresgrenzen', () => {
@@ -34,33 +35,61 @@ describe('Datum', () => {
   });
 });
 
-describe('Vorlagen', () => {
-  it('hat für jeden Haushaltstyp Vorschläge mit Vorauswahl', () => {
-    for (const type of ['single', 'couple', 'family', 'shared'] as const) {
-      const list = templatesFor(type);
-      expect(list.length).toBeGreaterThan(8);
-      expect(list.filter((x) => x.selected).length).toBeGreaterThan(5);
-    }
+describe('Vorlagen-Bibliothek (H1/H2)', () => {
+  const ids = (p: HouseholdProfile) => new Set(setupTemplates(p).map((t) => t.title));
+  it('hat alle Bereiche aus vorlagen.md und eindeutige IDs', () => {
+    expect(LIBRARY.length).toBeGreaterThan(150);
+    expect(new Set(LIBRARY.map((t) => t.id)).size).toBe(LIBRARY.length);
+    const cats = new Set(LIBRARY.map((t) => t.category));
+    for (const c of ['kitchen', 'cleaning', 'children', 'vehicle', 'house', 'heating', 'garden', 'pets', 'planning', 'family']) expect(cats.has(c as never)).toBe(true);
   });
-  it('Familie bekommt Kinder-Ämtli, Single nicht', () => {
-    expect(templatesFor('family').some((x) => x.template.id === 'school')).toBe(true);
-    expect(templatesFor('single').some((x) => x.template.id === 'school')).toBe(false);
+  it('Auto-Ämtli nur mit Auto, Kindersitz nur mit Kind und Auto', () => {
+    expect(ids({}).has('Reifendruck prüfen')).toBe(false);
+    expect(ids({ car: true }).has('Reifendruck prüfen')).toBe(true);
+    expect(ids({ car: true }).has('Kindersitz prüfen/anpassen')).toBe(false);
+    expect(ids({ car: true, kids: ['baby'] }).has('Kindersitz prüfen/anpassen')).toBe(true);
   });
-  it('Holzheizung, Garten und Haustiere erscheinen nur nach Ja', () => {
-    expect(templatesFor('couple').some((x) => x.template.category === 'heating')).toBe(false);
-    const withWood = templatesFor('couple', ['wood']);
-    const fire = withWood.find((x) => x.template.id === 'wood_fire');
-    expect(fire?.selected).toBe(true);
-    expect(fire?.template.repeat_unit).toBe('day');
-    expect(templatesFor('couple', ['garden']).some((x) => x.template.category === 'garden')).toBe(true);
-    expect(templatesFor('couple').some((x) => x.template.category === 'pets')).toBe(false);
+  it('Oder- und Nicht-Bedingungen', () => {
+    expect(ids({ balcony: true }).has('Grill reinigen')).toBe(true);
+    expect(ids({ dishwasher: true }).has('Abwaschen von Hand')).toBe(false);
+    expect(ids({ dishwasher: false }).has('Abwaschen von Hand')).toBe(true);
+    expect(ids({ cat: true }).has('Futter kaufen')).toBe(false); // bei Bedarf: nicht in der Einrichtung
+    expect(ids({ home: 'house', tenure: 'owner' }).has('Dach kontrollieren (Ziegel, Schneefang)')).toBe(true);
+    expect(ids({ home: 'house', tenure: 'renter' }).has('Dach kontrollieren (Ziegel, Schneefang)')).toBe(false);
+  });
+  it('Baby zählt als Kind, Schulkind-Ämtli nur mit Schulkind', () => {
+    expect(conditionsOf({ kids: ['baby'] }).has('kids')).toBe(true);
+    expect(ids({ kids: ['baby'] }).has('Hausaufgaben begleiten')).toBe(false);
+    expect(ids({ kids: ['school'] }).has('Hausaufgaben begleiten')).toBe(true);
+  });
+  it('Saison: ausserhalb auf den nächsten Saisonmonat', () => {
+    expect(seasonDue('2026-12-05', [4, 5, 6, 7, 8, 9, 10])).toBe('2027-04-01');
+    expect(seasonDue('2026-05-10', [4, 5])).toBe('2026-05-10');
+    expect(seasonDue('2026-05-01', [10, 11, 12, 1, 2, 3, 4])).toBe('2026-10-01');
+    const rasen = LIBRARY.find((t) => t.title === 'Rasen mähen')!;
+    expect(firstDue(rasen, 0, '2026-12-05')).toBe('2027-04-01');
+    const vignette = LIBRARY.find((t) => t.title === 'Autobahnvignette kaufen')!;
+    expect(vignette.season).toEqual([12]);
+  });
+  it('verteilt erste Fälligkeiten, tägliche heute', () => {
+    const daily = { repeat_unit: 'day' as const, repeat_every: 1 };
+    expect(firstDue(daily, 5, '2026-12-05')).toBe('2026-12-05');
+    const weekly = { repeat_unit: 'week' as const, repeat_every: 1 };
+    const dues = [0, 1, 2, 3, 4, 5, 6].map((i) => firstDue(weekly, i, '2026-12-05'));
+    expect(new Set(dues).size).toBe(7);
+    const yearly = { repeat_unit: 'month' as const, repeat_every: 12 };
+    expect(firstDue(yearly, 20, '2026-12-05') <= '2027-02-03').toBe(true);
+  });
+  it('Suche findet beim Tippen', () => {
+    expect(searchLibrary('wind')[0].title).toBe('Windeln und Feuchttücher kaufen');
+    expect(searchLibrary('reifen').map((t) => t.title)).toContain('Reifenwechsel auf Winterreifen (O bis O)');
+    expect(searchLibrary('kuhlschrank').length).toBeGreaterThan(0);
+    expect(searchLibrary('')).toEqual([]);
   });
   it('gruppiert nach Kategorie in fester Reihenfolge', () => {
-    const groups = groupByCategory(templatesFor('family', ['wood']));
+    const groups = groupLibrary(setupTemplates({ kids: ['school'], car: true }));
     expect(groups[0].label).toBe('Küche');
-    expect(groups.map((g) => g.label)).toContain('Aufräumen');
-    expect(groups.find((g) => g.label === 'Aufräumen')?.items.map((x) => x.template.id)).toEqual(['kidsroom', 'toys', 'clothes', 'living', 'entrance']);
-    expect(groups.every((g) => g.items.length > 0)).toBe(true);
+    expect(groups.map((g) => g.label)).toEqual(expect.arrayContaining(['Kinder', 'Auto & Velo']));
   });
   it('Zielanteil: mehr Tage zuhause = mehr Anteil, Prozent ergeben 100', () => {
     expect(weightFromDaysHome(5)).toBeGreaterThan(weightFromDaysHome(1));
@@ -69,18 +98,17 @@ describe('Vorlagen', () => {
     expect(sharePercents([1, 1, 1])).toEqual([34, 33, 33]);
     expect(sharePercents([0, 0])).toEqual([0, 0]);
   });
-  it('IDs sind eindeutig', () => {
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(TEMPLATES.length);
-  });
-  it('baut Zeilen mit versetzter Rotation und verteilten Fälligkeiten', () => {
-    const t = TEMPLATES.filter((x) => x.repeat_unit === 'week').slice(0, 3);
+  it('baut Zeilen mit versetzter Rotation, Saison und verteilten Fälligkeiten', () => {
+    const t = LIBRARY.filter((x) => x.repeat_unit === 'week' && !x.season).slice(0, 3);
     const rows = buildTaskRows('hh', t.map((template) => ({ template, assign: { kind: 'rotate' as const } })), ['a', 'b'], '2026-12-04');
     expect(rows[0].rotation_ids).toEqual(['a', 'b']);
     expect(rows[1].rotation_ids).toEqual(['b', 'a']);
-    expect(rows.map((r) => r.due_on)).toEqual(['2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(new Set(rows.map((r) => r.due_on)).size).toBe(3);
+    const rasen = buildTaskRows('hh', [{ template: LIBRARY.find((x) => x.title === 'Rasen mähen')!, assign: { kind: 'open' } }], [], '2026-12-04');
+    expect(rasen[0].season_months).toEqual([4, 5, 6, 7, 8, 9, 10]);
   });
   it('fällt auf "offen" zurück, wenn niemand zum Abwechseln da ist', () => {
-    const rows = buildTaskRows('hh', [{ template: TEMPLATES[0], assign: { kind: 'rotate' } }], [], '2026-12-04');
+    const rows = buildTaskRows('hh', [{ template: LIBRARY[0], assign: { kind: 'rotate' } }], [], '2026-12-04');
     expect(rows[0].assignment).toBe('open');
   });
 });

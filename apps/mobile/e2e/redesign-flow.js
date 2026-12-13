@@ -54,16 +54,18 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.screenshot({ path: '/tmp/redesign-feier.png' });
   ok(await page.getByText('Super gemacht!').isVisible(), 'Feier, wenn alles erledigt ist');
 
-  // U5: neues Ämtli = Titel + Person, Rest unter "Mehr Optionen"
+  // U5 + H7: Plus öffnet die Schnellerfassung in einer Zeile
   await page.getByRole('button', { name: 'Neu hinzufügen' }).click();
   await page.waitForTimeout(1200);
-  ok(await page.getByText('Wer macht es?').isVisible(), 'Plus öffnet «Neues Ämtli»');
-  ok(!(await page.getByText('Aufwand').isVisible()), 'Aufwand und Kategorie erst unter «Mehr Optionen»');
-  await page.getByPlaceholder('z. B. Bad putzen').fill('Pflanzen giessen');
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  ok(await page.getByLabel('Neues Ämtli').isVisible(), 'Plus öffnet die Schnellerfassung');
+  await page.getByLabel('Neues Ämtli').fill('Pflanzen giessen alle 3 Tage');
+  await page.waitForTimeout(300);
+  ok(await page.getByText(/alle 3 Tage · ab/).isVisible(), 'Vorschau erkennt «alle 3 Tage»');
+  await page.keyboard.press('Enter');
   await page.waitForTimeout(1200);
   const created = db.tasks.find((t) => t.title === 'Pflanzen giessen');
-  ok(created && created.assignee_id === 'm-anna', 'Gespeichert mit mir als Person');
+  ok(created && created.assignee_id === 'm-anna' && created.repeat_unit === 'day' && created.repeat_every === 3, 'Gespeichert mit mir als Person, alle 3 Tage');
+  await page.goBack(); await page.waitForTimeout(1000);
 
   // Plus auf Einkauf: Eingabefeld
   await page.getByRole('tab', { name: 'Einkauf' }).click();

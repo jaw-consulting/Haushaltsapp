@@ -51,7 +51,15 @@ export default function ExpenseScreen() {
     if (!household || value === null) return;
     setBusy(true);
     setError(null);
-    const row = { household_id: household.id, project_id: projectId, kind, title: title.trim(), amount: value, contact_id: contactId, paid };
+    const row = {
+      household_id: household.id,
+      project_id: projectId,
+      kind,
+      title: title.trim(),
+      amount: value,
+      contact_id: contactId,
+      paid,
+    };
     const res = id
       ? await supabase.from('expenses').update(row).eq('id', id).select('id').single()
       : await supabase.from('expenses').insert(row).select('id').single();
@@ -79,14 +87,21 @@ export default function ExpenseScreen() {
   return (
     <Screen>
       <Chips options={EXPENSE_KINDS} value={kind} onChange={setKind} />
-      <Hint>{kind === 'offer' ? 'Offerten zählen nicht als Ausgabe, sie zeigen, was geplant ist.' : 'Zählt zu den effektiven Kosten.'}</Hint>
+      <Hint>
+        {kind === 'offer' ? 'Offerten zählen nicht als Ausgabe, sie zeigen, was geplant ist.' : 'Zählt zu den effektiven Kosten.'}
+      </Hint>
       <Field label="Wofür?" value={title} onChangeText={setTitle} placeholder="z. B. Schrauben und Haken" maxLength={120} />
       <Field label="Betrag in CHF" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="49.90" />
       {amount && value === null ? <ErrorText>Bitte einen Betrag wie 49.90 eingeben.</ErrorText> : null}
       {contacts.rows.length > 0 ? (
         <>
           <SectionTitle>Firma (optional)</SectionTitle>
-          <Chips scroll options={contacts.rows.map((c) => ({ key: c.id, label: c.name }))} value={contactId} onChange={(k) => setContactId(k === contactId ? null : k)} />
+          <Chips
+            scroll
+            options={contacts.rows.map((c) => ({ key: c.id, label: c.name }))}
+            value={contactId}
+            onChange={(k) => setContactId(k === contactId ? null : k)}
+          />
         </>
       ) : null}
       {kind !== 'offer' ? <ToggleRow label="Bezahlt" value={paid} onChange={setPaid} /> : null}

@@ -10,6 +10,10 @@ export type Category =
   | 'shopping'
   | 'heating'
   | 'garden'
+  | 'children'
+  | 'vehicle'
+  | 'house'
+  | 'family'
   | 'plants'
   | 'pets'
   | 'planning'
@@ -22,11 +26,15 @@ export const CATEGORIES: { key: Category; label: string }[] = [
   { key: 'laundry', label: 'Wäsche' },
   { key: 'shopping', label: 'Einkauf & Vorrat' },
   { key: 'waste', label: 'Abfall & Recycling' },
+  { key: 'children', label: 'Kinder' },
+  { key: 'vehicle', label: 'Auto & Velo' },
+  { key: 'house', label: 'Haus & Technik' },
   { key: 'heating', label: 'Heizen' },
   { key: 'garden', label: 'Garten & Aussen' },
   { key: 'plants', label: 'Pflanzen' },
   { key: 'pets', label: 'Haustiere' },
-  { key: 'planning', label: 'Planung & Papierkram' },
+  { key: 'planning', label: 'Admin & Finanzen' },
+  { key: 'family', label: 'Familie & Soziales' },
   { key: 'other', label: 'Sonstiges' },
 ];
 
@@ -43,6 +51,10 @@ export const CATEGORY_META: Record<Category, { icon: string; color: string }> = 
   plants: { icon: '🪴', color: '#E2F2D5' },
   pets: { icon: '🐾', color: '#F3E5D3' },
   planning: { icon: '📋', color: '#E6E8EE' },
+  children: { icon: '🧒', color: '#FFE9C7' },
+  vehicle: { icon: '🚗', color: '#DCE6F5' },
+  house: { icon: '🔧', color: '#E4E1DA' },
+  family: { icon: '🎁', color: '#F6DDF0' },
   other: { icon: '✨', color: '#EFE8D8' },
 };
 

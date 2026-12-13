@@ -1,5 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+
+import HeuteWidget from '@/widgets/heute';
+import { widgetProps } from '@/lib/widget-data';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { GroupHeader, ProgressRing, SectionTitle, Toast } from '@/components/controls';
@@ -47,15 +50,34 @@ export default function Today() {
   const weekEnd = addDays(today, 6);
   const [weekOpen, setWeekOpen] = useState(false);
 
-  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
-    q.is('archived_at', null).is('done_at', null).lte('due_on', weekEnd).order('due_on'),
-  [weekEnd]);
+  const tasks = useLive<Task>(
+    'tasks',
+    TASK_COLUMNS,
+    (q) => q.is('archived_at', null).is('done_at', null).lte('due_on', weekEnd).order('due_on'),
+    [weekEnd],
+  );
   const offered = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.is('archived_at', null).not('swap_offered_by', 'is', null));
   const shopping = useLive<ShoppingItem>('shopping_items', 'id, title, checked_at', (q) => q.is('checked_at', null).is('list_id', null));
+  // H7: Widget "Heute" auf dem Startbildschirm aktuell halten (iOS/Android, auf dem Web ohne Wirkung)
+  const widgetKey = JSON.stringify(widgetProps(tasks.rows, members, me?.id ?? null, today));
+  useEffect(() => {
+    if (!tasks.loading) HeuteWidget.updateSnapshot(JSON.parse(widgetKey));
+  }, [widgetKey, tasks.loading]);
+  const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
   const recent = useLive<Completion>('completions', 'id, task_id, member_id, points, completed_at', (q) =>
-    q.order('completed_at', { ascending: false }).limit(20));
+    q.order('completed_at', { ascending: false }).limit(20),
+  );
   const thanks = useLive<Thanks>('thanks', 'id, completion_id, member_id');
-  const recentTasks = useLive<Task>('tasks', 'id, title', (q) => q.in('id', recent.rows.map((c) => c.task_id)), [recent.rows]);
+  const recentTasks = useLive<Task>(
+    'tasks',
+    'id, title',
+    (q) =>
+      q.in(
+        'id',
+        recent.rows.map((c) => c.task_id),
+      ),
+    [recent.rows],
+  );
 
   const { complete, undo, toast, hide } = useComplete(() => {
     tasks.reload();
@@ -120,8 +142,26 @@ export default function Today() {
           </Hint>
         </View>
       </Card>
+      <ListGroup>
+        <ListRow
+          icon="check"
+          title="Erledigt eintragen"
+          hint="Etwas Ungeplantes gemacht? Zählt auch."
+          onPress={() => router.push('/log-done')}
+        />
+        {kidClaims.rows.length > 0 ? (
+          <ListRow
+            icon="star"
+            title={`${kidClaims.rows.length} von Kindern gemeldet`}
+            hint="Bestätigen gibt Sterne"
+            onPress={() => router.push('/kids/parents')}
+          />
+        ) : null}
+      </ListGroup>
 
-      {allDone && !emptyHousehold ? <Celebration next={nextUp ? `Als Nächstes: ${nextUp.title}, ${dueLabel(nextUp.due_on, today)}` : null} /> : null}
+      {allDone && !emptyHousehold ? (
+        <Celebration next={nextUp ? `Als Nächstes: ${nextUp.title}, ${dueLabel(nextUp.due_on, today)}` : null} />
+      ) : null}
 
       {emptyHousehold ? (
         <Card>
@@ -162,7 +202,9 @@ export default function Today() {
           />
           {weekOpen
             ? groups.week.map((t) => (
-                <View key={t.id} style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border, marginHorizontal: -Spacing.three }}>
+                <View
+                  key={t.id}
+                  style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border, marginHorizontal: -Spacing.three }}>
                   <TaskRow task={t} members={members} onComplete={complete} showAssignee={!!t.stand_in_for} />
                 </View>
               ))
@@ -205,12 +247,28 @@ export default function Today() {
       <ListGroup>
         <ListRow
           icon="cart"
-          title={shopping.rows.length === 0 ? 'Einkaufsliste ist leer' : `Einkaufen: ${shopping.rows.length} ${shopping.rows.length === 1 ? 'Sache' : 'Sachen'}`}
-          hint={shopping.rows.length ? shopping.rows.slice(0, 3).map((s) => s.title).join(', ') + (shopping.rows.length > 3 ? ' …' : '') : 'Tippe zum Ergänzen'}
+          title={
+            shopping.rows.length === 0
+              ? 'Einkaufsliste ist leer'
+              : `Einkaufen: ${shopping.rows.length} ${shopping.rows.length === 1 ? 'Sache' : 'Sachen'}`
+          }
+          hint={
+            shopping.rows.length
+              ? shopping.rows
+                  .slice(0, 3)
+                  .map((s) => s.title)
+                  .join(', ') + (shopping.rows.length > 3 ? ' …' : '')
+              : 'Tippe zum Ergänzen'
+          }
           onPress={() => router.navigate('/shopping')}
         />
         {groups.others.length > 0 ? (
-          <ListRow icon="users" title={`Bei den anderen: ${groups.others.length} Ämtli heute`} hint="Alle Ämtli ansehen" onPress={() => router.navigate('/tasks')} />
+          <ListRow
+            icon="users"
+            title={`Bei den anderen: ${groups.others.length} Ämtli heute`}
+            hint="Alle Ämtli ansehen"
+            onPress={() => router.navigate('/tasks')}
+          />
         ) : null}
       </ListGroup>
 
@@ -233,7 +291,10 @@ export default function Today() {
                     disabled={own}
                     accessibilityRole="button"
                     accessibilityLabel={mineThanks ? 'Danke zurücknehmen' : 'Danke sagen'}
-                    style={[styles.thanks, { backgroundColor: mineThanks ? theme.warningSoft : theme.backgroundSelected, opacity: own && count === 0 ? 0.4 : 1 }]}>
+                    style={[
+                      styles.thanks,
+                      { backgroundColor: mineThanks ? theme.warningSoft : theme.backgroundSelected, opacity: own && count === 0 ? 0.4 : 1 },
+                    ]}>
                     <ThemedText>{`${mineThanks ? '💛' : '🤍'}${count > 0 ? ` ${count}` : ''}`}</ThemedText>
                   </Pressable>
                 </View>
@@ -287,6 +348,20 @@ function Celebration({ next }: { next: string | null }) {
 
 const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three },
-  recent: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingLeft: Spacing.three, paddingRight: Spacing.two, minHeight: 60 },
-  thanks: { minWidth: 56, minHeight: TouchTarget, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
+  recent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.two,
+    minHeight: 60,
+  },
+  thanks: {
+    minWidth: 56,
+    minHeight: TouchTarget,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.two,
+  },
 });

@@ -68,12 +68,23 @@ export default function EditProject() {
 
   return (
     <Screen>
-      <Field label="Projekt" value={title} onChangeText={setTitle} placeholder="z. B. Estrich Outdoor-Ecke" maxLength={80} autoFocus={!id} />
+      <Field
+        label="Projekt"
+        value={title}
+        onChangeText={setTitle}
+        placeholder="z. B. Estrich Outdoor-Ecke"
+        maxLength={80}
+        autoFocus={!id}
+      />
       <Field label="Beschreibung (optional)" value={description} onChangeText={setDescription} multiline maxLength={2000} />
       <SectionTitle>Status</SectionTitle>
       <Chips options={PROJECT_STATUSES} value={status} onChange={setStatus} />
       <SectionTitle>Wer kümmert sich?</SectionTitle>
-      <Chips options={members.filter((m) => m.user_id).map((m) => ({ key: m.id, label: m.display_name }))} value={owner} onChange={setOwner} />
+      <Chips
+        options={members.filter((m) => m.user_id).map((m) => ({ key: m.id, label: m.display_name }))}
+        value={owner}
+        onChange={setOwner}
+      />
       <Field label="Budget in CHF (optional)" value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="z. B. 1500" />
       {budgetInvalid ? <ErrorText>Bitte einen Betrag wie 1500 oder 1’500.50 eingeben.</ErrorText> : null}
       <SectionTitle>Fertig bis</SectionTitle>

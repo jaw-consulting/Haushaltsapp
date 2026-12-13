@@ -55,7 +55,7 @@ export default function TabsLayout() {
   function onPlus() {
     const handler = plusHandler(pathname);
     if (handler) handler();
-    else router.push('/task/edit');
+    else router.push('/quick-add');
   }
 
   const list = (

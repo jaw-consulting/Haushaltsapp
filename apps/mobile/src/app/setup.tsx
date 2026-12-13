@@ -10,29 +10,40 @@ import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { CATEGORY_META, isoDate, repeatLabel } from '@/lib/tasks';
 import {
-  buildTaskRows,
-  EXTRAS,
-  groupByCategory,
-  HOUSEHOLD_TYPES,
-  templatesFor,
-  type AssignChoice,
-  type Extra,
-  type HouseholdType,
-} from '@/lib/templates';
+  DEFAULT_PROFILE,
+  groupLibrary,
+  KID_AGES,
+  setupTemplates,
+  YES_NO,
+  type HouseholdProfile,
+  type LibraryTemplate,
+} from '@/lib/library';
+import { buildTaskRows, HOUSEHOLD_TYPES, type AssignChoice, type HouseholdType } from '@/lib/templates';
 import { useHousehold } from '@/providers/household';
 
 
+const MONTHS = ['Jan.', 'Feb.', 'März', 'April', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+function seasonLabel(t: LibraryTemplate) {
+  if (!t.season?.length) return '';
+  if (t.season.length <= 2) return ` · im ${t.season.map((m) => MONTHS[m - 1]).join(' und ')}`;
+  return ` · ${MONTHS[t.season[0] - 1]} bis ${MONTHS[t.season[t.season.length - 1] - 1]}`;
+}
+
 /**
- * A1/F2: Vorlagen nach Kategorien, einklappbar. Drei Fragen blenden Heizen, Garten und Haustiere ein.
+ * A1/F2, H1/H2: Einrichtungsfragen auf einem Bildschirm, darunter die passenden Vorlagen aus der Bibliothek
+ * nach Kategorien, einklappbar.
  * Zuweisung für alle auf einmal (abwechselnd, eine Person oder später), auf Wunsch einzeln.
  */
 export default function Setup() {
   const { household, members, refresh } = useHousehold();
   const [type, setType] = useState<HouseholdType>(household?.household_type ?? 'couple');
-  const [extras, setExtras] = useState<Extra[]>([]);
+  const [profile, setProfile] = useState<HouseholdProfile>({ ...DEFAULT_PROFILE, ...(household?.profile ?? {}) });
   const [existing, setExisting] = useState<Set<string>>(new Set());
-  const list = useMemo(() => templatesFor(type, extras).filter((x) => !existing.has(x.template.title)), [type, extras, existing]);
-  const groups = useMemo(() => groupByCategory(list), [list]);
+  const list = useMemo(
+    () => setupTemplates(profile).filter((t) => !existing.has(t.title)).map((template) => ({ template, selected: true, category: template.category })),
+    [profile, existing],
+  );
+  const groups = useMemo(() => groupLibrary(list), [list]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const adults = members.filter((m) => m.share_weight > 0);
@@ -63,17 +74,20 @@ export default function Setup() {
     { key: 'open', label: 'Später zuweisen' },
   ];
 
-  function toggleExtra(key: Extra, on: boolean) {
-    setExtras((cur) => (on ? [...cur, key] : cur.filter((k) => k !== key)));
-    const category = EXTRAS.find((e) => e.key === key)?.category;
-    if (on && category) setOpen((o) => ({ ...o, [category]: true }));
+  const set = (patch: Partial<HouseholdProfile>) => setProfile((p) => ({ ...p, ...patch }));
+  function toggleKid(k: 'baby' | 'toddler' | 'school') {
+    const kids = profile.kids ?? [];
+    const next = kids.includes(k) ? kids.filter((x) => x !== k) : [...kids, k];
+    set({ kids: next });
+    if (next.length > 0 && type !== 'family') setType('family');
   }
+  const yesNo = YES_NO.filter((q) => !!profile[q.key]).map((q) => q.key);
 
   async function save(later: boolean) {
     if (!household) return;
     setBusy(later ? 'later' : 'save');
     setError(null);
-    await supabase.from('households').update({ household_type: type }).eq('id', household.id);
+    await supabase.from('households').update({ household_type: type, profile }).eq('id', household.id);
     const picks = list
       .filter((x) => isOn(x.template.id, x.selected))
       .map(({ template }) => {
@@ -95,9 +109,31 @@ export default function Setup() {
       <Chips options={HOUSEHOLD_TYPES} value={type} onChange={setType} />
 
       <Card>
-        {EXTRAS.map((e) => (
-          <ToggleRow key={e.key} label={e.question} value={extras.includes(e.key)} onChange={(v) => toggleExtra(e.key, v)} />
-        ))}
+        <ThemedText type="smallBold">Wie wohnt ihr?</ThemedText>
+        <Chips
+          options={[
+            { key: 'apartment', label: '🏢 Wohnung' },
+            { key: 'house', label: '🏡 Haus' },
+          ]}
+          value={profile.home ?? 'apartment'}
+          onChange={(k) => set({ home: k as 'house' | 'apartment' })}
+        />
+        <Chips
+          options={[
+            { key: 'renter', label: 'Miete' },
+            { key: 'owner', label: 'Eigentum' },
+          ]}
+          value={profile.tenure ?? 'renter'}
+          onChange={(k) => set({ tenure: k as 'owner' | 'renter' })}
+        />
+        <ThemedText type="smallBold">Kinder im Haushalt?</ThemedText>
+        <Chips options={KID_AGES} value={profile.kids ?? []} onChange={toggleKid} />
+        <ThemedText type="smallBold">Was gehört zu euch? (antippen)</ThemedText>
+        <Chips
+          options={YES_NO.map((q) => ({ key: q.key, label: `${q.icon} ${q.label}` }))}
+          value={yesNo}
+          onChange={(k) => set({ [k]: !profile[k as keyof HouseholdProfile] } as Partial<HouseholdProfile>)}
+        />
       </Card>
 
       {existing.size > 0 ? <Hint>Ämtli, die ihr schon habt, sind ausgeblendet.</Hint> : null}
@@ -134,7 +170,7 @@ export default function Setup() {
                         <CheckCircle checked={checked} onPress={() => setSelected((s) => ({ ...s, [t.id]: !checked }))} label={t.title} />
                         <View style={{ flex: 1 }}>
                           <ThemedText>{t.title}</ThemedText>
-                          <Hint>{repeatLabel(t.repeat_unit, t.repeat_every)}</Hint>
+                          <Hint>{repeatLabel(t.repeat_unit, t.repeat_every) + seasonLabel(t)}</Hint>
                         </View>
                       </Pressable>
                       {checked && single ? (

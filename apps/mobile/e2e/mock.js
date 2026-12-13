@@ -15,7 +15,7 @@ function seed() {
   ];
   const t = (id, title, category, assignee, due, unit = 'week', every = 1, effort = 's') => ({
     id, household_id: HH, module: 'chores', project_id: null, title, category, effort, assignment: assignee ? 'person' : 'open',
-    assignee_id: assignee, area_id: null, rotation_ids: [], repeat_unit: unit, repeat_every: every, due_on: due,
+    assignee_id: assignee, area_id: null, rotation_ids: [], repeat_unit: unit, repeat_every: every, season_months: null, due_on: due,
     stand_in_for: null, swap_offered_by: null, done_at: null, archived_at: null, created_by: 'm-anna', created_at: now(),
   });
   const tasks = [
@@ -40,7 +40,7 @@ function seed() {
   ];
   return {
     users: [A, B],
-    households: [{ id: HH, name: 'Familie Weber', enabled_modules: ['chores', 'renovation', 'savings'], household_type: 'family', created_at: now(), plus_until: day(20), plus_source: 'trial' }],
+    households: [{ id: HH, name: 'Familie Weber', enabled_modules: ['chores', 'renovation', 'savings'], household_type: 'family', profile: { home: 'house', tenure: 'owner', kids: ['toddler'], car: true, garden: true, wood: true, dishwasher: true }, created_at: now(), plus_until: day(20), plus_source: 'trial' }],
     members, tasks,
     completions: [
       { id: 'c1', household_id: HH, task_id: 't9', member_id: 'm-ben', recorded_by: 'm-ben', points: 2, completed_at: new Date(Date.now() - 3600e3).toISOString() },
@@ -48,7 +48,7 @@ function seed() {
     ],
     thanks: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
-    shopping_lists: [], share_proposals: [], areas: [], projects: [], savings_goals: [], profiles: [],
+    shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], savings_goals: [], profiles: [],
     rpcCalls: [],
   };
 }
@@ -112,8 +112,58 @@ function makeHandler(db) {
         else { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + (task.repeat_unit === 'day' ? task.repeat_every : task.repeat_unit === 'week' ? 7 * task.repeat_every : 30 * task.repeat_every)); task.due_on = iso(d); }
         return json(200, [{ completion_id: c.id, already: false }]);
       }
+      if (fn === 'contribution_by_category') {
+        const agg = {};
+        for (const c of db.completions) {
+          const t = db.tasks.find((x) => x.id === c.task_id); if (!t) continue;
+          const k = t.category + '|' + c.member_id; agg[k] = agg[k] || { category: t.category, member_id: c.member_id, points: 0, done: 0 };
+          agg[k].points += c.points; agg[k].done += 1;
+        }
+        return json(200, Object.values(agg));
+      }
+      if (fn === 'log_done') {
+        const t = { id: 'log' + Date.now(), household_id: body.p_household_id, module: 'chores', project_id: null, title: body.p_title, category: body.p_category, effort: body.p_effort, assignment: 'person', assignee_id: body.p_member_id ?? member.id, area_id: null, rotation_ids: [], repeat_unit: 'none', repeat_every: 1, season_months: null, due_on: day(0), stand_in_for: null, swap_offered_by: null, done_at: now(), archived_at: null, logged: true, created_by: member.id, created_at: now() };
+        db.tasks.push(t);
+        const c = { id: 'c' + (db.completions.length + 100), household_id: t.household_id, task_id: t.id, member_id: t.assignee_id, recorded_by: member.id, points: { s: 1, m: 2, l: 3 }[t.effort], completed_at: now() };
+        db.completions.unshift(c);
+        return json(200, c.id);
+      }
       if (fn === 'share_review' || fn === 'weekly_review') {
         return json(200, db.members.filter((m) => m.user_id).map((m, i) => ({ member_id: m.id, display_name: m.display_name, points: i ? 5 : 7, done: i ? 4 : 6, expected_share: 0.5, actual_share: i ? 0.42 : 0.58 })));
+      }
+      if (fn === 'kid_claim') {
+        const task = db.tasks.find((x) => x.id === body.p_task_id);
+        const open = db.kid_claims.find((c) => c.task_id === task.id && !c.confirmed_at && !c.rejected_at);
+        if (open) return json(200, open.id);
+        const c = { id: 'kc' + Date.now(), household_id: task.household_id, task_id: task.id, member_id: body.p_member_id, stars: { s: 1, m: 2, l: 3 }[task.effort], claimed_at: now(), confirmed_at: null, rejected_at: null };
+        db.kid_claims.push(c); return json(200, c.id);
+      }
+      if (fn === 'confirm_kid_claim') {
+        const c = db.kid_claims.find((x) => x.id === body.p_claim_id);
+        if (body.p_ok === false) c.rejected_at = now();
+        else { c.confirmed_at = now(); const task = db.tasks.find((x) => x.id === c.task_id); db.completions.unshift({ id: 'ck' + Date.now(), household_id: task.household_id, task_id: task.id, member_id: c.member_id, recorded_by: member.id, points: c.stars, completed_at: now() }); const d = new Date(); d.setDate(d.getDate() + 7); task.due_on = iso(d); }
+        return json(200, null);
+      }
+      if (fn === 'kid_stars') {
+        return json(200, db.members.filter((m) => !m.user_id).map((m) => ({ member_id: m.id,
+          earned: db.kid_claims.filter((c) => c.member_id === m.id && c.confirmed_at).reduce((a, c) => a + c.stars, 0),
+          spent: db.reward_redemptions.filter((r) => r.member_id === m.id).reduce((a, r) => a + r.stars, 0),
+          pending: db.kid_claims.filter((c) => c.member_id === m.id && !c.confirmed_at && !c.rejected_at).reduce((a, c) => a + c.stars, 0) })));
+      }
+      if (fn === 'redeem_reward') {
+        const r = db.kid_rewards.find((x) => x.id === body.p_reward_id);
+        db.reward_redemptions.push({ id: 'rr' + Date.now(), household_id: r.household_id, reward_id: r.id, member_id: body.p_member_id, title: r.title, stars: r.stars, redeemed_at: now() });
+        return json(200, 'rr');
+      }
+      if (fn === 'set_member_avatar') { db.members.find((m) => m.id === body.p_member_id).avatar = body.p_avatar; return json(200, null); }
+      if (fn === 'materials_to_shopping') {
+        let n = 0;
+        for (const m of (db.materials || []).filter((x) => body.p_ids.includes(x.id) && !x.shopping_item_id && !x.bought_at)) {
+          const proj = db.projects.find((x) => x.id === m.project_id);
+          const item = { id: 'sm' + Date.now() + n, household_id: m.household_id, list_id: null, title: m.title, note: [m.quantity != null ? `${Number(m.quantity)}${m.unit ? ' ' + m.unit : ''}` : null, proj && proj.title].filter(Boolean).join(' · '), checked_at: null, checked_by: null, created_at: now() };
+          db.shopping_items.push(item); m.shopping_item_id = item.id; n++;
+        }
+        return json(200, n);
       }
       if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
       return json(200, single ? null : []);
@@ -121,7 +171,7 @@ function makeHandler(db) {
     if (p.startsWith('/rest/v1/')) {
       const table = p.split('/').pop();
       const rows = db[table] ?? [];
-      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; items.forEach((it, i) => rows.push({ id: table + Date.now() + i, created_at: now(), checked_at: null, ...it })); db[table] = rows; return json(201, items); }
+      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
       if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }
       if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false }]);

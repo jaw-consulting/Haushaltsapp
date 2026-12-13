@@ -5,6 +5,7 @@ import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
+import { useShortcuts } from '@/hooks/use-shortcuts';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { ConsentProvider, useConsent } from '@/providers/consent';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
@@ -15,7 +16,10 @@ SplashScreen.preventAutoHideAsync();
 const navTheme = (dark: boolean) => {
   const base = dark ? DarkTheme : DefaultTheme;
   const c = Colors[dark ? 'dark' : 'light'];
-  return { ...base, colors: { ...base.colors, primary: c.accent, background: c.background, card: c.background, border: c.border, text: c.text } };
+  return {
+    ...base,
+    colors: { ...base.colors, primary: c.accent, background: c.background, card: c.background, border: c.border, text: c.text },
+  };
 };
 
 function RootStack() {
@@ -27,6 +31,7 @@ function RootStack() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
+  useShortcuts(ready && !!session && !!household);
   if (!ready) return null;
 
   const signedIn = !!session;
@@ -59,6 +64,7 @@ function RootStack() {
         <Stack.Screen name="task/[id]" options={{ title: 'Ämtli' }} />
         <Stack.Screen name="task/edit" options={{ title: 'Ämtli', presentation: 'modal' }} />
         <Stack.Screen name="history" options={{ title: 'Verlauf' }} />
+        <Stack.Screen name="log-done" options={{ title: 'Erledigt eintragen', presentation: 'modal' }} />
         <Stack.Screen name="week" options={{ title: 'Eure Woche' }} />
         <Stack.Screen name="shares" options={{ title: 'Zielanteil' }} />
         <Stack.Screen name="areas" options={{ title: 'Ressorts' }} />
@@ -67,6 +73,14 @@ function RootStack() {
         <Stack.Screen name="project/[id]" options={{ title: 'Projekt' }} />
         <Stack.Screen name="project/edit" options={{ title: 'Projekt', presentation: 'modal' }} />
         <Stack.Screen name="project/expense" options={{ title: 'Kosten', presentation: 'modal' }} />
+        <Stack.Screen name="project/phase" options={{ title: 'Phase', presentation: 'modal' }} />
+        <Stack.Screen name="project/material" options={{ title: 'Material', presentation: 'modal' }} />
+        <Stack.Screen name="project/drawing" options={{ title: 'Plan' }} />
+        <Stack.Screen name="shortcuts" options={{ title: 'Kurzbefehle' }} />
+        <Stack.Screen name="quick-add" options={{ title: 'Schnell erfassen', presentation: 'modal' }} />
+        <Stack.Screen name="kids/index" options={{ title: 'Kinder-Modus' }} />
+        <Stack.Screen name="kids/[member]" options={{ headerShown: false }} />
+        <Stack.Screen name="kids/parents" options={{ title: 'Für Eltern' }} />
         <Stack.Screen name="contacts" options={{ title: 'Handwerker' }} />
         <Stack.Screen name="savings/[id]" options={{ title: 'Sparziel' }} />
         <Stack.Screen name="savings/edit" options={{ title: 'Sparziel', presentation: 'modal' }} />

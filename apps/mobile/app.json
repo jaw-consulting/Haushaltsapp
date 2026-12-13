@@ -43,6 +43,33 @@
           "cameraPermission": "Die Kamera wird gebraucht, um Rechnungen und Offerten zu fotografieren.",
           "photosPermission": "Fotos werden gebraucht, um Belege an Projekte anzuhängen."
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "Heute",
+              "displayName": "Heute",
+              "description": "Was heute im Haushalt ansteht",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ]
+              },
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            }
+          ],
+          "groupIdentifier": "group.ch.jawconsulting.haushaltsapp"
+        }
       ]
     ],
     "experiments": {
