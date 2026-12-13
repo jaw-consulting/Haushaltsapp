@@ -1,5 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+
+import { ROOMS, roomInfo, roomOf } from '@/lib/rooms';
 import { Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle } from '@/components/controls';
@@ -53,6 +55,7 @@ export default function EditTask() {
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [phase, setPhase] = useState<string | null>(phaseId ?? null);
+  const [room, setRoom] = useState<string | null>(null);
   const theme = useTheme();
   // H5: Teilaufgaben eines Projekts lassen sich einer Phase zuordnen
   const project = projectId ?? original?.project_id ?? null;
@@ -84,6 +87,7 @@ export default function EditTask() {
         setRepeatUnit(t.repeat_unit);
         setRepeatEvery(t.repeat_every);
         setDue(t.due_on);
+        setRoom(t.room ?? null);
         if (t.project_id) {
           supabase
             .from('tasks')
@@ -120,6 +124,7 @@ export default function EditTask() {
       due_on: due,
       ...(projectId && !id ? { module: 'renovation' as const, project_id: projectId } : {}),
       ...(project && phases.rows.length > 0 ? { phase_id: phase } : {}),
+      ...(!project ? { room } : {}),
     };
     // Zuweisung nur mitschicken, wenn sie geändert wurde, damit laufende Vertretungen erhalten bleiben
     const sameAssignment =
@@ -233,6 +238,21 @@ export default function EditTask() {
             value={category}
             onChange={setCategory}
           />
+
+          {!project ? (
+            <>
+              <SectionTitle>Raum</SectionTitle>
+              <Chips
+                scroll
+                options={[
+                  { key: 'auto', label: `Automatisch (${roomInfo(roomOf({ title, category })).label})` },
+                  ...ROOMS.map((r) => ({ key: r.key, label: `${r.emoji} ${r.label}` })),
+                ]}
+                value={room ?? 'auto'}
+                onChange={(k) => setRoom(k === 'auto' ? null : k)}
+              />
+            </>
+          ) : null}
 
           <SectionTitle>Aufwand</SectionTitle>
           <Chips options={EFFORTS} value={effort} onChange={setEffort} />

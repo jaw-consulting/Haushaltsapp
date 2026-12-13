@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { SundayCard, TeamCard } from '@/components/team-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Accent, Button, Card, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -11,7 +12,14 @@ import { addDays, isoDate, weekStart } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 import { formatDate } from '@/lib/format';
 
-type Row = { member_id: string; display_name: string; points: number; done: number; expected_share: number | null; actual_share: number | null };
+type Row = {
+  member_id: string;
+  display_name: string;
+  points: number;
+  done: number;
+  expected_share: number | null;
+  actual_share: number | null;
+};
 
 /**
  * F5/A4: Beitrag pro Person, neutral dargestellt (alphabetisch, gleiche Farbe, keine Rangliste).
@@ -46,6 +54,13 @@ export default function Week() {
 
   return (
     <Screen>
+      {start === thisWeek ? (
+        <>
+          <TeamCard />
+          <SundayCard always />
+          <Button title="Gemeinsames Ziel ändern" variant="ghost" onPress={() => router.push('/team')} />
+        </>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Button title="‹" variant="secondary" onPress={() => setStart(addDays(start, -7))} />
         <ThemedText>{start === thisWeek ? 'Diese Woche' : `${formatDate(start)} – ${formatDate(addDays(start, 6))}`}</ThemedText>
@@ -55,7 +70,10 @@ export default function Week() {
       {alert ? (
         <Card>
           <ThemedText type="smallBold">Vorschlag zum Ausgleich</ThemedText>
-          <Hint>Seit drei Wochen ist die Verteilung deutlich anders als vereinbart. Wie wäre es, ein, zwei Ämtli neu zu verteilen oder auf «abwechselnd» zu stellen?</Hint>
+          <Hint>
+            Seit drei Wochen ist die Verteilung deutlich anders als vereinbart. Wie wäre es, ein, zwei Ämtli neu zu verteilen oder auf
+            «abwechselnd» zu stellen?
+          </Hint>
           <Button title="Ämtli ansehen" variant="secondary" onPress={() => router.push('/tasks')} />
         </Card>
       ) : null}
@@ -70,18 +88,38 @@ export default function Week() {
                 <Hint>{`${r.done} erledigt · ${Math.round(Number(r.actual_share ?? 0) * 100)} %`}</Hint>
               </View>
               <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.backgroundSelected }}>
-                <View style={{ width: `${Math.round(Number(r.actual_share ?? 0) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: Accent }} />
+                <View
+                  style={{
+                    width: `${Math.round(Number(r.actual_share ?? 0) * 100)}%`,
+                    height: 10,
+                    borderRadius: 5,
+                    backgroundColor: Accent,
+                  }}
+                />
                 <View
                   accessibilityLabel={`Vereinbart ${Math.round(Number(r.expected_share) * 100)} Prozent`}
-                  style={{ position: 'absolute', left: `${Math.round(Number(r.expected_share) * 100)}%`, top: -3, width: 2, height: 16, backgroundColor: theme.text }}
+                  style={{
+                    position: 'absolute',
+                    left: `${Math.round(Number(r.expected_share) * 100)}%`,
+                    top: -3,
+                    width: 2,
+                    height: 16,
+                    backgroundColor: theme.text,
+                  }}
                 />
               </View>
             </View>
           ))}
       </Card>
-      <Hint>Gezählt wird nach Aufwand: klein 1, mittel 2, gross 3 Punkte. Der Strich zeigt den vereinbarten Anteil, Abwesenheiten sind berücksichtigt.</Hint>
+      <Hint>
+        Gezählt wird nach Aufwand: klein 1, mittel 2, gross 3 Punkte. Der Strich zeigt den vereinbarten Anteil, Abwesenheiten sind
+        berücksichtigt.
+      </Hint>
       {rows.some((r) => r.expected_share === null && Number(r.done) > 0) ? (
-        <Hint>{`Kinder: ${rows.filter((r) => r.expected_share === null && Number(r.done) > 0).map((r) => `${r.display_name} ${r.done}×`).join(', ')}`}</Hint>
+        <Hint>{`Kinder: ${rows
+          .filter((r) => r.expected_share === null && Number(r.done) > 0)
+          .map((r) => `${r.display_name} ${r.done}×`)
+          .join(', ')}`}</Hint>
       ) : null}
     </Screen>
   );
