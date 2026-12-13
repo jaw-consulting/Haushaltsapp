@@ -75,6 +75,15 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "jaw-matrixs-team",
+    "extra": {
+      "eas": {
+        "projectId": "714001cd-f058-462c-a72d-c4e34758035f"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
     }
   }
 }
