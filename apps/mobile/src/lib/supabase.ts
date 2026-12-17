@@ -249,4 +249,8 @@ export type RecurringExpense = {
   ask_amount: boolean;
   active: boolean;
 };
+export const VEHICLE_COLUMNS = 'id, name, drive, plate, monthly_budget, home_kwh_price, share_to_kasse, archived_at';
+export const VEHICLE_COST_COLUMNS =
+  'id, vehicle_id, kind, amount, spent_on, odometer, kwh, liters, charge_place, business, note, receipt_path, paid_by, household_expense_id';
+export const VEHICLE_TRIP_COLUMNS = 'id, vehicle_id, trip_on, km, purpose, business';
 export const RECURRING_COLUMNS = 'id, title, category, amount, paid_by, split_mode, split, every_months, next_on, ask_amount, active';

@@ -39,8 +39,18 @@ export default function More() {
           <ListRow
             icon="piggy"
             title={tr('Finanzen')}
-            hint={has('savings') ? tr('Haushaltskasse und Sparziele') : off}
-            onPress={() => router.push(has('savings') ? '/savings' : '/modules')}
+            hint={
+              has('savings') && has('car')
+                ? tr('Haushaltskasse, Fixkosten, Sparziele, Auto')
+                : has('savings')
+                  ? tr('Haushaltskasse, Fixkosten und Sparziele')
+                  : has('car')
+                    ? tr('Autokosten, Laden, Belege')
+                    : off
+            }
+            onPress={() =>
+              router.push(has('savings') ? '/savings' : has('car') ? { pathname: '/savings', params: { tab: 'auto' } } : '/modules')
+            }
           />
           <ListRow
             icon="hammer"

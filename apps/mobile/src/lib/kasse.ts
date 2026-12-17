@@ -9,6 +9,8 @@ export type CashCategory =
   | 'household'
   | 'rent'
   | 'energy'
+  | 'telecom'
+  | 'fees'
   | 'insurance'
   | 'mobility'
   | 'kids'
@@ -21,7 +23,9 @@ export const CASH_CATEGORIES: { key: CashCategory; label: string; emoji: string 
   { key: 'groceries', label: tr('Lebensmittel'), emoji: '🛒' },
   { key: 'household', label: tr('Haushalt'), emoji: '🧽' },
   { key: 'rent', label: tr('Miete & Nebenkosten'), emoji: '🏠' },
-  { key: 'energy', label: tr('Strom & Internet'), emoji: '⚡' },
+  { key: 'energy', label: tr('Energie'), emoji: '⚡' },
+  { key: 'telecom', label: tr('Telefon & Internet'), emoji: '📶' },
+  { key: 'fees', label: tr('Abgaben & Gebühren'), emoji: '🧾' },
   { key: 'insurance', label: tr('Versicherungen'), emoji: '🛡️' },
   { key: 'mobility', label: tr('Mobilität'), emoji: '🚆' },
   { key: 'kids', label: tr('Kinder'), emoji: '🧸' },
@@ -206,6 +210,44 @@ export function totalsByCategory(
 /** K3: Fixkosten pro Monat (jährliche Kosten auf 12 Monate verteilt). */
 export function fixedPerMonth(items: { amount: number; every_months: number; active: boolean }[]): number {
   return chf(Math.round(items.filter((i) => i.active).reduce((s, i) => s + cents(Number(i.amount)) / i.every_months, 0)));
+}
+
+/** K12: häufige Fixkosten in der Schweiz. amount = bekannter Betrag (Serafe 2027), sonst leer. */
+export const FIXED_SUGGESTIONS: { title: string; category: CashCategory; every: number; ask?: boolean; amount?: number }[] = [
+  { title: tr('Miete'), category: 'rent', every: 1 },
+  { title: tr('Nebenkosten'), category: 'rent', every: 1 },
+  { title: tr('Hypothekarzins'), category: 'rent', every: 3 },
+  { title: tr('Strom'), category: 'energy', every: 3, ask: true },
+  { title: tr('Heizung (Öl, Gas, Fernwärme)'), category: 'energy', every: 12, ask: true },
+  { title: tr('Wasser, Abwasser, Kehricht'), category: 'fees', every: 12, ask: true },
+  { title: tr('Serafe'), category: 'fees', every: 12, amount: 312 },
+  { title: tr('Gebührensäcke'), category: 'fees', every: 3 },
+  { title: tr('Internet & TV'), category: 'telecom', every: 1 },
+  { title: tr('Handy-Abos'), category: 'telecom', every: 1 },
+  { title: tr('Hausrat & Privathaftpflicht'), category: 'insurance', every: 12 },
+  { title: tr('Gebäudeversicherung'), category: 'insurance', every: 12 },
+  { title: tr('Streaming-Abos'), category: 'leisure', every: 1 },
+  { title: tr('Halbtax / GA'), category: 'mobility', every: 12 },
+  { title: tr('Kita / Betreuung'), category: 'kids', every: 1 },
+];
+
+/** K11: nächste Fälligkeiten der aktiven Fixkosten. */
+export function nextDue<T extends { next_on: string; active: boolean }>(items: T[], n = 3): T[] {
+  return items
+    .filter((i) => i.active)
+    .sort((a, b) => a.next_on.localeCompare(b.next_on))
+    .slice(0, n);
+}
+
+/** K11: Ausgaben eines Monats getrennt in Fixkosten (aus wiederkehrenden Ausgaben) und Variables. */
+export function fixedVsVariable(expenses: { amount: number; recurring_id: string | null }[]): { fixed: number; variable: number } {
+  let f = 0;
+  let v = 0;
+  for (const e of expenses) {
+    if (e.recurring_id) f += cents(Number(e.amount));
+    else v += cents(Number(e.amount));
+  }
+  return { fixed: chf(f), variable: chf(v) };
 }
 
 /** K1: Erinnerung, wenn für den Monat noch nichts eingezahlt ist. */

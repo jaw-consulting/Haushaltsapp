@@ -4,32 +4,23 @@ import { tr } from '@/i18n';
 
 import { DateStepper } from '@/components/bau-bits';
 import { Chips, SectionTitle } from '@/components/controls';
-import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow, Screen, ToggleRow } from '@/components/ui';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { formatDayShort } from '@/lib/format';
-import { CASH_CATEGORIES, categoryInfo, EVERY_MONTHS, fixedPerMonth, money2, type CashCategory } from '@/lib/kasse';
+import { CASH_CATEGORIES, categoryInfo, EVERY_MONTHS, FIXED_SUGGESTIONS, fixedPerMonth, money2, previewShares, type CashCategory } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { supabase, RECURRING_COLUMNS, type RecurringExpense } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 const KASSE = 'kasse';
-const SUGGESTIONS: { title: string; category: CashCategory; every: number; ask?: boolean }[] = [
-  { title: tr('Miete'), category: 'rent', every: 1 },
-  { title: tr('Strom'), category: 'energy', every: 3, ask: true },
-  { title: tr('Internet & Handy'), category: 'energy', every: 1 },
-  { title: tr('Serafe'), category: 'energy', every: 12 },
-  { title: tr('Hausrat & Haftpflicht'), category: 'insurance', every: 12 },
-  { title: tr('Halbtax / GA'), category: 'mobility', every: 12 },
-];
+const SUGGESTIONS = FIXED_SUGGESTIONS;
 
-/** K3 (Plus): wiederkehrende Ausgaben, Fixkosten pro Monat. */
+/** K3/K10–K13: Fixkosten (wiederkehrende Ausgaben), gratis. */
 export default function RecurringScreen() {
   const { household, members } = useHousehold();
-  const plus = usePlus();
   const adults = members.filter((m) => m.user_id);
   const items = useLive<RecurringExpense>('recurring_expenses', RECURRING_COLUMNS, (q) => q.order('next_on'));
   const [editing, setEditing] = useState<string | null>(null); // id oder 'new'
@@ -41,23 +32,32 @@ export default function RecurringScreen() {
   const [nextOn, setNextOn] = useState(isoDate(new Date()));
   const [ask, setAsk] = useState(false);
   const [active, setActive] = useState(true);
+  const [percent, setPercent] = useState(false);
+  const [pct, setPct] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function open(r: RecurringExpense | null, s?: (typeof SUGGESTIONS)[number]) {
     setEditing(r?.id ?? 'new');
     setTitle(r?.title ?? s?.title ?? '');
-    setAmount(r ? String(r.amount) : '');
+    setAmount(r ? String(r.amount) : s?.amount ? String(s.amount) : '');
     setCategory((r?.category as CashCategory) ?? s?.category ?? 'other');
     setPaidBy(r?.paid_by ?? KASSE);
     setEvery(String(r?.every_months ?? s?.every ?? 1));
     setNextOn(r?.next_on ?? isoDate(new Date()));
     setAsk(r?.ask_amount ?? s?.ask ?? false);
     setActive(r?.active ?? true);
+    setPercent(r?.split_mode === 'percent');
+    const p: Record<string, string> = {};
+    for (const x of r?.split ?? []) p[x.member_id] = String(x.value);
+    setPct(p);
     setError(null);
   }
 
   const value = parseMoney(amount);
+  const split = percent ? adults.map((m) => ({ member_id: m.id, value: Number(pct[m.id] ?? '') })) : [];
+  const preview = percent && value ? previewShares(value, 'percent', split) : null;
+  const splitOk = !percent || (adults.length > 1 && !!preview);
   async function save() {
     if (!household || !value) return;
     setBusy(true);
@@ -71,6 +71,8 @@ export default function RecurringScreen() {
       next_on: nextOn,
       ask_amount: ask,
       active,
+      split_mode: percent ? 'percent' : 'equal',
+      split,
     };
     const { error } =
       editing === 'new'
@@ -93,12 +95,11 @@ export default function RecurringScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: tr('Wiederkehrende Ausgaben') }} />
-      <PlusNotice />
+      <Stack.Screen options={{ title: tr('Fixkosten') }} />
       <Card>
         <Hint>{tr('Fixkosten pro Monat')}</Hint>
         <ThemedText style={{ fontSize: 28, lineHeight: 36, fontWeight: 800 }}>{money2(fixedPerMonth(items.rows))}</ThemedText>
-        <Hint>{tr('Jährliche Kosten sind auf 12 Monate verteilt. Fällige Beträge bucht die App beim Öffnen der Kasse selbst.')}</Hint>
+        <Hint>{tr('Jährliche Kosten sind auf 12 Monate verteilt. Fällige Beträge bucht die App beim Öffnen der Kasse selbst; bei wechselnden Beträgen (z. B. Strom) fragt sie nach.')}</Hint>
       </Card>
 
       {items.rows.length ? (
@@ -110,7 +111,7 @@ export default function RecurringScreen() {
               title={r.title}
               hint={tr('{0} · nächstes Mal {1}{2}{3}', everyLabel(r.every_months), formatDayShort(r.next_on), r.ask_amount ? tr(' · fragt nach Betrag') : '', r.active ? '' : tr(' · pausiert'))}
               right={<ThemedText type="smallBold">{money2(Number(r.amount))}</ThemedText>}
-              onPress={plus.withPlus(() => open(r))}
+              onPress={() => open(r)}
             />
           ))}
         </ListGroup>
@@ -149,26 +150,56 @@ export default function RecurringScreen() {
             onChange={setAsk}
           />
           {editing !== 'new' ? <ToggleRow label={tr('Aktiv')} value={active} onChange={setActive} /> : null}
-          <Hint>{tr('Wird auf alle Erwachsenen gleich aufgeteilt. Bezahlt von: {0}.', name(paidBy === KASSE ? null : paidBy))}</Hint>
+          {adults.length > 1 ? (
+            <>
+              <SectionTitle>{tr('Aufteilung')}</SectionTitle>
+              <Chips
+                options={[
+                  { key: 'equal', label: tr('Gleich') },
+                  { key: 'percent', label: tr('In Prozent') },
+                ]}
+                value={percent ? 'percent' : 'equal'}
+                onChange={(k) => setPercent(k === 'percent')}
+              />
+              {percent
+                ? adults.map((m) => (
+                    <Field
+                      key={m.id}
+                      label={`${m.display_name} ${tr('in %')}`}
+                      value={pct[m.id] ?? ''}
+                      onChangeText={(v) => setPct((x) => ({ ...x, [m.id]: v }))}
+                      keyboardType="decimal-pad"
+                    />
+                  ))
+                : null}
+              {percent && value && !preview ? <ErrorText>{tr('Die Prozente müssen zusammen 100 ergeben.')}</ErrorText> : null}
+              {preview ? (
+                <Hint>{preview.map((p) => `${adults.find((m) => m.id === p.member_id)?.display_name}: ${money2(p.amount)}`).join(' · ')}</Hint>
+              ) : null}
+            </>
+          ) : null}
+          <Hint>
+            {percent
+              ? tr('Bezahlt von: {0}.', name(paidBy === KASSE ? null : paidBy))
+              : tr('Wird auf alle Erwachsenen gleich aufgeteilt. Bezahlt von: {0}.', name(paidBy === KASSE ? null : paidBy))}
+          </Hint>
           <ErrorText>{error}</ErrorText>
-          <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim() || !value} />
+          <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim() || !value || !splitOk} />
           {editing !== 'new' ? <Button title={tr('Löschen')} variant="danger" onPress={remove} /> : null}
           <Button title={tr('Abbrechen')} variant="ghost" onPress={() => setEditing(null)} />
         </Card>
       ) : (
         <>
-          <Button title={tr('Neue wiederkehrende Ausgabe')} icon="plus" onPress={plus.withPlus(() => open(null))} />
+          <Button title={tr('Neue Fixkosten')} icon="plus" onPress={() => open(null)} />
           <SectionTitle>{tr('Häufig in der Schweiz')}</SectionTitle>
           <Chips
             options={SUGGESTIONS.filter((s) => !items.rows.some((r) => r.title === s.title)).map((s) => ({ key: s.title, label: s.title }))}
             value={null}
             onChange={(k) =>
-              plus.withPlus(() =>
-                open(
-                  null,
-                  SUGGESTIONS.find((s) => s.title === k),
-                ),
-              )()
+              open(
+                null,
+                SUGGESTIONS.find((s) => s.title === k),
+              )
             }
           />
         </>

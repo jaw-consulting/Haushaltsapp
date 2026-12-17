@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import {
   addMonths,
+  fixedVsVariable,
   money2,
   monthEnd,
   monthLabel,
@@ -43,6 +44,7 @@ export default function MonthScreen() {
   const plan = useMemo(() => settleUp(total), [total]);
   const cats = totalsByCategory(expenses.rows);
   const maxCat = Math.max(1, ...cats.map((c) => c.amount));
+  const split = fixedVsVariable(expenses.rows);
   const monthSettlements = settlements.rows.filter((s) => s.month === month);
 
   async function settle(from: string, to: string, amount: number) {
@@ -143,6 +145,17 @@ export default function MonthScreen() {
       {monthSettlements.length ? (
         <Hint>{tr('Erledigt: {0}', monthSettlements.map((s) => `${name(s.from_member)} → ${name(s.to_member)} ${money2(Number(s.amount))}`).join(' · '))}</Hint>
       ) : null}
+
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <ThemedText type="small">{tr('🏠 Fixkosten')}</ThemedText>
+          <ThemedText type="smallBold">{money2(split.fixed)}</ThemedText>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <ThemedText type="small">{tr('🛒 Einkauf & Variables')}</ThemedText>
+          <ThemedText type="smallBold">{money2(split.variable)}</ThemedText>
+        </View>
+      </Card>
 
       <SectionTitle>{tr('Ausgaben nach Kategorie ({0})', money2(cats.reduce((s, c) => s + c.amount, 0)))}</SectionTitle>
       {cats.length === 0 ? <Hint>{tr('Keine Ausgaben in diesem Monat.')}</Hint> : null}
