@@ -97,7 +97,11 @@ function RootStack() {
         <Stack.Screen name="kasse/expense" options={{ title: tr('Ausgabe'), presentation: 'modal' }} />
         <Stack.Screen name="kasse/plan" options={{ title: tr('Monatliche Einzahlung') }} />
         <Stack.Screen name="kasse/month" options={{ title: tr('Monatsabschluss') }} />
-        <Stack.Screen name="kasse/recurring" options={{ title: tr('Wiederkehrende Ausgaben') }} />
+        <Stack.Screen name="kasse/recurring" options={{ title: tr('Fixkosten') }} />
+        <Stack.Screen name="auto/vehicle" options={{ title: tr('Fahrzeug'), presentation: 'modal' }} />
+        <Stack.Screen name="auto/cost" options={{ title: tr('Autokosten'), presentation: 'modal' }} />
+        <Stack.Screen name="auto/trip" options={{ title: tr('Geschäftsfahrt'), presentation: 'modal' }} />
+        <Stack.Screen name="auto/export" options={{ title: tr('Export für Steuern') }} />
         <Stack.Screen name="invite" options={{ title: tr('Mitglieder einladen'), presentation: 'modal' }} />
         <Stack.Screen name="add-person" options={{ title: tr('Person ohne Login'), presentation: 'modal' }} />
         <Stack.Screen name="modules" options={{ title: tr('Funktionen') }} />

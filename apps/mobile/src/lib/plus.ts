@@ -6,7 +6,8 @@ export const PLUS_FEATURES = [
   tr('Bau & Umbau mit Kosten und Handwerkern'),
   tr('Sparziele'),
   tr('Belege und Fotos'),
-  tr('Belegscan, Daueraufträge und PDF in der Haushaltskasse'),
+  tr('Belegscan und PDF in der Haushaltskasse'),
+  tr('Export der Autokosten für Steuern und Spesen'),
   tr('Mehrere Einkaufslisten'),
 ];
 

@@ -1,0 +1,161 @@
+Haushaltskasse, Fixkosten, Sparziele, Auto	Caisse, frais fixes, épargne, voiture	Household fund, fixed costs, savings, car
+Haushaltskasse, Fixkosten und Sparziele	Caisse, frais fixes et épargne	Household fund, fixed costs and savings
+Autokosten, Laden, Belege	Frais de voiture, recharge, justificatifs	Car costs, charging, receipts
+Fixkosten	Frais fixes	Fixed costs
+Fahrzeug	Véhicule	Vehicle
+Autokosten	Frais de voiture	Car costs
+Geschäftsfahrt	Trajet professionnel	Business trip
+Export für Steuern	Export pour les impôts	Export for taxes
+🏠 Laden zuhause	🏠 Recharge à la maison	🏠 Charging at home
+🔌 Laden auswärts	🔌 Recharge à l’extérieur	🔌 Charging elsewhere
+⛽ Tanken	⛽ Plein	⛽ Refuel
+Kosten erfassen: {0}	Saisir des frais : {0}	Add costs: {0}
+⚡ Laden / Tanken	⚡ Recharge / plein	⚡ Charging / fuel
+🔌 Laden	🔌 Recharge	🔌 Charging
+Geladen in kWh	Rechargé en kWh	Charged in kWh
+z. B. 42	p. ex. 42	e.g. 42
+Liter (optional)	Litres (facultatif)	Litres (optional)
+z. B. 45	p. ex. 45	e.g. 45
+Berechnet mit {0} Rp./kWh aus den Fahrzeug-Einstellungen.	Calculé avec {0} ct./kWh (réglages du véhicule).	Calculated with {0} Rp./kWh from the vehicle settings.
+ Vorschlag: {0}.	 Suggestion : {0}.	 Suggestion: {0}.
+Tipp: Strompreis beim Fahrzeug hinterlegen, dann rechnet die App selbst.	Astuce : indiquez le prix de l’électricité du véhicule, l’app calcule alors elle-même.	Tip: enter your electricity price on the vehicle and the app does the maths.
+Das sind {0} Rp./kWh.	Cela fait {0} ct./kWh.	That is {0} Rp./kWh.
+Bitte die kWh wie 42.5 eingeben.	Indique les kWh, p. ex. 42.5.	Please enter kWh like 42.5.
+km-Stand (optional)	Kilométrage (facultatif)	Odometer (optional)
+für den Verbrauch pro 100 km	pour la consommation aux 100 km	for consumption per 100 km
+Bitte den km-Stand als Zahl eingeben.	Indique le kilométrage en chiffres.	Please enter the odometer as a number.
+Geschäftlich	Professionnel	Business
+Für Spesen, Aussendienst oder die eigene Firma. Erscheint im Export.	Pour les frais professionnels, le service externe ou ta propre entreprise. Figure dans l’export.	For expenses, field work or your own company. Included in the export.
+Notiz (optional)	Note (facultatif)	Note (optional)
+z. B. Kunde Bern, Winterreifen	p. ex. client Berne, pneus d’hiver	e.g. client Bern, winter tyres
+Wird auch in der Haushaltskasse gebucht und gleich aufgeteilt.	Également comptabilisé dans la caisse et partagé à parts égales.	Also booked in the household fund and split equally.
+Quittung oder Rechnung als Foto oder PDF. Bleibt privat im Haushalt.	Quittance ou facture en photo ou PDF. Reste privé dans le ménage.	Receipt or invoice as photo or PDF. Stays private within the household.
+Haushalt nicht gefunden.	Ménage introuvable.	Household not found.
+Zeitraum	Période	Period
+Jahr {0}	Année {0}	Year {0}
+Welche Einträge?	Quelles entrées ?	Which entries?
+Nur geschäftlich	Professionnel seulement	Business only
+Alles	Tout	Everything
+Enthält alle Fahrzeuge: Kosten mit kWh, Liter, km-Stand und Notiz sowie das Fahrtenbuch. Belege bleiben in der App und lassen sich einzeln öffnen.	Contient tous les véhicules : frais avec kWh, litres, kilométrage et note, ainsi que le carnet de route. Les justificatifs restent dans l’app et s’ouvrent un par un.	Covers all vehicles: costs with kWh, litres, odometer and note, plus the logbook. Receipts stay in the app and can be opened one by one.
+Als Excel (CSV) exportieren	Exporter en Excel (CSV)	Export as Excel (CSV)
+Ob und wie viel du abziehen kannst, entscheidet das Steueramt bzw. deine Firma. Die App liefert die Zahlen, keine Steuerberatung.	Ce que tu peux déduire, c’est l’administration fiscale ou ton entreprise qui le décide. L’app fournit les chiffres, pas de conseil fiscal.	Whether and how much you can deduct is up to the tax office or your company. The app provides the figures, not tax advice.
+Zweck	But	Purpose
+z. B. Kunde Müller, Bern	p. ex. client Müller, Berne	e.g. client Müller, Bern
+Distanz in km	Distance en km	Distance in km
+z. B. 84	p. ex. 84	e.g. 84
+Bitte die Distanz wie 84 oder 84.5 eingeben.	Indique la distance, p. ex. 84 ou 84.5.	Please enter the distance like 84 or 84.5.
+Datum der Fahrt	Date du trajet	Date of trip
+Fahrt löschen	Supprimer le trajet	Delete trip
+Neues Fahrzeug	Nouveau véhicule	New vehicle
+z. B. Tesla, Familienauto	p. ex. Tesla, voiture familiale	e.g. Tesla, family car
+Antrieb	Motorisation	Drive
+Budget pro Monat in CHF (optional)	Budget mensuel en CHF (facultatif)	Monthly budget in CHF (optional)
+z. B. 400	p. ex. 400	e.g. 400
+Bitte einen Betrag wie 400 eingeben.	Indique un montant, p. ex. 400.	Please enter an amount like 400.
+Strompreis zuhause in Rp./kWh	Prix de l’électricité à la maison en ct./kWh	Home electricity price in Rp./kWh
+Steht auf der Stromrechnung. Schweizer Durchschnitt 2027: rund 27 Rp./kWh. Damit rechnet die App das Laden zuhause selbst aus.	Figure sur la facture d’électricité. Moyenne suisse 2027 : env. 27 ct./kWh. L’app calcule ainsi elle-même la recharge à la maison.	It’s on your electricity bill. Swiss average 2027: about 27 Rp./kWh. The app uses it to work out home charging costs.
+Kontrollschild (optional)	Plaque (facultatif)	Licence plate (optional)
+z. B. ZH 123 456	p. ex. VD 123 456	e.g. ZH 123 456
+Gemeinsames Auto: Kosten auch in der Haushaltskasse	Voiture commune : frais aussi dans la caisse	Shared car: costs also in the household fund
+Jede Auto-Ausgabe erscheint zusätzlich in der Kasse (Mobilität, gleich aufgeteilt).	Chaque dépense de voiture apparaît aussi dans la caisse (mobilité, partagée à parts égales).	Every car expense also appears in the fund (mobility, split equally).
+Fahrzeug entfernen	Retirer le véhicule	Remove vehicle
+Erfasste Kosten bleiben für Export und Kasse erhalten.	Les frais saisis restent pour l’export et la caisse.	Recorded costs remain for the export and the fund.
+🏠 Fixkosten	🏠 Frais fixes	🏠 Fixed costs
+🛒 Einkauf & Variables	🛒 Courses et variable	🛒 Groceries & variable
+Jährliche Kosten sind auf 12 Monate verteilt. Fällige Beträge bucht die App beim Öffnen der Kasse selbst; bei wechselnden Beträgen (z. B. Strom) fragt sie nach.	Les frais annuels sont répartis sur 12 mois. L’app comptabilise elle-même les montants échus à l’ouverture de la caisse ; pour les montants variables (p. ex. électricité), elle demande.	Yearly costs are spread over 12 months. The app books due amounts itself when you open the fund; for changing amounts (e.g. electricity) it asks.
+Bezahlt von: {0}.	Payé par : {0}.	Paid by: {0}.
+Neue Fixkosten	Nouveaux frais fixes	New fixed cost
+🚗 Autokosten im Griff	🚗 Frais de voiture sous contrôle	🚗 Car costs under control
+Budget pro Monat, Laden zuhause und auswärts, Tanken, Service, Versicherung. Belege fotografieren und fürs Steueramt oder die Spesen exportieren.	Budget mensuel, recharge à la maison et à l’extérieur, plein, service, assurance. Photographier les justificatifs et les exporter pour les impôts ou les notes de frais.	Monthly budget, charging at home and elsewhere, fuel, service, insurance. Photograph receipts and export them for taxes or expenses.
+Fahrzeug hinzufügen	Ajouter un véhicule	Add vehicle
+Nur von Hand erfasst, kein GPS. Kinder sehen das Auto nicht.	Saisi à la main uniquement, pas de GPS. Les enfants ne voient pas la voiture.	Entered by hand only, no GPS. Children don’t see the car.
+＋ Fahrzeug	＋ Véhicule	＋ Vehicle
+{0} · ausgegeben	{0} · dépensé	{0} · spent
+Ausgegeben {0}	Dépensé {0}	Spent {0}
+{0} % vom Budget {1}, noch {2}	{0} % du budget {1}, reste {2}	{0} % of budget {1}, {2} left
+Budget {0} um {1} überschritten	Budget {0} dépassé de {1}	Budget {0} exceeded by {1}
+Kein Monatsbudget festgelegt.	Aucun budget mensuel défini.	No monthly budget set.
+{0} bisher: {1} · Ø {2} pro Monat	{0} jusqu’ici : {1} · Ø {2} par mois	{0} so far: {1} · avg {2} per month
+Kosten erfassen	Saisir des frais	Add costs
+🔌 Laden {0}	🔌 Recharge {0}	🔌 Charging {0}
+Auswärts	À l’extérieur	Elsewhere
+Total {0} kWh, {1} % zuhause geladen	Total {0} kWh, {1} % rechargé à la maison	Total {0} kWh, {1} % charged at home
+Verbrauch Ø {0} kWh/100 km	Consommation Ø {0} kWh/100 km	Consumption avg {0} kWh/100 km
+⛽ Tanken {0}	⛽ Plein {0}	⛽ Fuel {0}
+{0} Liter	{0} litres	{0} litres
+Verbrauch Ø {0} l/100 km	Consommation Ø {0} l/100 km	Consumption avg {0} l/100 km
+Nach Art	Par type	By type
+Einträge {0}	Entrées {0}	Entries {0}
+Noch keine Kosten in diesem Monat	Pas encore de frais ce mois-ci	No costs this month yet
+Tippe auf «Kosten erfassen»	Touche « Saisir des frais »	Tap “Add costs”
+ · {0} Rp./kWh	 · {0} ct./kWh	 · {0} Rp./kWh
+geschäftlich	professionnel	business
+Fahrtenbuch	Carnet de route	Logbook
+Geschäftsfahrt erfassen	Saisir un trajet professionnel	Add business trip
+{0} km geschäftlich in diesem Monat	{0} km professionnels ce mois-ci	{0} business km this month
+Für Aussendienst, Spesen und Steuern	Pour le service externe, les frais et les impôts	For field work, expenses and taxes
+Export für Steuern und Spesen	Export pour impôts et notes de frais	Export for taxes and expenses
+Export für Steuern und Spesen (Plus)	Export pour impôts et notes de frais (Plus)	Export for taxes and expenses (Plus)
+Monat oder Jahr, als Excel (CSV) oder PDF	Mois ou année, en Excel (CSV) ou PDF	Month or year, as Excel (CSV) or PDF
+Fahrzeug bearbeiten	Modifier le véhicule	Edit vehicle
+Budget {0}	Budget {0}	Budget {0}
+in der Haushaltskasse	dans la caisse	in the household fund
+{0}: {1} kWh{2}	{0} : {1} kWh{2}	{0}: {1} kWh{2}
+ · Ø {0} Rp./kWh	 · Ø {0} ct./kWh	 · avg {0} Rp./kWh
+Strom, Serafe, Miete, Internet: einmal erfassen, die App bucht sie danach selbst und teilt sie auf.	Électricité, Serafe, loyer, internet : saisir une fois, l’app les comptabilise ensuite elle-même et les répartit.	Electricity, Serafe, rent, internet: enter once, the app then books and splits them itself.
+Betrag folgt	Montant à venir	Amount to follow
+Fixkosten verwalten	Gérer les frais fixes	Manage fixed costs
+Fixkosten erfassen	Saisir les frais fixes	Add fixed costs
+Elektro	Électrique	Electric
+Benzin	Essence	Petrol
+Diesel	Diesel	Diesel
+Hybrid	Hybride	Hybrid
+Plug-in-Hybrid	Hybride rechargeable	Plug-in hybrid
+Laden / Tanken	Recharge / plein	Charging / fuel
+Service & Reparatur	Service et réparation	Service & repair
+Reifen	Pneus	Tyres
+Versicherung	Assurance	Insurance
+Verkehrssteuer	Taxe auto	Vehicle tax
+Vignette	Vignette	Motorway vignette
+Parkieren	Parking	Parking
+Leasing	Leasing	Leasing
+Waschen	Lavage	Car wash
+Laden zuhause	Recharge à la maison	Charging at home
+Laden auswärts	Recharge à l’extérieur	Charging elsewhere
+Tanken	Plein	Refuel
+Laden	Recharge	Charging
+Betrag CHF	Montant CHF	Amount CHF
+kWh	kWh	kWh
+Liter	Litres	Litres
+km-Stand	Kilométrage	Odometer
+ja	oui	yes
+nein	non	no
+Total	Total	Total
+km	km	km
+Total km	Total km	Total km
+Keine Einträge.	Aucune entrée.	No entries.
+Fahrtenbuch ({0} km)	Carnet de route ({0} km)	Logbook ({0} km)
+Distanz	Distance	Distance
+Autokosten {0}	Frais de voiture {0}	Car costs {0}
+ · nur geschäftlich	 · professionnel seulement	 · business only
+Kosten ({0})	Frais ({0})	Costs ({0})
+Details	Détails	Details
+Von Hand erfasst. 📎 = Beleg in der App gespeichert, einzeln abrufbar.	Saisi à la main. 📎 = justificatif enregistré dans l’app, consultable un par un.	Entered by hand. 📎 = receipt saved in the app, available one by one.
+Energie	Énergie	Energy
+Telefon & Internet	Téléphone et internet	Phone & internet
+Abgaben & Gebühren	Taxes et redevances	Fees & charges
+Nebenkosten	Charges	Utilities (service charges)
+Hypothekarzins	Intérêts hypothécaires	Mortgage interest
+Heizung (Öl, Gas, Fernwärme)	Chauffage (mazout, gaz, chauffage à distance)	Heating (oil, gas, district heating)
+Wasser, Abwasser, Kehricht	Eau, eaux usées, déchets	Water, sewage, waste
+Gebührensäcke	Sacs taxés	Fee-paid rubbish bags
+Internet & TV	Internet et TV	Internet & TV
+Handy-Abos	Abonnements mobiles	Mobile plans
+Hausrat & Privathaftpflicht	Ménage et RC privée	Contents & personal liability
+Gebäudeversicherung	Assurance bâtiment	Building insurance
+Streaming-Abos	Abonnements streaming	Streaming subscriptions
+Kita / Betreuung	Crèche / garde	Childcare
+Haushaltskasse, Fixkosten, Ausgaben teilen und Sparziele	Caisse, frais fixes, partage des dépenses et épargne	Household fund, fixed costs, shared expenses and savings goals
+Autokosten, Budget, Laden zuhause/auswärts, Belege für Steuern	Frais de voiture, budget, recharge maison/extérieur, justificatifs pour les impôts	Car costs, budget, charging home/elsewhere, receipts for taxes
+Belegscan und PDF in der Haushaltskasse	Scan des justificatifs et PDF dans la caisse	Receipt scan and PDF in the household fund
+Export der Autokosten für Steuern und Spesen	Export des frais de voiture pour impôts et notes de frais	Export car costs for taxes and expenses

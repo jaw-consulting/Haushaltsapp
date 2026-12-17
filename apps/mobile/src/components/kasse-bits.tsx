@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -11,17 +10,19 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { formatDayShort } from '@/lib/format';
-import { cashOnHand, categoryInfo, depositDue, money2, monthLabel, monthStart, personStatus, settleUp, type Balance } from '@/lib/kasse';
+import { cashOnHand, categoryInfo, depositDue, fixedPerMonth, money2, monthLabel, monthStart, nextDue, personStatus, settleUp, type Balance } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import {
   supabase,
   CASH_DEPOSIT_COLUMNS,
   CASH_PLAN_COLUMNS,
   HOUSEHOLD_EXPENSE_COLUMNS,
+  RECURRING_COLUMNS,
   SETTLEMENT_COLUMNS,
   type CashDeposit,
   type CashPlan,
   type HouseholdExpense,
+  type RecurringExpense,
   type Settlement,
 } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
@@ -108,18 +109,17 @@ export function DepositReminder({ deposits, plans }: { deposits: CashDeposit[]; 
 /** K3: fällige wiederkehrende Ausgaben buchen; solche mit wechselndem Betrag fragen nach. */
 function RecurringAsk() {
   const { household } = useHousehold();
-  const { active } = usePlus();
   const [asks, setAsks] = useState<{ recurring_id: string; title: string; due_on: string }[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const householdId = household?.id;
 
   const fetchAsks = useCallback(async () => {
-    if (!householdId || !active) return [];
+    if (!householdId) return [];
     const { data } = await supabase.rpc('run_recurring', { p_household_id: householdId });
     const rows = (data as { recurring_id: string; title: string; due_on: string; booked: boolean }[] | null) ?? [];
     return rows.filter((r) => !r.booked);
-  }, [householdId, active]);
+  }, [householdId]);
   const run = useCallback(() => fetchAsks().then(setAsks), [fetchAsks]);
 
   useEffect(() => {
@@ -167,7 +167,6 @@ function RecurringAsk() {
 export function KasseSection() {
   const theme = useTheme();
   const { members } = useHousehold();
-  const plus = usePlus();
   const today = isoDate(new Date());
   const month = monthStart(today);
   const { expenses, deposits, plans, total } = useKasse({ from: month, to: null });
@@ -192,6 +191,8 @@ export function KasseSection() {
         <Button title={tr('Ausgabe erfassen')} icon="plus" onPress={() => router.push('/kasse/expense')} />
       </Card>
 
+      <FixedCostsCard />
+
       {adults.length > 1 ? (
         <ListGroup title={tr('Bilanz')}>
           {adults.map((m) => (
@@ -211,12 +212,6 @@ export function KasseSection() {
           title={tr('Monatliche Einzahlung')}
           hint={plans.rows.length ? tr('{0} pro Monat', money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))) : tr('Noch nicht festgelegt')}
           onPress={() => router.push('/kasse/plan')}
-        />
-        <ListRow
-          icon="list"
-          title={tr('Wiederkehrende Ausgaben')}
-          hint={plus.active ? tr('Miete, Strom, Serafe, Versicherungen') : tr('Mit Haushalt Plus')}
-          onPress={() => router.push('/kasse/recurring')}
         />
       </ListGroup>
 
@@ -239,6 +234,35 @@ export function KasseSection() {
         {tr('Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.')}
       </Hint>
     </View>
+  );
+}
+
+/** K11: Fixkosten sichtbar direkt unter dem Kassenstand (Miete, Strom, Serafe …). */
+function FixedCostsCard() {
+  const items = useLive<RecurringExpense>('recurring_expenses', RECURRING_COLUMNS, (q) => q.order('next_on'));
+  if (items.loading) return null;
+  const due = nextDue(items.rows);
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <ThemedText type="smallBold">{tr('🏠 Fixkosten')}</ThemedText>
+        {items.rows.length ? <ThemedText type="smallBold">{tr('{0} pro Monat', money2(fixedPerMonth(items.rows)))}</ThemedText> : null}
+      </View>
+      {items.rows.length === 0 ? (
+        <Hint>{tr('Strom, Serafe, Miete, Internet: einmal erfassen, die App bucht sie danach selbst und teilt sie auf.')}</Hint>
+      ) : (
+        due.map((r) => (
+          <Hint key={r.id}>
+            {`${categoryInfo(r.category).emoji} ${r.title} · ${formatDayShort(r.next_on)} · ${r.ask_amount ? tr('Betrag folgt') : money2(Number(r.amount))}`}
+          </Hint>
+        ))
+      )}
+      <Button
+        title={items.rows.length ? tr('Fixkosten verwalten') : tr('Fixkosten erfassen')}
+        variant="secondary"
+        onPress={() => router.push('/kasse/recurring')}
+      />
+    </Card>
   );
 }
 
