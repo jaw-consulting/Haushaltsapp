@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Linking, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { DateStepper } from '@/components/bau-bits';
@@ -15,7 +15,8 @@ import { parseMoney } from '@/lib/projects';
 import { canScanReceipts, scanReceipt } from '@/lib/receipt-scan';
 import { supabase, HOUSEHOLD_EXPENSE_COLUMNS, type ExpenseShare, type HouseholdExpense } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
-import { pickFile, removeReceipt, signedUrl, takePhoto, uploadReceipt, type PickedFile } from '@/lib/upload';
+import { clearDraft, draftHasContent, readDraft, writeDraft } from '@/lib/expense-draft';
+import { pendingPhoto, pickFile, removeReceipt, signedUrl, takePhoto, uploadReceipt, type PickedFile } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
 const KASSE = 'kasse';
@@ -26,20 +27,69 @@ export default function ExpenseScreen() {
   const { household, members, me } = useHousehold();
   const plus = usePlus();
   const adults = members.filter((m) => m.user_id);
-  const [amountText, setAmountText] = useState(params.amount ?? '');
-  const [title, setTitle] = useState(params.title ?? '');
-  const [category, setCategory] = useState<CashCategory>((params.category as CashCategory) ?? 'groceries');
-  const [spentOn, setSpentOn] = useState(isoDate(new Date()));
-  const [paidBy, setPaidBy] = useState<string>(KASSE);
-  const [forWhom, setForWhom] = useState<string[]>(adults.map((m) => m.id));
-  const [mode, setMode] = useState<SplitMode>('equal');
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [shop, setShop] = useState('');
+  // Neue Ausgabe: angefangenen Entwurf wiederherstellen (z. B. nach einem Neustart während der Kamera)
+  const [saved] = useState(() => (!params.id && household ? readDraft(household.id) : null));
+  const [amountText, setAmountText] = useState(saved?.amountText ?? params.amount ?? '');
+  const [title, setTitle] = useState(saved?.title ?? params.title ?? '');
+  const [category, setCategory] = useState<CashCategory>((saved?.category ?? params.category ?? 'groceries') as CashCategory);
+  const [spentOn, setSpentOn] = useState(saved?.spentOn ?? isoDate(new Date()));
+  const [paidBy, setPaidBy] = useState<string>(saved?.paidBy ?? KASSE);
+  const [forWhom, setForWhom] = useState<string[]>(saved?.forWhom ?? adults.map((m) => m.id));
+  const [mode, setMode] = useState<SplitMode>((saved?.mode ?? 'equal') as SplitMode);
+  const [values, setValues] = useState<Record<string, string>>(saved?.values ?? {});
+  const [shop, setShop] = useState(saved?.shop ?? '');
   const [receipt, setReceipt] = useState<PickedFile | null>(null);
   const [existingReceipt, setExistingReceipt] = useState<string | null>(null);
   const [scanNote, setScanNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(!!saved && draftHasContent(saved));
+  const cameraAt = useRef<number | null>(null);
+
+  // Android: Foto nachliefern, falls die App während der Kamera beendet wurde
+  useEffect(() => {
+    if (params.id) return;
+    pendingPhoto().then((f) => f && attach(f));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const draft = { amountText, title, category, spentOn, paidBy, forWhom, mode, values, shop, householdId: household?.id ?? '' };
+  // Jede Änderung sofort auf dem Gerät sichern
+  useEffect(() => {
+    if (params.id || !household) return;
+    if (draftHasContent(draft) || cameraAt.current) writeDraft({ ...draft, cameraAt: cameraAt.current });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [amountText, title, category, spentOn, paidBy, forWhom, mode, values, shop, household, params.id]);
+
+  async function photo() {
+    if (!params.id && household) {
+      cameraAt.current = Date.now();
+      writeDraft({ ...draft, cameraAt: cameraAt.current });
+    }
+    const f = await takePhoto();
+    cameraAt.current = null;
+    if (!params.id && household) {
+      if (draftHasContent(draft)) writeDraft({ ...draft, cameraAt: null });
+      else clearDraft();
+    }
+    attach(f);
+  }
+
+  function discardDraft() {
+    clearDraft();
+    setRestored(false);
+    setAmountText(params.amount ?? '');
+    setTitle(params.title ?? '');
+    setCategory((params.category as CashCategory) ?? 'groceries');
+    setSpentOn(isoDate(new Date()));
+    setPaidBy(KASSE);
+    setForWhom(adults.map((m) => m.id));
+    setMode('equal');
+    setValues({});
+    setShop('');
+    setReceipt(null);
+    setScanNote(null);
+  }
 
   // Bearbeiten: Ausgabe und Anteile laden
   useEffect(() => {
@@ -129,6 +179,7 @@ export default function ExpenseScreen() {
       return setError(friendlyError(error));
     }
     if (path && existingReceipt) await removeReceipt(existingReceipt);
+    if (!params.id) clearDraft();
     router.back();
   }
 
@@ -147,6 +198,12 @@ export default function ExpenseScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: params.id ? tr('Ausgabe') : tr('Ausgabe erfassen') }} />
+      {restored ? (
+        <Card>
+          <Hint>{tr('Deine angefangene Ausgabe ist wieder da.')}</Hint>
+          <Button title={tr('Neu beginnen')} variant="ghost" onPress={discardDraft} />
+        </Card>
+      ) : null}
       <Field
         label={tr('Betrag in CHF')}
         value={amountText}
@@ -213,6 +270,14 @@ export default function ExpenseScreen() {
 
       <SectionTitle>{tr('Beleg')}</SectionTitle>
       <Card>
+        {receipt && receipt.mime.startsWith('image/') ? (
+          <Image
+            source={{ uri: receipt.uri }}
+            style={{ width: 120, height: 160, borderRadius: 8 }}
+            resizeMode="cover"
+            accessibilityLabel={tr('Foto vom Beleg')}
+          />
+        ) : null}
         {receipt ? <ThemedText type="smallBold">{`📎 ${receipt.name}`}</ThemedText> : null}
         {!receipt && existingReceipt ? (
           <Button
@@ -225,8 +290,8 @@ export default function ExpenseScreen() {
           />
         ) : null}
         <View style={{ flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' }}>
-          <Button title={tr('Fotografieren')} icon="plus" variant="secondary" onPress={async () => attach(await takePhoto())} />
-          <Button title={tr('Datei wählen')} variant="secondary" onPress={async () => attach(await pickFile())} />
+          <Button title={tr('Fotografieren')} icon="plus" variant="secondary" onPress={photo} />
+          <Button title={tr('Datei wählen')} variant="secondary" onPress={async () => attach(await pickFile({ shrink: true }))} />
         </View>
         {scanNote ? (
           <Hint>{scanNote}</Hint>

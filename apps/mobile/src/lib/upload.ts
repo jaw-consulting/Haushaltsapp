@@ -1,25 +1,25 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
+import { capturePhoto, shrinkImage, type PickedFile } from './camera';
 import { fileExtension } from './projects';
 import { supabase } from './supabase';
 
-export type PickedFile = { uri: string; name: string; mime: string; size: number };
+export type { PickedFile };
+export { pendingPhoto } from './camera';
 
-export async function takePhoto(): Promise<PickedFile | null> {
-  const perm = await ImagePicker.requestCameraPermissionsAsync();
-  if (!perm.granted) return null;
-  const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6 });
-  if (r.canceled || !r.assets[0]) return null;
-  const a = r.assets[0];
-  return { uri: a.uri, name: a.fileName ?? 'Foto.jpg', mime: a.mimeType ?? 'image/jpeg', size: a.fileSize ?? 0 };
+/** Foto aufnehmen. Im Browser mit der Kamera direkt in der App (siehe camera.web.ts). */
+export function takePhoto(): Promise<PickedFile | null> {
+  return capturePhoto();
 }
 
-export async function pickFile(): Promise<PickedFile | null> {
+/** shrink: Bilder verkleinern (Belege). Pläne bleiben in voller Grösse. */
+export async function pickFile(opts: { shrink?: boolean } = {}): Promise<PickedFile | null> {
   const r = await DocumentPicker.getDocumentAsync({ type: ['image/*', 'application/pdf'], copyToCacheDirectory: true });
   if (r.canceled || !r.assets[0]) return null;
   const a = r.assets[0];
-  return { uri: a.uri, name: a.name, mime: a.mimeType ?? 'application/octet-stream', size: a.size ?? 0 };
+  const file = { uri: a.uri, name: a.name, mime: a.mimeType ?? 'application/octet-stream', size: a.size ?? 0 };
+  return opts.shrink ? shrinkImage(file) : file;
 }
 
 /** Lädt eine Datei in den privaten Bucket und legt den Eintrag in `attachments` an. */
@@ -69,7 +69,7 @@ export async function pickImage(): Promise<PickedFile | null> {
   const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
   if (r.canceled || !r.assets[0]) return null;
   const a = r.assets[0];
-  return { uri: a.uri, name: a.fileName ?? 'Bild.jpg', mime: a.mimeType ?? 'image/jpeg', size: a.fileSize ?? 0 };
+  return shrinkImage({ uri: a.uri, name: a.fileName ?? 'Bild.jpg', mime: a.mimeType ?? 'image/jpeg', size: a.fileSize ?? 0 });
 }
 
 /** K2: Beleg-Foto der Haushaltskasse. Pfad <haushalt>/kasse/<id>.<endung>, gratis (ohne Plus). */

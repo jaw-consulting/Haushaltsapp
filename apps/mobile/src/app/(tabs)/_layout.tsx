@@ -15,6 +15,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { plusHandler } from '@/lib/plus-button';
 import { registerForPush, webPushGranted } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
+import { useHousehold } from '@/providers/household';
+import { resumeAfterCamera } from '@/lib/expense-draft';
 import { TutorialCard } from '@/components/tutorial-bits';
 import { useTutorialTarget } from '@/lib/tutorial';
 
@@ -37,6 +39,14 @@ export default function TabsLayout() {
 
   // S6: offline Abgehaktes nachschicken (Listen aktualisieren sich per Realtime)
   useOutboxSync();
+
+  // Neustart während der Beleg-Kamera (Android beendet Browser oder App): zurück ins Formular
+  const { household } = useHousehold();
+  const householdId = household?.id;
+  useEffect(() => {
+    if (householdId && resumeAfterCamera(householdId) && !pathname.startsWith('/kasse/expense')) router.push('/kasse/expense');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [householdId]);
 
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
   useEffect(() => {
