@@ -78,6 +78,8 @@ export default function EditTask() {
   const [effort, setEffort] = useState<Effort>(template?.effort ?? 's');
   // V4: keine Person = offen, eine = zuständig, mehrere = gemeinsam
   const [who, setWho] = useState<string[]>([]);
+  // Nutzertest H1: mehrere Personen gemeinsam oder der Reihe nach (in einer WG der Reihe nach als Standard)
+  const [inTurn, setInTurn] = useState<boolean | null>(null);
   // Bau-Teilaufgaben sind meist einmalig, Ämtli meist wiederkehrend
   const [freq, setFreq] = useState<Freq>(template ? freqOf(template.repeat_unit, template.repeat_every) : projectId ? 'none' : 'week');
   const [customUnit, setCustomUnit] = useState<CustomUnit>(() =>
@@ -86,7 +88,7 @@ export default function EditTask() {
       : 'day',
   );
   const [customEvery, setCustomEvery] = useState(template?.repeat_every ?? 3);
-  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [weekdays, setWeekdays] = useState<number[]>(template?.weekdays ?? []);
   const [due, setDue] = useState<string | null>(today);
   const [original, setOriginal] = useState<Task | null>(null);
   const [busy, setBusy] = useState(false);
@@ -124,6 +126,7 @@ export default function EditTask() {
         else if (t.assignment === 'all' || t.assignment === 'rotate')
           setWho(t.rotation_ids.length > 0 ? t.rotation_ids : adultKey.split(',').filter(Boolean));
         else setWho([]);
+        setInTurn(t.assignment === 'rotate');
         const f = freqOf(t.repeat_unit, t.repeat_every);
         setFreq(f);
         if (f === 'custom' && (t.repeat_unit === 'day' || t.repeat_unit === 'week' || t.repeat_unit === 'month')) {
@@ -152,22 +155,29 @@ export default function EditTask() {
     if (!household) return;
     setBusy(true);
     setError(null);
-    const assignment = who.length === 0 ? 'open' : who.length === 1 ? 'person' : 'all';
-    // Alle Erwachsenen gewählt = leere Liste, damit später Dazukommende es auch sehen
+    const assignment = who.length === 0 ? 'open' : who.length === 1 ? 'person' : rotate ? 'rotate' : 'all';
+    // Alle Erwachsenen gewählt = leere Liste, damit später Dazukommende es auch sehen (nur bei "gemeinsam")
     const everyone = who.length === adults.length && adults.every((a) => who.includes(a));
+    // Reihenfolge wie in der Mitgliederliste; wer gerade dran ist, bleibt dran
+    const order = members.map((m) => m.id).filter((m) => who.includes(m));
+    const current = original?.assignment === 'rotate' ? (original.stand_in_for ?? original.assignee_id) : null;
     const row = {
       household_id: household.id,
       title: title.trim(),
       category,
       effort,
       assignment,
-      assignee_id: assignment === 'person' ? who[0] : null,
-      rotation_ids: assignment === 'all' && !everyone ? who : [],
+      assignee_id: assignment === 'person' ? who[0] : assignment === 'rotate' ? (current && order.includes(current) ? current : order[0]) : null,
+      rotation_ids: assignment === 'rotate' ? order : assignment === 'all' && !everyone ? who : [],
       area_id: null,
       repeat_unit: repeatUnit,
       repeat_every: repeatEvery,
       repeat_weekdays: showWeekdays ? [...weekdays].sort((a, b) => a - b) : [],
-      due_on: due,
+      // Nutzertest M5: neue Wochentage gelten ab heute (Kehricht von Do auf Di: nächster Dienstag, nicht der übernächste)
+      due_on:
+        original && showWeekdays && due && due > today && [...weekdays].sort().join() !== [...(original.repeat_weekdays ?? [])].sort().join()
+          ? today
+          : due,
       ...(projectId && !id ? { module: 'renovation' as const, project_id: projectId } : {}),
       ...(project && phases.rows.length > 0 ? { phase_id: phase } : {}),
     };
@@ -189,7 +199,10 @@ export default function EditTask() {
     router.back();
   }
 
-  const names = who.map((w) => (w === me?.id ? tr('du') : (members.find((m) => m.id === w)?.display_name ?? '?')));
+  const rotate = who.length > 1 && (inTurn ?? household?.household_type === 'shared');
+  const names = members
+    .filter((m) => who.includes(m.id))
+    .map((m) => (m.id === me?.id ? tr('du') : m.display_name));
 
   return (
     <Screen>
@@ -208,12 +221,24 @@ export default function EditTask() {
         value={who}
         onChange={(k) => setWho((w) => toggle(w, k))}
       />
+      {who.length > 1 ? (
+        <Chips
+          options={[
+            { key: 'together', label: tr('Gemeinsam') },
+            { key: 'turn', label: tr('Der Reihe nach') },
+          ]}
+          value={rotate ? 'turn' : 'together'}
+          onChange={(k) => setInTurn(k === 'turn')}
+        />
+      ) : null}
       <Hint>
         {who.length === 0
           ? tr('Niemand gewählt: Das Ämtli ist offen, wer Zeit hat, nimmt es.')
           : who.length === 1
             ? tr('Zuständig: {0}', names[0])
-            : tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', names.join(', '))}
+            : rotate
+              ? tr('Der Reihe nach: {0}. Nach dem Abhaken ist die nächste Person dran.', names.join(' → '))
+              : tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', names.join(', '))}
       </Hint>
 
       <SectionTitle>{tr('Wie oft?')}</SectionTitle>

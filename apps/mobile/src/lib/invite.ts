@@ -4,6 +4,13 @@ export function invitePath(token: string): string {
   return `join/${token}`;
 }
 
+/** Nutzertest M2: Name des Haushalts und der einladenden Person im Link, damit man vor dem Anmelden weiss, wohin. */
+export function inviteSharePath(token: string, household: string, from?: string | null): string {
+  const q = new URLSearchParams({ h: household.slice(0, 60) });
+  if (from) q.set('von', from.slice(0, 40));
+  return `${invitePath(token)}?${q.toString()}`;
+}
+
 /**
  * Liest ein Einladungs-Token aus einem eingefügten Text: ganzer Link (haushaltsapp://join/…,
  * https://…/join/…) oder das Token allein. Gibt null zurück, wenn nichts Gültiges gefunden wird.

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
@@ -14,6 +14,8 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const [state, setState] = useState<{ for: string | null; needed: boolean }>({ for: null, needed: false });
+  // Nutzertest M1: eine Antwort gilt, auch wenn eine ältere Abfrage erst danach zurückkommt
+  const answeredFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
@@ -25,14 +27,19 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
       .maybeSingle()
       .then(({ data, error }) => {
         // Bei Fehler nicht blockieren: lieber nicht fragen als die App sperren
-        if (alive) setState({ for: userId, needed: !error && !data?.analytics_consent_at });
+        if (!alive) return;
+        if (answeredFor.current === userId) return setState({ for: userId, needed: false });
+        setState({ for: userId, needed: !error && !data?.analytics_consent_at });
       });
     return () => {
       alive = false;
     };
   }, [userId]);
 
-  const answered = useCallback(() => setState((s) => ({ ...s, needed: false })), []);
+  const answered = useCallback(() => {
+    answeredFor.current = userId;
+    setState({ for: userId, needed: false });
+  }, [userId]);
   const loading = !!userId && state.for !== userId;
   const needed = !!userId && state.for === userId && state.needed;
 

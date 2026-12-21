@@ -10,7 +10,7 @@ export function friendlyError(error: unknown): string {
   if (/otp_expired|Email link is invalid or has expired/i.test(msg))
     return tr('Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.');
   if (/provider is not enabled/i.test(msg)) return tr('Diese Anmeldeart ist noch nicht eingerichtet. Nimm E-Mail und Passwort.');
-  if (/Invalid login credentials/i.test(msg)) return tr('E-Mail oder Passwort stimmt nicht.');
+  if (/Invalid login credentials/i.test(msg)) return tr('E-Mail oder Passwort stimmt nicht. Noch kein Konto? Tippe unten auf «Neu hier? Konto erstellen».');
   if (/User already registered/i.test(msg))
     return tr('Für diese E-Mail gibt es schon ein Konto. Melde dich an oder setz das Passwort zurück.');
   if (/Email not confirmed/i.test(msg)) return tr('Bitte bestätige zuerst deine E-Mail-Adresse über den Link in der Mail.');
