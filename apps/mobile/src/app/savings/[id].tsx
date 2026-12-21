@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
+import { confirmDestructive } from '@/lib/confirm';
 
 import { Chips, SectionTitle } from '@/components/controls';
 import { usePlus } from '@/components/plus-bits';
@@ -61,10 +62,7 @@ export default function GoalDetail() {
   }
 
   function removeDeposit(d: SavingsDeposit) {
-    Alert.alert(tr('Einzahlung löschen?'), formatMoney(Number(d.amount), g.currency), [
-      { text: tr('Abbrechen'), style: 'cancel' },
-      { text: tr('Löschen'), style: 'destructive', onPress: async () => { await supabase.from('savings_deposits').delete().eq('id', d.id); deposits.reload(); } },
-    ]);
+    confirmDestructive(tr('Einzahlung löschen?'), formatMoney(Number(d.amount), g.currency), tr('Löschen'), async () => { await supabase.from('savings_deposits').delete().eq('id', d.id); deposits.reload(); });
   }
 
   async function archive() {

@@ -124,7 +124,12 @@ const APP = 'http://127.0.0.1:8081';
   ok(db.kid_claims.length === 1 && !db.kid_claims[0].confirmed_at, 'Kind meldet fertig, wartet auf Bestätigung');
   ok(await V('Wartet auf Bestätigung').isVisible(), 'Karte zeigt «Wartet auf Bestätigung»');
   await page.screenshot({ path: '/tmp/h6-kind.png' });
-  await page.goto(APP + '/kids/parents'); await page.waitForTimeout(2500);
+  // Auftrag 23 (K2): Eltern verlassen den Kinder-Modus mit der Rechenaufgabe
+  await page.getByRole('button', { name: 'Kinder-Modus verlassen (nur für Eltern)' }).locator('visible=true').click(); await page.waitForTimeout(400);
+  const [, qa, qb] = (await V(/Bitte rechne: \d+ × \d+/).textContent()).match(/(\d+) × (\d+)/);
+  await page.getByLabel('Ergebnis').fill(String(Number(qa) * Number(qb)));
+  await page.getByRole('button', { name: 'Weiter' }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /Bestätigen und Belohnungen/ }).locator('visible=true').first().click(); await page.waitForTimeout(2500);
   ok(await V('Lia: Kinderzimmer aufräumen').isVisible(), 'Eltern sehen die Meldung');
   await page.getByRole('button', { name: 'Bestätigen', exact: true }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok(db.kid_claims[0].confirmed_at && db.completions[0].member_id === 'm-lia', 'Bestätigt zählt als erledigt für Lia');

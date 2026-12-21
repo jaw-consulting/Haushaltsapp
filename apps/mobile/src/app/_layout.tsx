@@ -1,8 +1,8 @@
 // Zuerst: Speicher bereitstellen, damit Sprache und Design beim Start gelesen werden können
 import '@/lib/storage';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,6 +10,7 @@ import { tr } from '@/i18n';
 
 import { Colors } from '@/constants/theme';
 import { useShortcuts } from '@/hooks/use-shortcuts';
+import { isKidPath, lockedKid, subscribeKidLock } from '@/lib/kid-lock';
 import '@/lib/pwa';
 import { AuthProvider, useAuth } from '@/providers/auth';
 import { ConsentProvider, useConsent } from '@/providers/consent';
@@ -37,6 +38,15 @@ function RootStack() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
   useShortcuts(ready && !!session && !!household);
+
+  // K2: Kinder-Modus gesperrt? Dann führt jeder andere Weg (Zurück, Link, Neuladen) zurück zum Kind.
+  const pathname = usePathname();
+  const [kidLock, setKidLock] = useState(() => lockedKid());
+  useEffect(() => subscribeKidLock(() => setKidLock(lockedKid())), []);
+  useEffect(() => {
+    if (!ready || !session || !household || !kidLock) return;
+    if (!isKidPath(pathname, kidLock)) router.replace({ pathname: '/kids/[member]', params: { member: kidLock } });
+  }, [ready, session, household, kidLock, pathname]);
   if (!ready) return null;
 
   const signedIn = !!session;

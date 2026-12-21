@@ -63,6 +63,10 @@ const APP = 'http://127.0.0.1:8081';
   await go(ben, '/');
   ok(await V(ben, /von Kindern gemeldet/).isVisible(), 'Ben sieht die Meldung von Lia auf Heute');
   await go(ben, '/kids/parents');
+  // Auftrag 23 (K2): Eltern-Prüfung
+  const [, qa, qb] = (await V(ben, /Bitte rechne: \d+ × \d+/).textContent()).match(/(\d+) × (\d+)/);
+  await ben.getByLabel('Ergebnis').fill(String(Number(qa) * Number(qb)));
+  await ben.getByRole('button', { name: 'Weiter' }).locator('visible=true').click(); await ben.waitForTimeout(1500);
   await ben.getByRole('button', { name: 'Bestätigen', exact: true }).locator('visible=true').click(); await ben.waitForTimeout(1200);
   ok(db.kid_claims[0].confirmed_at, 'Ben bestätigt Lias Ämtli');
 

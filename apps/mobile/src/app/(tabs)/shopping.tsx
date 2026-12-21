@@ -1,7 +1,8 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
+import { confirmDestructive } from '@/lib/confirm';
 
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
 import { Icon } from '@/components/icons';
@@ -65,18 +66,11 @@ export default function Shopping() {
   }
 
   function removeList(l: ShoppingList) {
-    Alert.alert(tr('Liste löschen?'), tr('«{0}» mit allen Einträgen wird gelöscht.', l.name), [
-      { text: tr('Abbrechen'), style: 'cancel' },
-      {
-        text: tr('Löschen'),
-        style: 'destructive',
-        onPress: async () => {
+    confirmDestructive(tr('Liste löschen?'), tr('«{0}» mit allen Einträgen wird gelöscht.', l.name), tr('Löschen'), async () => {
           await supabase.from('shopping_lists').delete().eq('id', l.id);
           setCurrent('main');
           lists.reload();
-        },
-      },
-    ]);
+        },);
   }
 
   async function add() {

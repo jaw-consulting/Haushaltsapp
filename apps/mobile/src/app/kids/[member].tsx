@@ -1,10 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
 import { KidAvatar, StarCount, useKids } from '@/components/kid-bits';
+import { ParentGate } from '@/components/parent-gate';
 import { tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Hint } from '@/components/ui';
@@ -12,6 +13,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
+import { lockToKid, unlockKid } from '@/lib/kid-lock';
 import { balance, kidTasks, rewardsFor, starsFor } from '@/lib/kids';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
 import { CATEGORY_META, isoDate } from '@/lib/tasks';
@@ -22,14 +24,27 @@ export default function KidView() {
   const { member } = useLocalSearchParams<{ member: string }>();
   const theme = useTheme();
   const { household, members } = useHousehold();
-  const { kids, claims, rewards, stars, reload } = useKids();
+  const { kids, kidsLoading, claims, rewards, stars, reload } = useKids();
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', member).is('done_at', null).is('archived_at', null), [
     member,
   ]);
   const [cheer, setCheer] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [gate, setGate] = useState(false);
   const kid = kids.find((k) => k.id === member);
+  const exists = !!kid;
+  // K2: Solange diese Ansicht offen ist, bleibt die App hier gesperrt (auch nach Zurück-Geste oder Neuladen)
+  useEffect(() => {
+    if (exists && member) lockToKid(member);
+    // Kind wurde gelöscht: Sperre aufheben, sonst bliebe die App leer
+    if (!exists && !kidsLoading) unlockKid();
+  }, [exists, kidsLoading, member]);
   if (!kid || !household) return null;
+
+  function leave() {
+    unlockKid();
+    router.replace('/kids');
+  }
 
   const today = isoDate(new Date());
   const list = kidTasks(tasks.rows, kid.id, today, claims);
@@ -148,16 +163,19 @@ export default function KidView() {
           </View>
         ) : null}
 
-        <Pressable
-          onLongPress={() => router.back()}
-          delayLongPress={800}
-          accessibilityRole="button"
-          accessibilityLabel={tr('Kinder-Modus verlassen, gedrückt halten')}
-          style={[styles.exit, { borderColor: theme.border }]}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {tr('Für Eltern: gedrückt halten zum Verlassen')}
-          </ThemedText>
-        </Pressable>
+        {gate ? (
+          <ParentGate onPass={leave} onCancel={() => setGate(false)} />
+        ) : (
+          <Pressable
+            onPress={() => setGate(true)}
+            accessibilityRole="button"
+            accessibilityLabel={tr('Kinder-Modus verlassen (nur für Eltern)')}
+            style={[styles.exit, { borderColor: theme.border }]}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {tr('Kinder-Modus verlassen (nur für Eltern)')}
+            </ThemedText>
+          </Pressable>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
