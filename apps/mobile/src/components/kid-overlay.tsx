@@ -175,7 +175,7 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
 const styles = StyleSheet.create({
   page: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.four, gap: Spacing.four },
   // ganzer Bildschirm tippbar: ohne Fokusrahmen im Browser
-  party: { outlineWidth: 0 },
+  party: { outlineStyle: 'none' as 'solid' },
   askTop: { alignItems: 'center', gap: Spacing.two },
   picture: { fontSize: 120, lineHeight: 144 },
   stars: { fontSize: 32, lineHeight: 42 },
