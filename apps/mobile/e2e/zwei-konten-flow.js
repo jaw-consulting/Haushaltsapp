@@ -26,7 +26,7 @@ const APP = 'http://127.0.0.1:8081';
 
   // Ben hakt sein Ämtli ab, Anna sagt Danke
   await go(ben, '/');
-  ok(await V(ben, /^Heute$/).isVisible(), 'Ben sieht seinen Heute-Bildschirm');
+  ok(await V(ben, /^Als Nächstes$/).isVisible(), 'Ben sieht seinen Startbildschirm');
   const box = ben.getByRole('checkbox', { name: 'Wäsche waschen und aufhängen erledigt' }).locator('visible=true').first();
   if (await box.count()) { await box.click(); await ben.waitForTimeout(1500); }
   ok(db.completions.some((c) => c.task_id === 't9' && c.member_id === 'm-ben' && c.id !== 'c1'), 'Ben hat «Wäsche» abgehakt');
@@ -59,9 +59,10 @@ const APP = 'http://127.0.0.1:8081';
 
   // Kind: Lia meldet, Ben bestätigt
   await go(anna, '/kids/m-lia');
+  await anna.getByRole('button', { name: 'Kinderzimmer aufräumen', exact: true }).locator('visible=true').click(); await anna.waitForTimeout(500);
   await anna.getByRole('button', { name: 'Kinderzimmer aufräumen ist fertig' }).locator('visible=true').click(); await anna.waitForTimeout(1200);
   await go(ben, '/');
-  ok(await V(ben, /von Kindern gemeldet/).isVisible(), 'Ben sieht die Meldung von Lia auf Heute');
+  ok(await V(ben, 'zu bestätigen').isVisible(), 'Ben sieht auf Start, dass Lia etwas gemeldet hat');
   await go(ben, '/kids/parents');
   // Auftrag 23 (K2): Eltern-Prüfung
   const [, qa, qb] = (await V(ben, /Bitte rechne: \d+ × \d+/).textContent()).match(/(\d+) × (\d+)/);

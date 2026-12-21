@@ -12,10 +12,12 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Platform } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { tr } from '@/i18n';
 
+import { Icon } from '@/components/icons';
+import { ThemedText } from '@/components/themed-text';
 import { Colors } from '@/constants/theme';
 import { useShortcuts } from '@/hooks/use-shortcuts';
 import { isKidPath, lockedKid, subscribeKidLock } from '@/lib/kid-lock';
@@ -42,6 +44,25 @@ const navTheme = (dark: boolean) => {
     },
   };
 };
+
+/** Bildschirme ohne «‹ Startseite» (Einrichtung, Kinder). */
+const NO_HOME = ['(tabs)', 'setup', 'consent', 'kids/[member]', 'join/[token]'];
+
+function HomeButton() {
+  const dark = useColorScheme() === 'dark';
+  const c = Colors[dark ? 'dark' : 'light'];
+  return (
+    <Pressable
+      onPress={() => router.replace('/')}
+      accessibilityRole="link"
+      accessibilityLabel={tr('Zurück zur Startseite')}
+      hitSlop={8}
+      style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Platform.OS === 'web' ? 12 : 0, minHeight: 44 }}>
+      <Icon name="back" size={20} color={c.accent} strokeWidth={2.4} />
+      <ThemedText style={{ color: c.accent, fontWeight: 700, fontSize: 17 }}>{tr('Startseite')}</ThemedText>
+    </Pressable>
+  );
+}
 
 function RootStack() {
   const { session, loading: authLoading } = useAuth();
@@ -73,7 +94,19 @@ function RootStack() {
   const setUp = signedIn && !consent.needed;
 
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal' }}>
+    <Stack
+      screenOptions={({ navigation, route }) => ({
+        headerBackButtonDisplayMode: 'minimal',
+        // spec 20 (D10): ruhige Kopfleiste ohne Trennlinie, Titel mittig wie auf dem Handy üblich
+        headerShadowVisible: false,
+        headerTitleAlign: 'center',
+        headerTitleStyle: { fontFamily: 'Figtree_700Bold', fontWeight: '700', fontSize: 17 },
+        // Direkt geöffnet (Link, Neuladen im Browser): kein Zurück vorhanden, darum zur Startseite
+        headerLeft:
+          hasHousehold && setUp && !NO_HOME.includes(route.name) && !navigation.canGoBack()
+            ? () => <HomeButton />
+            : undefined,
+      })}>
       {/* Beitritt per Link ist immer erreichbar; der Bildschirm zeigt bei Bedarf die Anmeldung */}
       <Stack.Screen name="join/[token]" options={{ title: tr('Einladung') }} />
 

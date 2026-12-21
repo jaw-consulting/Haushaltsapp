@@ -30,7 +30,7 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
 
   if (LANG !== 'de') {
     // Andere Sprachen: Screenshots der wichtigsten Bildschirme, keine deutschen Reste in den Überschriften
-    for (const [r, n] of [['/', 'dashboard-heute'], ['/tasks', 'aemtli'], ['/household', 'mehr'], ['/task/edit', 'neues-aemtli'], ['/support', 'hilfe'], ['/shares', 'aufteilung'], ['/settings', 'einstellungen']]) {
+    for (const [r, n] of [['/', 'dashboard-heute'], ['/tasks', 'aemtli'], ['/task/edit', 'neues-aemtli'], ['/support', 'hilfe'], ['/shares', 'aufteilung'], ['/settings', 'einstellungen']]) {
       await go(r); await shot(n);
       const t = await text();
       ok(!/\b(Heute|Diese Woche|Wie oft\?|Einstellungen|Mitglieder|Hilfe & Support|Neues Ämtli|Aufteilung)\b/.test(t), `${n}: keine deutschen Überschriften (${LANG})`);
@@ -45,17 +45,17 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
     process.exit(failed ? 1 : 0);
   }
 
-  // Fund 1, 2, 3, 11, 13: Dashboard
+  // Fund 1, 2, 3, 11, 13: Dashboard «Start» (spec 20 D10) und Ämtli › Anstehend
   await go('/');
-  await remember('Heute');
-  await shot('dashboard-heute');
-  ok(await V(/^Heute$/).isVisible() && await V(/^Diese Woche$/).isVisible(), 'F1: Dashboard zeigt «Heute» und «Diese Woche»');
-  ok(await anna.getByRole('tab', { name: 'Meine' }).first().isVisible() && await anna.getByRole('tab', { name: 'Alle' }).first().isVisible(), 'F1: Umschalter Ich/Alle');
+  await remember('Start');
+  await shot('dashboard-start');
   let t = await text();
+  ok(await V(/^Als Nächstes$/).isVisible(), 'F1/D10: Start zeigt «Als Nächstes»');
   ok(!/Level \d|Ich hab 10 Minuten|Woche verteilen|Eure Woche|Zuletzt erledigt|Wer übernimmt/.test(t), 'F1/F3/F13: kein Level, keine Aktionskarten, keine Zusatzblöcke');
+  await go('/tasks');
+  await shot('aemtli-anstehend');
+  ok(await V(/^Heute$/).isVisible() && await V(/^Diese Woche$/).isVisible(), 'F1: Ämtli › Anstehend zeigt «Heute» und «Diese Woche»');
   ok(await V('Asche leeren').isVisible(), 'F2: «Diese Woche» ist offen (Asche leeren in 2 Tagen sichtbar)');
-  await anna.getByRole('tab', { name: 'Alle' }).first().click(); await anna.waitForTimeout(800);
-  await shot('dashboard-alle');
   t = await text();
   ok(/Kinderzimmer aufräumen[\s\S]{0,80}Lia/.test(t), 'F11: Ämtli von Lia mit Namen bei «Alle»');
   // spec 20 D5: keine Etiketten «offen» mehr in der Zeile; das offene Ämtli steht trotzdem in der Liste
@@ -68,7 +68,8 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   const rowLabel = await anna.getByRole('button', { name: /^Holz heizen, / }).first().getAttribute('aria-label');
   ok(/^Holz heizen, /.test(rowLabel || ''), 'F15: Zeile beginnt mit dem Titel');
 
-  // Fund 14: Plus-Menü
+  // Fund 14: Plus-Menü (auf Start drei Einträge)
+  await go('/');
   await anna.getByRole('button', { name: 'Neu hinzufügen' }).locator('visible=true').first().click(); await anna.waitForTimeout(600);
   const items = await anna.getByRole('menuitem').allInnerTexts();
   ok(items.length === 3 && /Neues Ämtli/.test(items[0]) && /Erledigt eintragen/.test(items[1]) && /Danke sagen/.test(items[2]), 'F14: Plus-Menü mit drei Einträgen');
@@ -98,7 +99,10 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await remember('Ämtli');
   await shot('aemtli');
   ok(await V(/^Ämtli$/).isVisible(), 'F6: Tab heisst «Ämtli»');
-  for (const r of ['Neues Ämtli', 'Aus Vorlagen', 'Ich hab 10 Minuten']) ok(await V(r).isVisible(), `F6/F13: «${r}» oben`);
+  await anna.getByRole('button', { name: 'Neu hinzufügen' }).locator('visible=true').first().click(); await anna.waitForTimeout(600);
+  for (const r of ['Neues Ämtli', 'Aus Vorlagen', 'Ich hab 10 Minuten']) ok(await anna.getByRole('menuitem', { name: r }).isVisible(), `F6/F13/D10: «${r}» im Plus-Menü`);
+  await anna.keyboard.press('Escape'); await anna.waitForTimeout(400);
+  await V('Nach Kategorie').click(); await anna.waitForTimeout(600);
   ok(await V(/Küche \(\d+\)/).isVisible() && await V(/Putzen \(\d+\)/).isVisible(), 'F6: nach Kategorie gruppiert');
   ok(!/Räume|Bereiche|Woche verteilen/.test(await text()), 'F6: keine Raum-Kacheln, kein «Woche verteilen»');
   await anna.getByRole('button', { name: 'Ben' }).first().click(); await anna.waitForTimeout(500);
@@ -120,12 +124,12 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
     ok((await anna.getByRole('textbox', { name: 'Was?' }).inputValue()) === 'Bad putzen', 'F6: Bearbeiten öffnet das Formular');
   }
 
-  // Fund 8, 9: Mehr
-  await go('/household');
-  await remember('Mehr');
-  await shot('mehr');
-  const rows = ['Statistik', 'Mitglieder', 'Finanzen', 'Projekte', 'Kinder', 'Einstellungen', 'Hilfe & Support'];
-  for (const r of rows) ok(await V(new RegExp('^' + r.replace('&', '\\&') + '$')).isVisible(), `F8: Mehr › ${r}`);
+  // Fund 8, 9: seit D10 Bereiche als Kacheln auf Start, Einstellungen und Hilfe oben rechts
+  await go('/');
+  await remember('Start');
+  await shot('start');
+  const rows = ['Statistik', 'Finanzen', 'Projekte', 'Kinder', 'Einstellungen', 'Hilfe und Support'];
+  for (const r of rows) ok(await anna.getByRole('button', { name: new RegExp('^' + r) }).first().isVisible(), `F8: Start › ${r}`);
   for (const r of ['/stats', '/members', '/settings']) { await go(r); await remember(r); await shot(r.slice(1)); }
   ok(/Level \d/.test(seen.find((s) => s[0] === '/stats')[1]), 'F3: Level steht in der Statistik');
   ok(/Erinnerung/.test(seen.find((s) => s[0] === '/settings')[1]) && /Funktionen/.test(seen.find((s) => s[0] === '/settings')[1]), 'F8: Einstellungen mit Erinnerungen und Funktionen');

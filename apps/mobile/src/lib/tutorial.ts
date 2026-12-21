@@ -8,9 +8,7 @@ export const TUTORIAL_STEPS: { target: TutorialTarget; title: string; text: stri
   {
     target: 'dashboard',
     title: tr('Dein Tag auf einen Blick'),
-    text: tr(
-      'Oben steht, was heute ansteht, darunter der Rest der Woche. Mit «Ich» und «Alle» wechselst du zwischen deinen und allen Ämtli.',
-    ),
+    text: tr('«Als Nächstes» zeigt deine nächsten Ämtli. Darunter führt jede Kachel in einen Bereich: Ämtli, Einkauf, Finanzen und mehr.'),
   },
   { target: 'row', title: tr('Abhaken'), text: tr('Tippe auf den Kreis oder wische nach rechts. Schon zählt es, und du bekommst XP.') },
   { target: 'plus', title: tr('Neues Ämtli'), text: tr('Über den Plus-Knopf › Neues Ämtli: Name, wer, wie oft. Mehr braucht es nicht.') },
@@ -22,7 +20,7 @@ export const TUTORIAL_STEPS: { target: TutorialTarget; title: string; text: stri
   {
     target: 'help',
     title: tr('Hilfe'),
-    text: tr('Fragen? Tippe auf das Fragezeichen. Mit «tutorial» startest du diesen Rundgang jederzeit neu.'),
+    text: tr('Fragen? Tippe oben auf das Fragezeichen. Das Zahnrad daneben öffnet die Einstellungen. Mit «tutorial» startest du diesen Rundgang jederzeit neu.'),
   },
 ];
 
