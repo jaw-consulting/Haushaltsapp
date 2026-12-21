@@ -483,7 +483,7 @@ function PlansSection({
       <Hint>{tr('Lade Pläne oder Fotos hoch und zeichne Notizen, Pfeile und Masse ein. Oder skizziere selbst mit Massen.')}</Hint>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
         <Button title={tr('Plan hochladen')} icon="download" variant="secondary" loading={busy} onPress={async () => upload(await pickFile())} />
-        {Platform.OS !== 'web' ? <Button title={tr('Foto')} variant="secondary" onPress={async () => upload(await takePhoto())} /> : null}
+        <Button title={tr('Foto')} variant="secondary" onPress={async () => upload(await takePhoto())} />
         <Button title={tr('Neue Skizze')} icon="plus" variant="secondary" onPress={newSketch} disabled={busy} />
       </View>
       <ErrorText>{error}</ErrorText>
