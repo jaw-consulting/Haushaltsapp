@@ -127,7 +127,7 @@ const SHAPES: Record<IconName, (p: P) => React.ReactNode> = {
   send: (p) => <Path d="M4 12h15M13 6l6 6-6 6" {...p} />,
   close: (p) => <Path d="M6 6l12 12M18 6 6 18" {...p} />,
   heart: (p) => <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" {...p} />,
-  // Bauplaner (spec 22)
+  // Bauplaner (spec 23)
   minus: (p) => <Path d="M5 12h14" {...p} />,
   ruler: (p) => <Path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2.5 2.5M13 6l2 2" {...p} />,
   cube: (p) => <Path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" {...p} />,

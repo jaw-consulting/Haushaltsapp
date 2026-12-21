@@ -148,6 +148,7 @@ export function PlanTop({
       {onStart && boxW ? (
         <View
           style={[StyleSheet.absoluteFill, noScroll]}
+          accessibilityRole="image"
           accessibilityLabel={label}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}
@@ -353,6 +354,7 @@ export function Plan3D({
       {interactive ? (
         <View
           style={[StyleSheet.absoluteFill, noScroll]}
+          accessibilityRole="image"
           accessibilityLabel={label}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}

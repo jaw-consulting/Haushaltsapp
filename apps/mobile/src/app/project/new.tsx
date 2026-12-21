@@ -14,7 +14,7 @@ import { supabase } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
-/** Spec 22: neues Projekt mit Massen. Das Bild zeigt sofort, wie der Start aussieht. */
+/** Spec 23: neues Projekt mit Massen. Das Bild zeigt sofort, wie der Start aussieht. */
 export default function NewProject() {
   const params = useLocalSearchParams<{ category?: string; template?: string }>();
   const cat = categoryOf(params.category);

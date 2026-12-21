@@ -156,7 +156,7 @@ select pg_temp.erwarte((select count(*) = 2 from shopping_items where household_
 
 \echo 'ALLE TESTS BESTANDEN'
 
--- Kategorien (spec 22): Haus ist Standard, nur bekannte Werte
+-- Kategorien (spec 23): Haus ist Standard, nur bekannte Werte
 reset role;
 do $$
 declare v_user uuid; v_hh uuid; v_cat text; v_id uuid;

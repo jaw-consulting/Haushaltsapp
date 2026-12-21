@@ -1,4 +1,4 @@
-// Spec 22: Bauplaner mit Kategorien (Haus, Garten, Auto), Zeichner mit Massen, 3D, Material und Zuschnitt.
+// Spec 23: Bauplaner mit Kategorien (Haus, Garten, Auto), Zeichner mit Massen, 3D, Material und Zuschnitt.
 // Ablauf: node e2e/serve.js dist & node e2e/bauplaner-flow.js [Ordner für Bilder]
 const { chromium, devices } = require('playwright');
 const { seed, loggedInPage } = require('./mock');

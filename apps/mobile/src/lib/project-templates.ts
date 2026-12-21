@@ -1,4 +1,4 @@
-/** Bauplaner (spec 22): fertige Projektstarts und «Wichtig vor dem Start» je Kategorie. */
+/** Bauplaner (spec 23): fertige Projektstarts und «Wichtig vor dem Start» je Kategorie. */
 import { tr } from '../i18n';
 import { defaultSpace, makeItem, type Item, type Plan, type ProjectCategory, type Space } from './planner';
 

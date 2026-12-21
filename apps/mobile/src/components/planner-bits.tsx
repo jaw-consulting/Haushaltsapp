@@ -10,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Field, Hint, ToggleRow } from '@/components/ui';
 import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { categoryOf, formatLength, kindsFor, parseLength, vanSpace, VEHICLES, type ProjectCategory, type Side, type Space } from '@/lib/planner';
+import { categoryOf, kindsFor, parseLength, vanSpace, VEHICLES, type ProjectCategory, type Side, type Space } from '@/lib/planner';
 import { CHECKS, type Check } from '@/lib/project-templates';
 
 const CATEGORY_ICON: Record<ProjectCategory, IconName> = { house: 'home', garden: 'catGarden', car: 'catCar' };

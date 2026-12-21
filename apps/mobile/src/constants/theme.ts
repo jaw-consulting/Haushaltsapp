@@ -103,7 +103,7 @@ export const PersonColors = {
   dark: ['#3FAF88', '#5B8EE0', '#A877D6', '#E27A6F', '#D9A040', '#3FA9B8'],
 } as const;
 
-/** Bauplaner (spec 22): Materialfarben der gezeichneten Objekte. Flächen werden in planner.shade() heller oder dunkler. */
+/** Bauplaner (spec 23): Materialfarben der gezeichneten Objekte. Flächen werden in planner.shade() heller oder dunkler. */
 export const PlanColors = {
   light: {
     wood: '#D9AE78', dark: '#55534E', white: '#F2EFE9', metal: '#B4BBC0', fabric: '#7FA8C9', green: '#7DB46C', stone: '#B9B2A6', water: '#7CC4DE',

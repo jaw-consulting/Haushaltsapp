@@ -1,5 +1,5 @@
 /**
- * Bauplaner mit Massen (spec 22). Reine Logik, testbar: Objekte in einem Raum, Garten oder Laderaum,
+ * Bauplaner mit Massen (spec 23). Reine Logik, testbar: Objekte in einem Raum, Garten oder Laderaum,
  * alles in Zentimetern. Gespeichert wird der Plan in drawings.shapes (jsonb): zuerst die Fläche
  * (t = 'space'), danach die Objekte (t = 'item'). x läuft nach rechts, y nach vorne, z nach oben.
  */

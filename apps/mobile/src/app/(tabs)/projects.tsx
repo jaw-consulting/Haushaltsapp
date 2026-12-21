@@ -17,7 +17,7 @@ import { CATEGORIES, categoryOf } from '@/lib/planner';
 import { PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects';
 import { PROJECT_COLUMNS, type Project } from '@/lib/supabase';
 
-/** F11 und spec 22: Bauplaner mit den drei Kategorien Haus, Garten und Auto, darunter alle Projekte. */
+/** F11 und spec 23: Bauplaner mit den drei Kategorien Haus, Garten und Auto, darunter alle Projekte. */
 export default function Projects() {
   const theme = useTheme();
   const elevation = useElevation();
@@ -46,13 +46,13 @@ export default function Projects() {
               onPress={() => router.push({ pathname: '/project/area', params: { category: c.key } })}
               accessibilityRole="button"
               accessibilityLabel={`${c.label}, ${c.hint}`}
-              style={({ pressed }) => [styles.tile, elevation, wide ? { flex: 1 } : null, { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.8 : 1 }]}>
+              style={({ pressed }) => [styles.tile, elevation, wide ? styles.tileWide : null, { backgroundColor: theme.backgroundElement, opacity: pressed ? 0.8 : 1 }]}>
               <ProjectCategoryTile category={c.key} size={56} />
-              <View style={{ flex: 1 }}>
+              <View style={wide ? null : { flex: 1 }}>
                 <ThemedText type="section">{c.label}</ThemedText>
                 <Hint>{n > 0 ? tr('{0} laufend', n) : c.hint}</Hint>
               </View>
-              <Icon name="chevron" size={20} color={theme.textSecondary} />
+              {wide ? null : <Icon name="chevron" size={20} color={theme.textSecondary} />}
             </Pressable>
           );
         })}
@@ -74,5 +74,6 @@ export default function Projects() {
 }
 
 const styles = StyleSheet.create({
+  tileWide: { flex: 1, flexDirection: 'column', alignItems: 'flex-start' },
   tile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.card, minHeight: 88 },
 });

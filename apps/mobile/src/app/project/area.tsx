@@ -17,7 +17,7 @@ import { categoryOf } from '@/lib/planner';
 import { planFrom, templatesFor, type ProjectTemplate } from '@/lib/project-templates';
 import { PROJECT_COLUMNS, type Project } from '@/lib/supabase';
 
-/** Spec 22: eine Kategorie (Haus, Garten, Auto) mit ihren Projekten und fertigen Starts. */
+/** Spec 23: eine Kategorie (Haus, Garten, Auto) mit ihren Projekten und fertigen Starts. */
 export default function ProjectArea() {
   const { category } = useLocalSearchParams<{ category?: string }>();
   const cat = categoryOf(category);

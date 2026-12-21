@@ -1,4 +1,4 @@
-/** Bauplaner (spec 22): Plan mit Massen, Objektliste und Zuschnitt zum Drucken oder als PDF. */
+/** Bauplaner (spec 23): Plan mit Massen, Objektliste und Zuschnitt zum Drucken oder als PDF. */
 import { tr } from '../i18n';
 import { archBoxes, cutList, formatLength, itemName, materialNeeds, sizeLabel, type Plan } from './planner';
 

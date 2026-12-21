@@ -45,7 +45,7 @@ import { useHousehold } from '@/providers/household';
 
 type View3 = 'draw' | '3d' | 'list';
 
-/** Spec 22: Zeichner mit echten Massen, 3D-Ansicht, Passt-Prüfung, Materialbedarf und Zuschnitt. */
+/** Spec 23: Zeichner mit echten Massen, 3D-Ansicht, Passt-Prüfung, Materialbedarf und Zuschnitt. */
 export default function PlanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [drawing, setDrawing] = useState<Drawing | null>(null);
