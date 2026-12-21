@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { tr } from '@/i18n';
+import { confirmDestructive } from '@/lib/confirm';
 
 import { Button, Card, ErrorText, Field, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -40,10 +40,7 @@ export default function DeleteHousehold() {
   }
 
   function confirm() {
-    Alert.alert(tr('Wirklich löschen?'), tr('«{0}» wird für alle Mitglieder endgültig gelöscht.', household!.name), [
-      { text: tr('Abbrechen'), style: 'cancel' },
-      { text: tr('Endgültig löschen'), style: 'destructive', onPress: remove },
-    ]);
+    confirmDestructive(tr('Wirklich löschen?'), tr('«{0}» wird für alle Mitglieder endgültig gelöscht.', household!.name), tr('Endgültig löschen'), remove);
   }
 
   return (

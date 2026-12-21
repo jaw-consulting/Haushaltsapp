@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { tr } from '@/i18n';
+import { confirmDestructive } from '@/lib/confirm';
 
 import { Button, Card, ErrorText, Field, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -29,10 +29,7 @@ export default function DeleteAccount() {
   }
 
   function confirm() {
-    Alert.alert(tr('Konto endgültig löschen?'), tr('Das lässt sich nicht rückgängig machen.'), [
-      { text: tr('Abbrechen'), style: 'cancel' },
-      { text: tr('Konto löschen'), style: 'destructive', onPress: remove },
-    ]);
+    confirmDestructive(tr('Konto endgültig löschen?'), tr('Das lässt sich nicht rückgängig machen.'), tr('Konto löschen'), remove);
   }
 
   return (

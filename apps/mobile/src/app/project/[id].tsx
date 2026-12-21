@@ -1,7 +1,8 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
+import { confirmDestructive } from '@/lib/confirm';
 
 import { PhaseTimeline } from '@/components/bau-bits';
 import { DrawingCanvas } from '@/components/drawing-canvas';
@@ -148,19 +149,12 @@ export default function ProjectDetail() {
   }
 
   function remove() {
-    Alert.alert(tr('Projekt löschen?'), tr('«{0}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.', p.title), [
-      { text: tr('Abbrechen'), style: 'cancel' },
-      {
-        text: tr('Löschen'),
-        style: 'destructive',
-        onPress: async () => {
+    confirmDestructive(tr('Projekt löschen?'), tr('«{0}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.', p.title), tr('Löschen'), async () => {
           const paths = attachments.rows.map((a) => a.storage_path);
           if (paths.length) await supabase.storage.from('attachments').remove(paths);
           await supabase.from('projects').delete().eq('id', p.id);
           router.back();
-        },
-      },
-    ]);
+        },);
   }
 
   const goTask = (phaseId?: string) =>

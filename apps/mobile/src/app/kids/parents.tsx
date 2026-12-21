@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { KidAvatar, StarCount, useKids } from '@/components/kid-bits';
+import { ParentGate } from '@/components/parent-gate';
+import { parentOk } from '@/lib/kid-lock';
 import { Chips, SectionTitle, Toast } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, Screen } from '@/components/ui';
@@ -18,6 +20,18 @@ import { useHousehold } from '@/providers/household';
 
 /** H6 für Eltern: Meldungen bestätigen, Belohnungen festlegen und einlösen, Bild des Kindes wählen. */
 export default function KidsParents() {
+  // K2: Kinder dürfen ihre eigenen Sterne nicht bestätigen
+  const [unlocked, setUnlocked] = useState(() => parentOk());
+  if (!unlocked)
+    return (
+      <Screen>
+        <ParentGate onPass={() => setUnlocked(true)} />
+      </Screen>
+    );
+  return <KidsParentsInner />;
+}
+
+function KidsParentsInner() {
   const theme = useTheme();
   const { household } = useHousehold();
   const { kids, claims, rewards, stars, reload } = useKids();
