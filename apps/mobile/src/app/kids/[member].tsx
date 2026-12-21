@@ -9,7 +9,8 @@ import { ParentGate } from '@/components/parent-gate';
 import { tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Hint } from '@/components/ui';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { areaColor, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
@@ -23,6 +24,7 @@ import { useHousehold } from '@/providers/household';
 export default function KidView() {
   const { member } = useLocalSearchParams<{ member: string }>();
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   const { household, members } = useHousehold();
   const { kids, kidsLoading, claims, rewards, stars, reload } = useKids();
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', member).is('done_at', null).is('archived_at', null), [
@@ -111,15 +113,15 @@ export default function KidView() {
               style={({ pressed }) => [
                 styles.card,
                 {
-                  backgroundColor: claimed ? theme.accentSoft : (CATEGORY_META[task.category]?.color ?? theme.backgroundElement),
+                  backgroundColor: claimed ? theme.accentSoft : areaColor(task.category, dark).bg,
                   opacity: pressed ? 0.8 : 1,
                 },
               ]}>
               <ThemedText style={styles.emoji}>{claimed ? '✅' : (CATEGORY_META[task.category]?.icon ?? '✨')}</ThemedText>
-              <ThemedText type="subtitle" style={{ textAlign: 'center', color: '#1B1D22' }}>
+              <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
                 {task.title}
               </ThemedText>
-              <ThemedText style={{ fontSize: 20, color: '#1B1D22' }}>
+              <ThemedText style={{ fontSize: 20 }}>
                 {claimed ? tr('Wartet auf Bestätigung') : '⭐'.repeat(starsFor(task.effort))}
               </ThemedText>
             </Pressable>
