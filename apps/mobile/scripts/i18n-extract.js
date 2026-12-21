@@ -25,6 +25,7 @@ function looksGerman(s, strong) {
   const t = s.trim();
   if (!hasLetter(t)) return false;
   if (/[|\\]/.test(t)) return false;
+  if (/[a-z-]="/.test(t) && !t.includes('<')) return false; // SVG-Attribute
   if (/^(https?:|mailto:|haushaltsapp:|\/|#|rgba?\(|\.)/.test(t)) return false;
   if (/^[a-z0-9_.:\-/@*,()= !<>]+$/.test(t) && !/ä|ö|ü/.test(t)) return false; // Schlüssel, Spalten, Filter
   if (/^[A-Z_0-9]+$/.test(t) && t.length > 1) return false; // KONSTANTE

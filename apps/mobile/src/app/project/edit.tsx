@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { tr } from '@/i18n';
 
-import { Chips, SectionTitle } from '@/components/controls';
+import { Chips, SectionTitle, Segment } from '@/components/controls';
 import { Button, ErrorText, Field, Screen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
+import { CATEGORIES, categoryOf, type ProjectCategory } from '@/lib/planner';
 import { parseMoney, PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects';
 import { supabase, PROJECT_COLUMNS, type Project } from '@/lib/supabase';
 import { addDays, dueLabel, isoDate } from '@/lib/tasks';
@@ -17,6 +18,7 @@ export default function EditProject() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<ProjectStatus>('idea');
+  const [category, setCategory] = useState<ProjectCategory>('house');
   const [owner, setOwner] = useState<string | null>(me?.id ?? null);
   const [budget, setBudget] = useState('');
   const [due, setDue] = useState<string | null>(null);
@@ -36,6 +38,7 @@ export default function EditProject() {
         setTitle(p.title);
         setDescription(p.description ?? '');
         setStatus(p.status);
+        setCategory(categoryOf(p.category).key);
         setOwner(p.owner_id);
         setBudget(p.budget !== null ? String(p.budget) : '');
         setDue(p.due_on);
@@ -53,6 +56,7 @@ export default function EditProject() {
       household_id: household.id,
       title: title.trim(),
       description: description.trim() || null,
+      category,
       status,
       owner_id: owner,
       budget: budgetValue,
@@ -77,6 +81,7 @@ export default function EditProject() {
         maxLength={80}
         autoFocus={!id}
       />
+      <Segment options={CATEGORIES} value={category} onChange={setCategory} />
       <Field label={tr('Beschreibung (optional)')} value={description} onChangeText={setDescription} multiline maxLength={2000} />
       <SectionTitle>{tr('Status')}</SectionTitle>
       <Chips options={PROJECT_STATUSES} value={status} onChange={setStatus} />

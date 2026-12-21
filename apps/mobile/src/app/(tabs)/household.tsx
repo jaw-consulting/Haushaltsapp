@@ -46,7 +46,7 @@ export default function More() {
             icon="hammer"
             tint="kitchen"
             title={tr('Projekte')}
-            hint={has('renovation') ? tr('Bau & Umbau, Kosten, Handwerker') : off}
+            hint={has('renovation') ? tr('Bauplaner für Haus, Garten und Auto') : off}
             onPress={() => router.push(has('renovation') ? '/projects' : '/modules')}
           />
           {household.household_type === 'single' && kids === 0 ? null : (
