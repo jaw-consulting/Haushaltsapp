@@ -120,9 +120,11 @@ const APP = 'http://127.0.0.1:8081';
   ok(await V('Wer bist du?').isVisible(), 'Kinder-Modus: Auswahl «Wer bist du?»');
   await page.getByRole('button', { name: 'Ich bin Lia' }).locator('visible=true').click(); await page.waitForTimeout(2000);
   ok(await V('Hallo Lia!').isVisible() && await V('Kinderzimmer aufräumen').isVisible(), 'Lia sieht ihr Ämtli als Bildkarte');
+  await page.getByRole('button', { name: 'Kinderzimmer aufräumen', exact: true }).locator('visible=true').click(); await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Kinderzimmer aufräumen ist fertig' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok(db.kid_claims.length === 1 && !db.kid_claims[0].confirmed_at, 'Kind meldet fertig, wartet auf Bestätigung');
-  ok(await V('Wartet auf Bestätigung').isVisible(), 'Karte zeigt «Wartet auf Bestätigung»');
+  await page.waitForTimeout(5000); // Feier schliesst von selbst
+  ok(await V(/Stern wartet auf Bestätigung/).isVisible(), 'Kind sieht, dass der Stern auf Bestätigung wartet');
   await page.screenshot({ path: '/tmp/h6-kind.png' });
   // Auftrag 23 (K2): Eltern verlassen den Kinder-Modus mit der Rechenaufgabe
   await page.getByRole('button', { name: 'Kinder-Modus verlassen (nur für Eltern)' }).locator('visible=true').click(); await page.waitForTimeout(400);
