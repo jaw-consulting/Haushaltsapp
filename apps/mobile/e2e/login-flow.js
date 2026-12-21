@@ -84,8 +84,8 @@ const shot = (page, name) => page.screenshot({ path: `/tmp/haushaltsapp-e2e-${na
   await A.getByPlaceholder('du@beispiel.ch').fill('anna@test.ch');
   await A.getByPlaceholder('mindestens 8 Zeichen').fill('geheim123');
   await V(A, 'Konto erstellen', { exact: true }).click();
-  await consent(A);
   await V(A, 'Neuen Haushalt erstellen').waitFor({ timeout: 10000 });
+  check(!A.url().includes('consent'), 'U1: keine Statistik-Frage direkt nach dem Registrieren');
   check(true, 'Registrieren A -> Willkommen-Seite');
   // Abmelden, falsch anmelden, richtig anmelden
   await V(A, 'Abmelden').click(); await V(A, 'Willkommen').waitFor();
@@ -127,12 +127,12 @@ const shot = (page, name) => page.screenshot({ path: `/tmp/haushaltsapp-e2e-${na
   await B.goto(APP + '/join/' + 'ab'.repeat(32));
   await V(B, 'Du wurdest eingeladen').waitFor({ timeout: 10000 });
   await shot(B, '5-einladung-offen');
-  await V(B, 'Neu hier? Konto erstellen').click();
+  check(await B.getByPlaceholder('mindestens 8 Zeichen').locator('visible=true').count() === 1, 'U6: Einladung zeigt direkt «Konto erstellen»');
   await B.getByPlaceholder('du@beispiel.ch').locator('visible=true').fill('ben@test.ch');
   await B.getByPlaceholder('mindestens 8 Zeichen').locator('visible=true').fill('benpasswort');
   await V(B, 'Konto erstellen', { exact: true }).click();
   check(db.signupRedirect === APP + '/join/' + 'ab'.repeat(32), 'Bestätigungslink führt zurück zur Einladung');
-  await consent(B); await B.waitForTimeout(1000);
+  await B.waitForTimeout(1000);
   await V(B, 'Familie Test').waitFor({ timeout: 10000 }); check(true, 'B sieht nach Registrieren die Einladung zu "Familie Test"');
   await B.getByPlaceholder('z. B. Sara').locator('visible=true').fill('Ben');
   await shot(B, '6-beitreten');
@@ -144,6 +144,12 @@ const shot = (page, name) => page.screenshot({ path: `/tmp/haushaltsapp-e2e-${na
   // A sieht Ben
   await A.goto(APP + '/members'); await A.waitForTimeout(2500);
   t = await text(A); check(t.includes('Ben'), 'A sieht Ben in der Mitgliederliste'); await shot(A, '8-a-sieht-ben');
+  // U1: am nächsten Tag kommt die Statistik-Frage einmal
+  await A.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('consent-first-seen:')).forEach((k) => localStorage.setItem(k, String(Date.now() - 86400000))));
+  await A.goto(APP + '/'); await consent(A);
+  check(!A.url().includes('consent'), 'U1: Statistik-Frage am zweiten Tag, danach weiter in der App');
+  await A.goto(APP + '/'); await A.waitForTimeout(2000);
+  check(!A.url().includes('consent'), 'U1: Frage kommt nur einmal');
   // Abmelden B + wieder anmelden: keine erneute Statistik-Frage
   await B.evaluate(() => localStorage.clear()); await B.goto(APP + '/');
   await V(B, 'Willkommen').waitFor({ timeout: 10000 });
