@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
+import { FamilyGoal } from '@/components/family-goal';
 import { StarCount, useKids } from '@/components/kid-bits';
 import { KidOverlay, type Overlay } from '@/components/kid-overlay';
 import { ParentGate } from '@/components/parent-gate';
@@ -197,6 +198,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
             </View>
             <View style={[{ gap: Spacing.four }, wide ? { flex: 1 } : null]}>
               <Chores list={list} pending={pending} onAsk={ask} />
+              <FamilyGoal kids={data.kids} />
               <Goals goals={rewardsFor(rewards, kid.id, have)} have={have} />
               <Hearts kidId={kid.id} onHeart={heart} />
               <Wardrobe pet={pet} wear={wear} earned={earned ?? 0} onPutOn={putOn} onChangePet={() => setPicking(true)} />
