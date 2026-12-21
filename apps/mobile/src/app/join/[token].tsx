@@ -13,8 +13,10 @@ import { useHousehold } from '@/providers/household';
 
 type Preview = { household_name: string; expires_at: string; is_valid: boolean; already_member: boolean; for_member_name: string | null };
 
+const dayCount = (n: number) => (n === 1 ? tr('1 Tag') : tr('{0} Tage', n));
+
 export default function Join() {
-  const { token: raw } = useLocalSearchParams<{ token: string }>();
+  const { token: raw, h: hhName, von } = useLocalSearchParams<{ token: string; h?: string; von?: string }>();
   const token = parseInviteToken(raw ?? '');
   const { session } = useAuth();
   const { household, refresh } = useHousehold();
@@ -53,7 +55,9 @@ export default function Join() {
   if (!session) {
     return (
       <Screen>
-        <Title>{tr('Du wurdest eingeladen')}</Title>
+        <Title>
+          {von && hhName ? tr('{0} lädt dich zu «{1}» ein', von, hhName) : hhName ? tr('Einladung zu «{0}»', hhName) : tr('Du wurdest eingeladen')}
+        </Title>
         <Hint>{tr('Erstelle ein Konto oder melde dich an. Danach trittst du dem Haushalt mit einem Tipp bei.')}</Hint>
         <SignInForm returnPath={invitePath(token)} />
       </Screen>
@@ -119,9 +123,9 @@ export default function Join() {
       <Title>{preview.household_name}</Title>
       <Card>
         {preview.for_member_name ? (
-          <Hint>{tr('Du übernimmst «{0}» mit allen Ämtli und dem bisherigen Verlauf. Die Einladung gilt noch {1} Tag(e).', preview.for_member_name, daysLeft(preview.expires_at))}</Hint>
+          <Hint>{tr('Du übernimmst «{0}» mit allen Ämtli und dem bisherigen Verlauf. Die Einladung gilt noch {1}.', preview.for_member_name, dayCount(daysLeft(preview.expires_at)))}</Hint>
         ) : (
-          <Hint>{tr('Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {0}Tag(e).', daysLeft(preview.expires_at))}</Hint>
+          <Hint>{tr('Du wurdest eingeladen, diesem Haushalt beizutreten. Die Einladung gilt noch {0}.', dayCount(daysLeft(preview.expires_at)))}</Hint>
         )}
       </Card>
       <Field

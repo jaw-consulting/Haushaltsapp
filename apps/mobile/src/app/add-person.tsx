@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { tr } from '@/i18n';
 
-import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
@@ -12,6 +13,25 @@ export default function AddPerson() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+
+  function close() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/members');
+  }
+
+  if (added) {
+    return (
+      <Screen>
+        <Card>
+          <ThemedText type="subtitle">{tr('{0} hinzugefügt ✓', added)}</ThemedText>
+          <Hint>{tr('{0} steht jetzt in der Mitgliederliste und kann Ämtli bekommen.', added)}</Hint>
+        </Card>
+        <Button title={tr('Fertig')} onPress={close} />
+        <Button title={tr('Weitere Person hinzufügen')} variant="secondary" onPress={() => setAdded(null)} />
+      </Screen>
+    );
+  }
 
   async function add() {
     setBusy(true);
@@ -20,7 +40,9 @@ export default function AddPerson() {
     setBusy(false);
     if (error) return setError(friendlyError(error));
     await refresh();
-    router.back();
+    // Nutzertest M7: klare Bestätigung, damit niemand ein Kind doppelt anlegt
+    setAdded(name.trim());
+    setName('');
   }
 
   return (

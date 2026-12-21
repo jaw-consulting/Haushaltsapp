@@ -77,7 +77,9 @@ describe('Vorlagen-Bibliothek (H1/H2)', () => {
     expect(firstDue(daily, 5, '2026-12-05')).toBe('2026-12-05');
     const weekly = { repeat_unit: 'week' as const, repeat_every: 1 };
     const dues = [0, 1, 2, 3, 4, 5, 6].map((i) => firstDue(weekly, i, '2026-12-05'));
-    expect(new Set(dues).size).toBe(7);
+    // Nutzertest H3: verteilt auf die sechs Tage ohne Sonntag
+    expect(new Set(dues).size).toBe(6);
+    expect(dues.some((d) => new Date(`${d}T12:00:00Z`).getUTCDay() === 0)).toBe(false);
     const yearly = { repeat_unit: 'month' as const, repeat_every: 12 };
     expect(firstDue(yearly, 20, '2026-12-05') <= '2027-02-03').toBe(true);
   });

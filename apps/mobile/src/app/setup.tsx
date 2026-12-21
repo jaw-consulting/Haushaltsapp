@@ -56,9 +56,9 @@ export default function Setup() {
   // spec 17 V6: nur das Starterpaket vorausgewählt; später aus der Ämtli-Liste geöffnet: nichts vorausgewählt
   const list = useMemo(() => {
     const all = setupTemplates(profile).filter((t) => !existing.has(t.title));
-    const starter = existing.size > 0 ? new Set<string>() : starterIds(all);
+    const starter = existing.size > 0 ? new Set<string>() : starterIds(all, type);
     return all.map((template) => ({ template, selected: starter.has(template.id), category: template.category }));
-  }, [profile, existing]);
+  }, [profile, existing, type]);
   const groups = useMemo(() => groupLibrary(list), [list]);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -129,7 +129,8 @@ export default function Setup() {
   return (
     <Screen>
       <Hint>{tr('Wähle aus, was bei euch anfällt. Alles lässt sich später ändern.')}</Hint>
-      <Chips options={HOUSEHOLD_TYPES} value={type} onChange={setType} />
+      {/* Nutzertest M4: Haushaltstyp wurde beim Erstellen schon gefragt */}
+      {household?.household_type ? null : <Chips options={HOUSEHOLD_TYPES} value={type} onChange={setType} />}
 
       <Card>
         <ThemedText type="smallBold">{tr('Wie wohnt ihr?')}</ThemedText>

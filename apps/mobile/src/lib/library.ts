@@ -38,6 +38,8 @@ export type LibraryTemplate = {
   repeat_every: number;
   /** Monate (1–12), in denen das Ämtli fällig sein kann. Leer = ganzjährig. */
   season?: number[];
+  /** Nutzertest H3: feste Wochentage (1 = Mo … 7 = So), z. B. Schule nur Mo–Fr. Nur mit repeat_unit 'week'. */
+  weekdays?: number[];
   /** Nur bei Bedarf: nicht planbar, nur über "Erledigt eintragen" oder einmalig. */
   onDemand?: boolean;
   when?: string[];
@@ -150,18 +152,45 @@ export function seasonDue(iso: string, season?: number[]): string {
   return iso;
 }
 
+/** Nutzertest H3: Tage, an denen niemand ein geplantes Ämtli will (Läden zu, Feiertag). */
+function isRestDay(iso: string): boolean {
+  const md = iso.slice(5);
+  if (md === '12-25' || md === '12-26' || md === '01-01') return true;
+  return new Date(`${iso}T12:00:00Z`).getUTCDay() === 0; // Sonntag
+}
+
+/** ISO-Wochentag 1 = Mo … 7 = So */
+export function isoWeekday(iso: string): number {
+  const d = new Date(`${iso}T12:00:00Z`).getUTCDay();
+  return d === 0 ? 7 : d;
+}
+
 /**
  * Erste Fälligkeit: tägliche heute; andere über ihren Rhythmus verteilt (höchstens 60 Tage),
  * damit am Anfang nicht alles gleichzeitig fällig ist. Saisonale im nächsten Saisonmonat.
+ * Nutzertest H3: feste Wochentage werden eingehalten; sonst landet nichts auf einem Sonntag oder Feiertag
+ * (Weihnachten, Neujahr), weil sich der Wochenrhythmus danach richtet.
  */
-export function firstDue(t: Pick<LibraryTemplate, 'repeat_unit' | 'repeat_every' | 'season'>, index: number, today: string): string {
+export function firstDue(
+  t: Pick<LibraryTemplate, 'repeat_unit' | 'repeat_every' | 'season' | 'weekdays'>,
+  index: number,
+  today: string,
+): string {
   let spread = 0;
   if (t.repeat_unit === 'week') spread = 7 * t.repeat_every;
   if (t.repeat_unit === 'month') spread = Math.min(60, 30 * t.repeat_every);
   if (t.repeat_unit === 'day') spread = t.repeat_every;
   // Schritt 11 ist teilerfremd zu 7, 14, 30 und 60: verteilt gleichmässig über den Rhythmus
   const offset = spread > 1 ? (index * 11) % spread : 0;
-  return seasonDue(addDays(today, offset), t.season);
+  let due = seasonDue(addDays(today, offset), t.season);
+  if (t.repeat_unit === 'week' && t.weekdays?.length) {
+    // ab heute der nächste erlaubte Tag (Schule am Montag, nicht am Samstag)
+    due = today;
+    for (let i = 0; i < 14 && (!t.weekdays.includes(isoWeekday(due)) || isRestDay(due)); i++) due = addDays(due, 1);
+    return due;
+  }
+  if (t.repeat_unit !== 'day') for (let i = 0; i < 3 && isRestDay(due); i++) due = addDays(due, 1);
+  return due;
 }
 
 /** H3: Suche in der Bibliothek beim Tippen ("wind" findet "Windeln und Feuchttücher kaufen"). */
@@ -182,39 +211,53 @@ export function searchLibrary(q: string, limit = 8): LibraryTemplate[] {
 }
 
 /**
- * spec 17 V6: Starterpaket. Nur diese typischen Ämtli sind in der Einrichtung vorausgewählt (etwa 12),
+ * spec 17 V6 + Nutzertest H2: Starterpaket. Nur diese typischen Ämtli sind in der Einrichtung vorausgewählt (etwa 12),
  * der Rest bleibt abgewählt und ist jederzeit unter "Aus Vorlagen" holbar.
+ * 1. Grundliste, die jeder Haushalt braucht (wird nie verdrängt): Geschirr, Küche, Boden, Bad, Wäsche, Kehricht, Einkauf.
+ * 2. Was aus den Antworten folgt (Tiere, Kinder, Garten, Holz): höchstens 4.
+ * 3. Auffüllen bis etwa 12. In einer WG nichts, was jede Person für sich macht (Kochen, Bettwäsche).
  */
-const STARTER_BASE = [
+const STARTER_CORE = [
   'geschirrspueler-ausraeumen',
   'abwaschen-von-hand',
-  'kochen-abendessen',
   'kuechenablage-und-herd-abwischen',
   'staubsaugen-ganze-wohnung',
-  'boeden-feucht-aufnehmen',
   'bad-wc-putzen',
-  'bad-dusche-badewanne',
-  'bettwaesche-wechseln',
-  'wocheneinkauf',
+  'waesche-waschen',
   'kehrichtsack-rausstellen-abfuhrtag',
-  'staub-wischen',
-  'glas-pet-alu-zur-sammelstelle',
+  'wocheneinkauf',
 ];
-/** Passend zu den Antworten (Kinder, Tiere, Garten …), nur wenn die Vorlage zum Profil passt. */
 const STARTER_EXTRA = [
-  'kinder-ins-bett-bringen',
-  'kinderzimmer-aufraeumen',
+  'katzenklo-reinigen',
   'hund-gassi-morgens-abends',
   'tier-fuettern',
-  'katzenklo-reinigen',
+  'kinderzimmer-aufraeumen',
+  'kinder-ins-bett-bringen',
   'rasen-maehen',
   'asche-leeren',
 ];
+const STARTER_FILL = [
+  'boeden-feucht-aufnehmen',
+  'bad-dusche-badewanne',
+  'glas-pet-alu-zur-sammelstelle',
+  'staub-wischen',
+  'kochen-abendessen',
+  'bettwaesche-wechseln',
+];
+/** In einer WG macht das jede Person für sich, gemeinsam geplant führt es nur zu Streit. */
+const NOT_SHARED = new Set(['kochen-abendessen', 'bettwaesche-wechseln', 'kinder-ins-bett-bringen']);
 export const STARTER_SIZE = 12;
 
-export function starterIds(available: Pick<LibraryTemplate, 'id'>[]): Set<string> {
+export function starterIds(available: Pick<LibraryTemplate, 'id' | 'when'>[], type?: string | null): Set<string> {
   const have = new Set(available.map((t) => t.id));
-  const extra = STARTER_EXTRA.filter((id) => have.has(id)).slice(0, 3);
-  const base = STARTER_BASE.filter((id) => have.has(id)).slice(0, Math.max(9, STARTER_SIZE - extra.length));
-  return new Set([...base, ...extra]);
+  const ok = (id: string) => have.has(id) && !(type === 'shared' && NOT_SHARED.has(id));
+  // nur eines von beiden: mit Geschirrspüler ausräumen, sonst abwaschen
+  const core = STARTER_CORE.filter(ok).filter((id) => id !== 'abwaschen-von-hand' || !have.has('geschirrspueler-ausraeumen'));
+  // Katze: Katzenklo statt allgemeinem "Tier füttern", ausser es gibt noch andere Tiere (Hund füttert man auch)
+  let extra = STARTER_EXTRA.filter(ok);
+  if (extra.includes('katzenklo-reinigen') && !have.has('hund-gassi-morgens-abends')) extra = extra.filter((id) => id !== 'tier-fuettern');
+  extra = extra.slice(0, 4);
+  const out = [...core, ...extra];
+  for (const id of STARTER_FILL) if (out.length < STARTER_SIZE && ok(id)) out.push(id);
+  return new Set(out);
 }

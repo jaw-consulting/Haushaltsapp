@@ -107,7 +107,7 @@ const shot = (page, name) => page.screenshot({ path: `/tmp/haushaltsapp-e2e-${na
   // Haushalt erstellen
   await V(A, 'Neuen Haushalt erstellen').click();
   await A.getByPlaceholder('z. B. Familie Weber').locator('visible=true').fill('Familie Test');
-  await A.getByPlaceholder('z. B. Jamal').locator('visible=true').fill('Anna');
+  await A.getByPlaceholder('z. B. Sandra').locator('visible=true').fill('Anna');
   await A.getByRole('button', { name: 'Haushalt erstellen' }).locator('visible=true').click();
   await A.waitForFunction(() => location.pathname.includes('setup'), null, { timeout: 10000 }); check(true, 'Haushalt erstellt -> Ämtli-Vorlagen');
   // Einladen

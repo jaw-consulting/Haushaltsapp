@@ -9,20 +9,29 @@ import { ParentGate } from '@/components/parent-gate';
 import { tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Hint } from '@/components/ui';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { areaColor, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { lockToKid, unlockKid } from '@/lib/kid-lock';
 import { balance, kidTasks, rewardsFor, starsFor } from '@/lib/kids';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
+import { guessCategory } from '@/lib/guess';
 import { CATEGORY_META, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+
+/** Nutzertest M10: Kinder lesen nicht, also auch bei «Sonstiges» ein passendes Bild. */
+function kidIcon(t: Task): string {
+  const cat = t.category === 'other' ? (guessCategory(t.title) ?? 'other') : t.category;
+  return CATEGORY_META[cat]?.icon ?? '✨';
+}
 
 /** H6: Ansicht für das Kind. Grosse Bildkarten, antippen = fertig gemeldet, Eltern bestätigen. */
 export default function KidView() {
   const { member } = useLocalSearchParams<{ member: string }>();
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   const { household, members } = useHousehold();
   const { kids, kidsLoading, claims, rewards, stars, reload } = useKids();
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', member).is('done_at', null).is('archived_at', null), [
@@ -81,7 +90,7 @@ export default function KidView() {
           <View style={{ flex: 1 }}>
             <ThemedText type="subtitle">{tr('Hallo {0}!', kid.display_name)}</ThemedText>
             <StarCount value={have} size={26} />
-            {pending > 0 ? <Hint>{tr('{0} {1} auf Mami oder Papi', pending, pending === 1 ? tr('Stern wartet') : tr('Sterne warten'))}</Hint> : null}
+            {pending > 0 ? <Hint>{tr('{0} {1} auf Bestätigung', pending, pending === 1 ? tr('Stern wartet') : tr('Sterne warten'))}</Hint> : null}
           </View>
         </View>
 
@@ -111,15 +120,15 @@ export default function KidView() {
               style={({ pressed }) => [
                 styles.card,
                 {
-                  backgroundColor: claimed ? theme.accentSoft : (CATEGORY_META[task.category]?.color ?? theme.backgroundElement),
+                  backgroundColor: claimed ? theme.accentSoft : areaColor(task.category, dark).bg,
                   opacity: pressed ? 0.8 : 1,
                 },
               ]}>
-              <ThemedText style={styles.emoji}>{claimed ? '✅' : (CATEGORY_META[task.category]?.icon ?? '✨')}</ThemedText>
-              <ThemedText type="subtitle" style={{ textAlign: 'center', color: '#1B1D22' }}>
+              <ThemedText style={styles.emoji}>{claimed ? '✅' : kidIcon(task)}</ThemedText>
+              <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
                 {task.title}
               </ThemedText>
-              <ThemedText style={{ fontSize: 20, color: '#1B1D22' }}>
+              <ThemedText style={{ fontSize: 20 }}>
                 {claimed ? tr('Wartet auf Bestätigung') : '⭐'.repeat(starsFor(task.effort))}
               </ThemedText>
             </Pressable>
