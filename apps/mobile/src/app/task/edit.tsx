@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Chips, SectionTitle } from '@/components/controls';
+import { Chips, SectionTitle, Segment } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -222,7 +222,7 @@ export default function EditTask() {
         onChange={(k) => setWho((w) => toggle(w, k))}
       />
       {who.length > 1 ? (
-        <Chips
+        <Segment
           options={[
             { key: 'together', label: tr('Gemeinsam') },
             { key: 'turn', label: tr('Der Reihe nach') },

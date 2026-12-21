@@ -32,7 +32,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(await V('Der Reihe nach: Anna → Ben. Jetzt ist Anna dran.').isVisible(), 'H1: Detail zeigt, wer dran ist');
   // umschalten auf gemeinsam
   await go(`/task/edit?id=${t.id}`);
-  await B('Gemeinsam', { exact: true }).click(); await anna.waitForTimeout(300);
+  await anna.getByRole('tab', { name: 'Gemeinsam', exact: true }).locator('visible=true').first().click(); await anna.waitForTimeout(300);
   ok(await V(/Gemeinsam: du, Ben/).isVisible(), 'H1: Umschalten auf «Gemeinsam»');
   await B('Speichern').click(); await anna.waitForTimeout(1500);
   ok(db.tasks.find((x) => x.id === t.id).assignment === 'all', 'H1: gespeichert als gemeinsam');
