@@ -113,6 +113,8 @@ export default function Settings() {
       <ErrorText>{error}</ErrorText>
 
       <ListGroup title={tr('Haushalt')}>
+        <ListRow icon="users" title={tr('Mitglieder')} hint={tr('Einladen, Rollen, Kinder')} onPress={() => router.push('/members')} />
+        <ListRow icon="help" title={tr('Hilfe & Support')} hint={tr('Fragen, Tutorial, Feedback')} onPress={() => router.push('/support')} />
         <ListRow icon="plane" title={tr('Abwesenheit')} hint={tr('Ferien, Geschäftsreise')} onPress={() => router.push('/absence')} />
         <ListRow
           icon="grid"
