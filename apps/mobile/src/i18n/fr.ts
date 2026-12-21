@@ -1297,6 +1297,8 @@ export const fr: Record<string, string> = {
  "Startseite": "Accueil",
  "offen diese Woche": "ouvertes cette semaine",
  "Nach Kategorie": "Par catégorie",
+ "Mitteilungen": "Notifications",
+ "Datenschutz": "Protection des données",
  "Schon fertig?": "Déjà fini ?",
  "Ton ausschalten": "Couper le son",
  "Ton einschalten": "Activer le son",

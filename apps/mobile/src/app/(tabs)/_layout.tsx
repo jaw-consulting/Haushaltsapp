@@ -89,7 +89,10 @@ export default function TabsLayout() {
       <View style={{ flex: 1 }}>
         <TabSlot style={{ flex: 1 }} />
         <TutorialCard bottom={plusBottom + 72} wide={wide} />
-        <PlusButton onPress={onPlus} style={{ right: wide ? Spacing.five : Spacing.four, bottom: plusBottom }} />
+        {/* Einkauf hat sein eigenes Eingabefeld mit Plus: kein zweiter Knopf */}
+        {pathname.startsWith('/shopping') ? null : (
+          <PlusButton onPress={onPlus} style={{ right: wide ? Spacing.five : Spacing.four, bottom: plusBottom }} />
+        )}
       </View>
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <Pressable style={styles.backdrop} onPress={() => setMenu(false)} accessibilityLabel={tr('Schliessen')}>

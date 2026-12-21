@@ -62,6 +62,34 @@ export default function Settings() {
 
   return (
     <Screen>
+      <ListGroup title={tr('Haushalt')}>
+        <ListRow icon="users" tint="laundry" title={tr('Mitglieder')} hint={tr('Einladen, Rollen, Kinder')} onPress={() => router.push('/members')} />
+        <ListRow icon="help" tint="other" title={tr('Hilfe & Support')} hint={tr('Fragen, Tutorial, Feedback')} onPress={() => router.push('/support')} />
+        <ListRow icon="plane" tint="vehicle" title={tr('Abwesenheit')} hint={tr('Ferien, Geschäftsreise')} onPress={() => router.push('/absence')} />
+        <ListRow
+          icon="grid"
+          tint="cleaning"
+          title={tr('Funktionen')}
+          hint={active.map((m) => m.label).join(', ') || tr('Keine')}
+          onPress={isAdmin ? () => router.push('/modules') : undefined}
+        />
+        <ListRow
+          icon="star"
+          tint="kitchen"
+          title={tr('Haushalt Plus')}
+          hint={
+            plus.active
+              ? plus.trial
+                ? tr('Gratis-Test: noch {0} {1}', plus.daysLeft, plus.daysLeft === 1 ? tr('Tag') : tr('Tage'))
+                : tr('Aktiv für alle im Haushalt')
+              : tr('Nicht aktiv. Alles bleibt lesbar.')
+          }
+          onPress={() => router.push('/plus')}
+        />
+      </ListGroup>
+
+
+      <SectionLabel>{tr('Mitteilungen')}</SectionLabel>
       <Card>
         <ToggleRow
           label={tr('Morgen-Erinnerung')}
@@ -84,11 +112,15 @@ export default function Settings() {
         />
       </Card>
       <Hint>{tr('Überfällige Ämtli erinnern wir einmal nach 24 Stunden. Anstupsen kommt immer neutral von der App.')}</Hint>
-      <Button
-        title={tr('Mitteilungen auf diesem Gerät erlauben')}
-        variant="secondary"
-        onPress={async () => userId && setPush(await registerForPush(userId))}
-      />
+      <ListGroup>
+        <ListRow
+          icon="bell"
+          title={tr('Mitteilungen auf diesem Gerät erlauben')}
+          onPress={async () => {
+            if (userId) setPush(await registerForPush(userId));
+          }}
+        />
+      </ListGroup>
       {push ? (
         <Hint>
           {
@@ -102,40 +134,6 @@ export default function Settings() {
           }
         </Hint>
       ) : null}
-      <Card>
-        <ToggleRow
-          label={tr('Anonyme Nutzungsstatistik')}
-          description={tr('Hilft uns, die App zu verbessern. Ohne Inhalte: keine Ämtli-Titel, Kommentare oder Beträge.')}
-          value={profile.analytics_consent === true}
-          onChange={(v) => save({ analytics_consent: v })}
-        />
-      </Card>
-      <ErrorText>{error}</ErrorText>
-
-      <ListGroup title={tr('Haushalt')}>
-        <ListRow icon="users" title={tr('Mitglieder')} hint={tr('Einladen, Rollen, Kinder')} onPress={() => router.push('/members')} />
-        <ListRow icon="help" title={tr('Hilfe & Support')} hint={tr('Fragen, Tutorial, Feedback')} onPress={() => router.push('/support')} />
-        <ListRow icon="plane" title={tr('Abwesenheit')} hint={tr('Ferien, Geschäftsreise')} onPress={() => router.push('/absence')} />
-        <ListRow
-          icon="grid"
-          title={tr('Funktionen')}
-          hint={active.map((m) => m.label).join(', ') || tr('Keine')}
-          onPress={isAdmin ? () => router.push('/modules') : undefined}
-        />
-        <ListRow
-          icon="star"
-          title={tr('Haushalt Plus')}
-          hint={
-            plus.active
-              ? plus.trial
-                ? tr('Gratis-Test: noch {0} {1}', plus.daysLeft, plus.daysLeft === 1 ? tr('Tag') : tr('Tage'))
-                : tr('Aktiv für alle im Haushalt')
-              : tr('Nicht aktiv. Alles bleibt lesbar.')
-          }
-          onPress={() => router.push('/plus')}
-        />
-      </ListGroup>
-
       <ListGroup title={tr('Darstellung')}>
         <ListRow
           icon="chat"
@@ -163,6 +161,18 @@ export default function Settings() {
         )}
       </ListGroup>
 
+      <SectionLabel>{tr('Datenschutz')}</SectionLabel>
+      <Card>
+        <ToggleRow
+          label={tr('Anonyme Nutzungsstatistik')}
+          description={tr('Hilft uns, die App zu verbessern. Ohne Inhalte: keine Ämtli-Titel, Kommentare oder Beträge.')}
+          value={profile.analytics_consent === true}
+          onChange={(v) => save({ analytics_consent: v })}
+        />
+      </Card>
+      <ErrorText>{error}</ErrorText>
+
+
       <ListGroup title={tr('Konto')}>
         <ListRow icon="download" title={tr('Daten exportieren')} onPress={() => router.push('/export')} />
         <ListRow icon="logout" title={tr('Abmelden')} onPress={() => supabase.auth.signOut()} />
@@ -173,5 +183,14 @@ export default function Settings() {
         <ListRow icon="trash" tone="danger" title={tr('Konto löschen')} onPress={() => router.push('/delete-account')} />
       </ListGroup>
     </Screen>
+  );
+}
+
+/** Abschnittsname wie bei ListGroup, für Karten mit Schaltern. */
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <ThemedText type="smallBold" themeColor="textSecondary" style={{ paddingHorizontal: Spacing.one, marginBottom: -Spacing.one }}>
+      {children}
+    </ThemedText>
   );
 }

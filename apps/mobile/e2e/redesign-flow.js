@@ -74,11 +74,11 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   ok(created && created.assignee_id === 'm-anna' && created.repeat_unit === 'day' && created.repeat_every === 3, 'Gespeichert mit mir als Person, alle 3 Tage');
   await page.goto('http://127.0.0.1:8081/'); await page.waitForTimeout(2000);
 
-  // Plus auf Einkauf: Eingabefeld
+  // Einkauf: eigenes Eingabefeld, kein schwebender Plus
   await page.getByRole('button', { name: /^Einkauf:/ }).click();
   await page.waitForTimeout(1000);
-  await page.getByRole('button', { name: 'Neu hinzufügen' }).click();
-  ok(await page.evaluate(() => document.activeElement?.getAttribute('placeholder')?.startsWith('Milch')), 'Plus auf Einkauf setzt den Cursor ins Eingabefeld');
+  ok((await page.getByRole('button', { name: 'Neu hinzufügen' }).count()) === 0, 'Einkauf: kein zweiter Plus neben dem Eingabefeld');
+  await page.getByPlaceholder(/^Milch/).click();
   await page.keyboard.type('Butter, Käse');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1000);
