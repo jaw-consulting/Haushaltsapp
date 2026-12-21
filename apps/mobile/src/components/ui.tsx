@@ -17,9 +17,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icons';
-import { ThemedText } from '@/components/themed-text';
-import { ThemeToggle } from '@/components/theme-toggle';
-import { Colors, Spacing, TouchTarget, WideBreakpoint } from '@/constants/theme';
+import { fontFor, ThemedText } from '@/components/themed-text';
+import { Colors, PageInset, Radius, Spacing, TouchTarget, WideBreakpoint } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -38,7 +37,7 @@ export function useElevation(): ViewStyle {
   const theme = useTheme();
   return dark
     ? { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }
-    : { boxShadow: '0 1px 2px rgba(20,24,30,0.06), 0 4px 14px rgba(20,24,30,0.05)' };
+    : { boxShadow: '0 1px 2px rgba(28,27,25,0.05), 0 6px 18px rgba(28,27,25,0.05)' };
 }
 
 /** Formulare und Unterseiten: eine schmale, gut lesbare Spalte. */
@@ -80,12 +79,12 @@ export function TabScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={wide ? ['top', 'right'] : ['top', 'left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: Spacing.five }}>
-          <View style={[styles.tabContent, { paddingHorizontal: wide ? Spacing.five : Spacing.three }]}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: wide ? Spacing.five : 112 }}>
+          <View style={[styles.tabContent, { paddingHorizontal: wide ? Spacing.five : PageInset }]}>
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
                 {subtitle ? (
-                  <ThemedText type="small" themeColor="textSecondary">
+                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 15 }}>
                     {subtitle}
                   </ThemedText>
                 ) : null}
@@ -94,7 +93,6 @@ export function TabScreen({
                 </ThemedText>
               </View>
               {right}
-              <ThemeToggle />
             </View>
             {children}
           </View>
@@ -146,10 +144,12 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const theme = useTheme();
   return (
     <View style={{ gap: Spacing.one }}>
-      <ThemedText type="smallBold">{label}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={{ fontWeight: 600 }}>
+        {label}
+      </ThemedText>
       <TextInput
-        placeholderTextColor={theme.textSecondary}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+        placeholderTextColor={theme.textMuted}
+        style={[styles.input, fontFor(500), { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
         accessibilityLabel={label}
         {...props}
       />
@@ -182,15 +182,16 @@ export function Button({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
+        variant === 'primary' ? { minHeight: 56 } : null,
         { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 },
-        variant === 'secondary' ? { borderWidth: 1, borderColor: theme.border } : null,
+        variant === 'secondary' ? { borderWidth: 1.5, borderColor: theme.border } : null,
       ]}>
       {loading ? (
         <ActivityIndicator color={fg} accessibilityLabel={tr('Lädt')} />
       ) : (
         <>
           {icon ? <Icon name={icon} size={20} color={fg} /> : null}
-          <ThemedText style={{ color: fg, fontWeight: 700 }}>{title}</ThemedText>
+          <ThemedText style={{ color: fg, fontWeight: 700, fontSize: 17 }}>{title}</ThemedText>
         </>
       )}
     </Pressable>
@@ -212,9 +213,12 @@ export function ListRow({
   onPress,
   tone = 'default',
   right,
+  leading,
 }: {
   icon?: IconName;
   emoji?: string;
+  /** Eigenes Element links, z. B. ein Avatar (spec 20, D2) */
+  leading?: ReactNode;
   title: string;
   hint?: string;
   onPress?: () => void;
@@ -230,13 +234,14 @@ export function ListRow({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={hint ? `${title}, ${hint}` : title}
       style={({ pressed }) => [styles.listRow, { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' }]}>
-      {icon || emoji ? (
-        <View style={[styles.rowIcon, { backgroundColor: tone === 'danger' ? 'transparent' : theme.accentSoft }]}>
+      {leading ?? null}
+      {!leading && (icon || emoji) ? (
+        <View style={[styles.rowIcon, { backgroundColor: tone === 'danger' ? 'transparent' : emoji ? theme.backgroundSelected : theme.accentSoft }]}>
           {icon ? <Icon name={icon} size={20} color={tone === 'danger' ? theme.danger : theme.accent} /> : <ThemedText>{emoji}</ThemedText>}
         </View>
       ) : null}
       <View style={{ flex: 1 }}>
-        <ThemedText style={{ color }} numberOfLines={1}>
+        <ThemedText style={{ color, fontWeight: 600 }} numberOfLines={1}>
           {title}
         </ThemedText>
         {hint ? <Hint>{hint}</Hint> : null}
@@ -284,7 +289,14 @@ export function ToggleRow({
 }) {
   const theme = useTheme();
   return (
-    <View style={styles.row}>
+    // Nutzertest M3: die ganze Zeile schaltet, nicht nur der kleine Schalter
+    <Pressable
+      onPress={() => !disabled && onChange(!value)}
+      disabled={disabled}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      accessibilityLabel={label}
+      style={styles.row}>
       <View style={{ flex: 1 }}>
         <ThemedText>{label}</ThemedText>
         {description ? <Hint>{description}</Hint> : null}
@@ -293,10 +305,11 @@ export function ToggleRow({
         value={value}
         onValueChange={onChange}
         disabled={disabled}
-        accessibilityLabel={label}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
         trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
       />
-    </View>
+    </Pressable>
   );
 }
 
@@ -323,22 +336,22 @@ export function HeaderButton({ title, onPress }: { title: string; onPress: () =>
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  tabContent: { gap: Spacing.three, width: '100%', maxWidth: 1100, alignSelf: 'center', paddingTop: Spacing.three },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56, marginBottom: Spacing.one },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: 800, letterSpacing: -0.5 },
-  input: { borderRadius: 14, paddingHorizontal: Spacing.three, paddingVertical: 14, fontSize: 16, borderWidth: 1, minHeight: 50 },
+  tabContent: { gap: 14, width: '100%', maxWidth: 1100, alignSelf: 'center', paddingTop: Spacing.three },
+  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56, marginBottom: Spacing.two },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: 800, letterSpacing: -0.4 },
+  input: { borderRadius: 14, paddingHorizontal: Spacing.three, paddingVertical: 14, fontSize: 17, borderWidth: 1.5, minHeight: 52 },
   button: {
-    borderRadius: 14,
+    borderRadius: Radius.control,
     paddingVertical: 12,
     paddingHorizontal: Spacing.three,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: Spacing.two,
-    minHeight: 50,
+    minHeight: 52,
   },
-  card: { borderRadius: 20, padding: Spacing.three, gap: Spacing.two },
-  group: { borderRadius: 20, overflow: 'hidden' },
+  card: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two },
+  group: { borderRadius: Radius.card, overflow: 'hidden' },
   listRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -347,6 +360,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     minHeight: 60,
   },
-  rowIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 40, height: 40, borderRadius: Radius.tile, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one, minHeight: TouchTarget },
 });

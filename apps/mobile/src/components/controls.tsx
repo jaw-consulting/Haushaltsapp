@@ -28,11 +28,12 @@ export function Chips<K extends string>({
       accessibilityState={{ selected: selected(o.key) }}
       style={[
         styles.chip,
+        // spec 20 (D4): gewählt = helle Tanne mit Rand, keine grüne Vollfläche
         selected(o.key)
-          ? { backgroundColor: theme.accent, borderColor: theme.accent }
+          ? { backgroundColor: theme.accentSoft, borderColor: theme.accent }
           : { backgroundColor: theme.backgroundElement, borderColor: theme.border },
       ]}>
-      <ThemedText type="smallBold" style={{ color: selected(o.key) ? theme.onAccent : theme.text }}>
+      <ThemedText style={{ fontSize: 15, fontWeight: selected(o.key) ? 700 : 600, color: selected(o.key) ? theme.accent : theme.text }}>
         {o.label}
       </ThemedText>
     </Pressable>
@@ -47,7 +48,7 @@ export function Chips<K extends string>({
   return <View style={[styles.chipRow, { flexWrap: 'wrap' }]}>{chips}</View>;
 }
 
-/** Abhaken-Kreis: sichtbar 30 px, Tippfläche 44 px (U2). */
+/** Abhaken-Kreis: sichtbar 28 px, Tippfläche 44 px (U2), Tanne-Rand (spec 20). */
 export function CheckCircle({ checked, onPress, label }: { checked: boolean; onPress: () => void; label: string }) {
   const theme = useTheme();
   return (
@@ -63,11 +64,11 @@ export function CheckCircle({ checked, onPress, label }: { checked: boolean; onP
           style={[
             styles.circle,
             {
-              borderColor: checked || pressed ? theme.accent : theme.textSecondary,
+              borderColor: theme.accent,
               backgroundColor: checked ? theme.accent : pressed ? theme.accentSoft : 'transparent',
             },
           ]}>
-          {checked ? <Icon name="check" size={18} color={theme.onAccent} strokeWidth={3} /> : null}
+          {checked ? <Icon name="check" size={16} color={theme.onAccent} strokeWidth={3} /> : null}
         </View>
       )}
     </Pressable>
@@ -89,6 +90,7 @@ export function Toast({
   /** Weitere Knöpfe, z. B. "Zusammen gemacht" */
   extra?: { label: string; onPress: () => void }[];
 }) {
+  const theme = useTheme();
   const [opacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -102,16 +104,16 @@ export function Toast({
 
   if (!message) return null;
   return (
-    <Animated.View style={[styles.toast, { opacity }]} accessibilityLiveRegion="polite">
-      <ThemedText style={{ color: '#fff', flex: 1 }}>{message}</ThemedText>
+    <Animated.View style={[styles.toast, { opacity, backgroundColor: theme.toast }]} accessibilityLiveRegion="polite">
+      <ThemedText style={{ color: theme.onToast, flex: 1 }}>{message}</ThemedText>
       {(extra ?? []).map((x) => (
         <Pressable key={x.label} onPress={x.onPress} accessibilityRole="button" style={styles.toastAction}>
-          <ThemedText style={{ color: '#7FE0BF', fontWeight: 800 }}>{x.label}</ThemedText>
+          <ThemedText style={{ color: theme.toastAction, fontWeight: 800 }}>{x.label}</ThemedText>
         </Pressable>
       ))}
       {action ? (
         <Pressable onPress={onAction} accessibilityRole="button" style={styles.toastAction}>
-          <ThemedText style={{ color: '#7FE0BF', fontWeight: 800 }}>{action}</ThemedText>
+          <ThemedText style={{ color: theme.toastAction, fontWeight: 800 }}>{action}</ThemedText>
         </Pressable>
       ) : null}
     </Animated.View>
@@ -121,7 +123,7 @@ export function Toast({
 export function SectionTitle({ children, right }: { children: string; right?: ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: Spacing.two, gap: Spacing.two }}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={{ flex: 1, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+      <ThemedText style={{ flex: 1, fontSize: 17, lineHeight: 22, fontWeight: 700 }}>
         {children}
       </ThemedText>
       {right}
@@ -134,11 +136,15 @@ export function ProgressRing({
   value,
   size = 64,
   stroke = 8,
+  color,
+  track,
   children,
 }: {
   value: number;
   size?: number;
   stroke?: number;
+  color?: string;
+  track?: string;
   children?: ReactNode;
 }) {
   const theme = useTheme();
@@ -148,12 +154,12 @@ export function ProgressRing({
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.backgroundSelected} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? theme.backgroundSelected} strokeWidth={stroke} fill="none" />
         <Circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={theme.accent}
+          stroke={color ?? theme.accent}
           strokeWidth={stroke}
           fill="none"
           strokeDasharray={`${c} ${c}`}
@@ -209,9 +215,9 @@ export function GroupHeader({
 
 const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', gap: Spacing.two },
-  chip: { paddingHorizontal: 16, minHeight: TouchTarget, justifyContent: 'center', borderRadius: 999, borderWidth: 1 },
+  chip: { paddingHorizontal: 16, minHeight: TouchTarget, justifyContent: 'center', borderRadius: 999, borderWidth: 1.5 },
   checkHit: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2.5, alignItems: 'center', justifyContent: 'center' },
   toast: {
     position: 'absolute',
     left: Spacing.three,
@@ -219,7 +225,6 @@ const styles = StyleSheet.create({
     bottom: Spacing.three,
     maxWidth: 560,
     alignSelf: 'center',
-    backgroundColor: '#1E2228',
     borderRadius: 16,
     paddingLeft: Spacing.three,
     paddingRight: Spacing.one,
@@ -233,5 +238,46 @@ const styles = StyleSheet.create({
   },
   toastAction: { minHeight: TouchTarget, paddingHorizontal: Spacing.three, justifyContent: 'center' },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 60, paddingVertical: Spacing.one },
-  emoji: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  emoji: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+});
+
+/**
+ * Segment (spec 20, D4): zwei bis drei gleichwertige Ansichten, z. B. Meine/Alle, Woche/Monat.
+ * Ersetzt Pillen-Paare. Das aktive Feld ist hell und leicht erhaben.
+ */
+export function Segment<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: K; label: string }[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View accessibilityRole="tablist" style={[segStyles.track, { backgroundColor: theme.backgroundSelected }]}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => onChange(o.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            style={[
+              segStyles.item,
+              on ? { backgroundColor: theme.backgroundElement, boxShadow: '0 1px 3px rgba(28,27,25,0.12)' } : null,
+            ]}>
+            <ThemedText style={{ fontSize: 15, fontWeight: on ? 700 : 600, color: on ? theme.text : theme.textSecondary }}>{o.label}</ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const segStyles = StyleSheet.create({
+  track: { flexDirection: 'row', borderRadius: 14, padding: 4, gap: 4 },
+  item: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
 });

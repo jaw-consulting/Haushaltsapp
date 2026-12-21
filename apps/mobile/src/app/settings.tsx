@@ -155,7 +155,10 @@ export default function Settings() {
             onPress={() => router.push('/install')}
           />
         ) : null}
-        <ListRow icon="send" title={tr('Kurzbefehle')} hint={tr('App-Symbol, Siri')} onPress={() => router.push('/shortcuts')} />
+        {/* Kurzbefehle gibt es nur in der installierten App, nicht im Browser */}
+        {Platform.OS === 'web' ? null : (
+          <ListRow icon="send" title={tr('Kurzbefehle')} hint={tr('App-Symbol, Siri')} onPress={() => router.push('/shortcuts')} />
+        )}
       </ListGroup>
 
       <ListGroup title={tr('Konto')}>

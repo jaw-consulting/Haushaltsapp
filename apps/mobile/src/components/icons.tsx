@@ -26,7 +26,20 @@ export type IconName =
   | 'sun'
   | 'moon'
   | 'edit'
-  | 'help';
+  | 'help'
+  | 'close'
+  | 'heart'
+  | 'catKitchen'
+  | 'catCleaning'
+  | 'catTidying'
+  | 'catLaundry'
+  | 'catHeating'
+  | 'catGarden'
+  | 'catPets'
+  | 'catChildren'
+  | 'catCar'
+  | 'catFamily'
+  | 'catOther';
 
 /** Schlichte Strich-Icons (24er Raster), überall gleich auf iOS, Android und Web. */
 export function Icon({ name, size = 24, color, strokeWidth = 2 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
@@ -105,4 +118,42 @@ const SHAPES: Record<IconName, (p: P) => React.ReactNode> = {
   trash: (p) => <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" {...p} />,
   list: (p) => <Path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" {...p} />,
   send: (p) => <Path d="M4 12h15M13 6l6 6-6 6" {...p} />,
+  close: (p) => <Path d="M6 6l12 12M18 6 6 18" {...p} />,
+  heart: (p) => <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" {...p} />,
+  // Bereiche (spec 20, D8): gleiche Strich-Sprache wie die Navigation
+  catKitchen: (p) => <Path d="M4 11h16v1.5A7.5 7.5 0 0 1 12.5 20h-1A7.5 7.5 0 0 1 4 12.5zM9 4v3.5M12 3v4.5M15 4v3.5" {...p} />,
+  catCleaning: (p) => <Path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z" {...p} />,
+  catTidying: (p) => (
+    <>
+      <Rect x={4} y={9} width={16} height={11} rx={2} {...p} />
+      <Path d="M8 9V6.5A1.5 1.5 0 0 1 9.5 5h5A1.5 1.5 0 0 1 16 6.5V9M10 13h4" {...p} />
+    </>
+  ),
+  catLaundry: (p) => <Path d="M9 4 4 6.5l1.5 4L8 9.5V20h8V9.5l2.5 1 1.5-4L15 4a3 3 0 0 1-6 0z" {...p} />,
+  catHeating: (p) => <Path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 0-5.5 1-8.5z" {...p} />,
+  catGarden: (p) => <Path d="M12 21v-8M12 13c0-4 3-7 8-7 0 5-3 7-8 7zM12 15c0-3-2.5-5.5-7-5.5 0 4 2.5 5.5 7 5.5z" {...p} />,
+  catPets: (p) => (
+    <>
+      <Circle cx={6} cy={10} r={1.8} {...p} />
+      <Circle cx={10} cy={5.5} r={1.8} {...p} />
+      <Circle cx={14} cy={5.5} r={1.8} {...p} />
+      <Circle cx={18} cy={10} r={1.8} {...p} />
+      <Path d="M8 17c0-3 2-5 4-5s4 2 4 5c0 2-2 2.5-4 2.5S8 19 8 17z" {...p} />
+    </>
+  ),
+  catChildren: (p) => (
+    <>
+      <Circle cx={12} cy={7} r={3} {...p} />
+      <Path d="M6 21v-1a6 6 0 0 1 12 0v1M9 14.5l3 2 3-2" {...p} />
+    </>
+  ),
+  catCar: (p) => (
+    <>
+      <Path d="M4 16v-4l2-5h12l2 5v4zM4 16v2.5M20 16v2.5M4 12h16" {...p} />
+      <Circle cx={7.5} cy={14} r={0.6} {...p} />
+      <Circle cx={16.5} cy={14} r={0.6} {...p} />
+    </>
+  ),
+  catFamily: (p) => <Path d="M4 10h16v4H4zM5.5 14v6h13v-6M12 10v10M12 10c-1.5-3-5-4-5-1.5S10 10 12 10zm0 0c1.5-3 5-4 5-1.5S14 10 12 10z" {...p} />,
+  catOther: (p) => <Path d="M12 3.5 13.8 9l5.7.2-4.5 3.5 1.6 5.5L12 15l-4.6 3.2L9 12.7 4.5 9.2 10.2 9z" {...p} />,
 };

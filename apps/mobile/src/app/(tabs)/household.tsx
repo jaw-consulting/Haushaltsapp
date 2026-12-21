@@ -2,16 +2,13 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ProposalCard, useOpenProposal } from '@/components/share-bits';
-import { ThemedText } from '@/components/themed-text';
 import { ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import { useHousehold } from '@/providers/household';
 
 /** spec 17 V7: "Mehr" hat genau sieben Einträge. Alles andere liegt eine Ebene tiefer. */
 export default function More() {
-  const theme = useTheme();
   const { household, members } = useHousehold();
   const { proposal, reload } = useOpenProposal();
   if (!household) return null;
@@ -48,12 +45,14 @@ export default function More() {
             hint={has('renovation') ? tr('Bau & Umbau, Kosten, Handwerker') : off}
             onPress={() => router.push(has('renovation') ? '/projects' : '/modules')}
           />
+          {household.household_type === 'single' && kids === 0 ? null : (
           <ListRow
             icon="star"
             title={tr('Kinder')}
             hint={kids > 0 ? tr('Kinder-Modus mit Bildern und Sternen') : tr('Kind ohne Login hinzufügen')}
             onPress={() => router.push(kids > 0 ? '/kids' : '/add-person')}
           />
+          )}
           <ListRow
             icon="bell"
             title={tr('Einstellungen')}
@@ -67,9 +66,6 @@ export default function More() {
             onPress={() => router.push('/support')}
           />
         </ListGroup>
-        <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center' }}>
-          {household.name}
-        </ThemedText>
       </View>
     </TabScreen>
   );

@@ -1,3 +1,4 @@
+import { Avatar, usePersonColor } from '@/components/avatar';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -28,6 +29,13 @@ import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /** Alle Zahlen der Kasse, live. Bilanz seit Beginn (null) oder für einen Zeitraum. */
+/** Avatar in der Personenfarbe (spec 20, D2). */
+function MemberAvatar({ id, name }: { id: string; name: string }) {
+  const { members } = useHousehold();
+  const colorOf = usePersonColor(members);
+  return <Avatar name={name} color={colorOf(id)} size={36} />;
+}
+
 export function useKasse(range: { from: string | null; to: string | null } = { from: null, to: null }) {
   const { household } = useHousehold();
   const expenses = useLive<HouseholdExpense>(
@@ -195,7 +203,7 @@ export function KasseSection() {
       {adults.length > 1 ? (
         <ListGroup title={tr('Bilanz')}>
           {adults.map((m) => (
-            <ListRow key={m.id} emoji="🙂" title={m.display_name} hint={personStatus(plan, m.id)} />
+            <ListRow key={m.id} leading={<MemberAvatar id={m.id} name={m.display_name} />} title={m.display_name} hint={personStatus(plan, m.id)} />
           ))}
           <ListRow icon="check" title={tr('Monatsabschluss')} hint={tr('Bilanz, Kategorien, Ausgleich')} onPress={() => router.push('/kasse/month')} />
         </ListGroup>

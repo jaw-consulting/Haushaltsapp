@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Chips } from '@/components/controls';
+import { Avatar, usePersonColor } from '@/components/avatar';
+import { Segment } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
-import { Accent, Button, Card, ErrorText, Hint } from '@/components/ui';
+import { Button, Card, ErrorText, Hint } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
@@ -83,8 +84,8 @@ function monthStart(today: string) {
 
 /** Anteil pro Person in Prozent (Woche oder Monat) neben dem Zielanteil. */
 export function ShareStats({ compact = false }: { compact?: boolean }) {
-  const { household } = useHousehold();
-  const theme = useTheme();
+  const { household, members, me } = useHousehold();
+  const colorOf = usePersonColor(members);
   const [period, setPeriod] = useState<'week' | 'month'>('week');
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const today = isoDate(new Date());
@@ -105,37 +106,38 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
 
   return (
     <Card>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <ThemedText type="smallBold">{tr('Wer macht wie viel?')}</ThemedText>
-        <Chips
-          options={[
-            { key: 'week', label: tr('Woche') },
-            { key: 'month', label: tr('Monat') },
-          ]}
-          value={period}
-          onChange={setPeriod}
-        />
-      </View>
+      <ThemedText type="section">{tr('Wer macht wie viel?')}</ThemedText>
+      <Segment
+        options={[
+          { key: 'week', label: tr('Woche') },
+          { key: 'month', label: tr('Monat') },
+        ]}
+        value={period}
+        onChange={setPeriod}
+      />
       {total === 0 ? <Hint>{period === 'week' ? tr('Diese Woche wurde noch nichts erledigt.') : tr('Diesen Monat wurde noch nichts erledigt.')}</Hint> : null}
+      {total > 0 ? (
+        // spec 20 (D2): ein Balken, aufgeteilt in Personenfarben
+        <View style={{ flexDirection: 'row', height: 14, borderRadius: 7, overflow: 'hidden', gap: 3, marginTop: Spacing.one }} accessible={false}>
+          {rows
+            .filter((r) => Number(r.actual_share ?? 0) > 0)
+            .map((r) => (
+              <View key={r.member_id} style={{ flex: Number(r.actual_share ?? 0), backgroundColor: colorOf(r.member_id) }} />
+            ))}
+        </View>
+      ) : null}
       {total > 0 &&
         rows.map((r) => {
           const actual = Math.round(Number(r.actual_share ?? 0) * 100);
           const target = Math.round(Number(r.expected_share ?? 0) * 100);
           return (
-            <View key={r.member_id} style={{ gap: Spacing.one, paddingVertical: Spacing.one }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <ThemedText>{r.display_name}</ThemedText>
-                <ThemedText type="smallBold">{`${actual} %`}</ThemedText>
+            <View key={r.member_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 }}>
+              <Avatar name={r.display_name} color={colorOf(r.member_id)} size={36} />
+              <View style={{ flex: 1 }}>
+                <ThemedText style={{ fontWeight: 700 }}>{r.member_id === me?.id ? tr('{0} (du)', r.display_name) : r.display_name}</ThemedText>
+                <Hint>{tr('{0} erledigt · Ziel {1} %', r.done, target)}</Hint>
               </View>
-              <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.backgroundSelected }}>
-                <View style={{ width: `${actual}%`, height: 10, borderRadius: 5, backgroundColor: Accent }} />
-                <View
-                  accessibilityRole="image"
-                  accessibilityLabel={tr('Ziel {0} Prozent', target)}
-                  style={{ position: 'absolute', left: `${target}%`, top: -3, width: 2, height: 16, backgroundColor: theme.text }}
-                />
-              </View>
-              <Hint>{tr('{0} erledigt · Ziel {1} %', r.done, target)}</Hint>
+              <ThemedText style={{ fontSize: 20, fontWeight: 800, fontVariant: ['tabular-nums'] }}>{`${actual} %`}</ThemedText>
             </View>
           );
         })}
@@ -154,7 +156,6 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
   );
 }
 
-const MEMBER_COLORS = ['#14916F', '#E08A00', '#5B6CF0', '#D2423B', '#8E5BD6', '#2F9BC1'];
 type CategoryRow = { category: Category; member_id: string | null; points: number; done: number };
 
 /** H4: Wer trägt in welchem Bereich wie viel bei (z. B. Küche: Anna 70 %, Ben 30 %). Eingeklappt. */
@@ -175,7 +176,7 @@ export function CategoryBreakdown({ from, to }: { from: string; to: string }) {
     };
   }, [household, open, from, to]);
 
-  const color = (id: string | null) => MEMBER_COLORS[Math.max(0, members.findIndex((m) => m.id === id)) % MEMBER_COLORS.length];
+  const color = usePersonColor(members);
   const groups = CATEGORIES.map((c) => {
     const items = rows.filter((r) => r.category === c.key && r.points > 0);
     const sum = items.reduce((a, r) => a + r.points, 0);
