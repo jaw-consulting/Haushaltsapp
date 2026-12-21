@@ -6,7 +6,7 @@ import { searchLibrary } from './library';
 import type { Category } from './tasks';
 
 const BY_WORD: [RegExp, Category][] = [
-  [/geschirr|abwasch|spülmaschine|kochen|znacht|zmittag|zmorge|znüni|kühlschrank|backofen|küche/i, 'kitchen'],
+  [/geschirr|abwasch|spülmaschine|kochen|znacht|zmittag|zmorge|znüni|kühlschrank|backofen|küche|tisch decken|tisch abräumen|abtrocknen/i, 'kitchen'],
   [/wäsche|waschen|bügeln|tumbler|aufhängen|zusammenlegen/i, 'laundry'],
   [/putzen|staubsaugen|saugen|wischen|fegen|staub|fenster|bad\b|wc|toilette|dusche/i, 'cleaning'],
   [/aufräumen|ordnung|ausmisten|spielsachen|versorgen/i, 'tidying'],

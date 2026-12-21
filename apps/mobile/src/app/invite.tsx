@@ -8,12 +8,12 @@ import { tr } from '@/i18n';
 import { Button, Card, ErrorText, Field, Hint, Loading, Screen } from '@/components/ui';
 import { shareUrl } from '@/lib/auth-links';
 import { friendlyError } from '@/lib/errors';
-import { daysLeft, invitePath } from '@/lib/invite';
+import { daysLeft, inviteSharePath } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
 export default function Invite() {
-  const { household, members } = useHousehold();
+  const { household, members, me } = useHousehold();
   // S1: persönliche Einladung übernimmt eine Person ohne Login mitsamt Verlauf
   const { memberId } = useLocalSearchParams<{ memberId?: string }>();
   const person = memberId ? members.find((m) => m.id === memberId) : undefined;
@@ -65,7 +65,7 @@ export default function Invite() {
   }
   if (!invite) return <Loading />;
 
-  const link = shareUrl(invitePath(invite.token));
+  const link = shareUrl(inviteSharePath(invite.token, household!.name, me?.display_name));
   const message = person
     ? tr('Hallo {0}, hier ist dein Zugang zu unserem Haushalt «{1}». Öffne den Link, erstelle ein Konto und du bist dabei: {2}', person.display_name, household!.name, link)
     : tr('Tritt unserem Haushalt «{0}» bei. Öffne den Link, erstelle ein Konto und du bist dabei: {1}', household!.name, link);
