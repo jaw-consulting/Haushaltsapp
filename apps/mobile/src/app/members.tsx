@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { Avatar, usePersonColor } from '@/components/avatar';
 import { useLevels } from '@/components/level-bits';
 import { ListGroup, ListRow, Screen } from '@/components/ui';
 import { tr } from '@/i18n';
@@ -9,13 +10,14 @@ import { useHousehold } from '@/providers/household';
 export default function Members() {
   const { members, me, isAdmin } = useHousehold();
   const levels = useLevels();
+  const colorOf = usePersonColor(members);
   return (
     <Screen>
       <ListGroup title={tr('Mitglieder ({0})', members.length)}>
         {members.map((m) => (
           <ListRow
             key={m.id}
-            emoji={m.user_id ? '🙂' : '🧒'}
+            leading={<Avatar name={m.display_name} color={colorOf(m.id)} size={40} />}
             title={m.id === me?.id ? tr('{0} (du)', m.display_name) : m.display_name}
             hint={[
               m.role === 'admin' ? tr('Admin') : m.user_id ? tr('Mitglied') : tr('ohne Login'),

@@ -13,7 +13,7 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import { TASK_COLUMNS, type Task } from '@/lib/supabase';
-import { CATEGORIES, CATEGORY_META } from '@/lib/tasks';
+import { CATEGORIES } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /** spec 17 V5: Ämtli eines Mitglieds (zuständig oder gemeinsam dabei); 'open' = niemand zuständig. */
@@ -110,7 +110,7 @@ export default function TasksTab() {
 
         {groups.map((g) => (
           <View key={g.key} style={{ gap: Spacing.one }}>
-            <SectionTitle>{`${CATEGORY_META[g.key].icon}  ${g.label} (${g.items.length})`}</SectionTitle>
+            <SectionTitle>{`${g.label} (${g.items.length})`}</SectionTitle>
             <Card style={{ paddingVertical: 0, overflow: 'hidden' }}>
               {g.items.map((t, i) => (
                 <View

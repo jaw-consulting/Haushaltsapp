@@ -131,7 +131,7 @@ export default function TabsLayout() {
             accessibilityRole="menu">
             <MenuItem icon="plus" label={tr('Neues Ämtli')} onPress={() => go('/task/edit')} />
             <MenuItem icon="check" label={tr('Erledigt eintragen')} onPress={() => go('/log-done')} />
-            <MenuItem emoji="💚" label={tr('Danke sagen')} onPress={() => go('/thanks')} />
+            <MenuItem icon="heart" label={tr('Danke sagen')} onPress={() => go('/thanks')} />
           </View>
         </Pressable>
       </Modal>
@@ -166,9 +166,9 @@ function TabButton({ icon, label, wide, compact, isFocused, forceFocused, ...pro
         { opacity: pressed ? 0.7 : 1 },
       ]}>
       <View style={[styles.iconPill, { backgroundColor: focused ? theme.accentSoft : 'transparent' }]}>
-        <Icon name={icon} size={24} color={color} strokeWidth={focused ? 2.4 : 2} />
+        <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.3 : 2} />
       </View>
-      <ThemedText style={[styles.label, { color, fontWeight: focused ? 800 : 600 }]} numberOfLines={1}>
+      <ThemedText style={[styles.label, { color, fontWeight: focused ? 700 : 600 }]} numberOfLines={1}>
         {label}
       </ThemedText>
     </Pressable>
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, lineHeight: 16 },
   hidden: { display: 'none' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
-  menu: { position: 'absolute', minWidth: 240, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.two, gap: 2 },
+  menu: { position: 'absolute', minWidth: 240, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.two, gap: 2 },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -252,12 +252,12 @@ const styles = StyleSheet.create({
   plusWrap: { width: 72, alignItems: 'center', justifyContent: 'center' },
   railPlusWrap: { marginBottom: Spacing.three },
   plus: {
-    width: 56,
-    height: 56,
+    width: 58,
+    height: 58,
     minWidth: TouchTarget,
-    borderRadius: 18,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 4px 12px rgba(20,145,111,0.35)',
+    boxShadow: '0 6px 16px rgba(18,105,79,0.32)',
   },
 });
