@@ -17,7 +17,7 @@ const SIZES = {
   tablet: { ...devices['iPad (gen 7)'] },
 };
 const ALL_ROUTES = [
-  ['heute', '/'], ['aemtli-liste', '/tasks'], ['einkauf', '/shopping'], ['mehr', '/household'],
+  ['heute', '/'], ['aemtli-liste', '/tasks'], ['einkauf', '/shopping'], ['finanzen', '/savings'],
   ['finanzen', '/savings'], ['sparziele', '/savings?tab=goals'], ['projekte', '/projects'],
   ['statistik', '/stats'], ['mitglieder', '/members'], ['hilfe', '/support'], ['schnell-runde', '/quick-round'], ['team', '/team'], ['woche', '/week'],
   ['ausgabe', '/kasse/expense'], ['einzahlung', '/kasse/plan'], ['monat', '/kasse/month'], ['dauer', '/kasse/recurring'],

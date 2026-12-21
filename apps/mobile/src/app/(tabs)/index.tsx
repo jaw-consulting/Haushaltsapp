@@ -151,7 +151,6 @@ export default function Start() {
   );
 
   const activeProjects = projects.rows.filter((p) => p.status !== 'done').length;
-  const myLevel = me ? levels.of(me.id) : null;
   const tiles: TileProps[] = [
     {
       icon: 'catCleaning',
@@ -208,7 +207,7 @@ export default function Start() {
       icon: 'chart',
       tint: 'laundry',
       title: tr('Statistik'),
-      caption: myLevel ? myLevel.name : tr('Wer macht wie viel'),
+      caption: tr('Wer macht wie viel'),
       onPress: () => router.push('/stats'),
     },
   ];

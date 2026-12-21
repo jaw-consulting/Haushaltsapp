@@ -13,9 +13,10 @@ const APP = 'http://127.0.0.1:8081';
   const V = (t, o) => page.getByText(t, o).locator('visible=true').first();
   const body = () => page.locator('body').innerText();
 
-  await page.goto(APP + '/household'); await page.waitForTimeout(2500);
-  ok(await V('Haushaltskasse und Sparziele').isVisible(), 'Mehr: Modul heisst «Finanzen»');
-  await V('Haushaltskasse und Sparziele').click(); await page.waitForTimeout(2000);
+  await page.goto(APP + '/'); await page.waitForTimeout(2500);
+  const tile = page.getByRole('button', { name: /^Finanzen:/ });
+  ok(await tile.isVisible(), 'Start: Kachel heisst «Finanzen»');
+  await tile.click(); await page.waitForTimeout(2000);
   ok(await V('Kassenstand').isVisible() && /CHF 0\.00/.test(await body()), 'Finanzen öffnet die Kasse mit Kassenstand CHF 0.00');
 
   // K1: Einzahlung nach Anteil 60/40
