@@ -24,7 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Task } from '@/lib/supabase';
 import { TASK_COLUMNS } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
-import { forPerson } from '@/lib/today';
+import { forPerson, inWeekList } from '@/lib/today';
 import { useHousehold } from '@/providers/household';
 
 const DAYS = [tr('Sonntag'), tr('Montag'), tr('Dienstag'), tr('Mittwoch'), tr('Donnerstag'), tr('Freitag'), tr('Samstag')];
@@ -113,7 +113,7 @@ export default function Today() {
     const shown = who === 'me' && me && !single ? tasks.rows.filter((t) => forPerson(t, me.id)) : tasks.rows;
     const sorted = [...shown].sort(byDue);
     const todayList = sorted.filter((t) => t.due_on && t.due_on <= today);
-    const week = sorted.filter((t) => t.due_on && t.due_on > today);
+    const week = sorted.filter((t) => inWeekList(t, today));
     const days: { day: string; items: Task[] }[] = [];
     for (const t of week) {
       const last = days[days.length - 1];

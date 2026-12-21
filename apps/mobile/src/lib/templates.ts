@@ -55,6 +55,7 @@ export function buildTaskRows(
       effort: t.effort,
       repeat_unit: t.repeat_unit,
       repeat_every: t.repeat_every,
+      repeat_weekdays: t.repeat_unit === 'week' && t.weekdays?.length ? t.weekdays : [],
       season_months: t.season && t.season.length ? t.season : null,
       due_on: firstDue(t, i, today),
     };

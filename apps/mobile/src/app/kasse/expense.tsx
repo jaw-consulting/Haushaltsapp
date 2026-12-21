@@ -13,7 +13,8 @@ import { friendlyError } from '@/lib/errors';
 import { CASH_CATEGORIES, categoryInfo, money2, previewShares, SPLIT_MODES, type CashCategory, type SplitMode } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { canScanReceipts, scanReceipt } from '@/lib/receipt-scan';
-import { supabase, HOUSEHOLD_EXPENSE_COLUMNS, type ExpenseShare, type HouseholdExpense } from '@/lib/supabase';
+import { supabase, CASH_PLAN_COLUMNS, HOUSEHOLD_EXPENSE_COLUMNS, type CashPlan, type ExpenseShare, type HouseholdExpense } from '@/lib/supabase';
+import { useLive } from '@/hooks/use-live';
 import { isoDate } from '@/lib/tasks';
 import { clearDraft, draftHasContent, readDraft, writeDraft } from '@/lib/expense-draft';
 import { pendingPhoto, pickFile, removeReceipt, signedUrl, takePhoto, uploadReceipt, type PickedFile } from '@/lib/upload';
@@ -33,7 +34,13 @@ export default function ExpenseScreen() {
   const [title, setTitle] = useState(saved?.title ?? params.title ?? '');
   const [category, setCategory] = useState<CashCategory>((saved?.category ?? params.category ?? 'groceries') as CashCategory);
   const [spentOn, setSpentOn] = useState(saved?.spentOn ?? isoDate(new Date()));
-  const [paidBy, setPaidBy] = useState<string>(saved?.paidBy ?? KASSE);
+  // Nutzertest M9: Standard ist «du»; die Kasse erscheint nur, wenn jemand eine monatliche Einzahlung festgelegt hat
+  // Wer eine Kasse mit Einzahlungen führt, zahlt meist aus der Kasse; sonst bezahlt man selbst.
+  const plans = useLive<CashPlan>('cash_plans', CASH_PLAN_COLUMNS);
+  const planned = plans.rows.some((p) => Number(p.amount) > 0);
+  const [chosenPaidBy, setPaidBy] = useState<string | null>(saved?.paidBy ?? null);
+  const paidBy = chosenPaidBy ?? (planned ? KASSE : (me?.id ?? KASSE));
+  const hasKasse = planned || paidBy === KASSE;
   const [forWhom, setForWhom] = useState<string[]>(saved?.forWhom ?? adults.map((m) => m.id));
   const [mode, setMode] = useState<SplitMode>((saved?.mode ?? 'equal') as SplitMode);
   const [values, setValues] = useState<Record<string, string>>(saved?.values ?? {});
@@ -227,7 +234,7 @@ export default function ExpenseScreen() {
       <SectionTitle>{tr('Bezahlt von')}</SectionTitle>
       <Chips
         options={[
-          { key: KASSE, label: tr('💰 Kasse') },
+          ...(hasKasse ? [{ key: KASSE, label: tr('💰 Kasse') }] : []),
           ...adults.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('{0} (du)', m.display_name) : m.display_name })),
         ]}
         value={paidBy}
