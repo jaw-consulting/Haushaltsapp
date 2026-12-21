@@ -59,6 +59,7 @@ const APP = 'http://127.0.0.1:8081';
 
   // Kind: Lia meldet, Ben bestätigt
   await go(anna, '/kids/m-lia');
+  await anna.getByRole('button', { name: 'Kinderzimmer aufräumen', exact: true }).locator('visible=true').click(); await anna.waitForTimeout(500);
   await anna.getByRole('button', { name: 'Kinderzimmer aufräumen ist fertig' }).locator('visible=true').click(); await anna.waitForTimeout(1200);
   await go(ben, '/');
   ok(await V(ben, /von Kindern gemeldet/).isVisible(), 'Ben sieht die Meldung von Lia auf Heute');

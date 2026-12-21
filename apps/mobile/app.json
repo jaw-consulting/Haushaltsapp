@@ -38,6 +38,14 @@
       "expo-sqlite",
       "expo-notifications",
       [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "cameraPermission": "Die Kamera wird gebraucht, um Rechnungen und Offerten zu fotografieren.",
