@@ -32,6 +32,9 @@ const spy = () => {
   const t0 = db.tasks.find((t) => t.id === 't12');
   db.tasks.push({ ...t0, id: 'k1', title: 'Tisch decken', category: 'other', effort: 'm' }, { ...t0, id: 'k2', title: 'Katze füttern', category: 'pets' });
   db.kid_rewards.push({ id: 'r1', household_id: 'hh-1', member_id: null, title: 'Glace', emoji: '🍦', stars: 10, archived_at: null });
+  // T9: Wochenziel 6 Punkte mit Belohnung; diese Woche schon 3 Punkte im Haushalt
+  db.team_goals.push({ household_id: 'hh-1', weekly_points: 6, reward: 'Pizza-Abend' });
+  db.completions = [{ id: 'w1', household_id: 'hh-1', task_id: 't9', member_id: 'm-ben', points: 3, completed_at: new Date().toISOString() }];
   const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -59,6 +62,11 @@ const spy = () => {
   await B('Katze streicheln').click(); await page.waitForTimeout(300);
   ok((await sounds()).join() === 'cat', 'T2: Streicheln macht ein Geräusch');
   await page.waitForTimeout(1000); await shot('2-kinderansicht');
+
+  // T9: Familienziel
+  await B('Alle zusammen für: Pizza-Abend, 50 %').click(); await page.waitForTimeout(300);
+  ok((await spoken()).includes('Alle zusammen für: Pizza-Abend'), 'T9: Familienziel zeigt 50 % und wird vorgelesen');
+  await shot('9-familienziel');
 
   // T5/T3: Ämtli antippen liest vor und fragt, erst der grüne Knopf meldet
   await B('Tisch decken').click(); await page.waitForTimeout(600);
