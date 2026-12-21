@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Chips } from '@/components/controls';
+import { Segment as SegmentControl } from '@/components/controls';
 import { AutoSection } from '@/components/auto-bits';
 import { KasseSection } from '@/components/kasse-bits';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
@@ -18,7 +18,7 @@ import { celebrationText, recentMilestones } from '@/lib/savings';
 import { supabase, GOAL_COLUMNS, type SavingsGoal, type SavingsMilestone, type SavingsSummary } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
-type Segment = 'kasse' | 'goals' | 'auto';
+type Area = 'kasse' | 'goals' | 'auto';
 
 /** Auftrag 14/21: Bereich "Finanzen" mit Haushaltskasse und Fixkosten (gratis), Sparzielen (Plus) und Auto. */
 export default function Finance() {
@@ -27,7 +27,7 @@ export default function Finance() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const money = !!household?.enabled_modules.includes('savings');
   const car = !!household?.enabled_modules.includes('car');
-  const options: { key: Segment; label: string }[] = [
+  const options: { key: Area; label: string }[] = [
     ...(money
       ? [
           { key: 'kasse' as const, label: tr('Haushaltskasse') },
@@ -36,8 +36,8 @@ export default function Finance() {
       : []),
     ...(car ? [{ key: 'auto' as const, label: tr('Auto') }] : []),
   ];
-  const [picked, setSegment] = useState<Segment>(tab === 'goals' || tab === 'auto' ? tab : 'kasse');
-  const segment: Segment = options.some((o) => o.key === picked) ? picked : (options[0]?.key ?? 'kasse');
+  const [picked, setSegment] = useState<Area>(tab === 'goals' || tab === 'auto' ? tab : 'kasse');
+  const segment: Area = options.some((o) => o.key === picked) ? picked : (options[0]?.key ?? 'kasse');
   // Plus-Knopf der Navigation legt hier ein neues Element an
   useFocusEffect(
     useCallback(() => {
@@ -54,7 +54,7 @@ export default function Finance() {
   );
   return (
     <TabScreen title={tr('Finanzen')}>
-      {options.length > 1 ? <Chips options={options} value={segment} onChange={setSegment} /> : null}
+      {options.length > 1 ? <SegmentControl options={options} value={segment} onChange={setSegment} /> : null}
       {segment === 'kasse' ? <KasseSection /> : segment === 'auto' ? <AutoSection /> : <Goals />}
       <View style={{ height: Spacing.four }} />
     </TabScreen>

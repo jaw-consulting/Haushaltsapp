@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { tr } from '@/i18n';
 
-import { Chips, SectionTitle } from '@/components/controls';
+import { SectionTitle, Segment } from '@/components/controls';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { Button, ErrorText, Hint, Screen } from '@/components/ui';
 import { exportCsv, exportHtml, periodTitle, type Vehicle, type VehicleCost, type VehicleTrip } from '@/lib/auto';
@@ -65,7 +65,7 @@ export default function AutoExport() {
       <Stack.Screen options={{ title: tr('Export für Steuern') }} />
       <PlusNotice />
       <SectionTitle>{tr('Zeitraum')}</SectionTitle>
-      <Chips
+      <Segment
         options={[
           { key: 'year', label: tr('Jahr {0}', month.slice(0, 4)) },
           { key: 'month', label: periodTitle('month', month) },
@@ -74,7 +74,7 @@ export default function AutoExport() {
         onChange={setPeriod}
       />
       <SectionTitle>{tr('Welche Einträge?')}</SectionTitle>
-      <Chips
+      <Segment
         options={[
           { key: 'business', label: tr('Nur geschäftlich') },
           { key: 'all', label: tr('Alles') },

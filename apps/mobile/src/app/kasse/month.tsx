@@ -148,11 +148,11 @@ export default function MonthScreen() {
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <ThemedText type="small">{tr('🏠 Fixkosten')}</ThemedText>
+          <ThemedText type="small">{tr('Fixkosten')}</ThemedText>
           <ThemedText type="smallBold">{money2(split.fixed)}</ThemedText>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <ThemedText type="small">{tr('🛒 Einkauf & Variables')}</ThemedText>
+          <ThemedText type="small">{tr('Einkauf & Variables')}</ThemedText>
           <ThemedText type="smallBold">{money2(split.variable)}</ThemedText>
         </View>
       </Card>

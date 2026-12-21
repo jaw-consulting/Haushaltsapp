@@ -6,8 +6,10 @@ import { tr } from '@/i18n';
 import { Chips } from '@/components/controls';
 import { usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Accent, Button, Card, Hint, ListGroup, ListRow } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Icon } from '@/components/icons';
+import { Button, Card, Hint, ListGroup, ListRow } from '@/components/ui';
+import { areaColor, Radius, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -16,7 +18,6 @@ import {
   canFuel,
   consumption,
   DRIVES,
-  kindEmoji,
   kindLabel,
   monthSummary,
   rappenPerKwh,
@@ -27,12 +28,16 @@ import {
 } from '@/lib/auto';
 import { formatDayShort } from '@/lib/format';
 import { addMonths, money2, monthLabel, monthStart } from '@/lib/kasse';
+import { useHousehold } from '@/providers/household';
 import { VEHICLE_COLUMNS, VEHICLE_COST_COLUMNS, VEHICLE_TRIP_COLUMNS } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
 
 /** Auftrag 21 (spec 19): Bereich "Auto" in Finanzen. M4 Monatsübersicht pro Fahrzeug. */
 export function AutoSection() {
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
+  const area = areaColor('vehicle', dark);
+  const { household } = useHousehold();
   const plus = usePlus();
   const thisMonth = monthStart(isoDate(new Date()));
   const [month, setMonth] = useState(thisMonth);
@@ -70,7 +75,10 @@ export function AutoSection() {
     return (
       <View style={{ gap: Spacing.three }}>
         <Card>
-          <ThemedText type="smallBold">{tr('🚗 Autokosten im Griff')}</ThemedText>
+          <View style={{ width: 64, height: 64, borderRadius: Radius.tile, backgroundColor: area.bg, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="catCar" size={32} color={area.fg} />
+          </View>
+          <ThemedText type="smallBold">{tr('Autokosten im Griff')}</ThemedText>
           <Hint>
             {tr(
               'Budget pro Monat, Laden zuhause und auswärts, Tanken, Service, Versicherung. Belege fotografieren und fürs Steueramt oder die Spesen exportieren.',
@@ -83,7 +91,7 @@ export function AutoSection() {
     );
   }
 
-  const barColor = budget?.level === 'over' ? theme.danger : budget?.level === 'warn' ? theme.warning : Accent;
+  const barColor = budget?.level === 'over' ? theme.overdue : budget?.level === 'warn' ? theme.joy : theme.accent;
   const monthRows = rows.filter((c) => c.spent_on.slice(0, 7) === month.slice(0, 7));
   const monthTrips = tripRows.filter((t) => t.trip_on.slice(0, 7) === month.slice(0, 7));
   const drive = DRIVES.find((d) => d.key === vehicle.drive);
@@ -93,8 +101,8 @@ export function AutoSection() {
       <Chips
         scroll
         options={[
-          ...vehicles.rows.map((v) => ({ key: v.id, label: `${DRIVES.find((d) => d.key === v.drive)?.emoji ?? '🚗'} ${v.name}` })),
-          { key: '+', label: tr('＋ Fahrzeug') },
+          ...vehicles.rows.map((v) => ({ key: v.id, label: v.name })),
+          { key: '+', label: tr('+ Fahrzeug') },
         ]}
         value={vehicle.id}
         onChange={(k) => (k === '+' ? router.push('/auto/vehicle') : setVehicleId(k))}
@@ -109,8 +117,8 @@ export function AutoSection() {
       </View>
 
       <Card>
-        <Hint>{tr('{0} · ausgegeben', `${drive?.emoji ?? '🚗'} ${vehicle.name}`)}</Hint>
-        <ThemedText style={{ fontSize: 34, lineHeight: 42, fontWeight: 800 }} accessibilityLabel={tr('Ausgegeben {0}', money2(sum.total))}>
+        <Hint>{tr('{0} · ausgegeben', `${vehicle.name} · ${drive?.label ?? ''}`)}</Hint>
+        <ThemedText style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, fontVariant: ['tabular-nums'] }} accessibilityLabel={tr('Ausgegeben {0}', money2(sum.total))}>
           {money2(sum.total)}
         </ThemedText>
         {budget ? (
@@ -133,7 +141,7 @@ export function AutoSection() {
 
       {canCharge(vehicle.drive) ? (
         <Card>
-          <ThemedText type="smallBold">{tr('🔌 Laden {0}', monthLabel(month))}</ThemedText>
+          <ThemedText type="smallBold">{tr('Laden {0}', monthLabel(month))}</ThemedText>
           <ChargeLine label={tr('Zuhause')} t={sum.home} />
           <ChargeLine label={tr('Auswärts')} t={sum.away} />
           {sum.home.kwh + sum.away.kwh > 0 ? (
@@ -151,7 +159,7 @@ export function AutoSection() {
       ) : null}
       {canFuel(vehicle.drive) && (sum.liters > 0 || per100) ? (
         <Card>
-          <ThemedText type="smallBold">{tr('⛽ Tanken {0}', monthLabel(month))}</ThemedText>
+          <ThemedText type="smallBold">{tr('Tanken {0}', monthLabel(month))}</ThemedText>
           {sum.liters > 0 ? <Hint>{tr('{0} Liter', sum.liters)}</Hint> : null}
           {per100 ? <Hint>{tr('Verbrauch Ø {0} l/100 km', per100.per100)}</Hint> : null}
         </Card>
@@ -160,7 +168,7 @@ export function AutoSection() {
       {sum.byKind.length ? (
         <ListGroup title={tr('Nach Art')}>
           {sum.byKind.map((k) => (
-            <ListRow key={k.key} emoji={k.emoji} title={k.label} right={<ThemedText type="smallBold">{money2(k.amount)}</ThemedText>} />
+            <ListRow key={k.key} icon="catCar" tint="vehicle" title={k.label} right={<ThemedText type="smallBold">{money2(k.amount)}</ThemedText>} />
           ))}
         </ListGroup>
       ) : null}
@@ -172,7 +180,8 @@ export function AutoSection() {
         {monthRows.map((c) => (
           <ListRow
             key={c.id}
-            emoji={kindEmoji(c.kind, c)}
+            icon="catCar"
+            tint="vehicle"
             title={kindLabel(c.kind, c)}
             hint={[
               formatDayShort(c.spent_on),
@@ -200,7 +209,8 @@ export function AutoSection() {
         {monthTrips.map((t) => (
           <ListRow
             key={t.id}
-            emoji={t.business ? '💼' : '🚗'}
+            icon="list"
+            tint="vehicle"
             title={t.purpose}
             hint={formatDayShort(t.trip_on)}
             right={<ThemedText type="smallBold">{`${Number(t.km).toFixed(1)} km`}</ThemedText>}
@@ -216,6 +226,9 @@ export function AutoSection() {
           hint={tr('Monat oder Jahr, als Excel (CSV) oder PDF')}
           onPress={plus.withPlus(() => router.push({ pathname: '/auto/export', params: { month } }))}
         />
+        {household?.enabled_modules.includes('renovation') ? (
+          <ListRow icon="hammer" tint="vehicle" title={tr('Umbau oder Ausbau planen?')} hint={tr('In den Projekten, z. B. Camper-Ausbau')} onPress={() => router.push('/projects')} />
+        ) : null}
         <ListRow
           icon="edit"
           title={tr('Fahrzeug bearbeiten')}

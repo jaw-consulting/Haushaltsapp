@@ -4,7 +4,7 @@ import { Linking, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { DateStepper } from '@/components/bau-bits';
-import { Chips, SectionTitle } from '@/components/controls';
+import { Chips, SectionTitle, Segment } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, Screen, ToggleRow } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -165,11 +165,11 @@ export default function CostScreen() {
   const energyOptions: { key: Energy; label: string }[] = [
     ...(canCharge(vehicle.drive)
       ? [
-          { key: 'home' as const, label: tr('🏠 Laden zuhause') },
-          { key: 'away' as const, label: tr('🔌 Laden auswärts') },
+          { key: 'home' as const, label: tr('Zuhause') },
+          { key: 'away' as const, label: tr('Auswärts') },
         ]
       : []),
-    ...(canFuel(vehicle.drive) ? [{ key: 'fuel' as const, label: tr('⛽ Tanken') }] : []),
+    ...(canFuel(vehicle.drive) ? [{ key: 'fuel' as const, label: tr('Tanken') }] : []),
   ];
 
   return (
@@ -180,12 +180,12 @@ export default function CostScreen() {
         scroll
         options={COST_KINDS.map((k) => ({
           key: k.key,
-          label: k.key === 'energy' ? (canCharge(vehicle.drive) ? (canFuel(vehicle.drive) ? tr('⚡ Laden / Tanken') : tr('🔌 Laden')) : tr('⛽ Tanken')) : `${k.emoji} ${k.label}`,
+          label: k.key === 'energy' ? (canCharge(vehicle.drive) ? (canFuel(vehicle.drive) ? tr('Laden / Tanken') : tr('Laden')) : tr('Tanken')) : k.label,
         }))}
         value={kind}
         onChange={setKind}
       />
-      {isEnergy && energyOptions.length > 1 ? <Chips options={energyOptions} value={energy} onChange={setEnergy} /> : null}
+      {isEnergy && energyOptions.length > 1 ? <Segment options={energyOptions} value={energy} onChange={setEnergy} /> : null}
 
       {charging ? (
         <Field label={tr('Geladen in kWh')} value={kwhText} onChangeText={setKwhText} keyboardType="decimal-pad" placeholder={tr('z. B. 42')} autoFocus={!params.id} />
@@ -196,6 +196,7 @@ export default function CostScreen() {
 
       <Field
         label={tr('Betrag in CHF')}
+        size="large"
         value={shownAmount}
         onChangeText={(v) => {
           setAmountText(v);

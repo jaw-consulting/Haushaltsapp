@@ -14,14 +14,14 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   const db = seed();
   db.households[0].enabled_modules = ['car', 'chores', 'renovation', 'savings'];
   db.households[0].plus_until = '2000-01-01'; // Fixkosten und Auto müssen ohne Plus gehen
-  const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'], deviceScaleFactor: 2 });
+  const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'], deviceScaleFactor: 2, colorScheme: process.env.DARK ? 'dark' : 'light' });
   const V = (t, o) => page.getByText(t, o).locator('visible=true').first();
   const body = () => page.locator('body').innerText();
   const save = async () => { await page.getByRole('button', { name: 'Speichern' }).locator('visible=true').click(); await page.waitForTimeout(1500); };
 
   // ---------- Fixkosten ----------
   await page.goto(APP + '/savings'); await page.waitForTimeout(2500);
-  ok(await V('🏠 Fixkosten').isVisible(), 'Kasse zeigt die Karte «Fixkosten» unter dem Kassenstand');
+  ok(await V('Fixkosten', { exact: true }).isVisible(), 'Kasse zeigt die Karte «Fixkosten» unter dem Kassenstand');
   await page.screenshot({ path: `${OUT}/kasse-fixkosten-leer.png` });
   await page.getByRole('button', { name: 'Fixkosten erfassen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok(!/Haushalt Plus/.test(await body()), 'Fixkosten ohne Plus-Hinweis');
@@ -33,7 +33,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 
   await V('Strom', { exact: true }).click(); await page.waitForTimeout(500);
   await page.getByLabel('Ungefährer Betrag in CHF').fill('240');
-  await V('In Prozent').click();
+  await page.getByRole('tab', { name: 'In Prozent' }).locator('visible=true').click();
   await page.getByLabel('Anna in %').fill('60');
   await page.getByLabel('Ben in %').fill('30');
   ok(await V('Die Prozente müssen zusammen 100 ergeben.').isVisible(), 'Prozente werden geprüft');
@@ -51,8 +51,8 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   await page.screenshot({ path: `${OUT}/kasse-fixkosten.png` });
 
   // ---------- Auto ----------
-  await V('Auto', { exact: true }).click(); await page.waitForTimeout(1500);
-  ok(await V('🚗 Autokosten im Griff').isVisible(), 'Auto: leerer Zustand mit Erklärung');
+  await page.getByRole('tab', { name: 'Auto' }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  ok(await V('Autokosten im Griff').isVisible(), 'Auto: leerer Zustand mit Erklärung');
   await page.screenshot({ path: `${OUT}/auto-leer.png` });
   await page.getByRole('button', { name: 'Fahrzeug hinzufügen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   await page.getByLabel('Name', { exact: true }).fill('Zoe');
@@ -71,7 +71,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   await save();
   // Laden auswärts, geschäftlich
   await page.goto(APP + `/auto/cost?vehicle=${zoe.id}`); await page.waitForTimeout(2000);
-  await V('🔌 Laden auswärts').click();
+  await page.getByRole('tab', { name: 'Auswärts' }).locator('visible=true').click();
   await page.getByLabel('Geladen in kWh').fill('50');
   await page.getByLabel('Betrag in CHF').fill('24.50');
   ok(await V('Das sind 49 Rp./kWh.').isVisible(), 'Laden auswärts: Preis pro kWh');
@@ -80,7 +80,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   await save();
   // Service, sprengt das Budget
   await page.goto(APP + `/auto/cost?vehicle=${zoe.id}`); await page.waitForTimeout(2000);
-  await V('🔧 Service & Reparatur').click();
+  await V('Service & Reparatur', { exact: true }).click();
   await page.getByLabel('Betrag in CHF').fill('180');
   await save();
   ok(db.vehicle_costs.length === 3 && db.vehicle_costs.some((c) => c.charge_place === 'away' && c.business && c.kwh === 50), 'Drei Autokosten gespeichert, auswärts geschäftlich');
@@ -104,7 +104,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   // Verbrenner daneben
   await page.goto(APP + '/auto/vehicle'); await page.waitForTimeout(1500);
   await page.getByLabel('Name', { exact: true }).fill('Golf');
-  await V('⛽ Diesel').click();
+  await V('Diesel', { exact: true }).click();
   ok(!(await page.getByLabel('Strompreis zuhause in Rp./kWh').count()), 'Diesel: kein Strompreis');
   await save();
   const golf = db.vehicles.find((v) => v.name === 'Golf');

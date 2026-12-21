@@ -253,7 +253,7 @@ function FixedCostsCard() {
   return (
     <Card>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <ThemedText type="smallBold">{tr('🏠 Fixkosten')}</ThemedText>
+        <ThemedText type="smallBold">{tr('Fixkosten')}</ThemedText>
         {items.rows.length ? <ThemedText type="smallBold">{tr('{0} pro Monat', money2(fixedPerMonth(items.rows)))}</ThemedText> : null}
       </View>
       {items.rows.length === 0 ? (
@@ -261,7 +261,7 @@ function FixedCostsCard() {
       ) : (
         due.map((r) => (
           <Hint key={r.id}>
-            {`${categoryInfo(r.category).emoji} ${r.title} · ${formatDayShort(r.next_on)} · ${r.ask_amount ? tr('Betrag folgt') : money2(Number(r.amount))}`}
+            {`${r.title} · ${formatDayShort(r.next_on)} · ${r.ask_amount ? tr('Betrag folgt') : money2(Number(r.amount))}`}
           </Hint>
         ))
       )}

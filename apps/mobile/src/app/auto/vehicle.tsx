@@ -81,7 +81,7 @@ export default function VehicleScreen() {
       <Stack.Screen options={{ title: id ? tr('Fahrzeug') : tr('Neues Fahrzeug') }} />
       <Field label={tr('Name')} value={name} onChangeText={setName} placeholder={tr('z. B. Tesla, Familienauto')} maxLength={40} autoFocus={!id} />
       <SectionTitle>{tr('Antrieb')}</SectionTitle>
-      <Chips options={DRIVES.map((d) => ({ key: d.key, label: `${d.emoji} ${d.label}` }))} value={drive} onChange={setDrive} />
+      <Chips options={DRIVES.map((d) => ({ key: d.key, label: d.label }))} value={drive} onChange={setDrive} />
       <Field
         label={tr('Budget pro Monat in CHF (optional)')}
         value={budget}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { tr } from '@/i18n';
 
 import { DateStepper } from '@/components/bau-bits';
-import { Chips, SectionTitle } from '@/components/controls';
+import { Chips, SectionTitle, Segment } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow, Screen, ToggleRow } from '@/components/ui';
 import { useLive } from '@/hooks/use-live';
@@ -122,6 +122,7 @@ export default function RecurringScreen() {
           <Field label={tr('Was?')} value={title} onChangeText={setTitle} placeholder={tr('z. B. Miete')} maxLength={80} />
           <Field
             label={ask ? tr('Ungefährer Betrag in CHF') : tr('Betrag in CHF')}
+            size="large"
             value={amount}
             onChangeText={setAmount}
             keyboardType="decimal-pad"
@@ -153,7 +154,7 @@ export default function RecurringScreen() {
           {adults.length > 1 ? (
             <>
               <SectionTitle>{tr('Aufteilung')}</SectionTitle>
-              <Chips
+              <Segment
                 options={[
                   { key: 'equal', label: tr('Gleich') },
                   { key: 'percent', label: tr('In Prozent') },
