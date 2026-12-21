@@ -13,6 +13,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { router, usePathname } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
@@ -76,11 +77,24 @@ export function TabScreen({
 }) {
   const theme = useTheme();
   const wide = useWide();
+  // spec 20 (D10): jeder Bereich führt oben links zurück zum Dashboard «Start»
+  const home = usePathname() === '/';
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={wide ? ['top', 'right'] : ['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: wide ? Spacing.five : 112 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 112 }}>
           <View style={[styles.tabContent, { paddingHorizontal: wide ? Spacing.five : PageInset }]}>
+            {home ? null : (
+              <Pressable
+                onPress={() => router.navigate('/')}
+                accessibilityRole="link"
+                accessibilityLabel={tr('Zurück zur Startseite')}
+                hitSlop={8}
+                style={({ pressed }) => [styles.back, { opacity: pressed ? 0.6 : 1 }]}>
+                <Icon name="back" size={20} color={theme.accent} strokeWidth={2.4} />
+                <ThemedText style={{ color: theme.accent, fontWeight: 700, fontSize: 17 }}>{tr('Startseite')}</ThemedText>
+              </Pressable>
+            )}
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
                 {subtitle ? (
@@ -359,7 +373,8 @@ export function HeaderButton({ title, onPress }: { title: string; onPress: () =>
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  tabContent: { gap: 14, width: '100%', maxWidth: 1100, alignSelf: 'center', paddingTop: Spacing.three },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 32, marginLeft: -4, marginBottom: -Spacing.two },
+  tabContent: { gap: 14, width: '100%', maxWidth: 880, alignSelf: 'center', paddingTop: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56, marginBottom: Spacing.two },
   title: { fontSize: 28, lineHeight: 34, fontWeight: 800, letterSpacing: -0.4 },
   inputLarge: { fontSize: 40, lineHeight: 48, minHeight: 76, textAlign: 'center', letterSpacing: -0.8 },

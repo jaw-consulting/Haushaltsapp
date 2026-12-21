@@ -10,9 +10,10 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   const db = seed();
   const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
 
-  // U1: vier Tabs
-  const tabs = await page.getByRole('link').filter({ hasText: /^(Heute|Ämtli|Einkauf|Mehr)$/ }).locator('visible=true').allInnerTexts();
-  ok(JSON.stringify(tabs.map((t) => t.trim())) === JSON.stringify(['Heute', 'Ämtli', 'Einkauf', 'Mehr']), `Vier Tabs: ${tabs.join(', ')}`);
+  // spec 20 D10: Start mit Bereichskacheln statt Tab-Leiste
+  for (const k of ['Ämtli', 'Einkauf', 'Finanzen', 'Projekte', 'Kinder', 'Statistik'])
+    ok(await page.getByRole('button', { name: new RegExp('^' + k + ':') }).isVisible(), `Kachel ${k}`);
+  ok(await page.getByRole('button', { name: 'Einstellungen' }).isVisible(), 'Zahnrad oben rechts');
 
   // spec 17 V1: "Heute" zeigt alle fälligen eigenen und offenen Ämtli, "Diese Woche" ist offen
   const checks = () => page.getByRole('checkbox').locator('visible=true');
@@ -21,8 +22,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   const mineNow = annaNow().length;
   const labels = await checks().evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
   const firstBlock = labels.filter((l) => annaNow().includes(l)).length;
-  ok(firstBlock === mineNow, `«Heute» zeigt alle ${mineNow} fälligen Ämtli (${firstBlock})`);
-  ok(await page.getByText('Diese Woche', { exact: true }).isVisible(), '«Diese Woche» vorhanden');
+  ok(firstBlock === Math.min(3, mineNow), `«Als Nächstes» zeigt ${Math.min(3, mineNow)} von ${mineNow} fälligen Ämtli (${firstBlock})`);
 
   // U4: Abhaken per Tipp mit Rückgängig
   const before = db.rpcCalls.filter((f) => f === 'complete_task_once').length;
@@ -48,7 +48,9 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
 
   // U3: alles erledigt -> Feier
   for (let i = 0; i < 15 && annaNow().length > 0; i++) {
-    const label = annaNow()[0];
+    // «Als Nächstes» zeigt nur die ersten drei: das nächste sichtbare abhaken
+    let label = annaNow()[0];
+    for (const l of annaNow()) if (await page.getByRole('checkbox', { name: l }).first().isVisible()) { label = l; break; }
     const cb = page.getByRole('checkbox', { name: label }).first();
     if (!(await cb.isVisible())) { await page.screenshot({ path: '/tmp/redesign-fail.png' }); console.log('nicht sichtbar', label, JSON.stringify(db.tasks.find((t) => `${t.title} erledigt` === label))); break; }
     await cb.click();
@@ -73,7 +75,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.goto('http://127.0.0.1:8081/'); await page.waitForTimeout(2000);
 
   // Plus auf Einkauf: Eingabefeld
-  await page.getByRole('link', { name: 'Einkauf', exact: true }).click();
+  await page.getByRole('button', { name: /^Einkauf:/ }).click();
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: 'Neu hinzufügen' }).click();
   ok(await page.evaluate(() => document.activeElement?.getAttribute('placeholder')?.startsWith('Milch')), 'Plus auf Einkauf setzt den Cursor ins Eingabefeld');
@@ -82,10 +84,16 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.waitForTimeout(1000);
   ok(db.shopping_items.some((i) => i.title === 'Käse'), 'Zwei Dinge auf einmal hinzugefügt');
 
-  // spec 17 V5: Ämtli-Tab als Liste nach Kategorie
-  await page.getByRole('link', { name: 'Ämtli', exact: true }).click();
+  // D10: «‹ Startseite» führt zurück; Ämtli mit «Anstehend» und «Nach Kategorie»
+  await page.getByRole('link', { name: 'Zurück zur Startseite' }).click();
   await page.waitForTimeout(1000);
-  ok((await checks().count()) > 0 && (await page.getByText(/^🍳  Küche \(\d+\)$/).isVisible()), 'Ämtli: Liste nach Kategorie, offen');
+  ok(new URL(page.url()).pathname === '/', '«‹ Startseite» führt zum Dashboard');
+  await page.getByRole('button', { name: /^Ämtli:/ }).click();
+  await page.waitForTimeout(1000);
+  ok(await page.getByText('Diese Woche', { exact: true }).isVisible(), 'Ämtli › Anstehend zeigt «Diese Woche»');
+  await page.getByText('Nach Kategorie', { exact: true }).click();
+  await page.waitForTimeout(800);
+  ok((await checks().count()) > 0 && (await page.getByText(/^Küche \(\d+\)$/).isVisible()), 'Ämtli: Liste nach Kategorie, offen');
 
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');
