@@ -112,7 +112,7 @@ export default function Invite() {
         <Hint>{tr('Öffnet dein Mailprogramm mit fertigem Text und Link.')}</Hint>
       </Card>
       <Card>
-        <Text selectable style={{ fontSize: 13, color: '#687076' }}>
+        <Text selectable style={{ fontSize: 13, color: '#5F5B53' }}>
           {link}
         </Text>
         <Button title={tr('Link teilen (z. B. WhatsApp)')} onPress={share} />

@@ -1,6 +1,14 @@
 // Zuerst: Speicher bereitstellen, damit Sprache und Design beim Start gelesen werden können
 import '@/lib/storage';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
+import {
+  Figtree_400Regular,
+  Figtree_500Medium,
+  Figtree_600SemiBold,
+  Figtree_700Bold,
+  Figtree_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/figtree';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -25,6 +33,13 @@ const navTheme = (dark: boolean) => {
   return {
     ...base,
     colors: { ...base.colors, primary: c.accent, background: c.background, card: c.background, border: c.border, text: c.text },
+    // spec 20 (D3): Kopfleisten ebenfalls in Figtree
+    fonts: {
+      regular: { fontFamily: 'Figtree_500Medium', fontWeight: '500' as const },
+      medium: { fontFamily: 'Figtree_600SemiBold', fontWeight: '600' as const },
+      bold: { fontFamily: 'Figtree_700Bold', fontWeight: '700' as const },
+      heavy: { fontFamily: 'Figtree_800ExtraBold', fontWeight: '800' as const },
+    },
   };
 };
 
@@ -32,7 +47,10 @@ function RootStack() {
   const { session, loading: authLoading } = useAuth();
   const { household, loading: hhLoading } = useHousehold();
   const consent = useConsent();
-  const ready = !authLoading && (!session || (!hhLoading && !consent.loading));
+  // spec 20 (D3): Figtree laden, bevor die App erscheint (bei Fehler weiter mit Systemschrift)
+  const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold });
+  const fontsReady = fontsLoaded || !!fontError;
+  const ready = fontsReady && !authLoading && (!session || (!hhLoading && !consent.loading));
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

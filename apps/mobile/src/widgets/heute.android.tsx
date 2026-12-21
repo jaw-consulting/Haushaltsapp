@@ -9,19 +9,19 @@ const Heute = (props: HeuteWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
   return (
-    <Column verticalArrangement="top" modifiers={[fillMaxSize(), background(dark ? '#1C1F24' : '#F4F3EF'), paddingAll(12)]}>
-      <Text color={dark ? '#3CC79E' : '#0D7558'} style={{ typography: 'titleSmall', fontWeight: 'bold' }}>
+    <Column verticalArrangement="top" modifiers={[fillMaxSize(), background(dark ? '#1C1F1C' : '#F7F4EE'), paddingAll(12)]}>
+      <Text color={dark ? '#4CC49A' : '#12694F'} style={{ typography: 'titleSmall', fontWeight: 'bold' }}>
         {props.headline}
       </Text>
       {props.items.map((i, n) => (
         <Row key={n}>
-          <Text color={dark ? '#F2F3F5' : '#1B1D22'} maxLines={1} overflow="ellipsis" style={{ typography: 'bodySmall' }}>
+          <Text color={dark ? '#F1EFEA' : '#1C1B19'} maxLines={1} overflow="ellipsis" style={{ typography: 'bodySmall' }}>
             {`${i.icon} ${i.title} · ${i.who}`}
           </Text>
         </Row>
       ))}
       {props.items.length === 0 ? (
-        <Text color={dark ? '#A3A8B0' : '#5E626A'} style={{ typography: 'bodySmall' }}>
+        <Text color={dark ? '#A9A69E' : '#5F5B53'} style={{ typography: 'bodySmall' }}>
           Schön! Nichts mehr fällig.
         </Text>
       ) : null}
