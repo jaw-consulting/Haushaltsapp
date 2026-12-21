@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Chips } from '@/components/controls';
+import { Segment } from '@/components/controls';
 import { KasseSection } from '@/components/kasse-bits';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
@@ -31,7 +31,7 @@ export default function Finance() {
   );
   return (
     <TabScreen title={tr('Finanzen')}>
-      <Chips
+      <Segment
         options={[
           { key: 'kasse', label: tr('Haushaltskasse') },
           { key: 'goals', label: tr('Sparziele') },

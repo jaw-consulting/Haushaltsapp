@@ -95,7 +95,7 @@ export function TabScreen({
                 <ThemedText style={{ color: theme.accent, fontWeight: 700, fontSize: 17 }}>{tr('Startseite')}</ThemedText>
               </Pressable>
             )}
-            <View style={styles.header}>
+            <View style={[styles.header, home ? null : { minHeight: 0 }]}>
               <View style={{ flex: 1 }}>
                 {subtitle ? (
                   <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 15 }}>

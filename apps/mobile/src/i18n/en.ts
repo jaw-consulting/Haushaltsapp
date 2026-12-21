@@ -1297,6 +1297,8 @@ export const en: Record<string, string> = {
  "Startseite": "Home",
  "offen diese Woche": "open this week",
  "Nach Kategorie": "By category",
+ "Mitteilungen": "Notifications",
+ "Datenschutz": "Privacy",
  "Schon fertig?": "All done?",
  "Ton ausschalten": "Turn sound off",
  "Ton einschalten": "Turn sound on",
