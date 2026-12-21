@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from 'react';
+import { Children, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -18,7 +18,7 @@ import { tr } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icons';
 import { fontFor, ThemedText } from '@/components/themed-text';
-import { Colors, PageInset, Radius, Spacing, TouchTarget, WideBreakpoint } from '@/constants/theme';
+import { areaColor, Colors, PageInset, Radius, Spacing, TouchTarget, WideBreakpoint } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -140,8 +140,10 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, size = 'normal', style, ...props }: TextInputProps & { label: string; size?: 'normal' | 'large' }) {
   const theme = useTheme();
+  const [focused, setFocused] = useState(false);
+  const large = size === 'large';
   return (
     <View style={{ gap: Spacing.one }}>
       <ThemedText type="small" themeColor="textSecondary" style={{ fontWeight: 600 }}>
@@ -149,9 +151,25 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       </ThemedText>
       <TextInput
         placeholderTextColor={theme.textMuted}
-        style={[styles.input, fontFor(500), { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+        style={[
+          styles.input,
+          fontFor(large ? 800 : 500),
+          large ? styles.inputLarge : null,
+          // spec 20: Fokus mit Tanne-Rand statt Browser-Umrandung
+          { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: focused ? theme.accent : theme.border },
+          Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null,
+          style,
+        ]}
         accessibilityLabel={label}
         {...props}
+        onFocus={(e) => {
+          setFocused(true);
+          props.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          props.onBlur?.(e);
+        }}
       />
     </View>
   );
@@ -214,11 +232,14 @@ export function ListRow({
   tone = 'default',
   right,
   leading,
+  tint,
 }: {
   icon?: IconName;
   emoji?: string;
   /** Eigenes Element links, z. B. ein Avatar (spec 20, D2) */
   leading?: ReactNode;
+  /** Bereichsfarbe für die Symbol-Kachel (Schlüssel aus AreaColors), sonst Tanne */
+  tint?: string;
   title: string;
   hint?: string;
   onPress?: () => void;
@@ -226,7 +247,9 @@ export function ListRow({
   right?: ReactNode;
 }) {
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   const color = tone === 'danger' ? theme.danger : theme.text;
+  const area = tint ? areaColor(tint, dark) : null;
   return (
     <Pressable
       onPress={onPress}
@@ -236,8 +259,8 @@ export function ListRow({
       style={({ pressed }) => [styles.listRow, { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' }]}>
       {leading ?? null}
       {!leading && (icon || emoji) ? (
-        <View style={[styles.rowIcon, { backgroundColor: tone === 'danger' ? 'transparent' : emoji ? theme.backgroundSelected : theme.accentSoft }]}>
-          {icon ? <Icon name={icon} size={20} color={tone === 'danger' ? theme.danger : theme.accent} /> : <ThemedText>{emoji}</ThemedText>}
+        <View style={[styles.rowIcon, { backgroundColor: tone === 'danger' ? 'transparent' : area ? area.bg : emoji ? theme.backgroundSelected : theme.accentSoft }]}>
+          {icon ? <Icon name={icon} size={20} color={tone === 'danger' ? theme.danger : area ? area.fg : theme.accent} /> : <ThemedText>{emoji}</ThemedText>}
         </View>
       ) : null}
       <View style={{ flex: 1 }}>
@@ -339,6 +362,7 @@ const styles = StyleSheet.create({
   tabContent: { gap: 14, width: '100%', maxWidth: 1100, alignSelf: 'center', paddingTop: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56, marginBottom: Spacing.two },
   title: { fontSize: 28, lineHeight: 34, fontWeight: 800, letterSpacing: -0.4 },
+  inputLarge: { fontSize: 40, lineHeight: 48, minHeight: 76, textAlign: 'center', letterSpacing: -0.8 },
   input: { borderRadius: 14, paddingHorizontal: Spacing.three, paddingVertical: 14, fontSize: 17, borderWidth: 1.5, minHeight: 52 },
   button: {
     borderRadius: Radius.control,

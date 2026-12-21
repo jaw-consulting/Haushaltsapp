@@ -206,6 +206,7 @@ export default function ExpenseScreen() {
       ) : null}
       <Field
         label={tr('Betrag in CHF')}
+        size="large"
         value={amountText}
         onChangeText={setAmountText}
         keyboardType="decimal-pad"

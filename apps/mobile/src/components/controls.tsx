@@ -267,7 +267,7 @@ export function Segment<K extends string>({
             accessibilityState={{ selected: on }}
             style={[
               segStyles.item,
-              on ? { backgroundColor: theme.backgroundElement, boxShadow: '0 1px 3px rgba(28,27,25,0.12)' } : null,
+              on ? { backgroundColor: theme.segmentOn, boxShadow: '0 1px 3px rgba(28,27,25,0.12)' } : null,
             ]}>
             <ThemedText style={{ fontSize: 15, fontWeight: on ? 700 : 600, color: on ? theme.text : theme.textSecondary }}>{o.label}</ThemedText>
           </Pressable>
