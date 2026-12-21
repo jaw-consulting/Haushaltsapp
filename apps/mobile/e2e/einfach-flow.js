@@ -50,15 +50,16 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await remember('Heute');
   await shot('dashboard-heute');
   ok(await V(/^Heute$/).isVisible() && await V(/^Diese Woche$/).isVisible(), 'F1: Dashboard zeigt «Heute» und «Diese Woche»');
-  ok(await anna.getByRole('button', { name: 'Ich' }).first().isVisible() && await anna.getByRole('button', { name: 'Alle' }).first().isVisible(), 'F1: Umschalter Ich/Alle');
+  ok(await anna.getByRole('tab', { name: 'Meine' }).first().isVisible() && await anna.getByRole('tab', { name: 'Alle' }).first().isVisible(), 'F1: Umschalter Ich/Alle');
   let t = await text();
   ok(!/Level \d|Ich hab 10 Minuten|Woche verteilen|Eure Woche|Zuletzt erledigt|Wer übernimmt/.test(t), 'F1/F3/F13: kein Level, keine Aktionskarten, keine Zusatzblöcke');
   ok(await V('Asche leeren').isVisible(), 'F2: «Diese Woche» ist offen (Asche leeren in 2 Tagen sichtbar)');
-  await anna.getByRole('button', { name: 'Alle' }).first().click(); await anna.waitForTimeout(800);
+  await anna.getByRole('tab', { name: 'Alle' }).first().click(); await anna.waitForTimeout(800);
   await shot('dashboard-alle');
   t = await text();
   ok(/Kinderzimmer aufräumen[\s\S]{0,80}Lia/.test(t), 'F11: Ämtli von Lia mit Namen bei «Alle»');
-  ok(/Fenster putzen[\s\S]{0,80}offen/.test(t), 'F11: offenes Ämtli mit «offen» gekennzeichnet');
+  // spec 20 D5: keine Etiketten «offen» mehr in der Zeile; das offene Ämtli steht trotzdem in der Liste
+  ok(/Fenster putzen/.test(t), 'F11: offenes Ämtli steht bei «Alle» in der Liste');
   ok(await V(/^Morgen$/).isVisible() && await V('Wocheneinkauf').isVisible(), 'F2: nach Tag sortiert (Morgen: Wocheneinkauf)');
 
   // Fund 15: Wisch-Aktionen verborgen, aber als Aktionen vorhanden

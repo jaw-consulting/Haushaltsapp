@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 import { tr } from '@/i18n';
+import { confirmDestructive } from '@/lib/confirm';
 
 import { Button, ErrorText, Field, Hint, Screen, ToggleRow } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -24,19 +24,12 @@ export default function MemberDetail() {
   }
 
   function remove() {
-    Alert.alert(tr('Entfernen?'), tr('{0} wird aus dem Haushalt entfernt.', member!.display_name), [
-      { text: tr('Abbrechen'), style: 'cancel' },
-      {
-        text: tr('Entfernen'),
-        style: 'destructive',
-        onPress: async () => {
+    confirmDestructive(tr('Entfernen?'), tr('{0} wird aus dem Haushalt entfernt.', member!.display_name), tr('Entfernen'), async () => {
           const { error } = await supabase.from('members').delete().eq('id', member!.id);
           if (error) return setError(friendlyError(error));
           await refresh();
           router.back();
-        },
-      },
-    ]);
+        },);
   }
 
   return (

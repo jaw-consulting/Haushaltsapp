@@ -9,17 +9,17 @@ const Heute = (props: HeuteWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const max = env.widgetFamily === 'systemSmall' ? 2 : 4;
   return (
-    <VStack alignment="leading" spacing={4} modifiers={[containerBackground('#F4F3EF', 'widget'), widgetURL('haushaltsapp:///')]}>
-      <Text modifiers={[font({ weight: 'bold', size: 15 }), foregroundStyle('#0D7558')]}>{props.headline}</Text>
+    <VStack alignment="leading" spacing={4} modifiers={[containerBackground('#F7F4EE', 'widget'), widgetURL('haushaltsapp:///')]}>
+      <Text modifiers={[font({ weight: 'bold', size: 15 }), foregroundStyle('#12694F')]}>{props.headline}</Text>
       {props.items.slice(0, max).map((i, n) => (
         <HStack key={n} spacing={6}>
           <Text modifiers={[font({ size: 14 })]}>{i.icon}</Text>
-          <Text modifiers={[font({ size: 13, weight: 'medium' }), foregroundStyle('#1B1D22')]}>{i.title}</Text>
-          {env.widgetFamily === 'systemSmall' ? null : <Text modifiers={[font({ size: 12 }), foregroundStyle('#5E626A')]}>{i.who}</Text>}
+          <Text modifiers={[font({ size: 13, weight: 'medium' }), foregroundStyle('#1C1B19')]}>{i.title}</Text>
+          {env.widgetFamily === 'systemSmall' ? null : <Text modifiers={[font({ size: 12 }), foregroundStyle('#5F5B53')]}>{i.who}</Text>}
         </HStack>
       ))}
       {props.items.length === 0 ? (
-        <Text modifiers={[font({ size: 13 }), foregroundStyle('#5E626A')]}>Schön! Nichts mehr fällig.</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle('#5F5B53')]}>Schön! Nichts mehr fällig.</Text>
       ) : null}
     </VStack>
   );

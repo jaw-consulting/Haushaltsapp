@@ -2,16 +2,13 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ProposalCard, useOpenProposal } from '@/components/share-bits';
-import { ThemedText } from '@/components/themed-text';
 import { ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import { useHousehold } from '@/providers/household';
 
 /** spec 17 V7: "Mehr" hat genau sieben Einträge. Alles andere liegt eine Ebene tiefer. */
 export default function More() {
-  const theme = useTheme();
   const { household, members } = useHousehold();
   const { proposal, reload } = useOpenProposal();
   if (!household) return null;
@@ -26,18 +23,21 @@ export default function More() {
         <ListGroup>
           <ListRow
             icon="chart"
+            tint="cleaning"
             title={tr('Statistik')}
             hint={tr('Wer macht wie viel, Level, Verlauf')}
             onPress={() => router.push('/stats')}
           />
           <ListRow
             icon="users"
+            tint="laundry"
             title={tr('Mitglieder')}
             hint={tr('{0} im Haushalt, einladen', members.length)}
             onPress={() => router.push('/members')}
           />
           <ListRow
             icon="piggy"
+            tint="shopping"
             title={tr('Finanzen')}
             hint={
               has('savings') && has('car')
@@ -54,32 +54,35 @@ export default function More() {
           />
           <ListRow
             icon="hammer"
+            tint="kitchen"
             title={tr('Projekte')}
             hint={has('renovation') ? tr('Bau & Umbau, Kosten, Handwerker') : off}
             onPress={() => router.push(has('renovation') ? '/projects' : '/modules')}
           />
+          {household.household_type === 'single' && kids === 0 ? null : (
           <ListRow
             icon="star"
+            tint="children"
             title={tr('Kinder')}
             hint={kids > 0 ? tr('Kinder-Modus mit Bildern und Sternen') : tr('Kind ohne Login hinzufügen')}
             onPress={() => router.push(kids > 0 ? '/kids' : '/add-person')}
           />
+          )}
           <ListRow
             icon="bell"
+            tint="other"
             title={tr('Einstellungen')}
             hint={tr('Erinnerungen, Sprache, Design, Konto')}
             onPress={() => router.push('/settings')}
           />
           <ListRow
             icon="help"
+            tint="other"
             title={tr('Hilfe & Support')}
             hint={tr('Fragen, Tutorial, Feedback')}
             onPress={() => router.push('/support')}
           />
         </ListGroup>
-        <ThemedText type="small" style={{ color: theme.textSecondary, textAlign: 'center' }}>
-          {household.name}
-        </ThemedText>
       </View>
     </TabScreen>
   );

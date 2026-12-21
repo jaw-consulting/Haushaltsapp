@@ -102,6 +102,8 @@ function makeHandler(db) {
     if (p === '/auth/v1/settings') return json(200, { external: { email: true } });
     if (p === '/auth/v1/token') { const u = db.users.find((x) => x.email === body.email && x.password === body.password); return u ? json(200, session(u)) : json(400, { msg: 'Invalid login credentials' }); }
     if (p === '/auth/v1/user') return me ? json(200, session(me).user) : json(401, {});
+    // Auftrag 23: Konto löschen (Edge Function)
+    if (p === '/functions/v1/delete-account') { db.deletedAccounts = [...(db.deletedAccounts || []), me && me.id]; return json(200, { ok: true }); }
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
     const single = (req.headers()['accept'] || '').includes('pgrst.object');
     const out = (rows) => (single ? (rows.length ? json(200, rows[0]) : json(406, { code: 'PGRST116' })) : json(200, rows));

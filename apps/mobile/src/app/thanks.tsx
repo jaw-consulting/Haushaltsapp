@@ -40,8 +40,8 @@ export default function ThanksScreen() {
   const kid = !!person && !person.user_id;
   const bonus = !!params.completion;
 
-  async function send(title: string, category: Category = 'other', effort: Effort = 's') {
-    if (!household || !person || busy) return;
+  async function send(title: string, category: Category = 'other', effort: Effort = 's'): Promise<boolean> {
+    if (!household || !person || busy) return false;
     setBusy(true);
     const { data, error } = kid
       ? await supabase.rpc('gift_star', { p_kid_id: person.id, p_reason: title })
@@ -51,11 +51,14 @@ export default function ThanksScreen() {
           p_title: bonus ? null : title,
           p_category: category,
           p_effort: effort,
-          p_note: note.trim() || null,
+          p_note: note.trim() && note.trim() !== title ? note.trim() : null,
           p_completion_id: params.completion ?? null,
         });
     setBusy(false);
-    if (error) return setToast({ message: friendlyError(error) });
+    if (error) {
+      setToast({ message: friendlyError(error) });
+      return false;
+    }
     tick();
     setQ('');
     setNote('');
@@ -64,6 +67,29 @@ export default function ThanksScreen() {
       id: kid ? undefined : (data as string),
     });
     if (bonus) setTimeout(() => router.back(), 1800);
+    return true;
+  }
+
+  /** K3: Getippter Text wird gesendet, nicht nur als Vorschlag angezeigt. */
+  function typed(): { title: string; category?: Category; effort?: Effort } | null {
+    const text = q.trim() || (!kid ? note.trim() : '');
+    if (!text) return null;
+    const match = kid ? undefined : searchLibrary(text, 5).find((r) => r.title.toLowerCase() === text.toLowerCase());
+    return match ? { title: match.title, category: match.category, effort: match.effort } : { title: text };
+  }
+  function sendTyped() {
+    const t = typed();
+    return t ? send(t.title, t.category, t.effort) : Promise.resolve(false);
+  }
+  async function done() {
+    // Steht noch etwas im Feld, wird es zuerst gesendet, sonst ginge der Dank verloren
+    if (!bonus && person && typed()) {
+      const ok = await sendTyped();
+      if (!ok) return;
+      setTimeout(() => router.back(), 900);
+      return;
+    }
+    router.back();
   }
 
   async function undo() {
@@ -127,11 +153,16 @@ export default function ThanksScreen() {
                 placeholderTextColor={theme.textSecondary}
                 accessibilityLabel={tr('Wofür?')}
                 maxLength={80}
+                returnKeyType="send"
+                onSubmitEditing={() => void sendTyped()}
                 style={[styles.input, { color: theme.text }]}
               />
             </View>
             {!kid ? (
               <Field label={tr('Nachricht (optional)')} value={note} onChangeText={setNote} maxLength={140} placeholder={tr('z. B. Merci!')} />
+            ) : null}
+            {q.trim() ? (
+              <Button title={kid ? tr('Stern schenken') : tr('Danke senden')} onPress={() => void sendTyped()} disabled={busy} />
             ) : null}
             {q.trim() ? (
               <ListGroup title={tr('Vorschläge')}>
@@ -143,7 +174,7 @@ export default function ThanksScreen() {
             )}
           </>
         )}
-        <Button title={tr('Fertig')} variant="secondary" onPress={() => router.back()} />
+        <Button title={tr('Fertig')} variant="secondary" onPress={() => void done()} disabled={busy} />
       </Screen>
       <Toast message={toast?.message ?? null} action={toast?.id ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
     </View>

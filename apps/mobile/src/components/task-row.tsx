@@ -5,6 +5,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { tr, t } from '@/i18n';
 
+import { CategoryTile } from '@/components/avatar';
 import { CheckCircle } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
@@ -12,7 +13,7 @@ import { Spacing } from '@/constants/theme';
 import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import type { Member, Task } from '@/lib/supabase';
-import { CATEGORY_META, dueLabel, dueShort, dueState, isoDate, repeatLabel } from '@/lib/tasks';
+import { categoryLabel, dueLabel, dueShort, dueState, isoDate, repeatLabel } from '@/lib/tasks';
 
 export function memberName(members: Member[], id: string | null): string | null {
   return members.find((m) => m.id === id)?.display_name ?? null;
@@ -40,6 +41,7 @@ export function TaskRow({
   onDelete,
   onEdit,
   showAssignee = true,
+  showDue = true,
   selecting = false,
   selected = false,
   onSelect,
@@ -52,6 +54,8 @@ export function TaskRow({
   /** spec 17 V5: in der Ämtli-Liste nach links wischen -> "Bearbeiten" und "Löschen" */
   onEdit?: (task: Task) => void;
   showAssignee?: boolean;
+  /** Datum-Marke für kommende Ämtli; auf "Heute" und in Tagesgruppen überflüssig (spec 20, D5) */
+  showDue?: boolean;
   /** L1: Mehrfachauswahl (lange drücken in "Zuhause") */
   selecting?: boolean;
   selected?: boolean;
@@ -73,7 +77,7 @@ export function TaskRow({
   const state = dueState(task.due_on, today);
   const who = memberName(members, task.assignee_id);
   const standIn = memberName(members, task.stand_in_for);
-  const meta = CATEGORY_META[task.category] ?? CATEGORY_META.other;
+  // spec 20 (D5): Metazeile «Person oder Bereich · Rhythmus», ohne doppelte Etiketten wie «Heute» oder «offen»
   const parts = [
     showAssignee
       ? task.assignment === 'all'
@@ -84,8 +88,8 @@ export function TaskRow({
           ? standIn
             ? tr('{0} für {1}', who, standIn)
             : who
-          : tr('offen')
-      : null,
+          : categoryLabel(task.category)
+      : categoryLabel(task.category),
     task.repeat_unit !== 'none' ? repeatLabel(task.repeat_unit, task.repeat_every, task.repeat_weekdays) : null,
     pending ? tr('wird gesendet') : null,
   ].filter(Boolean);
@@ -105,12 +109,8 @@ export function TaskRow({
     }, 350);
   }
 
-  const badge =
-    state === 'overdue'
-      ? { bg: theme.warningSoft, fg: theme.warning }
-      : state === 'today'
-        ? { bg: theme.accentSoft, fg: theme.accent }
-        : { bg: theme.backgroundSelected, fg: theme.textSecondary };
+  const overdue = state === 'overdue' && !checked;
+  const showBadge = showDue && state === 'upcoming';
 
   return (
     <Swipeable
@@ -165,7 +165,7 @@ export function TaskRow({
                     accessibilityRole="button"
                     accessibilityLabel={tr('Nur dieses Mal auslassen')}
                     style={[styles.rightAction, { backgroundColor: theme.warning }]}>
-                    <ThemedText type="smallBold" style={{ color: '#fff', textAlign: 'center' }}>
+                    <ThemedText type="smallBold" style={{ color: theme.onAccent, textAlign: 'center' }}>
                       {tr('Nur dieses Mal')}
                     </ThemedText>
                   </Pressable>
@@ -188,12 +188,7 @@ export function TaskRow({
             )
           : undefined
       }>
-      <View style={[styles.row, { backgroundColor: theme.backgroundElement, opacity: justDone ? 0.5 : 1 }]}>
-        {selecting ? (
-          <CheckCircle checked={selected} onPress={() => onSelect?.(task)} label={tr('{0} auswählen', task.title)} />
-        ) : (
-          <CheckCircle checked={checked} onPress={() => !pending && done()} label={tr('{0} erledigt', task.title)} />
-        )}
+      <View style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
         <Pressable
           onLongPress={onSelect ? () => onSelect(task) : undefined}
           onPress={() => {
@@ -214,44 +209,63 @@ export function TaskRow({
             if (e.nativeEvent.actionName === 'edit') onEdit?.(task);
             if (e.nativeEvent.actionName === 'delete') onDelete?.(task, 'all');
           }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <ThemedText numberOfLines={2} style={[{ fontWeight: 600 }, justDone ? { textDecorationLine: 'line-through' } : null]}>
+          <View style={{ opacity: checked ? 0.55 : 1 }}>
+            <CategoryTile category={task.category} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <ThemedText
+              type="row"
+              numberOfLines={2}
+              style={checked ? { textDecorationLine: 'line-through', color: theme.textMuted } : null}>
               {task.title}
             </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {`${meta.icon}  ${parts.join(' · ')}`}
+            <ThemedText
+              type="small"
+              numberOfLines={1}
+              style={{ color: checked ? theme.textMuted : overdue ? theme.overdue : theme.textSecondary, fontWeight: overdue ? 700 : 500 }}>
+              {overdue ? [dueLabel(task.due_on, today), ...parts.slice(0, 1)].join(' · ') : parts.join(' · ')}
             </ThemedText>
           </View>
-          <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-              <ThemedText type="smallBold" style={{ color: badge.fg, fontSize: 12, lineHeight: 16 }}>
-                {dueShort(task.due_on, today)}
-              </ThemedText>
+          {showBadge || task.swap_offered_by ? (
+            <View style={{ alignItems: 'flex-end', gap: 4 }}>
+              {showBadge ? (
+                <View style={[styles.badge, { backgroundColor: theme.backgroundSelected }]}>
+                  <ThemedText type="label" themeColor="textSecondary">
+                    {dueShort(task.due_on, today)}
+                  </ThemedText>
+                </View>
+              ) : null}
+              {task.swap_offered_by ? (
+                <ThemedText type="label" style={{ color: theme.warning }}>
+                  {tr('Zum Tausch')}
+                </ThemedText>
+              ) : null}
             </View>
-            {task.swap_offered_by ? (
-              <ThemedText type="small" style={{ color: theme.warning, fontSize: 12 }}>
-                {tr('Zum Tausch')}
-              </ThemedText>
-            ) : null}
-          </View>
+          ) : null}
         </Pressable>
+        {/* spec 20 (D5): Abhaken rechts in der Daumenzone */}
+        {selecting ? (
+          <CheckCircle checked={selected} onPress={() => onSelect?.(task)} label={tr('{0} auswählen', task.title)} />
+        ) : (
+          <CheckCircle checked={checked} onPress={() => !pending && done()} label={tr('{0} erledigt', task.title)} />
+        )}
       </View>
     </Swipeable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, paddingLeft: Spacing.one, minHeight: 64 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingRight: Spacing.two, minHeight: 64 },
   body: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: 12,
     paddingVertical: 10,
-    paddingRight: Spacing.three,
-    minHeight: 56,
+    paddingLeft: 14,
+    minHeight: 60,
   },
-  badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   rightActions: { flexDirection: 'row' },
   rightAction: { width: 92, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: Spacing.one },
   swipeAction: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingLeft: Spacing.four },

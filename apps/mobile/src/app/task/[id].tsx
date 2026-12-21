@@ -49,8 +49,11 @@ export default function TaskDetail() {
   const who = memberName(members, t.assignee_id);
   const standIn = memberName(members, t.stand_in_for);
   // spec 17 V4: eine Person zuständig, mehrere gemeinsam, sonst offen
+  const turnNames = t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(' → ');
   const assignText =
-    t.assignment === 'all'
+    t.assignment === 'rotate'
+      ? tr('Der Reihe nach: {0}. Jetzt ist {1} dran.', turnNames, who ?? '?')
+      : t.assignment === 'all'
       ? t.rotation_ids.length > 0
         ? tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(', '))
         : tr('Gemeinsam: alle. Wer abhakt, bekommt die XP.')

@@ -34,6 +34,7 @@ export function useKids() {
 
   return {
     kids: members.rows,
+    kidsLoading: members.loading,
     claims: claims.rows,
     rewards: rewards.rows,
     stars,
