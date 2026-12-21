@@ -2,18 +2,19 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Chips, SectionTitle } from '@/components/controls';
+import { Chips, SectionTitle, Segment } from '@/components/controls';
 import { TaskRow } from '@/components/task-row';
 import { TaskToast } from '@/components/task-toast';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
+import { Button, Card, Hint, TabScreen } from '@/components/ui';
+import { UpcomingList } from '@/components/upcoming';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import { TASK_COLUMNS, type Task } from '@/lib/supabase';
-import { CATEGORIES } from '@/lib/tasks';
+import { CATEGORIES, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /** spec 17 V5: Ämtli eines Mitglieds (zuständig oder gemeinsam dabei); 'open' = niemand zuständig. */
@@ -25,13 +26,17 @@ export function matchesFilter(t: Pick<Task, 'assignee_id' | 'assignment' | 'rota
 }
 
 /**
- * spec 17 V5: Tab "Ämtli". Eine Liste nach Kategorie, Filter nach Person, wischen = bearbeiten/löschen,
- * lange drücken = Mehrfachauswahl. Oben: Neues Ämtli, Aus Vorlagen, Ich hab 10 Minuten.
+ * Bereich "Ämtli" (spec 20, D10): oben «Anstehend» (Heute und Diese Woche, nach Tag) oder «Alle» (nach Kategorie),
+ * darunter ein Filter nach Person. Wischen = bearbeiten/löschen, lange drücken = Mehrfachauswahl (in «Alle»).
+ * Neues Ämtli, Aus Vorlagen und Ich hab 10 Minuten liegen im Plus-Knopf.
  */
 export default function TasksTab() {
   const theme = useTheme();
   const { household, members, me } = useHousehold();
   const [person, setPerson] = useState<string>('all');
+  const [view, setView] = useState<'upcoming' | 'all'>('upcoming');
+  const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
+  const today = isoDate(new Date());
 
   const tasks = useLive<Task>(
     'tasks',
@@ -55,9 +60,16 @@ export default function TasksTab() {
 
   const groups = useMemo(() => {
     const filtered = tasks.rows.filter((t) => matchesFilter(t, person));
-    return CATEGORIES.map((c) => ({ ...c, items: filtered.filter((t) => t.category === c.key) })).filter((g) => g.items.length > 0);
+    return CATEGORIES.map((c) => ({
+      ...c,
+      items: filtered.filter((t) => t.category === c.key),
+    })).filter((g) => g.items.length > 0);
   }, [tasks.rows, person]);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const kidIds = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
+  // Ämtli eines Kindes zählen für das Kind (die Eltern haken es nur ab)
+  const doneFor = (t: Task) => complete(t, t.assignee_id && kidIds.has(t.assignee_id) ? t.assignee_id : undefined);
+  const edit = (x: Task) => router.push({ pathname: '/task/edit', params: { id: x.id } });
 
   const personOptions = [
     { key: 'all', label: tr('Alle') },
@@ -68,26 +80,38 @@ export default function TasksTab() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabScreen title={tr('Ämtli')} subtitle={household?.name}>
-        <ListGroup>
-          <ListRow icon="plus" title={tr('Neues Ämtli')} onPress={() => router.push('/task/edit')} />
-          <ListRow
-            icon="grid"
-            title={tr('Aus Vorlagen')}
-            hint={tr('Typische Ämtli, mit einem Tipp übernehmen')}
-            onPress={() => router.push('/setup')}
+      <TabScreen title={tr('Ämtli')}>
+        <Segment
+          options={[
+            { key: 'upcoming', label: tr('Anstehend') },
+            { key: 'all', label: tr('Nach Kategorie') },
+          ]}
+          value={view}
+          onChange={(v) => {
+            setView(v);
+            setSelected(new Set());
+          }}
+        />
+        {single ? null : <Chips scroll options={personOptions} value={person} onChange={setPerson} />}
+        {view === 'upcoming' ? (
+          <UpcomingList
+            rows={tasks.rows.filter((t) => matchesFilter(t, person))}
+            today={today}
+            members={members}
+            showWho={(t) => !single && person === 'all' && (!!t.assignee_id || t.assignment === 'all' || !t.assignee_id)}
+            onComplete={doneFor}
+            onDelete={remove}
+            onEdit={edit}
           />
-          <ListRow
-            icon="today"
-            title={tr('Ich hab 10 Minuten')}
-            hint={tr('Schlägt vor, was gerade passt')}
-            onPress={() => router.push('/quick-round')}
-          />
-        </ListGroup>
-
-        <Chips scroll options={personOptions} value={person} onChange={setPerson} />
-        {selecting ? (
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' }}>
+        ) : selecting ? (
+          <Card
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: Spacing.two,
+              flexWrap: 'wrap',
+            }}
+          >
             <ThemedText style={{ flex: 1, fontWeight: 600 }}>{tr('{0} ausgewählt', selected.size)}</ThemedText>
             <Button title={tr('Abbrechen')} variant="secondary" onPress={() => setSelected(new Set())} />
             <Button
@@ -108,29 +132,40 @@ export default function TasksTab() {
           </Hint>
         )}
 
-        {groups.map((g) => (
-          <View key={g.key} style={{ gap: Spacing.one }}>
-            <SectionTitle>{`${g.label} (${g.items.length})`}</SectionTitle>
-            <Card style={{ paddingVertical: 0, overflow: 'hidden' }}>
-              {g.items.map((t, i) => (
-                <View
-                  key={t.id}
-                  style={[styles.inCard, i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border } : null]}>
-                  <TaskRow
-                    task={t}
-                    members={members}
-                    onComplete={complete}
-                    onDelete={remove}
-                    onEdit={(x) => router.push({ pathname: '/task/edit', params: { id: x.id } })}
-                    selecting={selecting}
-                    selected={selected.has(t.id)}
-                    onSelect={toggleSelect}
-                  />
-                </View>
-              ))}
-            </Card>
-          </View>
-        ))}
+        {view === 'upcoming'
+          ? null
+          : groups.map((g) => (
+              <View key={g.key} style={{ gap: Spacing.one }}>
+                <SectionTitle>{`${g.label} (${g.items.length})`}</SectionTitle>
+                <Card style={{ paddingVertical: 0, overflow: 'hidden' }}>
+                  {g.items.map((t, i) => (
+                    <View
+                      key={t.id}
+                      style={[
+                        styles.inCard,
+                        i > 0
+                          ? {
+                              borderTopWidth: StyleSheet.hairlineWidth,
+                              borderTopColor: theme.border,
+                            }
+                          : null,
+                      ]}
+                    >
+                      <TaskRow
+                        task={t}
+                        members={members}
+                        onComplete={doneFor}
+                        onDelete={remove}
+                        onEdit={edit}
+                        selecting={selecting}
+                        selected={selected.has(t.id)}
+                        onSelect={toggleSelect}
+                      />
+                    </View>
+                  ))}
+                </Card>
+              </View>
+            ))}
       </TabScreen>
       <TaskToast actions={actions} />
     </View>

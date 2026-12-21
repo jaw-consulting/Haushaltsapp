@@ -1,10 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import { router, usePathname } from 'expo-router';
-import { TabList, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
+import { TabList, Tabs, TabSlot, TabTrigger } from 'expo-router/ui';
 import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { tr, t } from '@/i18n';
+import { tr } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
@@ -20,18 +20,14 @@ import { resumeAfterCamera } from '@/lib/expense-draft';
 import { TutorialCard } from '@/components/tutorial-bits';
 import { useTutorialTarget } from '@/lib/tutorial';
 
-/** Bereiche, die unter "Mehr" liegen: dort bleibt "Mehr" markiert. */
-const MORE_ROUTES = ['/household', '/projects', '/savings'];
-
 /**
- * U1/spec 17 V2: vier Tabs (Heute, Ämtli, Einkauf, Mehr). Handy: unten. Breite Bildschirme: seitliche Leiste.
- * Die Navigation teilt sich den Platz mit dem Inhalt (kein Schweben), darum überdeckt sie nie einen Knopf (U2).
+ * spec 20 (D10): Die App startet auf dem Dashboard «Start». Jeder Bereich (Ämtli, Einkauf, Finanzen, Projekte) ist eine
+ * Kachel dort und hat oben links «‹ Start». Keine Tab-Leiste mehr, eine einzige Navigation auf Handy und Tablet.
+ * Der Plus-Knopf schwebt unten rechts; jeder Bildschirm lässt unten genug Platz, damit er nichts verdeckt (U2).
  */
 export default function TabsLayout() {
   const theme = useTheme();
   const wide = useWide();
-  // Handy quer: wenig Höhe, darum eine kompakte Leiste
-  const compact = useWindowDimensions().height < 520;
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const { session } = useAuth();
@@ -63,8 +59,6 @@ export default function TabsLayout() {
     return () => sub.remove();
   }, []);
 
-  const moreFocused = MORE_ROUTES.some((r) => pathname.startsWith(r));
-
   // spec 17 V2: Plus öffnet ein kleines Menü (Neues Ämtli, Erledigt eintragen, Danke sagen),
   // ausser ein Bildschirm hat ihn übernommen (z. B. Einkauf: Eingabefeld)
   const [menu, setMenu] = useState(false);
@@ -73,105 +67,48 @@ export default function TabsLayout() {
     if (handler) handler();
     else setMenu(true);
   }
-  const go = (route: '/task/edit' | '/log-done' | '/thanks') => {
+  const go = (route: '/task/edit' | '/log-done' | '/thanks' | '/setup' | '/quick-round') => {
     setMenu(false);
     router.push(route);
   };
 
-  const list = (
-    <TabList
-      style={[
-        wide ? styles.rail : styles.bar,
-        {
-          backgroundColor: theme.tabBar,
-          borderColor: theme.border,
-          paddingBottom: wide ? Spacing.three : Math.max(insets.bottom, Spacing.two),
-          paddingTop: wide ? insets.top + (compact ? Spacing.two : Spacing.three) : Spacing.two,
-          gap: wide && compact ? 0 : wide ? Spacing.two : 0,
-        },
-      ]}>
-      {wide ? <PlusButton onPress={onPlus} wide compact={compact} /> : null}
-      <TabTrigger name="index" href="/" asChild>
-        <TabButton icon="today" label={t('tab.today')} wide={wide} compact={compact} />
-      </TabTrigger>
-      <TabTrigger name="tasks" href="/tasks" asChild>
-        <TabButton icon="home" label={t('tab.tasks')} wide={wide} compact={compact} />
-      </TabTrigger>
-      <TabTrigger name="shopping" href="/shopping" asChild>
-        <TabButton icon="cart" label={t('tab.shopping')} wide={wide} compact={compact} />
-      </TabTrigger>
-      <TabTrigger name="household" href="/household" asChild>
-        <TabButton icon="more" label={t('tab.household')} wide={wide} compact={compact} forceFocused={moreFocused} />
-      </TabTrigger>
-      {/* Projekte und Sparziele sind über "Mehr" erreichbar */}
-      <TabTrigger name="projects" href="/projects" style={styles.hidden} />
-      <TabTrigger name="savings" href="/savings" style={styles.hidden} />
-      {!wide ? <PlusButton onPress={onPlus} /> : null}
-    </TabList>
-  );
+  const onTasks = pathname.startsWith('/tasks');
+  const plusBottom = Math.max(insets.bottom, Spacing.two) + Spacing.three;
 
   return (
-    <Tabs style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: theme.background }}>
-      {wide ? list : null}
+    <Tabs style={{ flex: 1, backgroundColor: theme.background }}>
+      {/* Die Routen brauchen ihre Trigger, sichtbar sind sie nicht: navigiert wird über die Kacheln auf «Start». */}
+      <TabList style={styles.hidden}>
+        <TabTrigger name="index" href="/" />
+        <TabTrigger name="tasks" href="/tasks" />
+        <TabTrigger name="shopping" href="/shopping" />
+        <TabTrigger name="household" href="/household" />
+        <TabTrigger name="projects" href="/projects" />
+        <TabTrigger name="savings" href="/savings" />
+      </TabList>
       <View style={{ flex: 1 }}>
         <TabSlot style={{ flex: 1 }} />
-        <TutorialCard bottom={Spacing.three} wide={wide} />
+        <TutorialCard bottom={plusBottom + 72} wide={wide} />
+        <PlusButton onPress={onPlus} style={{ right: wide ? Spacing.five : Spacing.four, bottom: plusBottom }} />
       </View>
-      {wide ? null : list}
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <Pressable style={styles.backdrop} onPress={() => setMenu(false)} accessibilityLabel={tr('Schliessen')}>
           <View
             style={[
               styles.menu,
               { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-              wide
-                ? { left: 112, top: insets.top + Spacing.three }
-                : { right: Spacing.three, bottom: Math.max(insets.bottom, Spacing.two) + 80 },
+              { right: wide ? Spacing.five : Spacing.four, bottom: plusBottom + 72 },
             ]}
             accessibilityRole="menu">
             <MenuItem icon="plus" label={tr('Neues Ämtli')} onPress={() => go('/task/edit')} />
+            {onTasks ? <MenuItem icon="grid" label={tr('Aus Vorlagen')} onPress={() => go('/setup')} /> : null}
+            {onTasks ? <MenuItem icon="today" label={tr('Ich hab 10 Minuten')} onPress={() => go('/quick-round')} /> : null}
             <MenuItem icon="check" label={tr('Erledigt eintragen')} onPress={() => go('/log-done')} />
             <MenuItem icon="heart" label={tr('Danke sagen')} onPress={() => go('/thanks')} />
           </View>
         </Pressable>
       </Modal>
     </Tabs>
-  );
-}
-
-type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & {
-  ref?: React.Ref<any>;
-  icon: IconName;
-  label: string;
-  wide: boolean;
-  compact?: boolean;
-  forceFocused?: boolean;
-};
-
-function TabButton({ icon, label, wide, compact, isFocused, forceFocused, ...props }: TabButtonProps) {
-  const theme = useTheme();
-  const focused = isFocused || forceFocused;
-  const color = focused ? theme.accent : theme.textSecondary;
-  return (
-    <Pressable
-      {...props}
-      // Web: Links mit aria-current (eine Tab-Liste darf keinen Plus-Knopf enthalten), App: Tabs für VoiceOver/TalkBack
-      accessibilityRole={Platform.OS === 'web' ? 'link' : 'tab'}
-      accessibilityState={Platform.OS === 'web' ? undefined : { selected: !!focused }}
-      aria-current={focused ? 'page' : undefined}
-      accessibilityLabel={label}
-      style={({ pressed }) => [
-        wide ? styles.railTab : styles.tab,
-        wide && compact ? { minHeight: 56 } : null,
-        { opacity: pressed ? 0.7 : 1 },
-      ]}>
-      <View style={[styles.iconPill, { backgroundColor: focused ? theme.accentSoft : 'transparent' }]}>
-        <Icon name={icon} size={22} color={color} strokeWidth={focused ? 2.3 : 2} />
-      </View>
-      <ThemedText style={[styles.label, { color, fontWeight: focused ? 700 : 600 }]} numberOfLines={1}>
-        {label}
-      </ThemedText>
-    </Pressable>
   );
 }
 
@@ -191,7 +128,7 @@ function MenuItem({ icon, emoji, label, onPress }: { icon?: IconName; emoji?: st
   );
 }
 
-function PlusButton({ onPress, wide, compact }: { onPress: () => void; wide?: boolean; compact?: boolean }) {
+function PlusButton({ onPress, style }: { onPress: () => void; style: ViewStyle }) {
   const theme = useTheme();
   // spec 17 V12: Rundgang zeigt hier "Neues Ämtli" und "Danke sagen"
   const plus = useTutorialTarget('plus');
@@ -199,18 +136,15 @@ function PlusButton({ onPress, wide, compact }: { onPress: () => void; wide?: bo
   return (
     <View
       style={[
-        wide ? [styles.railPlusWrap, compact ? { marginBottom: Spacing.one } : null] : styles.plusWrap,
+        styles.plusWrap,
+        style,
         plus || thanks ? { borderWidth: 3, borderColor: theme.accent, borderRadius: 24, padding: 2 } : null,
       ]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={tr('Neu hinzufügen')}
-        style={({ pressed }) => [
-          styles.plus,
-          compact ? { width: 48, height: 48, borderRadius: 16 } : null,
-          { backgroundColor: theme.accent, transform: [{ scale: pressed ? 0.94 : 1 }] },
-        ]}>
+        style={({ pressed }) => [styles.plus, { backgroundColor: theme.accent, transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
         <Icon name="plus" size={28} color={theme.onAccent} strokeWidth={2.6} />
       </Pressable>
     </View>
@@ -218,25 +152,6 @@ function PlusButton({ onPress, wide, compact }: { onPress: () => void; wide?: bo
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: Spacing.two,
-  },
-  rail: {
-    width: 96,
-    flexDirection: 'column',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderRightWidth: StyleSheet.hairlineWidth,
-  },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 56, gap: 2 },
-  railTab: { width: 88, alignItems: 'center', justifyContent: 'center', minHeight: 64, gap: 2 },
-  iconPill: { width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 12, lineHeight: 16 },
   hidden: { display: 'none' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
   menu: { position: 'absolute', minWidth: 240, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.two, gap: 2 },
@@ -249,8 +164,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   menuIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  plusWrap: { width: 72, alignItems: 'center', justifyContent: 'center' },
-  railPlusWrap: { marginBottom: Spacing.three },
+  plusWrap: { position: 'absolute' },
   plus: {
     width: 58,
     height: 58,
