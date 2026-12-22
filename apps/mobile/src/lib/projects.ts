@@ -29,7 +29,11 @@ export function formatMoney(amount: number, currency = 'CHF'): string {
 
 /** Liest Beträge wie "1'234.50", "1234,5" oder "CHF 49.90". */
 export function parseMoney(input: string): number | null {
-  const cleaned = input.replace(/CHF|Fr\.?|\s|['’]/gi, '').replace(',', '.');
+  // Schweizer Schreibweise: 1'500.50, 1’500, Fr. 20, 20.– oder 20.- (ganze Franken)
+  const cleaned = input
+    .replace(/CHF|Fr\.?|\s|['’]/gi, '')
+    .replace(',', '.')
+    .replace(/\.[-–—]$/, '');
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
   return Number(cleaned);
 }

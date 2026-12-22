@@ -149,7 +149,7 @@ export function formatMinutes(min: number): string {
 
 /** Versteht "90", "1.5 h", "1,5h", "1:30", "2 h 15", "45 min". Ergebnis in Minuten oder null. */
 export function parseDuration(input: string): number | null {
-  const s = input.trim().toLowerCase().replace(',', '.');
+  const s = input.trim().toLowerCase().replace(',', '.').replace(/\.$/, '');
   if (!s) return null;
   let m: RegExpMatchArray | null;
   let min: number | null = null;
@@ -176,7 +176,7 @@ export function sumMinutesBy(logs: WorkLog[]): { total: number; byMember: Map<st
 
 /** "6" -> 6, "1,5" -> 1.5, "" -> null, Unsinn -> undefined (ungültig) */
 export function parseQuantity(input: string): number | null | undefined {
-  const s = input.trim().replace(',', '.');
+  const s = input.trim().replace(/['’]/g, '').replace(',', '.');
   if (!s) return null;
   const n = Number(s);
   return Number.isFinite(n) && n > 0 && n < 1e8 ? Math.round(n * 100) / 100 : undefined;

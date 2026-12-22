@@ -36,6 +36,19 @@ describe('Kinder-Modus', () => {
       ['a', true],
     ]);
   });
+  it('zeigt auch «Gemeinsam»-Ämtli, bei denen das Kind dabei ist', () => {
+    const list = kidTasks(
+      [
+        task('mit', { assignee_id: null, assignment: 'all', rotation_ids: ['p', 'k'] }),
+        task('ohne', { assignee_id: null, assignment: 'all', rotation_ids: ['p', 'x'] }),
+        task('alleErwachsenen', { assignee_id: null, assignment: 'all', rotation_ids: [] }),
+      ],
+      'k',
+      '2026-12-05',
+      [],
+    );
+    expect(list.map((x) => x.task.id)).toEqual(['mit']);
+  });
   it('bestätigte Meldungen gelten nicht mehr als offen', () => {
     expect(openClaims([claim('a', { confirmed_at: 'x' }), claim('b'), claim('c', { rejected_at: 'x' })]).map((c) => c.task_id)).toEqual([
       'b',

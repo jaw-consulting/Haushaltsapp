@@ -179,3 +179,10 @@ describe('Vorlagen', () => {
     for (const c of Object.values(CHECKS).flat()) expect(c.title.length).toBeLessThanOrEqual(80);
   });
 });
+
+describe('Schweizer Längen', () => {
+  it('versteht Tausender-Apostroph', () => {
+    expect(parseLength("1'200")).toBe(1200);
+    expect(parseLength('1’200 cm')).toBe(1200);
+  });
+});

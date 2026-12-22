@@ -28,3 +28,11 @@ describe('Geld', () => {
     expect(fileExtension('IMG_1', 'image/jpeg')).toBe('jpg');
   });
 });
+
+describe('Schweizer Beträge', () => {
+  it('versteht 20.– und 20.- als ganze Franken', () => {
+    expect(parseMoney('20.–')).toBe(20);
+    expect(parseMoney('20.-')).toBe(20);
+    expect(parseMoney("1'500.50")).toBe(1500.5);
+  });
+});

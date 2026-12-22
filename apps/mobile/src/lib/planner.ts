@@ -237,7 +237,12 @@ export function makeItem(k: string, over: Partial<Item> = {}): Item {
 
 /** "240" -> 240 cm, "2.4 m" oder "2,40" -> 240 cm, "600 mm" -> 60 cm. Ungültig -> null. */
 export function parseLength(input: string): number | null {
-  const m = input.trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(mm|cm|m)?$/);
+  const m = input
+    .trim()
+    .toLowerCase()
+    .replace(/(\d)['’ ](?=\d{3}\b)/g, '$1')
+    .replace(',', '.')
+    .match(/^(\d+(?:\.\d+)?)\s*(mm|cm|m)?$/);
   if (!m) return null;
   const n = Number(m[1]);
   // "2.40" ohne Einheit meint fast immer Meter
