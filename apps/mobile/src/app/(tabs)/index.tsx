@@ -29,6 +29,8 @@ import type { Task } from '@/lib/supabase';
 import { supabase, TASK_COLUMNS } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
 import { forPerson } from '@/lib/today';
+import { fixedPerMonth } from '@/lib/kasse';
+import { formatMoney } from '@/lib/projects';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -102,6 +104,10 @@ export default function Start() {
   const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
   // Zahlen für die Kacheln
   const shopping = useLive<{ id: string }>('shopping_items', 'id', (q) => q.is('checked_at', null));
+  const recurring = useLive<{ amount: number; every_months: number; active: boolean }>('recurring_expenses', 'amount, every_months, active', (q) =>
+    q.eq('active', true),
+  );
+  const fixed = fixedPerMonth(recurring.rows);
   const projects = useLive<{ id: string; status: string }>('projects', 'id, status', (q) => q.is('archived_at', null));
   const thanks = useThanks();
   const levels = useLevels();
@@ -172,17 +178,19 @@ export default function Start() {
       caption: shopping.rows.length > 0 ? tr('auf der Liste') : tr('Liste ist leer'),
       onPress: () => router.navigate('/shopping'),
     },
-    ...(has('savings')
-      ? [
-          {
-            icon: 'piggy',
-            tint: 'kitchen',
-            title: tr('Finanzen'),
-            caption: tr('Kasse und Sparziele'),
-            onPress: () => router.navigate('/savings'),
-          } as TileProps,
-        ]
-      : []),
+    {
+      icon: 'piggy',
+      tint: 'kitchen',
+      title: tr('Finanzen'),
+      // Fixkosten pro Monat (spec 18): die Zahl, die man im Haushalt am ehesten wissen will
+      caption: !has('savings')
+        ? tr('Antippen zum Einschalten')
+        : fixed > 0
+          ? tr('Fixkosten {0} pro Monat', formatMoney(Math.round(fixed)))
+          : tr('Kasse und Sparziele'),
+      onPress: () => (has('savings') ? router.navigate('/savings') : setOffer('savings')),
+      ghost: !has('savings'),
+    },
     ...(has('car')
       ? [
           {
@@ -196,7 +204,7 @@ export default function Start() {
       : []),
     {
       icon: 'hammer',
-      tint: 'vehicle',
+      tint: 'garden',
       title: tr('Projekte'),
       value: has('renovation') && activeProjects > 0 ? String(activeProjects) : undefined,
       caption: !has('renovation') ? tr('Antippen zum Einschalten') : activeProjects > 0 ? tr('aktiv') : tr('Haus, Garten, Auto'),
