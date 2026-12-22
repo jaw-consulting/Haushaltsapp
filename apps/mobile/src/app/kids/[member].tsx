@@ -21,9 +21,10 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { sceneFor } from '@/lib/chore-scene';
 import { friendlyError } from '@/lib/errors';
-import { playSound, preloadSounds, speak, stopAudio } from '@/lib/kid-audio';
+import { hasVoice, playSound, preloadSounds, speak, stopAudio } from '@/lib/kid-audio';
 import { lockToKid, unlockKid } from '@/lib/kid-lock';
 import { setSoundOn, soundOn } from '@/lib/kid-sound-pref';
+import { NOTES } from '@/lib/sound-files';
 import { balance, kidTasks, rewardsFor, starsFor, type Kid, type KidReward } from '@/lib/kids';
 import {
   celebration,
@@ -108,7 +109,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
     return () => clearTimeout(t);
   }, [canParty, earned, kid.id]);
 
-  useEffect(() => preloadSounds(['pop', 'munch', 'star', 'heart', 'fanfare']), []);
+  useEffect(() => preloadSounds(['pop', 'munch', 'star', 'fly', 'catch', 'jingle', 'heart', 'fanfare', ...NOTES]), []);
   const petKind = pet?.kind;
   useEffect(() => {
     if (petKind) preloadSounds([petKind]);
@@ -159,7 +160,8 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
   function ask(t: Task) {
     setError(null);
     playSound('pop');
-    speak(`${t.title}. ${tr('Schon fertig?')}`);
+    // Namen der Standard-Ämtli sind aufgenommen, selbst geschriebene nicht
+    speak(hasVoice(t.title) ? t.title : tr('Hilf mir! Tippe alles an.'));
     setOverlay({ ask: { id: t.id, title: t.title, scene: sceneFor(t), stars: starsFor(t.effort) } });
   }
 

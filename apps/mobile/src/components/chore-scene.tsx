@@ -18,6 +18,7 @@ import { DrawnArt, isDrawn, SceneBack } from '@/components/chore-scene-art';
 import { Burst } from '@/components/pet';
 import { ThemedText } from '@/components/themed-text';
 import { playSound } from '@/lib/kid-audio';
+import { NOTES } from '@/lib/sound-files';
 import { SCENE_BOX, type Scene, type SceneItem } from '@/lib/chore-scene';
 
 const MOVE_MS = 520;
@@ -177,7 +178,7 @@ export function ScenePlay({ scene, width, onStep, onComplete }: { scene: Scene; 
   }, [all]);
 
   function tap(item: SceneItem) {
-    playSound('pop');
+    playSound(NOTES[count % NOTES.length]);
     setCount((c) => c + 1);
     onStep();
     if (!scene.tool) return;

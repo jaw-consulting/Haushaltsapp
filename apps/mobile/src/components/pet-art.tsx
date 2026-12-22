@@ -8,6 +8,8 @@ import type { PetKind, WearKey } from '@/lib/pets';
 export type Face = 'idle' | 'blink' | 'happy' | 'eat' | 'sleep';
 
 export const PET_BOX = { w: 200, h: 220 };
+/** Wo der Stern in der ausgestreckten Pfote liegt. */
+export const PET_HAND = { x: 178, y: 100 };
 const VIEW = `0 0 ${PET_BOX.w} ${PET_BOX.h}`;
 
 /** Schwanz als eigene Ebene, damit er wedeln kann. Drehpunkt: PET_TAIL_ORIGIN. */
@@ -275,7 +277,7 @@ function WearItem({ item, kind }: { item: WearKey; kind: PetKind }) {
 }
 
 /** Körper, Kopf und Kleider. Der Schwanz liegt als eigene Ebene dahinter. */
-export function PetBody({ kind, face, wear, size }: { kind: PetKind; face: Face; wear: WearKey | null; size: number }) {
+export function PetBody({ kind, face, wear, size, reach = false }: { kind: PetKind; face: Face; wear: WearKey | null; size: number; reach?: boolean }) {
   const c = PetColors[kind];
   const limbs = kind === 'panda' ? c.shade : c.fur;
   const pale = kind === 'panda' || kind === 'unicorn' || kind === 'rabbit';
@@ -291,9 +293,16 @@ export function PetBody({ kind, face, wear, size }: { kind: PetKind; face: Face;
       <G rotation={18} origin="66,158">
         <Ellipse cx={66} cy={166} rx={11} ry={20} fill={limbs} {...edge} />
       </G>
-      <G rotation={-18} origin="134,158">
-        <Ellipse cx={134} cy={166} rx={11} ry={20} fill={limbs} {...edge} />
-      </G>
+      {reach ? (
+        <>
+          {pale ? <Path d="M130 156 Q150 152 170 126" stroke={Ink.outline} strokeWidth={24} strokeLinecap="round" fill="none" /> : null}
+          <Path d="M130 156 Q150 152 170 126" stroke={limbs} strokeWidth={21} strokeLinecap="round" fill="none" />
+        </>
+      ) : (
+        <G rotation={-18} origin="134,158">
+          <Ellipse cx={134} cy={166} rx={11} ry={20} fill={limbs} {...edge} />
+        </G>
+      )}
       {/* Kopf */}
       {kind === 'lion' ? (
         <>

@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { playSound, speak } from '@/lib/kid-audio';
+import { hasVoice, playSound, speak } from '@/lib/kid-audio';
 import type { Pet, WearKey } from '@/lib/pets';
 import { AGE_BANDS, pickRiddle, recentRiddles, rememberRiddle, triesFor, type AgeBand } from '@/lib/riddles';
 
@@ -80,6 +80,7 @@ export function RiddleView({
   const [solved, setSolved] = useState(false);
   const [action, setAction] = useState<PetAction>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiced = hasVoice(riddle.q);
   const over = !solved && wrong.length >= triesFor(band);
 
   useEffect(() => {
@@ -122,11 +123,17 @@ export function RiddleView({
         <ThemedText type="smallBold">{tr('Rätsel für: {0}', `${reward.emoji} ${reward.title}`)}</ThemedText>
       </View>
       <LivePet pet={pet} wear={wear} size={104} action={action} asleep={false} />
-      <Pressable onPress={() => speak(riddle.q)} accessibilityRole="button" accessibilityLabel={`${riddle.q} ${tr('Vorlesen')}`} style={styles.question}>
+      {/* Vorgelesen werden die Rätsel der Jüngeren, die Grösseren lesen selbst */}
+      <Pressable
+        onPress={() => speak(riddle.q)}
+        disabled={!voiced}
+        accessibilityRole={voiced ? 'button' : 'text'}
+        accessibilityLabel={voiced ? `${riddle.q} ${tr('Vorlesen')}` : riddle.q}
+        style={styles.question}>
         <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
           {riddle.q}
         </ThemedText>
-        <ThemedText style={{ fontSize: 22, lineHeight: 30 }}>🔊</ThemedText>
+        {voiced ? <ThemedText style={{ fontSize: 22, lineHeight: 30 }}>🔊</ThemedText> : null}
       </Pressable>
       {riddle.picture ? <ThemedText style={styles.picture}>{riddle.picture}</ThemedText> : null}
       <View style={styles.options}>

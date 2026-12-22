@@ -250,6 +250,7 @@ function KidsParentsInner() {
             ))}
           </>
         ) : null}
+        <Hint>{tr('Die Vorlesestimme im Kindermodus ist mit KI erzeugt.')}</Hint>
         <View style={{ height: 60 }} />
       </Screen>
       <Toast message={message} onHide={() => setMessage(null)} />

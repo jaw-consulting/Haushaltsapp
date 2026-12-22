@@ -35,3 +35,13 @@ export const PetInk = {
   dark: '#23252B',
   glare: '#7C8290',
 } as const;
+
+/** Belohnungssterne: jedes Mal ein anderer. */
+export const StarColors = [
+  { fill: '#FFD23F', edge: '#E8A317' },
+  { fill: '#FF9EC4', edge: '#E0659A' },
+  { fill: '#8ED1FC', edge: '#4A9FD8' },
+  { fill: '#A6E27A', edge: '#66B23C' },
+  { fill: '#C9A7FF', edge: '#9468DB' },
+  { fill: '#FFB067', edge: '#E57C2A' },
+] as const;
