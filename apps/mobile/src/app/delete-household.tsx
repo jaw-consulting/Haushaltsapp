@@ -58,9 +58,19 @@ export default function DeleteHousehold() {
 }
 
 async function removeAttachments(householdId: string) {
-  const { data } = await supabase.from('attachments').select('storage_path').eq('household_id', householdId);
-  const paths = (data ?? []).map((a) => a.storage_path as string);
-  for (let i = 0; i < paths.length; i += 100) {
-    await supabase.storage.from('attachments').remove(paths.slice(i, i + 100));
+  // Projekt-Anhänge (Tabelle attachments) und Kassenbelege (household_expenses.receipt_path, Ordner <haushalt>/kasse)
+  const [{ data }, { data: receipts }, { data: folder }] = await Promise.all([
+    supabase.from('attachments').select('storage_path').eq('household_id', householdId),
+    supabase.from('household_expenses').select('receipt_path').eq('household_id', householdId).not('receipt_path', 'is', null),
+    supabase.storage.from('attachments').list(`${householdId}/kasse`, { limit: 1000 }),
+  ]);
+  const paths = new Set<string>([
+    ...(data ?? []).map((a) => a.storage_path as string),
+    ...(receipts ?? []).map((r) => r.receipt_path as string),
+    ...(folder ?? []).filter((f) => f.id).map((f) => `${householdId}/kasse/${f.name}`),
+  ]);
+  const all = [...paths];
+  for (let i = 0; i < all.length; i += 100) {
+    await supabase.storage.from('attachments').remove(all.slice(i, i + 100));
   }
 }
