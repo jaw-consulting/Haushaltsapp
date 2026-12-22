@@ -26,7 +26,7 @@ const APP = 'http://127.0.0.1:8081';
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
   const line = (x, y, dx, dy, n = 14) => Array.from({ length: n + 1 }, (_, i) => ({ x: x + (dx * i) / n, y: y + (dy * i) / n }));
-  const open = async (path, name = 'Bad putzen') => { await page.goto(APP + path); await row(name).waitFor(); await page.waitForTimeout(1200); };
+  const open = async (path, name = 'Bad putzen', prio = 1) => { await page.goto(APP + path); await page.getByRole('button', { name: new RegExp(`^Priorität ${prio}`) }).click(); await row(name).waitFor(); await page.waitForTimeout(1200); };
 
   // Winkel gegen die Senkrechte: der Daumen zieht selten gerade. Ab etwa 55° scrollt Chrome nicht mehr
   // selbst, dort übernimmt SwipeRow das Scrollen.
@@ -75,7 +75,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(done() === n + 1, 'Waagrecht nach rechts: erledigt');
 
   // Tippen öffnet weiterhin die Details
-  await open('/tasks', 'Staubsaugen');
+  await open('/tasks', 'Staubsaugen', 2);
   await row('Staubsaugen').evaluate((el) => el.scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
   a = await pos('Staubsaugen');
   await touch([{ x: a.x + a.width / 2, y: a.y + a.height / 2 }]);

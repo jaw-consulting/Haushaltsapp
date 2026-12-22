@@ -19,11 +19,11 @@ function seed() {
     stand_in_for: null, swap_offered_by: null, done_at: null, archived_at: null, created_by: 'm-anna', created_at: now(),
   });
   const tasks = [
-    t('t1', 'Holz heizen', 'heating', 'm-anna', day(0), 'day'),
+    { ...t('t1', 'Holz heizen', 'heating', 'm-anna', day(0), 'day'), priority: 1 },
     t('t2', 'Geschirrspüler ausräumen', 'kitchen', 'm-anna', day(0), 'day'),
     t('t3', 'Küche aufräumen und abwischen', 'kitchen', 'm-anna', day(-1), 'day'),
     t('t4', 'Staubsaugen', 'cleaning', 'm-anna', day(0), 'week', 1, 'm'),
-    t('t5', 'Bad putzen', 'cleaning', 'm-anna', day(-2), 'week', 1, 'l'),
+    { ...t('t5', 'Bad putzen', 'cleaning', 'm-anna', day(-2), 'week', 1, 'l'), priority: 1 },
     t('t6', 'Spielsachen im Haus wegräumen', 'tidying', 'm-anna', day(0), 'day'),
     t('t7', 'Herumliegende Kleider versorgen', 'tidying', 'm-anna', day(0), 'day'),
     t('t8', 'Abfall rausbringen', 'waste', 'm-anna', day(0)),

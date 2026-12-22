@@ -34,6 +34,7 @@ const APP = 'http://127.0.0.1:8081';
   // Wischen nach links: Löschen-Knopf, kein Abhaken
   await anna.waitForTimeout(5500);
   const n0 = db.rpcCalls.filter((f) => f === 'complete_task_once').length;
+  await B(anna, /^Priorität 2/).click(); await anna.waitForTimeout(400);
   const row = anna.getByRole('button', { name: /^Geschirrspüler ausräumen, / }).locator('visible=true').first();
   await row.scrollIntoViewIfNeeded(); const box = await row.boundingBox();
   await anna.mouse.move(box.x + box.width - 20, box.y + box.height / 2); await anna.mouse.down();
@@ -65,6 +66,7 @@ const APP = 'http://127.0.0.1:8081';
   await go(anna, '/tasks');
   // Auswahl gibt es in «Nach Kategorie» (spec 20 D10)
   await V(anna, 'Nach Kategorie').click(); await anna.waitForTimeout(600);
+  await B(anna, /^Heizen \(/).click(); await anna.waitForTimeout(400);
   await anna.getByLabel(/^Asche leeren, /).locator('visible=true').first().click({ delay: 900 });
   await anna.waitForTimeout(500);
   ok(await V(anna, '1 ausgewählt').isVisible(), 'Lange drücken startet die Auswahl');
@@ -83,6 +85,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(neu && neu.assignment === 'all', 'Ämtli mit Zuweisung «Beide» gespeichert');
   if (neu) Object.assign(neu, { module: 'chores', archived_at: null, done_at: null, stand_in_for: null, swap_offered_by: null, project_id: null, season_months: null }); // DB-Standardwerte
   await go(ben, '/tasks');
+  await B(ben, /^Priorität 2/).click(); await ben.waitForTimeout(400);
   ok(await V(ben, 'Pflanzen giessen').isVisible(), 'Ben sieht das «Beide»-Ämtli');
 
   // Statistik: Level-Karte
