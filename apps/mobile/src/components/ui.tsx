@@ -402,3 +402,37 @@ const styles = StyleSheet.create({
   rowIcon: { width: 40, height: 40, borderRadius: Radius.tile, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one, minHeight: TouchTarget },
 });
+
+/** Leerer Zustand (spec 20): Bereichskachel, ein Satz, optional ein Knopf. Ruhig statt Emoji. */
+export function EmptyState({
+  tint,
+  icon,
+  title,
+  text,
+  action,
+}: {
+  tint: string;
+  icon: IconName;
+  title: string;
+  text?: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  const dark = useColorScheme() === 'dark';
+  const c = areaColor(tint, dark);
+  return (
+    <Card style={{ alignItems: 'center', paddingVertical: Spacing.four, gap: Spacing.two }}>
+      <View style={{ width: 56, height: 56, borderRadius: Radius.control, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={28} color={c.fg} />
+      </View>
+      <ThemedText type="section" style={{ textAlign: 'center' }}>
+        {title}
+      </ThemedText>
+      {text ? (
+        <ThemedText themeColor="textSecondary" style={{ textAlign: 'center', maxWidth: 320 }}>
+          {text}
+        </ThemedText>
+      ) : null}
+      {action ? <Button title={action.label} variant="secondary" onPress={action.onPress} /> : null}
+    </Card>
+  );
+}
