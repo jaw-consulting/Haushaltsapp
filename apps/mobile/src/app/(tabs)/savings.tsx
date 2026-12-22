@@ -7,7 +7,7 @@ import { Segment } from '@/components/controls';
 import { KasseSection } from '@/components/kasse-bits';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Accent, Button, Card, Hint, TabScreen } from '@/components/ui';
+import { Accent, Button, Card, EmptyState, Hint, TabScreen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { setPlusHandler } from '@/lib/plus-button';
@@ -79,7 +79,7 @@ function Goals() {
       <PlusNotice />
       <Button title={tr('Neues Sparziel')} onPress={withPlus(() => router.push('/savings/edit'))} />
       {goals.rows.length === 0 && !goals.loading ? (
-        <Hint>{tr('Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.')}</Hint>
+        <EmptyState tint="kitchen" icon="piggy" title={tr('Noch kein Sparziel')} text={tr('Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.')} />
       ) : null}
       {goals.rows.map((g) => {
         const s = summary.find((x) => x.goal_id === g.id);
