@@ -318,4 +318,14 @@ async function loggedInPage(browser, db, user, contextOptions) {
   return page;
 }
 
-module.exports = { seed, makeHandler, loggedInPage, SB };
+/** Richtige Antworten der Eltern-Prüfung (src/lib/parent-quiz.ts). */
+const PARENT_ANSWERS = ['Veraltet', 'Ein Kredit fürs Haus', 'Alles wird teurer', 'Zwiespältig', 'Dinge aufschieben', 'Mehrfach vorhanden', 'Entgegenkommend', 'Was man selbst bezahlt', 'Schulden abzahlen', 'Verschwiegenheit', 'Vorbeugung', 'Eine Beleidigung', 'Eine Einigung', 'Der Ertrag einer Geldanlage'];
+async function passGate(page) {
+  for (let i = 1; i <= 2; i++) {
+    await page.getByText(`Frage ${i} von 2`).locator('visible=true').first().waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: new RegExp(`^(${PARENT_ANSWERS.join('|')})$`) }).locator('visible=true').first().click();
+  }
+  await page.waitForTimeout(1200);
+}
+
+module.exports = { PARENT_ANSWERS, passGate, seed, makeHandler, loggedInPage, SB };

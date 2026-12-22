@@ -1,43 +1,59 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Button, Card, ErrorText, Field, Hint } from '@/components/ui';
+import { Button, Card, ErrorText, Hint } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
-import { markParentOk, parentQuestion } from '@/lib/kid-lock';
+import { Spacing } from '@/constants/theme';
+import { markParentOk } from '@/lib/kid-lock';
+import { pickQuiz, QUIZ_NEEDED, quizPassed, quizWait, quizWrong } from '@/lib/parent-quiz';
 
-/** Auftrag 23 (K2): Eltern-Prüfung mit Rechenaufgabe, bevor Kinder in den Eltern-Bereich kommen. */
+/** K2: Eltern-Prüfung mit Fremdwörtern, bevor Kinder in den Eltern-Bereich kommen. Nur antippen, kein Rechnen. */
 export function ParentGate({ onPass, onCancel }: { onPass: () => void; onCancel?: () => void }) {
-  const [q, setQ] = useState(() => parentQuestion());
-  const [value, setValue] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [quiz, setQuiz] = useState(() => pickQuiz(null));
+  const [right, setRight] = useState(0);
+  const [wait, setWait] = useState(() => quizWait());
+  const waiting = wait > 0;
 
-  function check() {
-    if (Number(value.trim()) === q.answer) {
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => setWait(quizWait()), 500);
+    return () => clearInterval(t);
+  }, [waiting]);
+
+  function answer(o: string) {
+    if (o !== quiz.right) {
+      quizWrong();
+      setWait(quizWait());
+      setRight(0);
+    } else if (right + 1 >= QUIZ_NEEDED) {
+      quizPassed();
       markParentOk();
       onPass();
       return;
+    } else {
+      setRight(right + 1);
     }
-    setError(tr('Leider falsch. Neue Aufgabe.'));
-    setValue('');
-    setQ(parentQuestion());
+    setQuiz(pickQuiz(quiz.q));
   }
 
   return (
     <Card>
       <ThemedText type="subtitle">{tr('Nur für Eltern')}</ThemedText>
-      <Hint>{tr('Bitte rechne: {0} × {1}', q.a, q.b)}</Hint>
-      <Field
-        label={tr('Ergebnis')}
-        value={value}
-        onChangeText={setValue}
-        keyboardType="number-pad"
-        inputMode="numeric"
-        onSubmitEditing={check}
-        autoFocus
-      />
-      <ErrorText>{error}</ErrorText>
-      <Button title={tr('Weiter')} onPress={check} disabled={!value.trim()} />
-      {onCancel ? <Button title={tr('Abbrechen')} variant="secondary" onPress={onCancel} /> : null}
+      {waiting ? (
+        <ErrorText>{tr('Leider falsch. Neue Frage in {0} Sekunden.', wait)}</ErrorText>
+      ) : (
+        <>
+          <Hint>{tr('Frage {0} von {1}', right + 1, QUIZ_NEEDED)}</Hint>
+          <ThemedText type="smallBold">{quiz.q}</ThemedText>
+          <View style={{ gap: Spacing.two }}>
+            {quiz.options.map((o) => (
+              <Button key={`${quiz.q}${o}`} title={o} variant="secondary" onPress={() => answer(o)} />
+            ))}
+          </View>
+        </>
+      )}
+      {onCancel ? <Button title={tr('Abbrechen')} variant="ghost" onPress={onCancel} /> : null}
     </Card>
   );
 }

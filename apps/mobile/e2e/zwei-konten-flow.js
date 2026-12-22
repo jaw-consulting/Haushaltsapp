@@ -1,7 +1,7 @@
 // Auftrag 15: zwei Konten (Anna, Ben) und ein Kind (Lia) im selben Haushalt. Beide Browser teilen sich die Daten.
 // Ablauf: node e2e/serve.js dist & node e2e/zwei-konten-flow.js
 const { chromium, devices } = require('playwright');
-const { seed, loggedInPage } = require('./mock');
+const { seed, loggedInPage, passGate } = require('./mock');
 
 let failed = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
@@ -68,9 +68,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(await ben.getByRole('button', { name: /^Kinder: \d+ zu bestätigen/ }).isVisible(), 'Ben sieht auf Start, dass Lia etwas gemeldet hat');
   await go(ben, '/kids/parents');
   // Auftrag 23 (K2): Eltern-Prüfung
-  const [, qa, qb] = (await V(ben, /Bitte rechne: \d+ × \d+/).textContent()).match(/(\d+) × (\d+)/);
-  await ben.getByLabel('Ergebnis').fill(String(Number(qa) * Number(qb)));
-  await ben.getByRole('button', { name: 'Weiter' }).locator('visible=true').click(); await ben.waitForTimeout(1500);
+  await passGate(ben);
   await ben.getByRole('button', { name: 'Bestätigen', exact: true }).locator('visible=true').click(); await ben.waitForTimeout(1200);
   ok(db.kid_claims[0].confirmed_at, 'Ben bestätigt Lias Ämtli');
 

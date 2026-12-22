@@ -44,19 +44,12 @@ export function subscribeKidLock(l: () => void): () => void {
   return () => listeners.delete(l);
 }
 
-/** Eltern haben die Prüfung gerade bestanden (gilt kurz, damit sie nicht zweimal rechnen müssen). */
+/** Eltern haben die Prüfung gerade bestanden (gilt kurz, damit sie nicht zweimal antworten müssen). */
 export function markParentOk(now = Date.now()): void {
   parentOkUntil = now + PARENT_OK_MS;
 }
 export function parentOk(now = Date.now()): boolean {
   return now < parentOkUntil;
-}
-
-/** Rechenaufgabe, die ein Kind im Kindergarten- und Unterstufenalter nicht im Kopf löst. */
-export function parentQuestion(rand: () => number = Math.random): { a: number; b: number; answer: number } {
-  const a = 6 + Math.floor(rand() * 4); // 6..9
-  const b = 12 + Math.floor(rand() * 8); // 12..19
-  return { a, b, answer: a * b };
 }
 
 export function isKidPath(path: string, kidId: string): boolean {

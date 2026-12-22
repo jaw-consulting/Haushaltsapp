@@ -1,7 +1,7 @@
 // spec 25: Altersspanne, Rätsel vor der Belohnung, Ämtli als Mitmach-Szenen, Kinder-Ämtli per Tipp.
 // Ablauf: node e2e/serve.js dist & node e2e/raetsel-flow.js   (SHOTS=<Ordner> speichert Bilder, DARK=1 dunkel)
 const { chromium, devices } = require('playwright');
-const { seed, loggedInPage } = require('./mock');
+const { seed, loggedInPage, passGate } = require('./mock');
 
 let failed = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
@@ -40,7 +40,7 @@ function solve(text, options) {
   // Eltern: Rätsel offen, darum noch kein «Einlösen»; Kinder-Ämtli mit einem Tipp
   await go('/settings');
   await page.getByText('Alter für die Rätsel, Ämtli, Belohnungen').click(); await page.waitForTimeout(1200);
-  const gate = async () => { const [, a, b] = (await V(/Bitte rechne/).innerText()).match(/(\d+) × (\d+)/); await page.getByLabel('Ergebnis').fill(String(a * b)); await B('Weiter').click(); await page.waitForTimeout(1000); };
+  const gate = () => passGate(page);
   await gate();
   ok(await V('🧩 Rätsel offen').isVisible() && !(await page.getByRole('button', { name: 'Einlösen' }).count()), 'Eltern: ohne Rätsel kein Einlösen');
   for (const c of ['Zimmer aufräumen', 'Zähne putzen', 'Kleider versorgen', 'Tisch decken']) { await B(`+ ${c}`).click(); await page.waitForTimeout(350); }

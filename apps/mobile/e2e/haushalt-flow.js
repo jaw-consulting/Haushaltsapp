@@ -1,7 +1,7 @@
 // Auftrag 12 (spec 13): Erledigt eintragen, Beitrag nach Bereichen, Bauplaner, Kinder-Modus, Schnellerfassung.
 // Ablauf: node e2e/serve.js dist & node e2e/haushalt-flow.js
 const { chromium, devices } = require('playwright');
-const { seed, loggedInPage } = require('./mock');
+const { seed, loggedInPage, passGate } = require('./mock');
 
 let failed = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
@@ -126,11 +126,9 @@ const APP = 'http://127.0.0.1:8081';
   await page.waitForTimeout(5000); // Feier schliesst von selbst
   ok(await V(/Stern wartet auf Bestätigung/).isVisible(), 'Kind sieht, dass der Stern auf Bestätigung wartet');
   await page.screenshot({ path: '/tmp/h6-kind.png' });
-  // Auftrag 23 (K2): Eltern verlassen den Kinder-Modus mit der Rechenaufgabe
+  // Auftrag 23 (K2): Eltern verlassen den Kinder-Modus über die Eltern-Prüfung
   await page.getByRole('button', { name: 'Kinder-Modus verlassen (nur für Eltern)' }).locator('visible=true').click(); await page.waitForTimeout(400);
-  const [, qa, qb] = (await V(/Bitte rechne: \d+ × \d+/).textContent()).match(/(\d+) × (\d+)/);
-  await page.getByLabel('Ergebnis').fill(String(Number(qa) * Number(qb)));
-  await page.getByRole('button', { name: 'Weiter' }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  await passGate(page);
   await page.getByRole('button', { name: /Bestätigen und Belohnungen/ }).locator('visible=true').first().click(); await page.waitForTimeout(2500);
   ok(await V('Lia: Kinderzimmer aufräumen').isVisible(), 'Eltern sehen die Meldung');
   await page.getByRole('button', { name: 'Bestätigen', exact: true }).locator('visible=true').click(); await page.waitForTimeout(1500);

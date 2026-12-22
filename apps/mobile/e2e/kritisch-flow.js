@@ -2,7 +2,7 @@
 // K1 Löschen mit Rückfrage im Web, K2 Kinder-Modus gesperrt, K3 getippter Dank geht nicht verloren.
 // Ablauf: node e2e/serve.js dist & node e2e/kritisch-flow.js
 const { chromium, devices } = require('playwright');
-const { seed, loggedInPage } = require('./mock');
+const { PARENT_ANSWERS, passGate, seed, loggedInPage } = require('./mock');
 
 let failed = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
@@ -45,19 +45,23 @@ const path = (p) => decodeURIComponent(new URL(p.url()).pathname);
   ok(path(anna) === '/kids/m-lia', 'K2: Link/Neuladen führt zurück zu Lia');
   await go(anna, '/kids/parents');
   ok(path(anna) === '/kids/m-lia', 'K2: «Für Eltern» direkt aufrufen geht nicht');
-  // Verlassen nur mit Rechenaufgabe
+  // Verlassen nur mit der Eltern-Prüfung: zwei Fremdwörter, nach Fehlern eine Pause
   await B(anna, 'Kinder-Modus verlassen (nur für Eltern)').click(); await anna.waitForTimeout(400);
-  await anna.getByLabel('Ergebnis').fill('1'); await B(anna, 'Weiter').click(); await anna.waitForTimeout(400);
-  ok(await V(anna, 'Leider falsch. Neue Aufgabe.').isVisible() && path(anna) === '/kids/m-lia', 'K2: falsche Antwort lässt nicht raus');
-  const task = await V(anna, /Bitte rechne: \d+ × \d+/).textContent();
-  const [, a, b] = task.match(/(\d+) × (\d+)/);
-  await anna.getByLabel('Ergebnis').fill(String(Number(a) * Number(b))); await B(anna, 'Weiter').click(); await anna.waitForTimeout(1500);
+  const texts = (await anna.getByRole('button').locator('visible=true').allInnerTexts()).map((x) => x.trim());
+  const end = texts.indexOf('Abbrechen');
+  const bad = texts.slice(end - 4, end).find((x) => !PARENT_ANSWERS.includes(x));
+  await B(anna, bad).click(); await anna.waitForTimeout(400);
+  ok(await V(anna, /Leider falsch. Neue Frage in \d+ Sekunden/).isVisible() && path(anna) === '/kids/m-lia', 'K2: falsche Antwort lässt nicht raus');
+  await B(anna, 'Abbrechen').click(); await B(anna, 'Kinder-Modus verlassen (nur für Eltern)').click(); await anna.waitForTimeout(300);
+  ok(await V(anna, /Neue Frage in/).isVisible(), 'K2: Abbrechen umgeht die Pause nicht');
+  await anna.getByText('Frage 1 von 2').waitFor({ timeout: 12000 });
+  await passGate(anna);
   ok(path(anna) === '/kids', 'K2: richtige Antwort verlässt den Kinder-Modus');
   await go(anna, '/settings');
   ok(path(anna) === '/settings', 'K2: danach ist die App wieder frei');
   // «Bestätigen und Belohnungen» braucht die Eltern-Prüfung (nach Neuladen)
   await go(anna, '/kids/parents');
-  ok(await V(anna, 'Nur für Eltern').isVisible() && await anna.getByLabel('Ergebnis').isVisible(), 'K2: Eltern-Bereich fragt zuerst die Rechenaufgabe');
+  ok(await V(anna, 'Nur für Eltern').isVisible() && await V(anna, 'Frage 1 von 2').isVisible(), 'K2: Eltern-Bereich fragt zuerst');
 
   // K1: Löschen mit Rückfrage im Web
   const dialogs = [];
