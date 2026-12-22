@@ -1,5 +1,6 @@
 // Edge Function "delete-account" (S9 / D7): löscht das Konto der angemeldeten Person.
-// 1. Belege von Haushalten entfernen, die mit dem Konto ganz verschwinden (sonst bleiben Dateien im Speicher).
+// 1. Belege von Haushalten entfernen, die mit dem Konto ganz verschwinden (sonst bleiben Dateien im Speicher):
+//    Projekt-Anhänge, Kassenbelege (<haushalt>/kasse) und die eigenen Feedback-Bildschirmfotos (<uid>/ im Bucket feedback).
 // 2. prepare_account_deletion() als die Person: Admin-Übergabe, Austritt, Haushalte ohne weitere Konten löschen.
 //    Frühere Beiträge bleiben im Haushalt, ohne Personenbezug ("Ehemaliges Mitglied").
 // 3. Login (auth.users) mit der Service-Rolle löschen.
@@ -41,10 +42,30 @@ Deno.serve(async (req) => {
   }
   if (lonely.length > 0) {
     const { data: files } = await admin.from('attachments').select('storage_path').in('household_id', lonely);
-    const paths = (files ?? []).map((f) => f.storage_path as string);
+    const { data: receipts } = await admin
+      .from('household_expenses')
+      .select('receipt_path')
+      .in('household_id', lonely)
+      .not('receipt_path', 'is', null);
+    const set = new Set<string>([
+      ...(files ?? []).map((f) => f.storage_path as string),
+      ...(receipts ?? []).map((r) => r.receipt_path as string),
+    ]);
+    for (const hid of lonely) {
+      const { data: folder } = await admin.storage.from('attachments').list(`${hid}/kasse`, { limit: 1000 });
+      for (const f of folder ?? []) if (f.id) set.add(`${hid}/kasse/${f.name}`);
+    }
+    const paths = [...set];
     for (let i = 0; i < paths.length; i += 100) {
       await admin.storage.from('attachments').remove(paths.slice(i, i + 100));
     }
+  }
+
+  // Eigene Feedback-Bildschirmfotos (Pfad <uid>/…); die Nachricht selbst bleibt ohne Bild
+  const { data: shots } = await admin.storage.from('feedback').list(uid, { limit: 1000 });
+  const shotPaths = (shots ?? []).filter((f) => f.id).map((f) => `${uid}/${f.name}`);
+  for (let i = 0; i < shotPaths.length; i += 100) {
+    await admin.storage.from('feedback').remove(shotPaths.slice(i, i + 100));
   }
 
   // Als die Person ausführen, damit auth.uid() stimmt

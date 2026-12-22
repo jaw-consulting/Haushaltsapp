@@ -16,7 +16,9 @@ import { TaskToast } from '@/components/task-toast';
 import { useLevels } from '@/components/level-bits';
 import { TaskRow } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Hint, ListGroup, TabScreen, useWide } from '@/components/ui';
+import { Button, Card, ErrorText, Hint, ListGroup, TabScreen, useWide } from '@/components/ui';
+import { friendlyError } from '@/lib/errors';
+import { MODULES, toggleModule } from '@/lib/modules';
 import { byDue, Celebration, DAYS, SectionHead } from '@/components/upcoming';
 import { areaColor, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -24,7 +26,7 @@ import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import type { Task } from '@/lib/supabase';
-import { TASK_COLUMNS } from '@/lib/supabase';
+import { supabase, TASK_COLUMNS } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
 import { forPerson } from '@/lib/today';
 import { useHousehold } from '@/providers/household';
@@ -64,6 +66,8 @@ export default function Start() {
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
   const has = (k: string) => !!household?.enabled_modules.includes(k as never);
   const { proposal } = useOpenProposal();
+  // Nutzertest: ausgeschalteten Bereich direkt hier einschalten statt in die Einstellungen zu schicken
+  const [offer, setOffer] = useState<'savings' | 'renovation' | null>(null);
   const now = new Date();
   const today = isoDate(now);
   const weekEnd = addDays(today, 6);
@@ -190,18 +194,15 @@ export default function Start() {
           } as TileProps,
         ]
       : []),
-    ...(has('renovation')
-      ? [
-          {
-            icon: 'hammer',
-            tint: 'vehicle',
-            title: tr('Projekte'),
-            value: activeProjects > 0 ? String(activeProjects) : undefined,
-            caption: activeProjects > 0 ? tr('aktiv') : tr('Haus, Garten, Auto'),
-            onPress: () => router.navigate('/projects'),
-          } as TileProps,
-        ]
-      : []),
+    {
+      icon: 'hammer',
+      tint: 'vehicle',
+      title: tr('Projekte'),
+      value: has('renovation') && activeProjects > 0 ? String(activeProjects) : undefined,
+      caption: !has('renovation') ? tr('Antippen zum Einschalten') : activeProjects > 0 ? tr('aktiv') : tr('Haus, Garten, Auto'),
+      onPress: () => (has('renovation') ? router.navigate('/projects') : setOffer('renovation')),
+      ghost: !has('renovation'),
+    },
     ...(single && kids === 0
       ? []
       : [
@@ -222,7 +223,6 @@ export default function Start() {
       onPress: () => router.push('/stats'),
     },
   ];
-  const missing = !has('savings') || !has('renovation');
 
   return (
     <View style={{ flex: 1 }}>
@@ -279,18 +279,8 @@ export default function Start() {
             {tiles.map((t) => (
               <Tile key={t.title} {...t} wide={wide} />
             ))}
-            {missing ? (
-              <Tile
-                icon="plus"
-                tint="other"
-                title={tr('Mehr Bereiche')}
-                caption={tr('Finanzen, Projekte einschalten')}
-                onPress={() => router.push('/modules')}
-                wide={wide}
-                ghost
-              />
-            ) : null}
           </View>
+          {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
           {emptyHousehold || tasks.loading ? null : (
             <Highlight target="dashboard" style={{ gap: Spacing.two }}>
               <SectionHead
@@ -336,6 +326,37 @@ export default function Start() {
       </TabScreen>
       <TaskToast actions={actions} />
     </View>
+  );
+}
+
+/** Angebot, einen ausgeschalteten Bereich einzuschalten (für alle im Haushalt). */
+function EnableOffer({ module, onClose }: { module: 'savings' | 'renovation'; onClose: () => void }) {
+  const { household, refresh } = useHousehold();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const meta = MODULES.find((m) => m.key === module)!;
+  async function enable() {
+    if (!household) return;
+    setBusy(true);
+    setError(null);
+    const next = toggleModule(household.enabled_modules, module);
+    const { error } = await supabase.from('households').update({ enabled_modules: next }).eq('id', household.id);
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    await refresh();
+    onClose();
+    router.navigate(module === 'savings' ? '/savings' : '/projects');
+  }
+  return (
+    <Card style={{ gap: Spacing.two }}>
+      <ThemedText type="section">{tr('{0} einschalten?', meta.label)}</ThemedText>
+      <Hint>{`${meta.description}. ${tr('Gilt für alle im Haushalt, jederzeit wieder ausschaltbar.')}`}</Hint>
+      <ErrorText>{error}</ErrorText>
+      <View style={{ flexDirection: 'row', gap: Spacing.two, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <Button title={tr('Abbrechen')} variant="secondary" onPress={onClose} />
+        <Button title={tr('Einschalten')} onPress={enable} disabled={busy} />
+      </View>
+    </Card>
   );
 }
 

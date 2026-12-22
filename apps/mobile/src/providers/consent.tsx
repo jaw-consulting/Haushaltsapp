@@ -4,6 +4,27 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 
 type ConsentState = { needed: boolean; loading: boolean; answered: () => void };
+// Bedienbarkeits-Test U1: Die Frage war der allererste Bildschirm nach dem Registrieren und bremste den Einstieg.
+// Bis zur Antwort wird nichts gezählt (Standard "nein"), also fragen wir erst, wenn die App schon einen Tag in Gebrauch ist.
+const DEFER_MS = 20 * 60 * 60 * 1000;
+
+/** true, wenn seit dem ersten Start dieses Kontos auf diesem Gerät genug Zeit vergangen ist. Ohne Speicher: sofort fragen. */
+export function consentDue(userId: string, now = Date.now()): boolean {
+  try {
+    const store = typeof globalThis.localStorage !== 'undefined' ? globalThis.localStorage : undefined;
+    if (!store) return true;
+    const key = `consent-first-seen:${userId}`;
+    const first = Number(store.getItem(key));
+    if (!first) {
+      store.setItem(key, String(now));
+      return false;
+    }
+    return now - first >= DEFER_MS;
+  } catch {
+    return true;
+  }
+}
+
 const ConsentContext = createContext<ConsentState>({ needed: false, loading: false, answered: () => {} });
 
 /**
@@ -29,7 +50,7 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
         // Bei Fehler nicht blockieren: lieber nicht fragen als die App sperren
         if (!alive) return;
         if (answeredFor.current === userId) return setState({ for: userId, needed: false });
-        setState({ for: userId, needed: !error && !data?.analytics_consent_at });
+        setState({ for: userId, needed: !error && !data?.analytics_consent_at && consentDue(userId) });
       });
     return () => {
       alive = false;

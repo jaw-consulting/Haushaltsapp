@@ -103,6 +103,18 @@ export const PersonColors = {
   dark: ['#3FAF88', '#5B8EE0', '#A877D6', '#E27A6F', '#D9A040', '#3FA9B8'],
 } as const;
 
+/** Bauplaner (spec 23): Materialfarben der gezeichneten Objekte. Flächen werden in planner.shade() heller oder dunkler. */
+export const PlanColors = {
+  light: {
+    wood: '#D9AE78', dark: '#55534E', white: '#F2EFE9', metal: '#B4BBC0', fabric: '#7FA8C9', green: '#7DB46C', stone: '#B9B2A6', water: '#7CC4DE',
+    glass: '#BFE0EA', warm: '#E8873A', floor: '#EADFCB', grass: '#CFE3BE', van: '#D3D6D6', wall: '#F6F2EA', wallEdge: '#C9C1B2', sheet: '#FFFFFF',
+  },
+  dark: {
+    wood: '#B98A55', dark: '#45443F', white: '#CFCBC3', metal: '#8B9398', fabric: '#5F88AA', green: '#5B8F4C', stone: '#8A8479', water: '#4F9AB5',
+    glass: '#7FB2C0', warm: '#D9803C', floor: '#4A4335', grass: '#34472C', van: '#3E4343', wall: '#2F322E', wallEdge: '#565A53', sheet: '#1C1F1C',
+  },
+} as const;
+
 /** Radien: nur diese Werte (spec 20). */
 export const Radius = { tag: 8, tile: 12, control: 16, card: 20, hero: 24, full: 999 } as const;
 

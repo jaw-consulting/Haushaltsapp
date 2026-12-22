@@ -9,7 +9,7 @@ import { Icon } from '@/components/icons';
 import { usePlus } from '@/components/plus-bits';
 import { memberName, tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Columns, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
+import { Button, Card, Columns, EmptyState, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
 import { Spacing, TouchTarget } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
@@ -163,11 +163,7 @@ export default function Shopping() {
       {amountCard}
       <SectionTitle>{tr('Noch zu kaufen ({0})', open.length)}</SectionTitle>
       {open.length === 0 && !list.loading ? (
-        <Card style={{ alignItems: 'center', paddingVertical: Spacing.four }}>
-          <ThemedText style={{ fontSize: 40, lineHeight: 48 }}>🧺</ThemedText>
-          <ThemedText style={{ fontWeight: 700 }}>{tr('Alles eingekauft')}</ThemedText>
-          <Hint>{tr('Neues oben eintippen oder mit dem Plus-Knopf.')}</Hint>
-        </Card>
+        <EmptyState tint="shopping" icon="cart" title={tr('Alles eingekauft')} />
       ) : (
         <ListGroup>
           {open.map((i) => (

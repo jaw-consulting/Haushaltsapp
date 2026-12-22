@@ -155,3 +155,26 @@ select pg_temp.erwarte(
 select pg_temp.erwarte((select count(*) = 2 from shopping_items where household_id = pg_temp.c('hh')), 'Einkaufsliste bleibt erhalten');
 
 \echo 'ALLE TESTS BESTANDEN'
+
+-- Kategorien (spec 23): Haus ist Standard, nur bekannte Werte
+reset role;
+do $$
+declare v_user uuid; v_hh uuid; v_cat text; v_id uuid;
+begin
+  select v into v_hh from ctx where k = 'hh';
+  select user_id into v_user from members where household_id = v_hh and user_id is not null limit 1;
+  perform pg_temp.als(v_user);
+  insert into projects (household_id, title) values (v_hh, 'Ohne Kategorie') returning category into v_cat;
+  perform pg_temp.erwarte(v_cat = 'house', 'Projekt ohne Angabe gehört zu Haus');
+  insert into projects (household_id, title, category) values (v_hh, 'Camper', 'car') returning id into v_id;
+  perform pg_temp.erwarte((select category = 'car' from projects where id = v_id), 'Projekt der Kategorie Auto');
+  begin
+    insert into projects (household_id, title, category) values (v_hh, 'x', 'boot');
+    raise exception 'FEHLGESCHLAGEN: unbekannte Kategorie';
+  exception when check_violation then raise notice 'ok: unbekannte Kategorie abgelehnt';
+  end;
+  insert into drawings (household_id, project_id, title, width, height, shapes)
+  values (v_hh, v_id, 'Plan', 312, 187, '[{"t":"space","cat":"car","w":312,"d":187,"h":193},{"t":"item","id":"a","k":"vanbed","x":0,"y":0,"z":0,"w":130,"d":187,"h":45}]');
+  perform pg_temp.erwarte((select jsonb_array_length(shapes) = 2 from drawings where project_id = v_id), 'Plan mit Massen gespeichert');
+end $$;
+reset role;

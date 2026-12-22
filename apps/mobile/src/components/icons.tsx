@@ -29,6 +29,13 @@ export type IconName =
   | 'help'
   | 'close'
   | 'heart'
+  | 'ruler'
+  | 'minus'
+  | 'cube'
+  | 'rotate'
+  | 'copy'
+  | 'undo'
+  | 'shield'
   | 'catKitchen'
   | 'catCleaning'
   | 'catTidying'
@@ -129,6 +136,14 @@ const SHAPES: Record<IconName, (p: P) => React.ReactNode> = {
   send: (p) => <Path d="M4 12h15M13 6l6 6-6 6" {...p} />,
   close: (p) => <Path d="M6 6l12 12M18 6 6 18" {...p} />,
   heart: (p) => <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" {...p} />,
+  // Bauplaner (spec 23)
+  minus: (p) => <Path d="M5 12h14" {...p} />,
+  ruler: (p) => <Path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l2.5 2.5M13 6l2 2" {...p} />,
+  cube: (p) => <Path d="M12 3 20 7.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" {...p} />,
+  rotate: (p) => <Path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.5 3v4.5H15" {...p} />,
+  copy: (p) => <Path d="M9 9h11v11H9zM15 9V4H4v11h5" {...p} />,
+  undo: (p) => <Path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3" {...p} />,
+  shield: (p) => <Path d="M12 3 20 6v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6zM9 12l2.2 2.2L15.5 10" {...p} />,
   // Bereiche (spec 20, D8): gleiche Strich-Sprache wie die Navigation
   catKitchen: (p) => <Path d="M4 11h16v1.5A7.5 7.5 0 0 1 12.5 20h-1A7.5 7.5 0 0 1 4 12.5zM9 4v3.5M12 3v4.5M15 4v3.5" {...p} />,
   catCleaning: (p) => <Path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z" {...p} />,

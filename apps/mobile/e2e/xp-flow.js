@@ -62,6 +62,8 @@ const APP = 'http://127.0.0.1:8081';
 
   // Zuhause: lange drücken, zwei auswählen, löschen
   await go(anna, '/tasks');
+  // Auswahl gibt es in «Nach Kategorie» (spec 20 D10)
+  await V(anna, 'Nach Kategorie').click(); await anna.waitForTimeout(600);
   await anna.getByLabel(/^Asche leeren, /).locator('visible=true').first().click({ delay: 900 });
   await anna.waitForTimeout(500);
   ok(await V(anna, '1 ausgewählt').isVisible(), 'Lange drücken startet die Auswahl');

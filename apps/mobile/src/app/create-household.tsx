@@ -1,14 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { tr } from '@/i18n';
-import { ThemedText } from '@/components/themed-text';
 
 import { Chips, SectionTitle } from '@/components/controls';
 
-import { Button, Card, ErrorText, Field, Hint, Screen, ToggleRow } from '@/components/ui';
+import { Button, ErrorText, Field, Screen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
-import { MODULES, toggleModule, type ModuleKey } from '@/lib/modules';
+import { MODULES, type ModuleKey } from '@/lib/modules';
 import { supabase } from '@/lib/supabase';
 import { HOUSEHOLD_TYPES, type HouseholdType } from '@/lib/templates';
 import { useHousehold } from '@/providers/household';
@@ -18,7 +16,8 @@ export default function CreateHousehold() {
   const [name, setName] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [type, setType] = useState<HouseholdType>('couple');
-  const [modules, setModules] = useState<ModuleKey[]>(['chores']);
+  // Bedienbarkeit: keine Funktions-Frage beim Start. Alles ist an, abschalten geht unter Einstellungen › Funktionen.
+  const modules: ModuleKey[] = MODULES.map((m) => m.key);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,27 +45,6 @@ export default function CreateHousehold() {
       <Field label={tr('Dein Name im Haushalt')} value={displayName} onChangeText={setDisplayName} placeholder={tr('z. B. Sandra')} maxLength={50} />
       <SectionTitle>{tr('Wer wohnt hier?')}</SectionTitle>
       <Chips options={HOUSEHOLD_TYPES} value={type} onChange={setType} />
-      <Card>
-        <Hint>{tr('Welche Bereiche wollt ihr nutzen? Du kannst das später ändern.')}</Hint>
-        {MODULES.map((m) =>
-          // Nutzertest M3: was immer dabei ist, braucht keinen Schalter
-          m.required ? (
-            <View key={m.key} style={{ gap: 2 }}>
-              <ThemedText type="smallBold">{`${m.label} ✓`}</ThemedText>
-              <Hint>{tr('Immer dabei')}</Hint>
-            </View>
-          ) : (
-          <ToggleRow
-            key={m.key}
-            label={m.label}
-            description={m.description}
-            value={modules.includes(m.key)}
-            disabled={m.required}
-            onChange={() => setModules((cur) => toggleModule(cur, m.key))}
-          />
-          ),
-        )}
-      </Card>
       <ErrorText>{error}</ErrorText>
       <Button title={tr('Haushalt erstellen')} onPress={create} loading={busy} disabled={!name.trim() || !displayName.trim()} />
     </Screen>

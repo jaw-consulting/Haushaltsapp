@@ -70,7 +70,9 @@ function RootStack() {
   const consent = useConsent();
   // spec 20 (D3): Figtree laden, bevor die App erscheint (bei Fehler weiter mit Systemschrift)
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold });
-  const fontsReady = fontsLoaded || !!fontError;
+  // Im Browser nicht auf die Schrift warten: Text erscheint sofort in der Ersatzschrift und wechselt dann zu Figtree.
+  // Spart beim ersten Öffnen auf langsamem Netz rund eine Sekunde leeren Bildschirm.
+  const fontsReady = Platform.OS === 'web' || fontsLoaded || !!fontError;
   const ready = fontsReady && !authLoading && (!session || (!hhLoading && !consent.loading));
 
   useEffect(() => {
@@ -140,6 +142,9 @@ function RootStack() {
         <Stack.Screen name="members" options={{ title: tr('Mitglieder') }} />
         <Stack.Screen name="support" options={{ title: tr('Hilfe & Support') }} />
         <Stack.Screen name="project/[id]" options={{ title: tr('Projekt') }} />
+        <Stack.Screen name="project/area" options={{ title: tr('Bauplaner') }} />
+        <Stack.Screen name="project/new" options={{ title: tr('Neues Projekt') }} />
+        <Stack.Screen name="project/plan" options={{ title: tr('Plan') }} />
         <Stack.Screen name="project/edit" options={{ title: tr('Projekt'), presentation: 'modal' }} />
         <Stack.Screen name="project/expense" options={{ title: tr('Kosten'), presentation: 'modal' }} />
         <Stack.Screen name="project/phase" options={{ title: tr('Phase'), presentation: 'modal' }} />
@@ -155,6 +160,7 @@ function RootStack() {
         <Stack.Screen name="savings/edit" options={{ title: tr('Sparziel'), presentation: 'modal' }} />
         <Stack.Screen name="quick-round" options={{ title: tr('Schnell-Runde'), presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ title: tr('Gemeinsames Ziel') }} />
+        <Stack.Screen name="assign" options={{ title: tr('Ämtli verteilen') }} />
         <Stack.Screen name="kasse/expense" options={{ title: tr('Ausgabe'), presentation: 'modal' }} />
         <Stack.Screen name="kasse/plan" options={{ title: tr('Monatliche Einzahlung') }} />
         <Stack.Screen name="kasse/month" options={{ title: tr('Monatsabschluss') }} />

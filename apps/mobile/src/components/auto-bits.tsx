@@ -227,7 +227,7 @@ export function AutoSection() {
           onPress={plus.withPlus(() => router.push({ pathname: '/auto/export', params: { month } }))}
         />
         {household?.enabled_modules.includes('renovation') ? (
-          <ListRow icon="hammer" tint="vehicle" title={tr('Umbau oder Ausbau planen?')} hint={tr('In den Projekten, z. B. Camper-Ausbau')} onPress={() => router.push('/projects')} />
+          <ListRow icon="hammer" tint="vehicle" title={tr('Umbau oder Ausbau planen?')} hint={tr('In den Projekten, z. B. Camper-Ausbau')} onPress={() => router.push('/project/area?category=car')} />
         ) : null}
         <ListRow
           icon="edit"
