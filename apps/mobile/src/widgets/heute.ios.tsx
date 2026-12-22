@@ -10,7 +10,7 @@ const Heute = (props: HeuteWidgetProps, env: WidgetEnvironment) => {
   const max = env.widgetFamily === 'systemSmall' ? 2 : 4;
   return (
     <VStack alignment="leading" spacing={4} modifiers={[containerBackground('#F7F4EE', 'widget'), widgetURL('haushaltsapp:///')]}>
-      <Text modifiers={[font({ weight: 'bold', size: 15 }), foregroundStyle('#12694F')]}>{props.headline}</Text>
+      <Text modifiers={[font({ weight: 'bold', size: 15 }), foregroundStyle('#1563BA')]}>{props.headline}</Text>
       {props.items.slice(0, max).map((i, n) => (
         <HStack key={n} spacing={6}>
           <Text modifiers={[font({ size: 14 })]}>{i.icon}</Text>

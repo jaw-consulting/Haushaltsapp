@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#F4F3EF",
-  "theme_color": "#0D7558",
+  "theme_color": "#1563BA",
   "categories": ["lifestyle", "productivity"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

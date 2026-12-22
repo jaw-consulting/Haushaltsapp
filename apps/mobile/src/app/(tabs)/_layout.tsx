@@ -175,6 +175,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0 6px 16px rgba(18,105,79,0.32)',
+    boxShadow: '0 6px 16px rgba(21,99,186,0.32)',
   },
 });

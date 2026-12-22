@@ -9,8 +9,8 @@ const Heute = (props: HeuteWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
   return (
-    <Column verticalArrangement="top" modifiers={[fillMaxSize(), background(dark ? '#1C1F1C' : '#F7F4EE'), paddingAll(12)]}>
-      <Text color={dark ? '#4CC49A' : '#12694F'} style={{ typography: 'titleSmall', fontWeight: 'bold' }}>
+    <Column verticalArrangement="top" modifiers={[fillMaxSize(), background(dark ? '#1A1E24' : '#F7F4EE'), paddingAll(12)]}>
+      <Text color={dark ? '#6AAEF5' : '#1563BA'} style={{ typography: 'titleSmall', fontWeight: 'bold' }}>
         {props.headline}
       </Text>
       {props.items.map((i, n) => (
