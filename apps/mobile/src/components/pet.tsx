@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -13,21 +13,40 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
-import { hasTail, PET_BOX, PET_TAIL_ORIGIN, PetBody, PetTail, type Face } from '@/components/pet-art';
+import { StarBuddy } from '@/components/star-buddy';
+import { hasTail, PET_BOX, PET_HAND, PET_TAIL_ORIGIN, PetBody, PetTail, type Face } from '@/components/pet-art';
 import { ThemedText } from '@/components/themed-text';
 import type { Pet, WearKey } from '@/lib/pets';
 
 const OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
 
-export type PetAct = 'hop' | 'eat' | 'dance';
+export type PetAct = 'hop' | 'eat' | 'dance' | 'leap';
 /** n zählt hoch, damit dasselbe Kunststück zweimal nacheinander geht. */
 export type PetAction = { act: PetAct; n: number } | null;
 
-export const ACT_MS: Record<PetAct, number> = { hop: 900, eat: 2300, dance: 2400 };
+export const ACT_MS: Record<PetAct, number> = { hop: 900, eat: 2300, dance: 2400, leap: 1700 };
 
 /** Das lebende Tier: atmet, blinzelt, wedelt, hüpft, frisst, tanzt und schläft (spec 22 T2). */
-export function LivePet({ pet, wear, size, action, asleep }: { pet: Pet; wear: WearKey | null; size: number; action: PetAction; asleep: boolean }) {
+export function LivePet({
+  pet,
+  wear,
+  size,
+  action,
+  asleep,
+  reach = false,
+  star = null,
+}: {
+  pet: Pet;
+  wear: WearKey | null;
+  size: number;
+  action: PetAction;
+  asleep: boolean;
+  /** Pfote ausgestreckt, um den Stern zu fangen */
+  reach?: boolean;
+  /** Muster des gefangenen Sterns in der Pfote */
+  star?: number | null;
+}) {
   const reduced = useReducedMotion();
   const [blink, setBlink] = useState(false);
   const [shown, setShown] = useState<number>(0); // zuletzt beendetes Kunststück
@@ -82,6 +101,21 @@ export function LivePet({ pet, wear, size, action, asleep }: { pet: Pet; wear: W
       } else if (action.act === 'eat') {
         // wartet auf das Futter, kaut dann dreimal
         squash.set(withDelay(1050, withRepeat(withSequence(withTiming(0.95, { duration: 130 }), withTiming(1.02, { duration: 140 })), 3, false, () => squash.set(withTiming(1, { duration: 120 })))));
+      } else if (action.act === 'leap') {
+        // in die Knie, hoher Sprung mit dem Stern, landen, kleiner Nachhüpfer
+        const high = withSequence(withTiming(-size * 0.42, { duration: 360, easing: OUT }), withTiming(0, { duration: 330, easing: Easing.in(Easing.quad) }));
+        y.set(withDelay(160, withSequence(high, withTiming(0, { duration: 110 }), up(size * 0.18))));
+        squash.set(
+          withSequence(
+            withTiming(0.86, { duration: 160 }),
+            withTiming(1.1, { duration: 200 }),
+            withTiming(1, { duration: 480 }),
+            withTiming(0.88, { duration: 90 }),
+            withTiming(1.04, { duration: 200 }),
+            withTiming(1, { duration: 260 }),
+          ),
+        );
+        tilt.set(withDelay(160, withSequence(withTiming(-10, { duration: 340, easing: OUT }), withTiming(0, { duration: 350, easing: IN_OUT }))));
       } else {
         y.set(withRepeat(up(size * 0.12), 6));
         tilt.set(withSequence(withRepeat(withSequence(withTiming(9, { duration: 380, easing: IN_OUT }), withTiming(-9, { duration: 380, easing: IN_OUT })), 3), withTiming(0, { duration: 120 })));
@@ -106,8 +140,13 @@ export function LivePet({ pet, wear, size, action, asleep }: { pet: Pet; wear: W
         ) : null}
         {/* eigene Ebene, sonst liegt der Schwanz im Browser vor dem Körper */}
         <View style={styles.front}>
-          <PetBody kind={pet.kind} face={face} wear={wear} size={size} />
+          <PetBody kind={pet.kind} face={face} wear={wear} size={size} reach={reach || star !== null} />
         </View>
+        {star !== null ? (
+          <View style={[styles.front, handAt(size)]}>
+            <StarBuddy look={star} size={size * STAR_PART} />
+          </View>
+        ) : null}
       </Animated.View>
       {asleep && !acting ? (
         <ThemedText style={[styles.zzz, { fontSize: size * 0.14, lineHeight: size * 0.2 }]} accessibilityElementsHidden aria-hidden>
@@ -172,6 +211,54 @@ export function Burst({ emojis, count = 12, spread = 150, delay = 0 }: { emojis:
       ))}
     </View>
   );
+}
+
+const STAR_PART = 0.36;
+const handAt = (size: number) => ({
+  position: 'absolute' as const,
+  left: (PET_HAND.x / PET_BOX.w - STAR_PART / 2) * size,
+  top: (PET_HAND.y / PET_BOX.w - STAR_PART / 2) * size,
+});
+
+export const STAR_FLY_MS = 1150;
+/** Der neue Stern fliegt im Bogen von oben rechts in die Pfote und zieht Glitzer nach. */
+export function FlyingStar({ look, size, from }: { look: number; size: number; from: { x: number; y: number } }) {
+  const reduced = useReducedMotion();
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.set(withTiming(1, { duration: STAR_FLY_MS, easing: Easing.inOut(Easing.quad) }));
+  }, [t]);
+  if (reduced) return null;
+  return (
+    <View pointerEvents="none" style={[styles.front, handAt(size)]} aria-hidden>
+      {[3, 2, 1].map((i) => (
+        <FlightItem key={i} t={t} late={i * 0.07} from={from}>
+          <ThemedText style={{ fontSize: size * 0.13, lineHeight: size * 0.18, opacity: 1 - i * 0.2 }}>✨</ThemedText>
+        </FlightItem>
+      ))}
+      <FlightItem t={t} late={0} from={from} spin>
+        <StarBuddy look={look} size={size * STAR_PART} />
+      </FlightItem>
+    </View>
+  );
+}
+
+function FlightItem({ t, late, from, spin = false, children }: { t: SharedValue<number>; late: number; from: { x: number; y: number }; spin?: boolean; children: ReactNode }) {
+  const style = useAnimatedStyle(() => {
+    const v = Math.max(0, t.get() - late);
+    const left = 1 - v;
+    return {
+      opacity: Math.min(1, v * 8),
+      transform: [
+        { translateX: from.x * left },
+        // Bogen: erst unter die Pfote tauchen, dann von unten hinein
+        { translateY: from.y * left + Math.sin(Math.PI * v) * Math.abs(from.y) * 0.35 },
+        { rotate: `${spin ? 360 * left : 0}deg` },
+        { scale: spin ? 0.6 + 0.4 * v : 1 },
+      ],
+    };
+  });
+  return <Animated.View style={[{ position: spin ? 'relative' : 'absolute' }, style]}>{children}</Animated.View>;
 }
 
 /** T3: Das Lieblingsessen fliegt von unten ins Maul und verschwindet. */

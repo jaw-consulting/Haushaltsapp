@@ -5,13 +5,14 @@ import { tr } from '@/i18n';
 
 import { ScenePlay } from '@/components/chore-scene';
 import { RiddleView } from '@/components/kid-riddle';
-import { Burst, FlyingFood, LivePet, type PetAction } from '@/components/pet';
+import { ACT_MS, Burst, FlyingFood, FlyingStar, LivePet, STAR_FLY_MS, type PetAction } from '@/components/pet';
+import { randomStar } from '@/components/star-buddy';
 import { ThemedText } from '@/components/themed-text';
 import { ErrorText } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Scene } from '@/lib/chore-scene';
-import { playSound, speak } from '@/lib/kid-audio';
+import { playSound, speak, stopAudio } from '@/lib/kid-audio';
 import type { Pet, Wear, WearKey } from '@/lib/pets';
 import type { AgeBand } from '@/lib/riddles';
 
@@ -91,16 +92,16 @@ function Ask({
   const { width, height } = useWindowDimensions();
   const [action, setAction] = useState<PetAction>(null);
   const [played, setPlayed] = useState(false);
-  const text = `${title}. ${tr('Schon fertig?')}`;
+  const say = played ? tr('So geht’s! Jetzt du in echt.') : tr('Hilf mir! Tippe alles an.');
   const sceneWidth = Math.min(width - Spacing.four * 2, height * 0.52, 520);
   return (
     <ScrollView contentContainerStyle={styles.ask}>
-      <Pressable onPress={() => speak(text)} accessibilityRole="button" accessibilityLabel={tr('Vorlesen')} style={styles.askTop}>
+      <View style={styles.askTop}>
         <ThemedText type="title" style={{ textAlign: 'center' }}>
           {title}
         </ThemedText>
-        <ThemedText style={styles.stars}>{`${'⭐'.repeat(stars)}  🔊`}</ThemedText>
-      </Pressable>
+        <ThemedText style={styles.stars}>{'⭐'.repeat(stars)}</ThemedText>
+      </View>
       <ScenePlay
         scene={scene}
         width={sceneWidth}
@@ -113,9 +114,13 @@ function Ask({
       />
       <View style={styles.coach} accessibilityLiveRegion="polite">
         <LivePet pet={pet} wear={wear} size={76} action={action} asleep={false} />
-        <View style={[styles.bubble, { backgroundColor: theme.joySoft }]}>
-          <ThemedText type="smallBold">{played ? tr('So geht’s! Jetzt du in echt.') : tr('Hilf mir! Tippe alles an.')}</ThemedText>
-        </View>
+        <Pressable
+          onPress={() => speak(say)}
+          accessibilityRole="button"
+          accessibilityLabel={`${say} ${tr('Vorlesen')}`}
+          style={[styles.bubble, { backgroundColor: theme.joySoft }]}>
+          <ThemedText type="smallBold">{`${say}  🔊`}</ThemedText>
+        </Pressable>
       </View>
       <ThemedText type="subtitle">{tr('Schon fertig?')}</ThemedText>
       <ErrorText>{error}</ErrorText>
@@ -146,33 +151,47 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
   const { width, height } = useWindowDimensions();
   const theme = useTheme();
   const food = party.kind === 'food';
-  const [phase, setPhase] = useState<'eat' | 'cheer'>(food ? 'eat' : 'cheer');
+  const heart = party.kind === 'heart';
+  // Ablauf: (fressen) → neuer Stern fliegt herbei → fangen und mit dem Stern in der Pfote springen
+  const [phase, setPhase] = useState<'eat' | 'fly' | 'cheer'>(food ? 'eat' : heart ? 'cheer' : 'fly');
+  const [star] = useState(randomStar);
+  const [action, setAction] = useState<PetAction>(food ? { act: 'eat', n: 1 } : heart ? { act: 'dance', n: 1 } : null);
   const size = Math.min(width * 0.72, height * 0.42, 340) * scale;
-  const action: PetAction = phase === 'eat' ? { act: 'eat', n: 1 } : { act: 'dance', n: 2 };
   const newWear = party.kind === 'stars' ? party.wear : null;
-  const [stableAction, setStableAction] = useState<PetAction>(action);
-  if (stableAction?.n !== action.n) setStableAction(action);
 
   // Ablauf einmal pro Feier; onClose darf sich zwischendurch ändern, ohne neu zu starten
   const [close] = useState(() => onClose);
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
     const at = (ms: number, f: () => void) => timers.push(setTimeout(f, ms));
-    if (food) {
-      at(1050, () => playSound('munch'));
-      at(2250, () => {
-        setPhase('cheer');
-        playSound('star');
-      });
-      at(5200, close);
+    if (heart) {
+      playSound('heart');
+      at(3200, close);
     } else {
-      playSound(party.kind === 'heart' ? 'heart' : 'fanfare');
-      if (newWear) at(2300, () => speak(tr('Neu für dein Tier: {0}!', newWear.name)));
-      if (party.kind === 'reward') at(1600, () => speak(tr('Geschafft! Zeig es deinen Eltern.')));
-      at(party.kind === 'heart' ? 2800 : newWear || party.kind === 'reward' ? 6000 : 4200, close);
+      const big = !!newWear || party.kind === 'reward';
+      const start = food ? 2250 : 0;
+      const caught = start + STAR_FLY_MS;
+      if (food) at(1050, () => playSound('munch'));
+      at(start, () => {
+        setPhase('fly');
+        playSound('fly');
+      });
+      at(caught, () => {
+        setPhase('cheer');
+        setAction({ act: 'leap', n: 2 });
+        playSound('catch');
+      });
+      at(caught + 250, () => playSound(big ? 'fanfare' : 'jingle'));
+      at(caught + ACT_MS.leap, () => setAction({ act: 'dance', n: 3 }));
+      if (newWear) at(caught + 1700, () => speak(tr('Neu für dein Tier: {0}!', newWear.name)));
+      if (party.kind === 'reward') at(caught + 1700, () => speak(tr('Geschafft! Zeig es deinen Eltern.')));
+      at(caught + (big ? 8600 : 5000), close);
     }
-    return () => timers.forEach(clearTimeout);
-  }, [close, food, newWear, party.kind]);
+    return () => {
+      timers.forEach(clearTimeout);
+      stopAudio();
+    };
+  }, [close, food, heart, newWear, party.kind]);
 
   const text =
     party.kind === 'food'
@@ -189,7 +208,8 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
   return (
     <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('Weiter')} style={[styles.page, styles.party, { backgroundColor: theme.joySoft }]}>
       <View style={{ height: size * 1.1, justifyContent: 'flex-end' }}>
-        <LivePet pet={pet} wear={newWear?.key ?? wear} size={size} action={stableAction} asleep={false} />
+        <LivePet pet={pet} wear={newWear?.key ?? wear} size={size} action={action} asleep={false} reach={phase === 'fly'} star={phase === 'cheer' && !heart ? star : null} />
+        {phase === 'fly' ? <FlyingStar look={star} size={size} from={{ x: Math.min(width, 700) * 0.6, y: -height * 0.35 }} /> : null}
         {phase === 'eat' ? <FlyingFood emoji={pet.food} from={height * 0.4} /> : null}
         {phase === 'cheer' ? (
           <Burst

@@ -1,4 +1,5 @@
-// Auftrag 25 (spec 22, T8): alle Geräusche des Kindermodus selbst erzeugt, ohne fremde Aufnahmen oder Lizenzen.
+// Auftrag 25 (spec 22, T8): die Geräusche des Kindermodus selbst erzeugt, ohne fremde Aufnahmen oder Lizenzen.
+// Musik und Belohnungsklänge: make-music.js
 // node scripts/make-sounds.js  -> assets/sounds/*.wav (mono, 16 Bit, 22,05 kHz)
 const fs = require('fs');
 const path = require('path');
@@ -71,23 +72,6 @@ function voice({ sec, pitch, f1, f2, amp, noise = 0, wobble = 0, wobbleHz = 0, q
 const k = (v) => () => v;
 
 const SOUNDS = {
-  // Belohnung: aufsteigender Dur-Dreiklang mit Glitzern
-  star() {
-    const o = buf(1.5);
-    [1046.5, 1318.5, 1568, 2093].forEach((f, i) => mix(o, bell(f, 1), i * 0.09, 0.8));
-    [2637, 3136, 2793, 3520].forEach((f, i) => mix(o, bell(f, 0.4), 0.42 + i * 0.07, 0.22));
-    return o;
-  },
-  // Neues Kleidungsstück oder viele Sterne: kleine Fanfare
-  fanfare() {
-    const o = buf(2.3);
-    [[784, 0], [784, 0.14], [784, 0.28], [1046.5, 0.42], [1318.5, 0.66], [1568, 0.9]].forEach(([f, t]) => {
-      mix(o, bell(f, 1.2), t, 0.8);
-      mix(o, bell(f / 2, 1), t, 0.4);
-    });
-    [1046.5, 1318.5, 1568, 2093].forEach((f) => mix(o, bell(f, 1.3), 1.0, 0.45));
-    return o;
-  },
   pop() {
     const o = buf(0.12);
     let ph = 0;
@@ -111,12 +95,6 @@ const SOUNDS = {
       }
       mix(o, b, at, 1 - n * 0.12);
     });
-    return o;
-  },
-  heart() {
-    const o = buf(1.1);
-    mix(o, bell(880, 0.8), 0, 0.7);
-    mix(o, bell(1174.7, 0.95), 0.14, 0.8);
     return o;
   },
   // Fuchs: zwei helle, kurze Jauchzer

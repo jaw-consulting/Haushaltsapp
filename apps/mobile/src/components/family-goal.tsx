@@ -6,7 +6,7 @@ import { useTeam } from '@/components/team-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { playSound, speak } from '@/lib/kid-audio';
+import { playSound } from '@/lib/kid-audio';
 import type { Kid } from '@/lib/kids';
 import { petOf } from '@/lib/pets';
 
@@ -26,10 +26,7 @@ export function FamilyGoal({ kids }: { kids: Kid[] }) {
   const herd = PET + Math.max(0, pets.length - 1) * PET * 0.6;
   return (
     <Pressable
-      onPress={() => {
-        playSound(c.reached ? 'fanfare' : 'pop');
-        speak(text);
-      }}
+      onPress={() => playSound(c.reached ? 'jingle' : 'pop')}
       accessibilityRole="button"
       accessibilityLabel={`${text}, ${Math.round(part * 100)} %`}
       style={[styles.card, { backgroundColor: theme.joySoft }]}>

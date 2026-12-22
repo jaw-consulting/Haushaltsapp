@@ -98,7 +98,7 @@ function solve(text, options) {
   ok(await V('Fast! Probier es nochmals.').isVisible() && db.reward_riddles.length === 0, 'Rätsel: einmal falsch, nochmals probieren');
   await B(wrong[1]).click(); await page.waitForTimeout(300);
   ok(await V('Hier kommt ein neues Rätsel.').isVisible(), 'Rätsel: zweimal falsch bringt ein neues');
-  await page.waitForTimeout(1700);
+  await page.waitForTimeout(2400);
   opts = await options(); right = solve(await text(), opts);
   await page.route('**/rpc/solve_reward_riddle', (r) => r.abort(), { times: 1 });
   await B(right).click(); await page.waitForTimeout(1800);
