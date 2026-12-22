@@ -70,7 +70,9 @@ function RootStack() {
   const consent = useConsent();
   // spec 20 (D3): Figtree laden, bevor die App erscheint (bei Fehler weiter mit Systemschrift)
   const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold });
-  const fontsReady = fontsLoaded || !!fontError;
+  // Im Browser nicht auf die Schrift warten: Text erscheint sofort in der Ersatzschrift und wechselt dann zu Figtree.
+  // Spart beim ersten Öffnen auf langsamem Netz rund eine Sekunde leeren Bildschirm.
+  const fontsReady = Platform.OS === 'web' || fontsLoaded || !!fontError;
   const ready = fontsReady && !authLoading && (!session || (!hhLoading && !consent.loading));
 
   useEffect(() => {
