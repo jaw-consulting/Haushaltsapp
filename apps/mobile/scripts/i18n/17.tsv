@@ -1,333 +1,44 @@
-Bauplaner für Haus, Garten und Auto	Planificateur pour maison, jardin et voiture	Project planner for home, garden and car
-Bauplaner	Planificateur	Project planner
-Planen, zeichnen, bauen	Planifier, dessiner, construire	Plan, draw, build
-{0} laufend	{0} en cours	{0} active
-Alle Projekte	Tous les projets	All projects
-Hier ist gerade nichts.	Rien ici pour l’instant.	Nothing here right now.
-Als Aufgabe gespeichert	Enregistré comme tâche	Saved as a task
-Das Projekt ist angelegt, aber Plan, Phasen oder Aufgaben kamen nicht vollständig an. Du kannst sie hier ergänzen.	Le projet est créé, mais le plan, les phases ou les tâches sont incomplets. Tu peux les compléter ici.	The project was created, but the plan, phases or tasks are incomplete. You can add them here.
-Material geschätzt {0}	Matériel estimé {0}	Materials estimated {0}
-Wichtig vor dem Start	Important avant de commencer	Important before you start
-Plan {0}	Plan {0}	Plan {0}
-Zeichne dein Projekt	Dessine ton projet	Draw your project
-Masse eingeben, Objekte hineinstellen und in 3D anschauen.	Saisis les mesures, place des objets et regarde le tout en 3D.	Enter measurements, place objects and view it in 3D.
-Plan zeichnen	Dessiner le plan	Draw plan
-Plan öffnen	Ouvrir le plan	Open plan
-Neuer Plan mit Massen	Nouveau plan avec mesures	New plan with measurements
-Plan mit Massen · {0} Objekte	Plan avec mesures · {0} objets	Plan with measurements · {0} objects
-Deine Projekte	Tes projets	Your projects
-Was möchtest du bauen?	Que veux-tu construire ?	What would you like to build?
-Jeder Start bringt einen Plan, Phasen und Aufgaben mit. Alles lässt sich ändern.	Chaque modèle contient un plan, des phases et des tâches. Tout peut être modifié.	Each template comes with a plan, phases and tasks. You can change everything.
-Eigenes Projekt	Projet personnel	Your own project
-Mit leerem Plan beginnen	Commencer avec un plan vide	Start with an empty plan
-z. B. Unser Camper	p. ex. Notre van	e.g. Our camper
-z. B. Sitzplatz	p. ex. Coin détente	e.g. Seating area
-Welches Fahrzeug?	Quel véhicule ?	Which vehicle?
-Wie gross ist es?	Quelles dimensions ?	How big is it?
-Phasen und Aufgaben mitnehmen	Reprendre les phases et les tâches	Include phases and tasks
-Projekt starten	Démarrer le projet	Start project
-Dieser Plan lässt sich gerade nicht öffnen. Prüfe die Verbindung und versuche es nochmals.	Impossible d’ouvrir ce plan. Vérifie la connexion et réessaie.	This plan can’t be opened right now. Check your connection and try again.
-Plan löschen?	Supprimer le plan ?	Delete plan?
-«{0}» mit allen Objekten wird gelöscht.	«{0}» et tous ses objets seront supprimés.	“{0}” and all its objects will be deleted.
-Zeichnen	Dessiner	Draw
-Masse der Fläche ändern	Modifier les dimensions	Change dimensions
-Nicht gespeichert	Non enregistré	Not saved
-Plan löschen	Supprimer le plan	Delete plan
-Antippen stellt es in den Plan. Danach ziehen oder genaue Masse eingeben.	Touche un objet pour le placer. Ensuite, déplace-le ou saisis les mesures exactes.	Tap to place it in the plan. Then drag it or enter exact measurements.
-3D-Ansicht, ziehen zum Drehen	Vue 3D, glisser pour tourner	3D view, drag to rotate
-Mit dem Finger ziehen, um dein Projekt zu drehen.	Fais glisser le doigt pour tourner ton projet.	Drag with your finger to rotate your project.
-Nach links drehen	Tourner à gauche	Rotate left
-Nach rechts drehen	Tourner à droite	Rotate right
-Schräg	En biais	Angled
-Von vorne	De face	Front
-Von oben	D’en haut	Top
-Person zum Vergleich hinstellen	Ajouter une personne pour comparer	Add a person for scale
-Fläche	Surface	Area
-Volumen	Volume	Volume
-Belegt	Occupé	Used
-Ausbau ca.	Aménagement env.	Build approx.
-{0} von {1} kg	{0} sur {1} kg	{0} of {1} kg
-Objekte	Objets	Objects
-Alles passt.	Tout rentre.	Everything fits.
-Drehen	Tourner	Rotate
-Kopieren	Copier	Copy
-Objekt löschen	Supprimer l’objet	Delete object
-Breite	Largeur	Width
-Tiefe	Profondeur	Depth
-Höhe	Hauteur	Height
-Abstand links	Distance à gauche	Distance from left
-Abstand hinten	Distance de l’arrière	Distance from back
-Höhe ab Boden	Hauteur depuis le sol	Height above floor
-Gewicht in kg (geschätzt)	Poids en kg (estimé)	Weight in kg (estimate)
-Farbe	Couleur	Colour
-Die Materialliste ist schon aktuell.	La liste de matériel est déjà à jour.	The materials list is already up to date.
-{0} neu, {1} angepasst in der Materialliste	{0} ajoutés, {1} adaptés dans la liste de matériel	{0} added, {1} updated in the materials list
-Das brauchst du	Ce qu’il te faut	What you need
-In der Materialliste	Dans la liste de matériel	In the materials list
-Stelle Möbel oder Objekte in den Plan, dann rechnet die App das Material aus.	Place des meubles ou des objets dans le plan et l’app calcule le matériel.	Place furniture or objects in the plan and the app works out the materials.
-Gerechnet aus deinen Massen. Vor dem Kauf kurz gegenprüfen.	Calculé d’après tes mesures. Vérifie avant d’acheter.	Calculated from your measurements. Double-check before buying.
-In die Materialliste	Vers la liste de matériel	Add to materials list
-Zuschnitt	Découpe	Cut list
-Plattenstärke	Épaisseur des panneaux	Board thickness
-{0}, dünne Platte	{0}, panneau mince	{0}, thin board
-{0} × {1} mm	{0} × {1} mm	{0} × {1} mm
-Grundteile ohne Türen und Fronten. Mit dieser Liste schneiden viele Baumärkte direkt zu.	Pièces de base sans portes ni façades. Beaucoup de magasins de bricolage découpent d’après cette liste.	Basic parts without doors and fronts. Many DIY stores will cut to this list.
-Plan drucken oder als PDF	Imprimer le plan ou PDF	Print plan or save as PDF
-{0} kleiner	{0} : réduire	Decrease {0}
-{0} (cm)	{0} (cm)	{0} (cm)
-{0} grösser	{0} : augmenter	Increase {0}
-Hinten	Arrière	Back
-Links	Gauche	Left
-Rechts	Droite	Right
-Vorne	Avant	Front
-Eigene Masse	Mes mesures	Own dimensions
-Richtwerte für den Laderaum. Miss dein Fahrzeug nach und passe die Zahlen an.	Valeurs indicatives pour l’espace de chargement. Mesure ton véhicule et adapte les chiffres.	Guide values for the load area. Measure your vehicle and adjust the numbers.
-Länge	Longueur	Length
-Zwischen den Radkästen	Entre les passages de roue	Between wheel arches
-Zuladung in kg (optional)	Charge utile en kg (facultatif)	Payload in kg (optional)
-Gesamtgewicht minus Leergewicht	Poids total moins poids à vide	Gross weight minus empty weight
-Dachschräge	Pente du toit	Sloped ceiling
-Zum Beispiel im Estrich. Der Plan prüft dann, was darunter passt.	Par exemple au galetas. Le plan vérifie ce qui rentre dessous.	For example in the attic. The plan then checks what fits underneath.
-Höhe am niedrigen Rand	Hauteur au bord bas	Height at the low edge
-Volle Höhe nach	Pleine hauteur après	Full height after
-{0} hinzufügen	Ajouter : {0}	Add {0}
-Ist als Aufgabe drin.	Déjà dans les tâches.	Already in your tasks.
-Als Aufgabe	Comme tâche	Add as task
-Mehr dazu	En savoir plus	Learn more
-Allgemeine Hinweise für die Schweiz. Verbindlich ist, was Kanton, Gemeinde oder Fachperson sagen.	Conseils généraux pour la Suisse. Seul fait foi l’avis du canton, de la commune ou d’un spécialiste.	General advice for Switzerland. What your canton, municipality or a professional says is binding.
-{0}/{1} Aufgaben	{0}/{1} tâches	{0}/{1} tasks
-Nr.	N°	No.
-Objekt	Objet	Object
-Breite × Tiefe × Höhe	Largeur × profondeur × hauteur	Width × depth × height
-von links	depuis la gauche	from left
-von hinten	depuis l’arrière	from back
-ab Boden	depuis le sol	above floor
-Zuschnitt (mm)	Découpe (mm)	Cut list (mm)
-Möbel	Meuble	Furniture
-Teil	Pièce	Part
-Anzahl	Nombre	Count
-Menge	Quantité	Quantity
-Haus	Maison	Home
-Zimmer, Möbel, Estrich, Bad	Chambres, meubles, galetas, salle de bains	Rooms, furniture, attic, bathroom
-Terrasse, Hochbeet, Gartenhaus	Terrasse, potager surélevé, cabanon	Patio, raised bed, shed
-Camper, Kofferraum, Ausbau	Van, coffre, aménagement	Camper, boot, conversion
-Bett	Lit	Bed
-Küchenblock	Bloc cuisine	Kitchen unit
-Kühlbox	Glacière	Cool box
-Schrank	Armoire	Cupboard
-Hängeschrank	Meuble haut	Wall cabinet
-Sitzbank	Banquette	Bench seat
-Tisch	Table	Table
-Wassertank	Réservoir d’eau	Water tank
-Batterie und Strom	Batterie et électricité	Battery and power
-Standheizung	Chauffage autonome	Parking heater
-Trenn-WC	Toilettes sèches	Composting toilet
-Stauraum-Kiste	Caisse de rangement	Storage box
-Heckauszug	Tiroir arrière	Rear slide-out
-Velo	Vélo	Bike
-Fenster	Fenêtre	Window
-Schiebetür	Porte coulissante	Sliding door
-Sofa	Canapé	Sofa
-Stuhl	Chaise	Chair
-Regal	Étagère	Shelf
-Kommode	Commode	Chest of drawers
-Schuhregal	Étagère à chaussures	Shoe rack
-Hakenleiste	Patère	Hook rail
-Küchenzeile	Cuisine	Kitchen counter
-Kühlschrank	Réfrigérateur	Fridge
-Werkbank	Établi	Workbench
-Badewanne	Baignoire	Bathtub
-Dusche	Douche	Shower
-WC	WC	Toilet
-Lavabo	Lavabo	Washbasin
-Trennwand	Cloison	Partition wall
-Tür	Porte	Door
-Terrasse	Terrasse	Patio
-Weg	Chemin	Path
-Hochbeet	Potager surélevé	Raised bed
-Beet	Plate-bande	Flower bed
-Gartenhaus	Cabanon	Garden shed
-Pergola	Pergola	Pergola
-Baum	Arbre	Tree
-Strauch	Arbuste	Shrub
-Hecke	Haie	Hedge
-Zaun	Clôture	Fence
-Pool	Piscine	Pool
-Sandkasten	Bac à sable	Sandpit
-Feuerstelle	Foyer	Fire pit
-Gartenbank	Banc de jardin	Garden bench
-Lounge	Salon de jardin	Lounge
-Person (1.75 m)	Personne (1.75 m)	Person (1.75 m)
-Eigenes Objekt	Objet personnel	Custom object
-Holz	Bois	Wood
-Weiss	Blanc	White
-Metall	Métal	Metal
-Stoff	Tissu	Fabric
-Stein	Pierre	Stone
-Orange	Orange	Orange
-Ducato / Boxer / Jumper L2H2	Ducato / Boxer / Jumper L2H2	Ducato / Boxer / Jumper L2H2
-Ducato / Boxer / Jumper L3H2	Ducato / Boxer / Jumper L3H2	Ducato / Boxer / Jumper L3H2
-VW Crafter / MAN TGE mittel	VW Crafter / MAN TGE moyen	VW Crafter / MAN TGE medium
-VW T5 / T6 kurz	VW T5 / T6 court	VW T5 / T6 short
-VW T5 / T6 lang	VW T5 / T6 long	VW T5 / T6 long
-VW Caddy	VW Caddy	VW Caddy
-{0} × {1} × {2} cm	{0} × {1} × {2} cm	{0} × {1} × {2} cm
-{0} ragt {1} über den Rand.	{0} dépasse du bord de {1}.	{0} sticks out by {1}.
-{0} ist {1} zu hoch für diese Stelle.	{0} est trop haut de {1} à cet endroit.	{0} is {1} too tall for this spot.
-{0} steht auf dem Radkasten. Aussparung einplanen oder höher setzen.	{0} est sur le passage de roue. Prévois une découpe ou place-le plus haut.	{0} sits on the wheel arch. Plan a cut-out or place it higher.
-{0}: {1} Liegelänge. Ab etwa 1.75 m Körpergrösse wird es knapp.	{0} : {1} de longueur. À partir d’environ 1.75 m, ça devient juste.	{0}: {1} long. It gets tight if you’re taller than about 1.75 m.
-{0} und {1} überschneiden sich.	{0} et {1} se chevauchent.	{0} and {1} overlap.
-{0} kg Ausbau sind mehr als die Zuladung von {1} kg.	{0} kg d’aménagement dépassent la charge utile de {1} kg.	The {0} kg build exceeds the payload of {1} kg.
-Seite	Côté	Side
-Boden und Deckel	Fond et dessus	Bottom and top
-Tablar	Tablette	Shelf board
-Rückwand	Panneau arrière	Back panel
-Tischplatte	Plateau	Table top
-Liegefläche	Surface de couchage	Bed platform
-Rahmen lang	Cadre, long	Frame, long
-Rahmen kurz und Mitte	Cadre, court et milieu	Frame, short and centre
-Holzplatten {0} mm (mit 15 % Verschnitt)	Panneaux de bois {0} mm (avec 15 % de chutes)	Wood boards {0} mm (incl. 15 % waste)
-Rückwandplatten dünn (mit 15 % Verschnitt)	Panneaux arrière minces (avec 15 % de chutes)	Thin back panels (incl. 15 % waste)
-Tischbeine	Pieds de table	Table legs
-Wandfarbe (2 Anstriche)	Peinture murale (2 couches)	Wall paint (2 coats)
-Bodenbelag (mit 10 % Reserve)	Revêtement de sol (avec 10 % de réserve)	Flooring (incl. 10 % spare)
-Sockelleisten	Plinthes	Skirting boards
-Ständerprofile für Trennwand	Montants pour cloison	Studs for partition wall
-Gipsplatten für Trennwand (mit 10 % Reserve)	Plaques de plâtre pour cloison (avec 10 % de réserve)	Plasterboard for partition wall (incl. 10 % spare)
-Bodenplatte (mit 10 % Reserve)	Plancher (avec 10 % de réserve)	Floor board (incl. 10 % spare)
-Isolation Boden, Wände und Dach (mit 10 % Reserve)	Isolation sol, parois et toit (avec 10 % de réserve)	Insulation for floor, walls and roof (incl. 10 % spare)
-Verkleidung Wände und Dach (mit 10 % Reserve)	Habillage parois et toit (avec 10 % de réserve)	Cladding for walls and roof (incl. 10 % spare)
-Matratze {0} cm	Matelas {0} cm	Mattress {0} cm
-Terrassendielen (mit 10 % Reserve)	Lames de terrasse (avec 10 % de réserve)	Decking boards (incl. 10 % spare)
-Unterkonstruktion Terrasse (alle 40 cm)	Structure de la terrasse (tous les 40 cm)	Patio substructure (every 40 cm)
-Platten für den Weg (mit 10 % Reserve)	Dalles pour le chemin (avec 10 % de réserve)	Paving slabs for the path (incl. 10 % spare)
-Bretter für Hochbeet	Planches pour potager surélevé	Boards for raised bed
-Füllung Hochbeet	Remplissage du potager surélevé	Raised bed filling
-Spielsand	Sable de jeu	Play sand
-Zaunelemente	Éléments de clôture	Fence panels
-Heckenpflanzen (2 pro Meter)	Plantes de haie (2 par mètre)	Hedge plants (2 per metre)
-Alles ausmessen und in den Plan eintragen	Tout mesurer et reporter sur le plan	Measure everything and add it to the plan
-Prüfen, woran man befestigen kann (Balken, Ständer, Beton)	Vérifier où fixer (poutre, montant, béton)	Check what you can fix to (beam, stud, concrete)
-Zuschnittliste prüfen und Platten zuschneiden lassen	Vérifier la liste de découpe et faire couper les panneaux	Check the cut list and have the boards cut
-Teile vorbohren und zusammenbauen	Prépercer et assembler les pièces	Pre-drill and assemble the parts
-An der Wand befestigen	Fixer au mur	Fix to the wall
-Einräumen	Ranger	Fill it up
-Camper-Ausbau	Aménagement de van	Camper conversion
-Bett, Küche und Stauraum im Kastenwagen	Lit, cuisine et rangements dans un fourgon	Bed, kitchen and storage in a panel van
-Laderaum genau ausmessen	Mesurer précisément l’espace de chargement	Measure the load area precisely
-Beim Strassenverkehrsamt anfragen, was eingetragen werden muss	Demander au service des automobiles ce qu’il faut faire inscrire	Ask the road traffic office what must be registered
-Leergewicht und Zuladung im Fahrzeugausweis nachsehen	Vérifier le poids à vide et la charge utile dans le permis de circulation	Look up empty weight and payload in the registration document
-Laderaum leeren und reinigen	Vider et nettoyer l’espace de chargement	Empty and clean the load area
-Rost behandeln	Traiter la rouille	Treat rust
-Fenster und Lüftung	Fenêtres et aération	Windows and ventilation
-Ausschnitte anzeichnen, zweimal messen, einmal schneiden	Tracer les découpes, mesurer deux fois, couper une fois	Mark the cut-outs, measure twice, cut once
-Schnittkanten gegen Rost streichen und abdichten	Protéger les bords contre la rouille et étanchéifier	Paint cut edges against rust and seal them
-Boden und Isolation	Sol et isolation	Floor and insulation
-Boden, Wände und Dach isolieren	Isoler sol, parois et toit	Insulate floor, walls and roof
-Bodenplatte einpassen	Ajuster le plancher	Fit the floor board
-Strom und Wasser	Électricité et eau	Power and water
-Kabel ziehen, bevor die Verkleidung kommt	Tirer les câbles avant l’habillage	Run cables before the cladding goes on
-Sicherungen und Batterie einbauen	Installer fusibles et batterie	Install fuses and battery
-Verkleidung und Möbel	Habillage et meubles	Cladding and furniture
-Wände und Dach verkleiden	Habiller parois et toit	Clad walls and roof
-Bett, Küche und Schränke bauen und fest verschrauben	Construire et visser solidement lit, cuisine et armoires	Build bed, kitchen and cupboards and bolt them down
-Prüfen und Probenacht	Contrôle et nuit d’essai	Checks and trial night
-Fahrzeug wiegen	Peser le véhicule	Weigh the vehicle
-Termin beim Strassenverkehrsamt	Rendez-vous au service des automobiles	Appointment at the road traffic office
-Eine Nacht vor der Haustür testen	Tester une nuit devant la maison	Test it for a night outside your home
-Mini-Camper mit Heckküche	Mini-van avec cuisine arrière	Mini camper with rear kitchen
-Auszug und Bett, die man wieder ausbauen kann	Tiroir et lit démontables	Removable slide-out and bed
-Kofferraum ausmessen, auch zwischen den Radkästen	Mesurer le coffre, aussi entre les passages de roue	Measure the boot, including between the wheel arches
-Platten zuschneiden lassen	Faire couper les panneaux	Have the boards cut
-Schwerlast-Auszüge bestellen	Commander des glissières renforcées	Order heavy-duty slides
-Auszug bauen und testen	Construire et tester le tiroir	Build and test the slide-out
-An den Zurrösen befestigen	Fixer aux anneaux d’arrimage	Fix to the lashing eyes
-Probenacht	Nuit d’essai	Trial night
-Ordnung im Laderaum	Ordre dans l’espace de chargement	Tidy load area
-Regale und Kisten für Werkzeug oder Sport	Étagères et caisses pour outils ou sport	Shelves and boxes for tools or sports gear
-Estrich nutzen	Aménager le galetas	Use the attic
-Stauraum unter der Dachschräge	Rangement sous la pente du toit	Storage under the sloped roof
-Regal nach Mass	Étagère sur mesure	Made-to-measure shelf
-Mit fertiger Zuschnittliste	Avec liste de découpe	With a ready cut list
-Zimmer neu gestalten	Refaire une chambre	Redo a room
-Streichen, Boden, Möbel stellen	Peinture, sol, disposition des meubles	Paint, floor, arrange furniture
-Farben und Boden aussuchen, Muster an die Wand halten	Choisir couleurs et sol, tester des échantillons au mur	Choose colours and flooring, hold samples to the wall
-Zimmer leeren und abdecken	Vider la pièce et protéger	Empty and cover the room
-Löcher spachteln und schleifen	Reboucher et poncer les trous	Fill and sand holes
-Streichen	Peindre	Paint
-Decke, dann Wände zweimal streichen	Peindre le plafond, puis les murs deux fois	Paint the ceiling, then the walls twice
-Boden	Sol	Floor
-Boden verlegen	Poser le sol	Lay the floor
-Sockelleisten montieren	Poser les plinthes	Fit the skirting boards
-Einrichten	Aménager	Furnish
-Bad umbauen	Rénover la salle de bains	Remodel the bathroom
-Dusche, Lavabo und WC neu anordnen	Réorganiser douche, lavabo et WC	Rearrange shower, basin and toilet
-Drei Offerten einholen	Demander trois offres	Get three quotes
-Klären, wo Leitungen und Abläufe liegen	Repérer conduites et écoulements	Find out where pipes and drains run
-Rückbau	Démolition	Demolition
-Alte Platten vor dem Abschlagen auf Asbest prüfen lassen	Faire contrôler l’amiante avant d’enlever le vieux carrelage	Have old tiles checked for asbestos before removal
-Leitungen	Conduites	Pipes and wiring
-Sanitär und Elektrikerin koordinieren	Coordonner sanitaire et électricien	Coordinate plumber and electrician
-Abdichten und Platten	Étanchéité et carrelage	Sealing and tiling
-Nassbereich abdichten und trocknen lassen	Étanchéifier la zone humide et laisser sécher	Seal the wet area and let it dry
-Montage	Montage	Installation
-Terrasse bauen	Construire une terrasse	Build a patio
-Mit Dielen, Tisch und Schatten	Avec lames, table et ombre	With decking, table and shade
-Bei der Gemeinde nach Bewilligung und Abstand fragen	Demander à la commune : permis et distances	Ask the municipality about permits and distances
-Untergrund	Fondation	Groundwork
-Fläche abstecken und ausheben	Délimiter et creuser la surface	Mark out and dig the area
-Kies einbringen und verdichten	Mettre et compacter le gravier	Add and compact gravel
-Unterkonstruktion	Structure	Substructure
-Mit 1 bis 2 % Gefälle vom Haus weg ausrichten	Aligner avec 1 à 2 % de pente depuis la maison	Align with a 1 to 2 % slope away from the house
-Dielen verlegen	Poser les lames	Lay the decking
-Dielen mit Fugen verschrauben	Visser les lames avec un espace	Screw down boards with gaps
-Möbel und Pflanzen	Meubles et plantes	Furniture and plants
-Gemüse ohne Bücken	Des légumes sans se baisser	Vegetables without bending down
-Sonnigen Platz wählen	Choisir un endroit ensoleillé	Choose a sunny spot
-Bretter, Noppenfolie und Mäusegitter kaufen	Acheter planches, film à excroissances et grillage	Buy boards, dimpled membrane and mouse mesh
-Rahmen bauen und Gitter einlegen	Construire le cadre et poser le grillage	Build the frame and lay the mesh
-Schichten einfüllen: Äste, Laub, Kompost, Erde	Remplir par couches : branches, feuilles, compost, terre	Fill in layers: branches, leaves, compost, soil
-Bepflanzen	Planter	Plant
-Platz für Velos und Geräte	De la place pour vélos et outils	Space for bikes and tools
-Nachbarn früh informieren	Informer tôt les voisins	Tell the neighbours early
-Fundament	Fondations	Foundation
-Fundament setzen und genau ausnivellieren	Poser et niveler les fondations	Lay the foundation and level it exactly
-Aufbauen	Assembler	Assemble
-Wände, Dach und Dachpappe montieren	Monter parois, toit et carton bitumé	Fit walls, roof and roofing felt
-Streichen und Einräumen	Peindre et ranger	Paint and fill up
-Garten neu gestalten	Réaménager le jardin	Redesign the garden
-Alles auf einem Plan: Beete, Wege, Spielplatz	Tout sur un plan : massifs, chemins, jeux	Everything on one plan: beds, paths, play area
-Garten ausmessen und Sonne beobachten	Mesurer le jardin et observer le soleil	Measure the garden and watch the sun
-Leitungen im Boden abklären	Se renseigner sur les conduites enterrées	Check for underground lines
-Wege und Plätze	Chemins et places	Paths and areas
-Pflanzen im Frühling oder Herbst setzen	Planter au printemps ou en automne	Plant in spring or autumn
-Umbau beim Strassenverkehrsamt abklären	Se renseigner au service des automobiles	Check the conversion with the road traffic office
-Der Umbau zum Wohnmobil muss gemeldet und geprüft werden. Frag vor dem Bauen nach, was dein Kanton verlangt.	La transformation en camping-car doit être annoncée et contrôlée. Demande avant de construire ce que ton canton exige.	Converting a vehicle to a camper must be reported and inspected. Ask what your canton requires before you build.
-Zuladung und Gewicht prüfen	Vérifier charge utile et poids	Check payload and weight
-Leergewicht und Gesamtgewicht stehen im Fahrzeugausweis. Rechne Personen, Wasser und Gepäck dazu und trage die Zuladung im Plan ein.	Le poids à vide et le poids total figurent dans le permis de circulation. Ajoute personnes, eau et bagages et saisis la charge utile dans le plan.	Empty and gross weight are in the registration document. Add people, water and luggage, and enter the payload in the plan.
-Alles crashsicher befestigen	Tout fixer solidement	Fix everything crash-safe
-Möbel müssen auch bei einer Vollbremsung halten. Festzurren gilt nicht als fest eingebaut.	Les meubles doivent tenir même lors d’un freinage d’urgence. Une simple sangle ne compte pas comme fixation.	Furniture must hold even in emergency braking. Strapping it down does not count as fixed.
-Gas nur geprüft	Gaz : seulement contrôlé	Gas only if inspected
-Eine Gasanlage braucht eine Fachperson und eine Prüfung. Einfacher ist ein Kocher, den du draussen benutzt.	Une installation de gaz exige un spécialiste et un contrôle. Un réchaud utilisé dehors est plus simple.	A gas system needs a professional and an inspection. A stove used outside is simpler.
-Lüftung und CO-Melder einplanen	Prévoir aération et détecteur de CO	Plan ventilation and a CO alarm
-Wer im Auto schläft, kocht oder heizt, braucht frische Luft und einen Kohlenmonoxid-Melder.	Pour dormir, cuisiner ou chauffer dans un véhicule, il faut de l’air frais et un détecteur de monoxyde de carbone.	If you sleep, cook or heat in a vehicle, you need fresh air and a carbon monoxide alarm.
-Eigentum oder Miete klären	Propriété ou location ?	Check ownership or tenancy
-In der Miete braucht ein Umbau das schriftliche Ja der Vermietung. Im Stockwerkeigentum kann die Gemeinschaft mitreden.	En location, des transformations exigent l’accord écrit du bailleur. En PPE, la communauté peut avoir son mot à dire.	If you rent, alterations need the landlord’s written consent. In a condominium, the owners’ association may have a say.
-Baubewilligung abklären	Vérifier le permis de construire	Check for a building permit
-Aussenwände, Dachfenster, neue Wohnräume und Umnutzungen brauchen oft eine Bewilligung. Die Gemeinde gibt Auskunft.	Façades, fenêtres de toit, nouvelles pièces et changements d’affectation exigent souvent un permis. La commune renseigne.	Outer walls, roof windows, new living space and changes of use often need a permit. Your municipality can tell you.
-Baujahr vor 1990? Asbest prüfen	Construit avant 1990 ? Contrôler l’amiante	Built before 1990? Check for asbestos
-Alte Bodenbeläge, Plattenkleber und Isolationen können Asbest enthalten. Vor dem Bohren oder Abschlagen eine Probe untersuchen lassen.	Les anciens sols, colles à carrelage et isolations peuvent contenir de l’amiante. Fais analyser un échantillon avant de percer ou démolir.	Old flooring, tile adhesive and insulation may contain asbestos. Have a sample analysed before drilling or demolition.
-Tragende Wände und Lasten	Murs porteurs et charges	Load-bearing walls and loads
-Vor einem Durchbruch oder schweren Lasten im Estrich eine Fachperson für Statik fragen.	Avant une ouverture ou de lourdes charges au galetas, demande à un spécialiste en statique.	Ask a structural engineer before breaking through a wall or putting heavy loads in the attic.
-Strom und Wasser den Profis	Électricité et eau : aux pros	Leave power and water to the pros
-Feste Elektroinstallationen gehören in die Hände einer Fachperson oder müssen von ihr kontrolliert werden. Vor dem Bohren Leitungen suchen.	Les installations électriques fixes doivent être faites ou contrôlées par un spécialiste. Repère les conduites avant de percer.	Fixed electrical work must be done or checked by a professional. Look for pipes and cables before drilling.
-Bewilligung bei der Gemeinde abklären	Se renseigner à la commune sur le permis	Check permits with the municipality
-Ob Gartenhaus, Pergola, Pool oder Mauer eine Bewilligung brauchen, hängt von Kanton, Gemeinde und Grösse ab.	Le permis pour cabanon, pergola, piscine ou mur dépend du canton, de la commune et de la taille.	Whether a shed, pergola, pool or wall needs a permit depends on canton, municipality and size.
-Grenzabstand einhalten	Respecter la distance à la limite	Keep the boundary distance
-Für Bauten, Hecken und Bäume gelten Abstände zum Nachbargrundstück. Ein Gespräch über den Zaun erspart viel Ärger.	Constructions, haies et arbres doivent respecter des distances avec la parcelle voisine. Une discussion évite bien des ennuis.	Buildings, hedges and trees must keep a distance from the neighbouring plot. A chat over the fence saves a lot of trouble.
-Leitungen im Boden suchen	Chercher les conduites enterrées	Look for underground lines
-Vor dem Graben Pläne für Strom, Gas, Wasser und Telefon bei den Werken anfragen.	Avant de creuser, demande les plans d’électricité, gaz, eau et téléphone aux services concernés.	Before digging, ask the utilities for power, gas, water and phone line plans.
-Wasser ableiten	Évacuer l’eau	Drain water away
-Terrassen und Wege mit leichtem Gefälle vom Haus weg bauen.	Construis terrasses et chemins avec une légère pente depuis la maison.	Build patios and paths with a slight slope away from the house.
-Kinder schützen	Protéger les enfants	Protect children
-Pool und Teich sichern, bei Spielgeräten auf weichen Boden und genug Abstand achten.	Sécurise piscine et étang, prévois un sol souple et assez d’espace autour des jeux.	Secure pools and ponds, and make sure play equipment has soft ground and enough space.
+Ämtli verteilen	Répartir les tâches	Assign chores
+Willkommen! Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.	Bienvenue ! Touche chaque tâche pour choisir qui s'en charge. Ce qui reste ouvert, le fait celui qui a le temps.	Welcome! Tap who takes each chore. Whatever stays open is done by whoever has time.
+Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.	Touche chaque tâche pour choisir qui s'en charge. Ce qui reste ouvert, le fait celui qui a le temps.	Tap who takes each chore. Whatever stays open is done by whoever has time.
+Alle Ämtli sind verteilt.	Toutes les tâches sont réparties.	All chores are assigned.
+Du kannst das jederzeit in den Einstellungen ändern.	Tu peux changer cela à tout moment dans les réglages.	You can change this any time in Settings.
+Anderes Datum	Autre date	Other date
+Schon fertig?	Déjà fini ?	All done?
+Ton ausschalten	Couper le son	Turn sound off
+Ton einschalten	Activer le son	Turn sound on
+{0} streicheln	Caresser : {0}	Pet the animal: {0}
+Noch {0} Sterne bis zur nächsten Überraschung für dein Tier	Encore {0} étoiles avant la prochaine surprise pour ton animal	{0} more stars until the next surprise for your animal
+noch {0} ⭐	encore {0} ⭐	{0} ⭐ to go
+⏳ {0} {1} auf Bestätigung	⏳ {0} {1} d’être confirmées	⏳ {0} {1} to be confirmed
+Nichts anziehen	Ne rien porter	Wear nothing
+Dein Tier	Ton animal	Your animal
+Anderes Tier wählen	Choisir un autre animal	Choose another animal
+Wechseln	Changer	Change
+Vorlesen	Lire à voix haute	Read aloud
+Noch nicht fertig	Pas encore fini	Not finished yet
+{0} ist fertig	{0} : c’est fait	{0} is done
+Fertig!	Fini !	Done!
+Neu für dein Tier: {0}!	Nouveau pour ton animal : {0} !	New for your animal: {0}!
+Mmh, fein!	Miam, c’est bon !	Yum, tasty!
+Ein neuer Stern! ⭐	Une nouvelle étoile ! ⭐	A new star! ⭐
+{0} neue Sterne! ⭐	{0} nouvelles étoiles ! ⭐	{0} new stars! ⭐
+Welches Tier kommt zu dir?	Quel animal vient chez toi ?	Which animal will be yours?
+{0} nehmen	Choisir : {0}	Choose: {0}
+Tippe ein Tier an	Touche un animal	Tap an animal
+Fuchs	Renard	Fox
+Bär	Ours	Bear
+Panda	Panda	Panda
+Hase	Lapin	Rabbit
+Frosch	Grenouille	Frog
+Löwe	Lion	Lion
+Einhorn	Licorne	Unicorn
+Halstuch	Écharpe	Scarf
+Partyhut	Chapeau de fête	Party hat
+Sonnenbrille	Lunettes de soleil	Sunglasses
+Heldenumhang	Cape de héros	Hero cape
+Zauberhut	Chapeau de magicien	Wizard hat
+Krone	Couronne	Crown
+Geschafft! Zeit für: {0}	C’est gagné ! Place à : {0}	You did it! Time for: {0}
+Alle zusammen für: {0}	Tous ensemble pour : {0}	All together for: {0}
+Daueraufträge und PDF in der Haushaltskasse	Ordres permanents et PDF dans la caisse du ménage	Standing orders and PDF in the household fund

@@ -17,7 +17,7 @@ const SIZES = {
   tablet: { ...devices['iPad (gen 7)'] },
 };
 const ALL_ROUTES = [
-  ['heute', '/'], ['aemtli-liste', '/tasks'], ['einkauf', '/shopping'], ['mehr', '/household'],
+  ['heute', '/'], ['aemtli-liste', '/tasks'], ['einkauf', '/shopping'], ['finanzen', '/savings'],
   ['finanzen', '/savings'], ['sparziele', '/savings?tab=goals'], ['projekte', '/projects'],
   ['statistik', '/stats'], ['mitglieder', '/members'], ['hilfe', '/support'], ['schnell-runde', '/quick-round'], ['team', '/team'], ['woche', '/week'],
   ['ausgabe', '/kasse/expense'], ['einzahlung', '/kasse/plan'], ['monat', '/kasse/month'], ['dauer', '/kasse/recurring'],
@@ -49,6 +49,8 @@ async function overlaps(page) {
     for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
       const a = els[i], b = els[j];
       if (a.contains(b) || b.contains(a)) continue;
+      // Der schwebende Plus (spec 20 D10) liegt beim Scrollen über Inhalt; e2e/screens.js prüft ihn am Seitenende
+      if (a.getAttribute('aria-label') === 'Neu hinzufügen' || b.getAttribute('aria-label') === 'Neu hinzufügen') continue;
       const r1 = vis(a), r2 = vis(b);
       if (r1.width <= 0 || r1.height <= 0 || r2.width <= 0 || r2.height <= 0) continue;
       const w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);

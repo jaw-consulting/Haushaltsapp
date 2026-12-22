@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import HeuteWidget from '@/widgets/heute';
 import { widgetProps } from '@/lib/widget-data';
 
-import { ProgressRing, Segment } from '@/components/controls';
-import { Icon } from '@/components/icons';
+import { ProgressRing } from '@/components/controls';
+import { Icon, type IconName } from '@/components/icons';
 import { useOpenProposal } from '@/components/share-bits';
 import { ThanksLine, useThanks } from '@/components/thanks-bits';
 import { TodayDepositCard } from '@/components/kasse-bits';
@@ -16,18 +16,21 @@ import { TaskToast } from '@/components/task-toast';
 import { useLevels } from '@/components/level-bits';
 import { TaskRow } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Hint, ListGroup, TabScreen } from '@/components/ui';
-import { Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { Button, Card, ErrorText, Hint, ListGroup, TabScreen, useWide } from '@/components/ui';
+import { friendlyError } from '@/lib/errors';
+import { MODULES, toggleModule } from '@/lib/modules';
+import { byDue, Celebration, DAYS, SectionHead } from '@/components/upcoming';
+import { areaColor, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import type { Task } from '@/lib/supabase';
-import { TASK_COLUMNS } from '@/lib/supabase';
+import { supabase, TASK_COLUMNS } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
-import { forPerson, inWeekList } from '@/lib/today';
+import { forPerson } from '@/lib/today';
 import { useHousehold } from '@/providers/household';
 
-const DAYS = [tr('Sonntag'), tr('Montag'), tr('Dienstag'), tr('Mittwoch'), tr('Donnerstag'), tr('Freitag'), tr('Samstag')];
 const MONTHS = [
   tr('Januar'),
   tr('Februar'),
@@ -48,27 +51,26 @@ function greeting(d: Date) {
   return h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
 }
 
-const EFFORT_ORDER = { s: 0, m: 1, l: 2 } as const;
-/** Überfälliges zuerst, dann nach Tag, kleine Ämtli vor grossen. */
-function byDue(a: Task, b: Task) {
-  const d = (a.due_on ?? '9999').localeCompare(b.due_on ?? '9999');
-  return d !== 0 ? d : EFFORT_ORDER[a.effort] - EFFORT_ORDER[b.effort];
-}
+/** So viele eigene Ämtli zeigt «Als Nächstes» höchstens; der Rest liegt im Bereich Ämtli. */
+const NEXT_MAX = 3;
 
 /**
- * spec 17 V1: Dashboard mit nur zwei Listen, Heute und Diese Woche (immer offen, nach Tag).
- * spec 20 (D5): oben eine Hero-Karte mit Fortschritt und dem, was die anderen heute erledigt haben (Nutzertest H4),
- * darunter Segment Meine/Alle. Single-Haushalt ohne Segment, ohne Danke und in Du-Form (Nutzertest H5).
+ * spec 20 (D10): Dashboard «Start». Oben der Tag (Fortschritt, wer was gemacht hat), dann «Als Nächstes» mit den
+ * nächsten eigenen Ämtli zum direkten Abhaken, darunter Kacheln für jeden Bereich mit der wichtigsten Zahl.
+ * Zahnrad oben rechts = Einstellungen. Single-Haushalt ohne Danke und in Du-Form (Nutzertest H5).
  */
-export default function Today() {
+export default function Start() {
   const theme = useTheme();
+  const wide = useWide();
   const { household, members, me } = useHousehold();
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
+  const has = (k: string) => !!household?.enabled_modules.includes(k as never);
   const { proposal } = useOpenProposal();
+  // Nutzertest: ausgeschalteten Bereich direkt hier einschalten statt in die Einstellungen zu schicken
+  const [offer, setOffer] = useState<'savings' | 'renovation' | null>(null);
   const now = new Date();
   const today = isoDate(now);
   const weekEnd = addDays(today, 6);
-  const [who, setWho] = useState<'me' | 'all'>('me');
 
   const tasks = useLive<Task>(
     'tasks',
@@ -84,7 +86,12 @@ export default function Today() {
     d.setHours(0, 0, 0, 0);
     return d.toISOString();
   });
-  const doneToday = useLive<{ id: string; task_id: string; member_id: string | null; completed_at: string }>(
+  const doneToday = useLive<{
+    id: string;
+    task_id: string;
+    member_id: string | null;
+    completed_at: string;
+  }>(
     'completions',
     'id, task_id, member_id, completed_at',
     (q) => q.gte('completed_at', dayStart).order('completed_at', { ascending: false }),
@@ -93,6 +100,9 @@ export default function Today() {
   const doneTaskIds = [...new Set(doneToday.rows.map((c) => c.task_id))];
   const doneTitles = useLive<{ id: string; title: string }>('tasks', 'id, title', (q) => q.in('id', doneTaskIds), [doneTaskIds.join()]);
   const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
+  // Zahlen für die Kacheln
+  const shopping = useLive<{ id: string }>('shopping_items', 'id', (q) => q.is('checked_at', null));
+  const projects = useLive<{ id: string; status: string }>('projects', 'id, status', (q) => q.is('archived_at', null));
   const thanks = useThanks();
   const levels = useLevels();
   const actions = useComplete(() => {
@@ -108,26 +118,14 @@ export default function Today() {
     if (!tasks.loading) HeuteWidget.updateSnapshot(JSON.parse(widgetKey));
   }, [widgetKey, tasks.loading]);
 
-  // React Compiler merkt sich das Ergebnis selbst
-  const lists = (() => {
-    const shown = who === 'me' && me && !single ? tasks.rows.filter((t) => forPerson(t, me.id)) : tasks.rows;
-    const sorted = [...shown].sort(byDue);
-    const todayList = sorted.filter((t) => t.due_on && t.due_on <= today);
-    const week = sorted.filter((t) => inWeekList(t, today));
-    const days: { day: string; items: Task[] }[] = [];
-    for (const t of week) {
-      const last = days[days.length - 1];
-      if (last && last.day === t.due_on) last.items.push(t);
-      else days.push({ day: t.due_on!, items: [t] });
-    }
-    return { today: todayList, days };
-  })();
+  const mine = (single || !me ? tasks.rows : tasks.rows.filter((t) => forPerson(t, me.id))).sort(byDue);
+  const mineToday = mine.filter((t) => t.due_on && t.due_on <= today);
+  const allWeek = tasks.rows.length;
+  const nextUp = mine.find((t) => t.due_on && t.due_on > today);
 
   const emptyHousehold = !anyTask.loading && anyTask.rows.length === 0;
-  const allDone = !tasks.loading && lists.today.length === 0;
-  const showWho = who === 'all' && !single;
-  const mineDone = doneToday.rows.filter((c) => single || who === 'all' || c.member_id === me?.id).length;
-  const progress = { done: mineDone, total: mineDone + lists.today.length };
+  const mineDone = doneToday.rows.filter((c) => single || c.member_id === me?.id).length;
+  const progress = { done: mineDone, total: mineDone + mineToday.length };
   // Andere Erwachsene, die heute etwas erledigt haben (neueste zuerst)
   const others = (() => {
     const by = new Map<string, { count: number; latest: string; task: string }>();
@@ -140,115 +138,179 @@ export default function Today() {
     return [...by.entries()].map(([id, v]) => ({ member: members.find((m) => m.id === id), ...v })).filter((o) => o.member);
   })();
   const kidIds = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
-  const dayLabel = (d: string) => (d === addDays(today, 1) ? tr('Morgen') : DAYS[new Date(`${d}T12:00:00`).getDay()]);
+  const kids = kidIds.size;
   // Ämtli eines Kindes zählen für das Kind (die Eltern haken es nur ab)
   const doneFor = (t: Task) => complete(t, t.assignee_id && kidIds.has(t.assignee_id) ? t.assignee_id : undefined);
 
-  const row = (t: Task) => (
+  const row = (t: Task, showDue = false) => (
     <TaskRow
       key={t.id}
       task={t}
       members={members}
       onComplete={doneFor}
       onDelete={remove}
-      showAssignee={showWho || (!single && (!t.assignee_id || !!t.stand_in_for))}
-      showDue={false}
+      showAssignee={!single && (!t.assignee_id || !!t.stand_in_for)}
+      showDue={showDue}
     />
   );
+
+  const activeProjects = projects.rows.filter((p) => p.status !== 'done').length;
+  const tiles: TileProps[] = [
+    {
+      icon: 'catCleaning',
+      tint: 'cleaning',
+      title: tr('Ämtli'),
+      value: allWeek > 0 ? String(allWeek) : undefined,
+      caption: allWeek > 0 ? tr('offen diese Woche') : tr('Alles erledigt'),
+      onPress: () => router.navigate('/tasks'),
+    },
+    {
+      icon: 'cart',
+      tint: 'shopping',
+      title: tr('Einkauf'),
+      value: shopping.rows.length > 0 ? String(shopping.rows.length) : undefined,
+      caption: shopping.rows.length > 0 ? tr('auf der Liste') : tr('Liste ist leer'),
+      onPress: () => router.navigate('/shopping'),
+    },
+    ...(has('savings')
+      ? [
+          {
+            icon: 'piggy',
+            tint: 'kitchen',
+            title: tr('Finanzen'),
+            caption: tr('Kasse und Sparziele'),
+            onPress: () => router.navigate('/savings'),
+          } as TileProps,
+        ]
+      : []),
+    {
+      icon: 'hammer',
+      tint: 'vehicle',
+      title: tr('Projekte'),
+      value: has('renovation') && activeProjects > 0 ? String(activeProjects) : undefined,
+      caption: !has('renovation') ? tr('Antippen zum Einschalten') : activeProjects > 0 ? tr('aktiv') : tr('Haus, Garten, Auto'),
+      onPress: () => (has('renovation') ? router.navigate('/projects') : setOffer('renovation')),
+      ghost: !has('renovation'),
+    },
+    ...(single && kids === 0
+      ? []
+      : [
+          {
+            icon: 'star',
+            tint: 'children',
+            title: tr('Kinder'),
+            value: kidClaims.rows.length > 0 ? String(kidClaims.rows.length) : undefined,
+            caption: kids === 0 ? tr('Kind hinzufügen') : kidClaims.rows.length > 0 ? tr('zu bestätigen') : tr('Kinder-Modus'),
+            onPress: () => router.push(kids === 0 ? '/add-person' : kidClaims.rows.length > 0 ? '/kids/parents' : '/kids'),
+          } as TileProps,
+        ]),
+    {
+      icon: 'chart',
+      tint: 'laundry',
+      title: tr('Statistik'),
+      caption: tr('Wer macht wie viel'),
+      onPress: () => router.push('/stats'),
+    },
+  ];
 
   return (
     <View style={{ flex: 1 }}>
       <TabScreen
-        title={`${greeting(now)}${me ? `, ${me.display_name}` : ''}`}
+        title={me ? `${greeting(now)}, ${me.display_name}` : greeting(now)}
         subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}
         right={
-          <Highlight target="help" style={{ borderRadius: TouchTarget }}>
-            <Pressable
-              onPress={() => router.push({ pathname: '/support', params: { from: '/' } })}
-              accessibilityRole="button"
-              accessibilityLabel={tr('Hilfe und Support')}
-              style={[styles.help, { backgroundColor: theme.backgroundSelected }]}>
-              <Icon name="help" size={22} color={theme.text} />
-            </Pressable>
-          </Highlight>
-        }>
+          <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+            <Highlight target="help" style={{ borderRadius: TouchTarget }}>
+              <RoundButton
+                icon="help"
+                label={tr('Hilfe und Support')}
+                onPress={() => router.push({ pathname: '/support', params: { from: '/' } })}
+              />
+            </Highlight>
+            <RoundButton icon="settings" label={tr('Einstellungen')} onPress={() => router.push('/settings')} />
+          </View>
+        }
+      >
         <View style={{ gap: 14 }}>
-          {!emptyHousehold && !tasks.loading ? (
-            <Hero
-              done={progress.done}
-              total={progress.total}
-              single={single}
-              others={single ? [] : others.map((o) => ({ id: o.member!.id, name: o.member!.display_name, count: o.count, completion: o.latest, title: doneTitles.rows.find((t) => t.id === o.task)?.title ?? '' }))}
-            />
-          ) : null}
-          {single ? null : (
-            <Segment
-              options={[
-                { key: 'me', label: tr('Meine') },
-                { key: 'all', label: tr('Alle') },
-              ]}
-              value={who}
-              onChange={setWho}
-            />
-          )}
-
-          {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
-          {kidClaims.rows.length > 0 ? (
-            <Notice
-              emoji="⭐"
-              text={tr('{0} von Kindern gemeldet: bestätigen', kidClaims.rows.length)}
-              onPress={() => router.push('/kids/parents')}
-            />
-          ) : null}
-          {proposal && me && !proposal.approved_by.includes(me.id) ? (
-            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
-          ) : null}
-
-          {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
-          <TodayDepositCard />
-
           {emptyHousehold ? (
             <Card>
               <ThemedText style={{ fontWeight: 700 }}>{tr('Noch keine Ämtli')}</ThemedText>
               <Hint>{tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}</Hint>
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
-          ) : (
-            <>
-              <Highlight target="dashboard" style={{ gap: Spacing.two }}>
-                <SectionHead title={tr('Heute')} count={lists.today.length > 0 ? tr('{0} offen', lists.today.length) : undefined} />
-                {allDone ? (
-                  <Celebration />
-                ) : (
-                  <ListGroup>
-                    {lists.today.map((t, i) =>
-                      i === 0 ? (
-                        <Highlight key={t.id} target="row">
-                          {row(t)}
-                        </Highlight>
-                      ) : (
-                        row(t)
-                      ),
-                    )}
-                  </ListGroup>
-                )}
-              </Highlight>
-
-              <SectionHead title={tr('Diese Woche')} />
-              {lists.days.length === 0 ? (
-                <Hint>{tr('Für den Rest der Woche ist nichts geplant.')}</Hint>
-              ) : (
-                lists.days.map((g) => (
-                  <View key={g.day} style={{ gap: Spacing.one }}>
-                    <ThemedText type="small" themeColor="textSecondary" style={{ fontWeight: 700 }}>
-                      {dayLabel(g.day)}
-                    </ThemedText>
-                    <ListGroup>{g.items.map(row)}</ListGroup>
-                  </View>
-                ))
-              )}
-            </>
+          ) : tasks.loading ? null : (
+            <Hero
+              done={progress.done}
+              total={progress.total}
+              single={single}
+              others={
+                single
+                  ? []
+                  : others.map((o) => ({
+                      id: o.member!.id,
+                      name: o.member!.display_name,
+                      count: o.count,
+                      completion: o.latest,
+                      title: doneTitles.rows.find((t) => t.id === o.task)?.title ?? '',
+                    }))
+              }
+            />
           )}
+
+          {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
+          {proposal && me && !proposal.approved_by.includes(me.id) ? (
+            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
+          ) : null}
+          {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
+          <TodayDepositCard />
+
+          <View style={styles.grid}>
+            {tiles.map((t) => (
+              <Tile key={t.title} {...t} wide={wide} />
+            ))}
+          </View>
+          {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
+          {emptyHousehold || tasks.loading ? null : (
+            <Highlight target="dashboard" style={{ gap: Spacing.two }}>
+              <SectionHead
+                title={tr('Als Nächstes')}
+                action={{
+                  label: tr('Alle Ämtli ›'),
+                  onPress: () => router.navigate('/tasks'),
+                }}
+              />
+              {mineToday.length > 0 ? (
+                <ListGroup>
+                  {mineToday.slice(0, NEXT_MAX).map((t, i) =>
+                    i === 0 ? (
+                      <Highlight key={t.id} target="row">
+                        {row(t)}
+                      </Highlight>
+                    ) : (
+                      row(t)
+                    ),
+                  )}
+                </ListGroup>
+              ) : progress.done > 0 ? (
+                <Celebration />
+              ) : nextUp ? (
+                <ListGroup>{row(nextUp, true)}</ListGroup>
+              ) : (
+                <Hint>{tr('Für diese Woche ist nichts geplant.')}</Hint>
+              )}
+              {mineToday.length > NEXT_MAX ? <Hint>{tr('Und {0} weitere heute.', mineToday.length - NEXT_MAX)}</Hint> : null}
+            </Highlight>
+          )}
+
+          <Pressable
+            onPress={() => router.push('/members')}
+            accessibilityRole="button"
+            style={[styles.members, { borderColor: theme.border }]}
+          >
+            <Icon name="users" size={20} color={theme.textSecondary} />
+            <ThemedText style={{ flex: 1, fontWeight: 600 }}>{tr('Mitglieder')}</ThemedText>
+            <ThemedText themeColor="textSecondary">{tr('{0} im Haushalt ›', members.length)}</ThemedText>
+          </Pressable>
         </View>
       </TabScreen>
       <TaskToast actions={actions} />
@@ -256,19 +318,109 @@ export default function Today() {
   );
 }
 
-/** Abschnittskopf in Satzschreibung mit Zähler rechts (spec 20, D3). */
-function SectionHead({ title, count }: { title: string; count?: string }) {
+/** Angebot, einen ausgeschalteten Bereich einzuschalten (für alle im Haushalt). */
+function EnableOffer({ module, onClose }: { module: 'savings' | 'renovation'; onClose: () => void }) {
+  const { household, refresh } = useHousehold();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const meta = MODULES.find((m) => m.key === module)!;
+  async function enable() {
+    if (!household) return;
+    setBusy(true);
+    setError(null);
+    const next = toggleModule(household.enabled_modules, module);
+    const { error } = await supabase.from('households').update({ enabled_modules: next }).eq('id', household.id);
+    setBusy(false);
+    if (error) return setError(friendlyError(error));
+    await refresh();
+    onClose();
+    router.navigate(module === 'savings' ? '/savings' : '/projects');
+  }
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: Spacing.one }}>
-      <ThemedText type="section" accessibilityRole="header">
-        {title}
-      </ThemedText>
-      {count ? (
-        <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 15 }}>
-          {count}
+    <Card style={{ gap: Spacing.two }}>
+      <ThemedText type="section">{tr('{0} einschalten?', meta.label)}</ThemedText>
+      <Hint>{`${meta.description}. ${tr('Gilt für alle im Haushalt, jederzeit wieder ausschaltbar.')}`}</Hint>
+      <ErrorText>{error}</ErrorText>
+      <View style={{ flexDirection: 'row', gap: Spacing.two, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <Button title={tr('Abbrechen')} variant="secondary" onPress={onClose} />
+        <Button title={tr('Einschalten')} onPress={enable} disabled={busy} />
+      </View>
+    </Card>
+  );
+}
+
+function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.round,
+        {
+          backgroundColor: theme.backgroundSelected,
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}
+    >
+      <Icon name={icon} size={22} color={theme.text} />
+    </Pressable>
+  );
+}
+
+type TileProps = {
+  icon: IconName;
+  tint: string;
+  title: string;
+  value?: string;
+  caption: string;
+  onPress: () => void;
+  wide?: boolean;
+  ghost?: boolean;
+};
+
+/** Bereichskachel (D10): Farbkachel und Zahl oben, Name und Erklärung unten. */
+function Tile({ icon, tint, title, value, caption, onPress, wide, ghost }: TileProps) {
+  const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
+  const c = areaColor(tint, dark);
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${title}: ${value} ${caption}` : `${title}: ${caption}`}
+      style={({ pressed }) => [
+        styles.tile,
+        { flexBasis: wide ? '31%' : '46%' },
+        ghost
+          ? {
+              borderStyle: 'dashed',
+              borderColor: theme.border,
+              backgroundColor: 'transparent',
+            }
+          : {
+              backgroundColor: theme.backgroundElement,
+              borderColor: theme.border,
+            },
+        { transform: [{ scale: pressed ? 0.97 : 1 }] },
+      ]}
+    >
+      <View style={styles.tileTop}>
+        <View style={[styles.tileIcon, { backgroundColor: c.bg }]}>
+          <Icon name={icon} size={24} color={c.fg} />
+        </View>
+        {value ? <ThemedText style={[styles.tileValue, { color: theme.text }]}>{value}</ThemedText> : null}
+      </View>
+      <View style={{ gap: 2 }}>
+        <ThemedText style={{ fontWeight: 700, fontSize: 17, lineHeight: 22 }} numberOfLines={1}>
+          {title}
         </ThemedText>
-      ) : null}
-    </View>
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+          {caption}
+        </ThemedText>
+      </View>
+    </Pressable>
   );
 }
 
@@ -285,7 +437,13 @@ function Hero({
   done: number;
   total: number;
   single: boolean;
-  others: { id: string; name: string; count: number; completion: string; title: string }[];
+  others: {
+    id: string;
+    name: string;
+    count: number;
+    completion: string;
+    title: string;
+  }[];
 }) {
   const theme = useTheme();
   const open = total - done;
@@ -303,7 +461,12 @@ function Hero({
       ? first.count === 1
         ? tr('{0} hat heute schon 1 erledigt.', first.name)
         : tr('{0} hat heute schon {1} erledigt.', first.name, first.count)
-      : tr('{0} und {1} haben heute schon {2} erledigt.', first.name, others.length - 1 === 1 ? others[1].name : tr('{0} weitere', others.length - 1), others.reduce((n, o) => n + o.count, 0))
+      : tr(
+          '{0} und {1} haben heute schon {2} erledigt.',
+          first.name,
+          others.length - 1 === 1 ? others[1].name : tr('{0} weitere', others.length - 1),
+          others.reduce((n, o) => n + o.count, 0),
+        )
     : done > 0
       ? single
         ? tr('Stark, du bist dran geblieben.')
@@ -313,20 +476,41 @@ function Hero({
         : null;
   return (
     <View style={[styles.hero, { backgroundColor: theme.hero, borderColor: theme.heroBorder }]}>
-      <ProgressRing value={total ? done / total : 0} size={72} stroke={8} color={theme.joy} track="rgba(255,255,255,0.2)">
-        <ThemedText style={{ color: theme.onHero, fontWeight: 800, fontSize: 18 }}>{`${done}/${total}`}</ThemedText>
+      <ProgressRing value={total ? done / total : 0} size={60} stroke={7} color={theme.joy} track="rgba(255,255,255,0.2)">
+        <ThemedText style={{ color: theme.onHero, fontWeight: 800, fontSize: 16 }}>{`${done}/${total}`}</ThemedText>
       </ProgressRing>
       <View style={{ flex: 1, gap: 4 }}>
-        <ThemedText style={{ color: theme.onHero, fontWeight: 800, fontSize: 20, lineHeight: 24 }}>{headline}</ThemedText>
-        {line ? (
-          <ThemedText style={{ color: theme.onHeroSoft, fontSize: 15, lineHeight: 20 }}>{line}</ThemedText>
-        ) : null}
+        <ThemedText
+          style={{
+            color: theme.onHero,
+            fontWeight: 800,
+            fontSize: 20,
+            lineHeight: 24,
+          }}
+        >
+          {headline}
+        </ThemedText>
+        {line ? <ThemedText style={{ color: theme.onHeroSoft, fontSize: 15, lineHeight: 20 }}>{line}</ThemedText> : null}
         {first ? (
           <Pressable
-            onPress={() => router.push({ pathname: '/thanks', params: { to: first.id, completion: first.completion, title: first.title } })}
+            onPress={() =>
+              router.push({
+                pathname: '/thanks',
+                params: {
+                  to: first.id,
+                  completion: first.completion,
+                  title: first.title,
+                },
+              })
+            }
             accessibilityRole="button"
             hitSlop={8}
-            style={{ alignSelf: 'flex-start', minHeight: 28, justifyContent: 'center' }}>
+            style={{
+              alignSelf: 'flex-start',
+              minHeight: 28,
+              justifyContent: 'center',
+            }}
+          >
             <ThemedText style={{ color: theme.onHero, fontWeight: 700, fontSize: 15 }}>{tr('Danke sagen ›')}</ThemedText>
           </Pressable>
         ) : null}
@@ -342,7 +526,8 @@ function Notice({ emoji, text, onPress }: { emoji: string; text: string; onPress
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={[styles.notice, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      style={[styles.notice, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+    >
       <ThemedText>{emoji}</ThemedText>
       <ThemedText style={{ flex: 1 }} numberOfLines={2}>
         {text}
@@ -352,27 +537,22 @@ function Notice({ emoji, text, onPress }: { emoji: string; text: string; onPress
   );
 }
 
-/** Kleine Feier statt leerer Liste. */
-function Celebration() {
-  const theme = useTheme();
-  const [scale] = useState(() => new Animated.Value(0.4));
-  useEffect(() => {
-    Animated.spring(scale, { toValue: 1, friction: 4, tension: 80, useNativeDriver: true }).start();
-  }, [scale]);
-  return (
-    <Card style={{ alignItems: 'center', paddingVertical: Spacing.three, backgroundColor: theme.joySoft }}>
-      <Animated.Text style={{ fontSize: 44, transform: [{ scale }] }} accessibilityElementsHidden>
-        🎉
-      </Animated.Text>
-      <ThemedText type="section" style={{ textAlign: 'center' }}>{tr('Super gemacht!')}</ThemedText>
-      <Hint>{tr('Für heute ist nichts mehr offen.')}</Hint>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
-  help: { width: TouchTarget, height: TouchTarget, borderRadius: TouchTarget / 2, alignItems: 'center', justifyContent: 'center' },
-  hero: { borderRadius: Radius.hero, padding: 18, flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderWidth: 1 },
+  round: {
+    width: TouchTarget,
+    height: TouchTarget,
+    borderRadius: TouchTarget / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hero: {
+    borderRadius: Radius.hero,
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    borderWidth: 1,
+  },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -381,5 +561,42 @@ const styles = StyleSheet.create({
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.three,
     minHeight: TouchTarget,
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: {
+    flexGrow: 1,
+    minHeight: 108,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    padding: Spacing.three,
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  tileTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  tileIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: Radius.tile,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileValue: {
+    fontSize: 30,
+    lineHeight: 34,
+    fontWeight: 800,
+    letterSpacing: -0.6,
+  },
+  members: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: TouchTarget + 4,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.control,
+    borderWidth: 1,
   },
 });

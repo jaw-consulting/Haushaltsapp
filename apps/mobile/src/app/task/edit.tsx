@@ -94,6 +94,7 @@ export default function EditTask() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [phase, setPhase] = useState<string | null>(phaseId ?? null);
   // H5: Teilaufgaben eines Projekts lassen sich einer Phase zuordnen
   const project = projectId ?? original?.project_id ?? null;
@@ -215,9 +216,14 @@ export default function EditTask() {
         autoFocus={!id && !presetTitle}
       />
 
+      {/* Bedienbarkeit: allein im Haushalt gibt es nichts zu verteilen */}
+      {members.length > 1 ? (
+        <>
       <SectionTitle>{tr('Wer?')}</SectionTitle>
       <Chips
-        options={members.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name }))}
+        options={[...members]
+          .sort((a, b) => Number(b.id === me?.id) - Number(a.id === me?.id))
+          .map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name }))}
         value={who}
         onChange={(k) => setWho((w) => toggle(w, k))}
       />
@@ -240,6 +246,8 @@ export default function EditTask() {
               ? tr('Der Reihe nach: {0}. Nach dem Abhaken ist die nächste Person dran.', names.join(' → '))
               : tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', names.join(', '))}
       </Hint>
+        </>
+      ) : null}
 
       <SectionTitle>{tr('Wie oft?')}</SectionTitle>
       <Chips
@@ -247,9 +255,9 @@ export default function EditTask() {
           { key: 'none', label: tr('Einmal') },
           { key: 'day', label: tr('Täglich') },
           { key: 'week', label: tr('Wöchentlich') },
-          { key: 'week2', label: tr('Alle 2 Wochen') },
+          ...(freq === 'week2' ? [{ key: 'week2' as const, label: tr('Alle 2 Wochen') }] : []),
           { key: 'month', label: tr('Monatlich') },
-          { key: 'year', label: tr('Jährlich') },
+          ...(freq === 'year' ? [{ key: 'year' as const, label: tr('Jährlich') }] : []),
           { key: 'custom', label: tr('Eigene') },
         ]}
         value={freq}
@@ -289,20 +297,21 @@ export default function EditTask() {
           { key: today, label: tr('Heute') },
           { key: addDays(today, 1), label: tr('Morgen') },
           { key: addDays(today, 7), label: tr('In einer Woche') },
+          { key: 'pick', label: tr('Anderes Datum') },
         ]}
-        value={due ?? 'none'}
-        onChange={(k) => setDue(k === 'none' ? null : k)}
+        value={picking ? 'pick' : (due ?? 'none')}
+        onChange={(k) => {
+          setPicking(k === 'pick');
+          if (k !== 'pick') setDue(k === 'none' ? null : k);
+        }}
       />
-      {due ? (
+      {due && (picking || ![today, addDays(today, 1), addDays(today, 7)].includes(due)) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
           <Button title={tr('−1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, -1))} />
           <ThemedText>{dueLabel(due, today)}</ThemedText>
           <Button title={tr('+1 Tag')} variant="secondary" onPress={() => setDue((d) => addDays(d ?? today, 1))} />
         </View>
       ) : null}
-
-      <SectionTitle>{tr('Aufwand')}</SectionTitle>
-      <Chips options={EFFORTS} value={effort} onChange={setEffort} />
 
       <Pressable
         onPress={() => setMore((m) => !m)}
@@ -315,6 +324,8 @@ export default function EditTask() {
       </Pressable>
       {more ? (
         <>
+          <SectionTitle>{tr('Aufwand')}</SectionTitle>
+          <Chips options={EFFORTS} value={effort} onChange={setEffort} />
           <SectionTitle>{tr('Kategorie')}</SectionTitle>
           <Chips
             options={CATEGORIES.map((c) => ({ key: c.key, label: `${CATEGORY_META[c.key].icon} ${c.label}` }))}

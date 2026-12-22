@@ -13,6 +13,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
+import { router, usePathname } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
@@ -76,23 +77,37 @@ export function TabScreen({
 }) {
   const theme = useTheme();
   const wide = useWide();
+  // spec 20 (D10): jeder Bereich führt oben links zurück zum Dashboard «Start»
+  const home = usePathname() === '/';
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={wide ? ['top', 'right'] : ['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }} edges={['top', 'left', 'right']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: wide ? Spacing.five : 112 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 112 }}>
           <View style={[styles.tabContent, { paddingHorizontal: wide ? Spacing.five : PageInset }]}>
-            <View style={styles.header}>
-              <View style={{ flex: 1 }}>
-                {subtitle ? (
-                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 15 }}>
-                    {subtitle}
+            {home ? null : (
+              <Pressable
+                onPress={() => router.navigate('/')}
+                accessibilityRole="link"
+                accessibilityLabel={tr('Zurück zur Startseite')}
+                hitSlop={8}
+                style={({ pressed }) => [styles.back, { opacity: pressed ? 0.6 : 1 }]}>
+                <Icon name="back" size={20} color={theme.accent} strokeWidth={2.4} />
+                <ThemedText style={{ color: theme.accent, fontWeight: 700, fontSize: 17 }}>{tr('Startseite')}</ThemedText>
+              </Pressable>
+            )}
+            {/* Knöpfe rechts stehen neben der Unterzeile, damit der Titel die ganze Breite hat (grosse Schrift, kleine Handys) */}
+            <View style={[styles.header, home ? null : { minHeight: 0 }, { flexDirection: 'column', alignItems: 'stretch', gap: 2 }]}>
+              {subtitle || right ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 15, flex: 1 }}>
+                    {subtitle ?? ''}
                   </ThemedText>
-                ) : null}
-                <ThemedText style={styles.title} accessibilityRole="header">
-                  {title}
-                </ThemedText>
-              </View>
-              {right}
+                  {right}
+                </View>
+              ) : null}
+              <ThemedText style={styles.title} accessibilityRole="header">
+                {title}
+              </ThemedText>
             </View>
             {children}
           </View>
@@ -318,20 +333,30 @@ export function ToggleRow({
       disabled={disabled}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
       accessibilityLabel={label}
       style={styles.row}>
       <View style={{ flex: 1 }}>
         <ThemedText>{label}</ThemedText>
         {description ? <Hint>{description}</Hint> : null}
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        disabled={disabled}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
-      />
+      {Platform.OS === 'web' ? (
+        // Im Browser nur ein Bild des Schalters: ein echtes Eingabefeld in der Zeile wäre für Vorleseprogramme doppelt
+        <View
+          aria-hidden
+          style={[styles.webSwitch, { backgroundColor: value ? theme.accent : theme.backgroundSelected, opacity: disabled ? 0.5 : 1 }]}>
+          <View style={[styles.webKnob, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+        </View>
+      ) : (
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          disabled={disabled}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
+        />
+      )}
     </Pressable>
   );
 }
@@ -359,7 +384,10 @@ export function HeaderButton({ title, onPress }: { title: string; onPress: () =>
 
 const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three, width: '100%', maxWidth: 720, alignSelf: 'center' },
-  tabContent: { gap: 14, width: '100%', maxWidth: 1100, alignSelf: 'center', paddingTop: Spacing.three },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 32, marginLeft: -4, marginBottom: -Spacing.two },
+  webSwitch: { width: 44, height: 26, borderRadius: 13, padding: 3, justifyContent: 'center' },
+  webKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' },
+  tabContent: { gap: 14, width: '100%', maxWidth: 880, alignSelf: 'center', paddingTop: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56, marginBottom: Spacing.two },
   title: { fontSize: 28, lineHeight: 34, fontWeight: 800, letterSpacing: -0.4 },
   inputLarge: { fontSize: 40, lineHeight: 48, minHeight: 76, textAlign: 'center', letterSpacing: -0.8 },
@@ -387,3 +415,37 @@ const styles = StyleSheet.create({
   rowIcon: { width: 40, height: 40, borderRadius: Radius.tile, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.one, minHeight: TouchTarget },
 });
+
+/** Leerer Zustand (spec 20): Bereichskachel, ein Satz, optional ein Knopf. Ruhig statt Emoji. */
+export function EmptyState({
+  tint,
+  icon,
+  title,
+  text,
+  action,
+}: {
+  tint: string;
+  icon: IconName;
+  title: string;
+  text?: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  const dark = useColorScheme() === 'dark';
+  const c = areaColor(tint, dark);
+  return (
+    <Card style={{ alignItems: 'center', paddingVertical: Spacing.four, gap: Spacing.two }}>
+      <View style={{ width: 56, height: 56, borderRadius: Radius.control, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={28} color={c.fg} />
+      </View>
+      <ThemedText type="section" style={{ textAlign: 'center' }}>
+        {title}
+      </ThemedText>
+      {text ? (
+        <ThemedText themeColor="textSecondary" style={{ textAlign: 'center', maxWidth: 320 }}>
+          {text}
+        </ThemedText>
+      ) : null}
+      {action ? <Button title={action.label} variant="secondary" onPress={action.onPress} /> : null}
+    </Card>
+  );
+}

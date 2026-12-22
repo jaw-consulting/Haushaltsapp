@@ -2,12 +2,14 @@ import { router, Stack } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { KidAvatar, StarCount, useKids } from '@/components/kid-bits';
+import { StarCount, useKids } from '@/components/kid-bits';
+import { StillPet } from '@/components/pet';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Hint, ListGroup, ListRow, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { balance, openClaims } from '@/lib/kids';
+import { petOf, petScale, wearChoice, wornItem } from '@/lib/pets';
 
 /** H6: Einstieg Kinder-Modus. Kind tippt sein Bild an; Eltern bestätigen und verwalten Belohnungen. */
 export default function KidsHome() {
@@ -29,7 +31,10 @@ export default function KidsHome() {
             {tr('Wer bist du?')}
           </ThemedText>
           <View style={styles.grid}>
-            {kids.map((k) => (
+            {kids.map((k) => {
+              const pet = petOf(k.avatar);
+              const earned = Number(stars.find((s) => s.member_id === k.id)?.earned ?? 0);
+              return (
               <Pressable
                 key={k.id}
                 accessibilityRole="button"
@@ -39,11 +44,15 @@ export default function KidsHome() {
                   styles.tile,
                   { backgroundColor: theme.backgroundElement, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
                 ]}>
-                <KidAvatar kid={k} size={96} />
+                <View style={styles.pet}>
+                  {/* Noch kein Tier gewählt: Ei, aus dem gleich eines schlüpft */}
+                  {pet ? <StillPet pet={pet} wear={wornItem(earned, wearChoice(k.id))} size={120 * petScale(earned)} /> : <ThemedText style={styles.egg}>🥚</ThemedText>}
+                </View>
                 <ThemedText type="subtitle">{k.display_name}</ThemedText>
                 <StarCount value={balance(stars, k.id).have} />
               </Pressable>
-            ))}
+              );
+            })}
           </View>
         </>
       )}
@@ -60,6 +69,8 @@ export default function KidsHome() {
 }
 
 const styles = StyleSheet.create({
+  pet: { height: 132, justifyContent: 'flex-end' },
+  egg: { fontSize: 72, lineHeight: 100 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three, justifyContent: 'center' },
   tile: {
     width: 160,

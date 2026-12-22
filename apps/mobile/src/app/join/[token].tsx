@@ -59,7 +59,8 @@ export default function Join() {
           {von && hhName ? tr('{0} lädt dich zu «{1}» ein', von, hhName) : hhName ? tr('Einladung zu «{0}»', hhName) : tr('Du wurdest eingeladen')}
         </Title>
         <Hint>{tr('Erstelle ein Konto oder melde dich an. Danach trittst du dem Haushalt mit einem Tipp bei.')}</Hint>
-        <SignInForm returnPath={invitePath(token)} />
+        {/* Bedienbarkeit: Eingeladene sind fast immer neu, darum gleich «Konto erstellen» */}
+        <SignInForm returnPath={invitePath(token)} initialMode="register" />
       </Screen>
     );
   }
@@ -115,7 +116,8 @@ export default function Join() {
     }
     forgetInvite();
     await refresh();
-    router.replace('/');
+    // Bedienbarkeit: Wer dazukommt, sieht zuerst die noch offenen Ämtli und kann sich welche nehmen
+    router.replace({ pathname: '/assign', params: { first: '1' } });
   }
 
   return (

@@ -81,7 +81,11 @@ export default function Setup() {
   }, [household]);
 
   const isOn = (id: string, pre: boolean) => selected[id] ?? pre;
-  const assignOf = (id: string) => (single ? (assign[id] ?? allAssign) : allAssign);
+  // Nur eine Person im Haushalt: «Wer macht es?» ist keine Frage. Allein lebend: alles gehört mir;
+  // sonst offen lassen, damit es nach dem Beitritt der anderen verteilt werden kann.
+  const solo = members.length <= 1;
+  const baseAssign = solo ? (type === 'single' && members[0] ? members[0].id : 'open') : allAssign;
+  const assignOf = (id: string) => (single && !solo ? (assign[id] ?? baseAssign) : baseAssign);
   const count = list.filter((x) => isOn(x.template.id, x.selected)).length;
 
   const assignOptions = [
@@ -197,7 +201,7 @@ export default function Setup() {
                           <Hint>{repeatLabel(t.repeat_unit, t.repeat_every) + seasonLabel(t)}</Hint>
                         </View>
                       </Pressable>
-                      {checked && single ? (
+                      {checked && single && !solo ? (
                         <Chips
                           scroll
                           options={assignOptions}
@@ -213,15 +217,19 @@ export default function Setup() {
         );
       })}
 
-      <SectionTitle>{tr('Wer macht es?')}</SectionTitle>
-      <Hint>{tr('«Noch offen» heisst: wer Zeit hat, nimmt es. Zuteilen könnt ihr jederzeit im Ämtli.')}</Hint>
-      <Chips options={assignOptions} value={allAssign} onChange={setAllAssign} />
-      <ToggleRow
-        label={tr('Einzeln zuweisen')}
-        description={tr('Pro Ämtli eine andere Person wählen')}
-        value={single}
-        onChange={setSingle}
-      />
+      {solo ? null : (
+        <>
+          <SectionTitle>{tr('Wer macht es?')}</SectionTitle>
+          <Hint>{tr('«Noch offen» heisst: wer Zeit hat, nimmt es. Zuteilen könnt ihr jederzeit im Ämtli.')}</Hint>
+          <Chips options={assignOptions} value={allAssign} onChange={setAllAssign} />
+          <ToggleRow
+            label={tr('Einzeln zuweisen')}
+            description={tr('Pro Ämtli eine andere Person wählen')}
+            value={single}
+            onChange={setSingle}
+          />
+        </>
+      )}
 
       <ErrorText>{error}</ErrorText>
       <Button
@@ -230,7 +238,7 @@ export default function Setup() {
         loading={busy === 'save'}
         disabled={busy !== null}
       />
-      {count && allAssign !== 'open' ? (
+      {count && !solo && allAssign !== 'open' ? (
         <Button
           title={tr('Alle später zuweisen')}
           variant="secondary"

@@ -52,7 +52,7 @@ export default function Support() {
             text: tr('Willkommen! Soll ich dir in einer Minute zeigen, wie die App funktioniert?'),
             actions: [
               { label: tr("Ja, zeig's mir"), run: tour },
-              { label: tr('Später'), run: () => router.back() },
+              { label: tr('Später'), run: () => (router.canGoBack() ? router.back() : router.replace('/')) },
             ],
           },
         ]
