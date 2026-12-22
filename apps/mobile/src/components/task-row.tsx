@@ -7,11 +7,13 @@ import { tr, t } from '@/i18n';
 import { CategoryTile } from '@/components/avatar';
 import { CheckCircle } from '@/components/controls';
 import { Icon } from '@/components/icons';
+import { PriorityBadge } from '@/components/priority-bits';
 import { SwipeRow, type SwipeRowMethods } from '@/components/swipe-row';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
+import { priorityOf } from '@/lib/priority';
 import type { Member, Task } from '@/lib/supabase';
 import { categoryLabel, dueLabel, dueShort, dueState, isoDate, repeatLabel } from '@/lib/tasks';
 
@@ -42,6 +44,7 @@ export function TaskRow({
   onEdit,
   showAssignee = true,
   showDue = true,
+  showPriority = false,
   selecting = false,
   selected = false,
   onSelect,
@@ -56,6 +59,8 @@ export function TaskRow({
   showAssignee?: boolean;
   /** Datum-Marke für kommende Ämtli; auf "Heute" und in Tagesgruppen überflüssig (spec 20, D5) */
   showDue?: boolean;
+  /** Prio 1, 2, 3 als Zahl, wo die Liste nicht schon danach geordnet ist (spec 24) */
+  showPriority?: boolean;
   /** L1: Mehrfachauswahl (lange drücken in "Zuhause") */
   selecting?: boolean;
   selected?: boolean;
@@ -232,6 +237,7 @@ export function TaskRow({
               ) : null}
             </View>
           ) : null}
+          {showPriority ? <PriorityBadge priority={priorityOf(task)} /> : null}
         </Pressable>
         {/* spec 20 (D5): Abhaken rechts in der Daumenzone */}
         {selecting ? (

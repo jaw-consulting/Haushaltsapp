@@ -26,8 +26,9 @@ const APP = 'http://127.0.0.1:8081';
 
   // Ben hakt sein Ämtli ab, Anna sagt Danke
   await go(ben, '/');
-  ok(await ben.getByRole('button', { name: /^Heute: \d+ von \d+ erledigt$/ }).isVisible(), 'Ben sieht seinen Startbildschirm');
+  ok(await ben.getByRole('button', { name: /^Das Wichtigste: / }).isVisible(), 'Ben sieht seinen Startbildschirm');
   await go(ben, '/tasks');
+  await ben.getByRole('button', { name: /^Priorität 2/ }).click(); await ben.waitForTimeout(400);
   const box = ben.getByRole('checkbox', { name: 'Wäsche waschen und aufhängen erledigt' }).locator('visible=true').first();
   if (await box.count()) { await box.click(); await ben.waitForTimeout(1500); }
   ok(db.completions.some((c) => c.task_id === 't9' && c.member_id === 'm-ben' && c.id !== 'c1'), 'Ben hat «Wäsche» abgehakt');
@@ -46,6 +47,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(db.tasks.find((x) => x.id === 't4').assignee_id === 'm-ben', '«Staubsaugen» ist jetzt bei Ben');
   await go(ben, '/tasks');
   await ben.getByRole('button', { name: 'Ich', exact: true }).locator('visible=true').click(); await ben.waitForTimeout(500);
+  await ben.getByRole('button', { name: /^Priorität 2/ }).click(); await ben.waitForTimeout(400);
   ok(await V(ben, 'Staubsaugen').isVisible(), 'Ben sieht «Staubsaugen» unter Ich');
 
   // Kasse: Anna erfasst, Ben sieht die Bilanz

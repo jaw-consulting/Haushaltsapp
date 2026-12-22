@@ -8,6 +8,7 @@ import { widgetProps } from '@/lib/widget-data';
 
 import { AreaWheel, type WheelArea } from '@/components/area-wheel';
 import { ProgressRing } from '@/components/controls';
+import { ImportantSheet } from '@/components/important-sheet';
 import { Icon, type IconName } from '@/components/icons';
 import { useOpenProposal } from '@/components/share-bits';
 import { ThanksLine, useThanks } from '@/components/thanks-bits';
@@ -25,9 +26,10 @@ import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import type { Task } from '@/lib/supabase';
+import { priorityOf } from '@/lib/priority';
 import { supabase, TASK_COLUMNS } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
-import { forPerson } from '@/lib/today';
+import { forPerson, inWeekList } from '@/lib/today';
 import { fixedPerMonth } from '@/lib/kasse';
 import { formatMoney } from '@/lib/projects';
 import { useHousehold } from '@/providers/household';
@@ -53,8 +55,8 @@ function greeting(d: Date) {
 }
 
 /**
- * spec 20 (D10), Jamal 2026-12-22: Startseite schlicht. Ein Auswahlrad mit den Bereichen, in der Mitte was heute
- * offen ist; darunter nur, was gerade zählt (Danke, fällige Einzahlung). Abhaken im Bereich Ämtli.
+ * spec 20 (D10), Jamal 2026-12-22: Startseite schlicht. Ein Auswahlrad mit den Bereichen, in der Mitte das
+ * Wichtigste von heute (Prio 1, antippen = Schnellübersicht zum Abhaken, spec 24); darunter nur, was gerade zählt (Danke, fällige Einzahlung). Abhaken im Bereich Ämtli.
  * Zahnrad oben rechts = Einstellungen (dort auch Mitglieder und Statistik). Single-Haushalt ohne Danke und in Du-Form (Nutzertest H5).
  */
 export default function Start() {
@@ -99,7 +101,7 @@ export default function Start() {
     [dayStart],
   );
   const doneTaskIds = [...new Set(doneToday.rows.map((c) => c.task_id))];
-  const doneTitles = useLive<{ id: string; title: string }>('tasks', 'id, title', (q) => q.in('id', doneTaskIds), [doneTaskIds.join()]);
+  const doneTitles = useLive<Pick<Task, 'id' | 'title' | 'category' | 'repeat_unit' | 'repeat_every' | 'priority'>>('tasks', 'id, title, category, repeat_unit, repeat_every, priority', (q) => q.in('id', doneTaskIds), [doneTaskIds.join()]);
   const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
   // Zahlen für die Kacheln
   const shopping = useLive<{ id: string }>('shopping_items', 'id', (q) => q.is('checked_at', null));
@@ -129,8 +131,12 @@ export default function Start() {
   const allWeek = tasks.rows.length;
 
   const emptyHousehold = !anyTask.loading && anyTask.rows.length === 0;
-  const mineDone = doneToday.rows.filter((c) => single || c.member_id === me?.id).length;
-  const progress = { done: mineDone, total: mineDone + mineToday.length };
+  // spec 24: die Radmitte zählt nur Prio 1, passend zur Schnellübersicht dahinter
+  const important = mineToday.filter((t) => priorityOf(t) === 1);
+  const importantNext = mine.filter((t) => inWeekList(t, today) && priorityOf(t) === 1);
+  const importantIds = new Set(doneTitles.rows.filter((t) => priorityOf(t) === 1).map((t) => t.id));
+  const importantDone = doneToday.rows.filter((c) => (single || c.member_id === me?.id) && importantIds.has(c.task_id)).length;
+  const [sheet, setSheet] = useState(false);
   // Andere Erwachsene, die heute etwas erledigt haben (neueste zuerst)
   const others = (() => {
     const by = new Map<string, { count: number; latest: string; task: string }>();
@@ -203,7 +209,6 @@ export default function Start() {
         ]),
   ];
 
-  const open = progress.total - progress.done;
   const first = single ? undefined : others[0];
 
   return (
@@ -240,23 +245,22 @@ export default function Start() {
                 size={wheelSize}
                 center={
                   <Pressable
-                    onPress={() => router.navigate('/tasks')}
+                    onPress={() => setSheet(true)}
                     accessibilityRole="button"
                     accessibilityLabel={
-                      progress.total === 0
-                        ? tr('Heute ist nichts geplant')
-                        : tr('Heute: {0} von {1} erledigt', progress.done, progress.total)
+                      important.length > 0 ? tr('Das Wichtigste: {0} heute offen', important.length) : tr('Das Wichtigste: nichts offen')
                     }
+                    style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}
                   >
                     <ProgressRing
-                      value={progress.total ? progress.done / progress.total : 0}
+                      value={important.length + importantDone ? importantDone / (important.length + importantDone) : 0}
                       size={wheelSize * 0.42 - 26}
                       stroke={6}
                       color={theme.accent}
                     >
-                      <ThemedText style={styles.centerValue}>{tasks.loading ? ' ' : open > 0 ? String(open) : '✓'}</ThemedText>
+                      <ThemedText style={styles.centerValue}>{tasks.loading ? ' ' : important.length > 0 ? String(important.length) : '✓'}</ThemedText>
                       <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
-                        {open > 0 ? tr('heute offen') : tr('alles erledigt')}
+                        {important.length > 0 ? tr('wichtig') : tr('nichts Wichtiges offen')}
                       </ThemedText>
                     </ProgressRing>
                   </Pressable>
@@ -295,7 +299,28 @@ export default function Start() {
           {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
         </View>
       </TabScreen>
-      <TaskToast actions={actions} />
+      {sheet ? null : <TaskToast actions={actions} />}
+      <ImportantSheet
+        visible={sheet}
+        onClose={() => setSheet(false)}
+        onAll={() => {
+          setSheet(false);
+          router.navigate('/tasks');
+        }}
+        onOpen={(t) => {
+          setSheet(false);
+          router.push({ pathname: '/task/[id]', params: { id: t.id } });
+        }}
+        onComplete={(t) => actions.complete(t)}
+        today={today}
+        open={important}
+        next={importantNext}
+        done={importantDone}
+        members={members}
+        meId={me?.id}
+        showWho={!single}
+        actions={actions}
+      />
     </View>
   );
 }

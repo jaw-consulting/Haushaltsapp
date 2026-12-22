@@ -10,14 +10,15 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   const db = seed();
   const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
 
-  // Jamal 2026-12-22: Start mit Auswahlrad, in der Mitte was heute offen ist
+  // Jamal 2026-12-22: Start mit Auswahlrad, in der Mitte das Wichtigste (Prio 1, spec 24)
   for (const k of ['Ämtli', 'Einkauf', 'Finanzen', 'Projekte', 'Kinder'])
     ok(await page.getByRole('button', { name: new RegExp('^' + k + ':') }).isVisible(), `Rad: ${k}`);
-  ok(await page.getByRole('button', { name: /^Heute: \d+ von \d+ erledigt$/ }).isVisible(), 'Rad: Mitte zeigt den Tag');
+  ok(await page.getByRole('button', { name: /^Das Wichtigste: \d+ heute offen$/ }).isVisible(), 'Rad: Mitte zeigt das Wichtigste');
   ok((await page.getByRole('checkbox').locator('visible=true').count()) === 0, 'Start schlicht: keine Liste');
   ok(await page.getByRole('button', { name: 'Einstellungen' }).isVisible(), 'Zahnrad oben rechts');
-  await page.getByRole('button', { name: /^Heute: / }).click(); await page.waitForTimeout(2000);
-  ok(new URL(page.url()).pathname === '/tasks', 'Mitte öffnet die Ämtli');
+  await page.getByRole('button', { name: /^Das Wichtigste/ }).click(); await page.waitForTimeout(800);
+  await page.getByRole('button', { name: 'Alle Ämtli ansehen' }).click(); await page.waitForTimeout(2000);
+  ok(new URL(page.url()).pathname === '/tasks', 'Mitte führt über die Schnellübersicht zu den Ämtli');
 
   // spec 17 V1: "Heute" zeigt alle fälligen eigenen und offenen Ämtli, "Diese Woche" ist offen
   const checks = () => page.getByRole('checkbox').locator('visible=true');
@@ -53,6 +54,11 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   for (let i = 0; i < 15 && annaNow().length > 0; i++) {
     let label = annaNow()[0];
     for (const l of annaNow()) if (await page.getByRole('checkbox', { name: l }).first().isVisible()) { label = l; break; }
+    // spec 24: die Liste zeigt eine Priorität, also die Stufe suchen, in der das Ämtli steht
+    for (const p of [1, 2, 3]) {
+      if (await page.getByRole('checkbox', { name: label }).first().isVisible()) break;
+      await page.getByRole('button', { name: new RegExp(`^Priorität ${p}`) }).click(); await page.waitForTimeout(300);
+    }
     const cb = page.getByRole('checkbox', { name: label }).first();
     if (!(await cb.isVisible())) { await page.screenshot({ path: '/tmp/redesign-fail.png' }); console.log('nicht sichtbar', label, JSON.stringify(db.tasks.find((t) => `${t.title} erledigt` === label))); break; }
     await cb.click();
@@ -87,16 +93,18 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.waitForTimeout(1000);
   ok(db.shopping_items.some((i) => i.title === 'Käse'), 'Zwei Dinge auf einmal hinzugefügt');
 
-  // D10: «‹ Startseite» führt zurück; Ämtli mit «Anstehend» und «Nach Kategorie»
+  // D10: «‹ Startseite» führt zurück; Ämtli mit «Nach Priorität» und «Nach Kategorie»
   await page.getByRole('link', { name: 'Zurück zur Startseite' }).click();
   await page.waitForTimeout(1000);
   ok(new URL(page.url()).pathname === '/', '«‹ Startseite» führt zum Dashboard');
   await page.getByRole('button', { name: /^Ämtli:/ }).click();
   await page.waitForTimeout(1000);
-  ok(await page.getByText('Diese Woche', { exact: true }).isVisible(), 'Ämtli › Anstehend zeigt «Diese Woche»');
+  ok(await page.getByText('Diese Woche', { exact: true }).isVisible(), 'Ämtli › Nach Priorität zeigt «Diese Woche»');
   await page.getByText('Nach Kategorie', { exact: true }).click();
   await page.waitForTimeout(800);
-  ok((await checks().count()) > 0 && (await page.getByText(/^Küche \(\d+\)$/).isVisible()), 'Ämtli: Liste nach Kategorie, offen');
+  ok((await checks().count()) === 0, 'Ämtli: Kategorien zugeklappt');
+  await page.getByText(/^Küche \(\d+\)$/).click(); await page.waitForTimeout(500);
+  ok((await checks().count()) > 0, 'Ämtli: Kategorie klappt auf');
 
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');

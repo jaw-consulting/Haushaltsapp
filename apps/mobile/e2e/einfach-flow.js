@@ -50,17 +50,21 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await remember('Start');
   await shot('dashboard-start');
   let t = await text();
-  ok(await anna.getByRole('button', { name: /^Heute: \d+ von \d+ erledigt$/ }).isVisible(), 'F1/D10: Start zeigt im Rad, was heute offen ist');
+  ok(await anna.getByRole('button', { name: /^Das Wichtigste: \d+ heute offen$/ }).isVisible(), 'F1/D10: Start zeigt im Rad, was heute wichtig ist');
   ok(!/Level \d|Ich hab 10 Minuten|Woche verteilen|Eure Woche|Zuletzt erledigt|Wer übernimmt/.test(t), 'F1/F3/F13: kein Level, keine Aktionskarten, keine Zusatzblöcke');
   await go('/tasks');
   await shot('aemtli-anstehend');
-  ok(await V(/^Heute$/).isVisible() && await V(/^Diese Woche$/).isVisible(), 'F1: Ämtli › Anstehend zeigt «Heute» und «Diese Woche»');
+  ok(await V(/^Heute$/).isVisible() && await V(/^Diese Woche$/).isVisible(), 'F1: Ämtli zeigt «Heute» und «Diese Woche»');
+  await B(/^Priorität 2/).click(); await anna.waitForTimeout(400);
   ok(await V('Asche leeren').isVisible(), 'F2: «Diese Woche» ist offen (Asche leeren in 2 Tagen sichtbar)');
   t = await text();
   ok(/Kinderzimmer aufräumen[\s\S]{0,80}Lia/.test(t), 'F11: Ämtli von Lia mit Namen bei «Alle»');
-  // spec 20 D5: keine Etiketten «offen» mehr in der Zeile; das offene Ämtli steht trotzdem in der Liste
-  ok(/Fenster putzen/.test(t), 'F11: offenes Ämtli steht bei «Alle» in der Liste');
   ok(await V(/^Morgen$/).isVisible() && await V('Wocheneinkauf').isVisible(), 'F2: nach Tag sortiert (Morgen: Wocheneinkauf)');
+
+  await B(/^Priorität 3/).click(); await anna.waitForTimeout(400);
+  // spec 20 D5: keine Etiketten «offen» mehr in der Zeile; das offene Ämtli steht trotzdem in der Liste
+  ok(/Fenster putzen/.test(await text()), 'F11: offenes Ämtli steht bei «Alle» in der Liste');
+  await B(/^Priorität 1/).click(); await anna.waitForTimeout(400);
 
   // Fund 15: Wisch-Aktionen verborgen, aber als Aktionen vorhanden
   const hiddenDel = await anna.getByRole('button', { name: 'Holz heizen löschen' }).count();
@@ -106,10 +110,13 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   ok(await V(/Küche \(\d+\)/).isVisible() && await V(/Putzen \(\d+\)/).isVisible(), 'F6: nach Kategorie gruppiert');
   ok(!/Räume|Bereiche|Woche verteilen/.test(await text()), 'F6: keine Raum-Kacheln, kein «Woche verteilen»');
   await anna.getByRole('button', { name: 'Ben' }).first().click(); await anna.waitForTimeout(500);
+  // spec 24: Kategorien sind zugeklappt; bei Ben gibt es kein «Heizen»
+  await B(/^Einkauf & Vorrat \(/).click(); await anna.waitForTimeout(400);
   t = await text();
-  ok(t.includes('Wocheneinkauf') && !t.includes('Holz heizen'), 'F6: Filter nach Person');
+  ok(t.includes('Wocheneinkauf') && !/Heizen \(/.test(t), 'F6: Filter nach Person');
   await anna.getByRole('button', { name: 'Alle' }).first().click(); await anna.waitForTimeout(500);
   // Wischen nach links: Bearbeiten
+  await B(/^Putzen \(/).click(); await anna.waitForTimeout(400);
   const row = anna.getByRole('button', { name: /^Bad putzen, / }).locator('visible=true').first();
   await row.scrollIntoViewIfNeeded(); const box = await row.boundingBox();
   await anna.mouse.move(box.x + box.width - 20, box.y + box.height / 2); await anna.mouse.down();

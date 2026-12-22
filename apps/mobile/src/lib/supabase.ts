@@ -65,6 +65,8 @@ export type Task = {
   title: string;
   category: Category;
   effort: Effort;
+  /** spec 24: 1 = wichtig, 2 = normal, 3 = kann warten; null = Vorschlag aus lib/priority.ts */
+  priority?: number | null;
   assignment: Assignment;
   assignee_id: string | null;
   area_id: string | null;
@@ -115,7 +117,7 @@ export type ShoppingItem = {
 export type Absence = { id: string; member_id: string; starts_on: string; ends_on: string; reason: string | null };
 
 export const TASK_COLUMNS =
-  'id, household_id, module, project_id, title, category, effort, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, repeat_weekdays, season_months, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at, room';
+  'id, household_id, module, project_id, title, category, effort, priority, assignment, assignee_id, area_id, rotation_ids, repeat_unit, repeat_every, repeat_weekdays, season_months, due_on, stand_in_for, swap_offered_by, done_at, archived_at, created_by, created_at, room';
 
 export type Project = {
   id: string;

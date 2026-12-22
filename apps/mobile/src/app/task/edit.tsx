@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Chips, SectionTitle, Segment } from '@/components/controls';
+import { PriorityTiles } from '@/components/priority-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -12,6 +13,7 @@ import { tr } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { guessCategory } from '@/lib/guess';
 import { LIBRARY } from '@/lib/library';
+import { PRIORITIES, suggestPriority, type Priority } from '@/lib/priority';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
 import {
   addDays,
@@ -77,6 +79,8 @@ export default function EditTask() {
   );
   const [categoryTouched, setCategoryTouched] = useState(false);
   const [effort, setEffort] = useState<Effort>(template?.effort ?? 's');
+  // spec 24: null = noch nicht selbst gewählt, dann gilt der Vorschlag aus Kategorie und Häufigkeit
+  const [ownPriority, setOwnPriority] = useState<Priority | null>(null);
   // V4: keine Person = offen, eine = zuständig, mehrere = gemeinsam
   const [who, setWho] = useState<string[]>([]);
   // Nutzertest H1: mehrere Personen gemeinsam oder der Reihe nach (in einer WG der Reihe nach als Standard)
@@ -123,6 +127,7 @@ export default function EditTask() {
         setCategory(t.category);
         setCategoryTouched(true);
         setEffort(t.effort);
+        setOwnPriority((t.priority as Priority | null | undefined) ?? null);
         const person = t.stand_in_for ?? t.assignee_id;
         if (t.assignment === 'person' && person) setWho([person]);
         else if (t.assignment === 'all' || t.assignment === 'rotate')
@@ -144,6 +149,7 @@ export default function EditTask() {
   const preset = FREQS.find((f) => f.key === freq);
   const repeatUnit: RepeatUnit = preset ? preset.unit : customUnit;
   const repeatEvery = preset ? preset.every : customEvery;
+  const priority = ownPriority ?? suggestPriority({ category, repeat_unit: repeatUnit, repeat_every: repeatEvery });
   const showWeekdays = repeatUnit === 'week';
   const valid = title.trim().length > 0 && (repeatUnit === 'none' || !!due);
 
@@ -168,6 +174,7 @@ export default function EditTask() {
       title: title.trim(),
       category,
       effort,
+      priority: ownPriority,
       assignment,
       assignee_id: assignment === 'person' ? who[0] : assignment === 'rotate' ? (current && order.includes(current) ? current : order[0]) : null,
       rotation_ids: assignment === 'rotate' ? order : assignment === 'all' && !everyone ? who : [],
@@ -216,6 +223,10 @@ export default function EditTask() {
         maxLength={80}
         autoFocus={!id && !presetTitle}
       />
+
+      <SectionTitle>{tr('Wie wichtig?')}</SectionTitle>
+      <PriorityTiles value={priority} onChange={setOwnPriority} />
+      <Hint>{PRIORITIES[priority - 1].hint}</Hint>
 
       {/* Bedienbarkeit: allein im Haushalt gibt es nichts zu verteilen */}
       {members.length > 1 ? (

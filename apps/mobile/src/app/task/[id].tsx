@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
+import { priorityLabel, priorityOf } from '@/lib/priority';
 import { supabase, TASK_COLUMNS, type Comment, type Completion, type Task, type Thanks } from '@/lib/supabase';
 import { addDays, CATEGORY_META, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
@@ -126,6 +127,7 @@ export default function TaskDetail() {
         </ThemedText>
         <Hint>{assignText}</Hint>
         <Hint>{`${t.done_at ? tr('Erledigt') : dueLabel(t.due_on, today)} · ${repeatLabel(t.repeat_unit, t.repeat_every, t.repeat_weekdays)}`}</Hint>
+        <Hint>{tr('Priorität {0}, {1}', priorityOf(t), priorityLabel(priorityOf(t)))}</Hint>
         <Hint>{tr('{0} · Aufwand {1}', categoryLabel(t.category), EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase())}</Hint>
       </Card>
 

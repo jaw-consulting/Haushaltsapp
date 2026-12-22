@@ -2,17 +2,20 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Chips, SectionTitle, Segment } from '@/components/controls';
+import { categoryIcon } from '@/components/avatar';
+import { Chips, Segment } from '@/components/controls';
+import { PriorityTiles } from '@/components/priority-bits';
 import { TaskRow } from '@/components/task-row';
 import { TaskToast } from '@/components/task-toast';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
-import { UpcomingList } from '@/components/upcoming';
+import { byDue, UpcomingList } from '@/components/upcoming';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
+import { priorityOf, type Priority } from '@/lib/priority';
 import { TASK_COLUMNS, type Task } from '@/lib/supabase';
 import { CATEGORIES, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
@@ -26,15 +29,15 @@ export function matchesFilter(t: Pick<Task, 'assignee_id' | 'assignment' | 'rota
 }
 
 /**
- * Bereich "Ämtli" (spec 20, D10): oben «Anstehend» (Heute und Diese Woche, nach Tag) oder «Alle» (nach Kategorie),
- * darunter ein Filter nach Person. Wischen = bearbeiten/löschen, lange drücken = Mehrfachauswahl (in «Alle»).
+ * Bereich "Ämtli" (spec 24, Jamal 2026-12-22: geordnet statt erdrückend): «Nach Priorität» zeigt drei Felder und nur die
+ * Ämtli der gewählten Stufe, «Nach Kategorie» zugeklappte Gruppen. Dazu ein Filter nach Person. Wischen = bearbeiten/löschen, lange drücken = Mehrfachauswahl (in «Alle»).
  * Neues Ämtli, Aus Vorlagen und Ich hab 10 Minuten liegen im Plus-Knopf.
  */
 export default function TasksTab() {
   const theme = useTheme();
   const { household, members, me } = useHousehold();
   const [person, setPerson] = useState<string>('all');
-  const [view, setView] = useState<'upcoming' | 'all'>('upcoming');
+  const [view, setView] = useState<'priority' | 'category'>('priority');
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
   const today = isoDate(new Date());
 
@@ -58,18 +61,33 @@ export default function TasksTab() {
       return n;
     });
 
-  const groups = useMemo(() => {
-    const filtered = tasks.rows.filter((t) => matchesFilter(t, person));
-    return CATEGORIES.map((c) => ({
-      ...c,
-      items: filtered.filter((t) => t.category === c.key),
-    })).filter((g) => g.items.length > 0);
-  }, [tasks.rows, person]);
-  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const mine = useMemo(() => tasks.rows.filter((t) => matchesFilter(t, person)), [tasks.rows, person]);
+  const groups = CATEGORIES.map((c) => ({
+    ...c,
+    items: mine.filter((t) => t.category === c.key).sort((a, b) => priorityOf(a) - priorityOf(b) || byDue(a, b)),
+  })).filter((g) => g.items.length > 0);
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const toggleGroup = (k: string) =>
+    setOpenGroups((s) => {
+      const n = new Set(s);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
+  const dueToday = (p: Priority) => mine.filter((t) => t.due_on && t.due_on <= today && priorityOf(t) === p).length;
+  const counts: Record<Priority, number> = { 1: dueToday(1), 2: dueToday(2), 3: dueToday(3) };
+  const caption = (n: number) => (n > 0 ? tr('{0} heute', n) : tr('nichts heute'));
+  // Ohne eigene Wahl: die wichtigste Stufe, in der heute etwas offen ist
+  const [chosen, setChosen] = useState<Priority | null>(null);
+  const priority = chosen ?? ([1, 2, 3] as const).find((p) => counts[p] > 0) ?? 1;
   const unassigned = tasks.rows.filter((t) => matchesFilter(t, 'open')).length;
   const kidIds = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
   // Ämtli eines Kindes zählen für das Kind (die Eltern haken es nur ab)
-  const doneFor = (t: Task) => complete(t, t.assignee_id && kidIds.has(t.assignee_id) ? t.assignee_id : undefined);
+  const doneFor = (t: Task) => {
+    // Nach dem letzten Haken nicht von selbst in die nächste Stufe springen
+    setChosen(priority);
+    return complete(t, t.assignee_id && kidIds.has(t.assignee_id) ? t.assignee_id : undefined);
+  };
   const edit = (x: Task) => router.push({ pathname: '/task/edit', params: { id: x.id } });
 
   const personOptions = [
@@ -84,8 +102,8 @@ export default function TasksTab() {
       <TabScreen title={tr('Ämtli')}>
         <Segment
           options={[
-            { key: 'upcoming', label: tr('Anstehend') },
-            { key: 'all', label: tr('Nach Kategorie') },
+            { key: 'priority', label: tr('Nach Priorität') },
+            { key: 'category', label: tr('Nach Kategorie') },
           ]}
           value={view}
           onChange={(v) => {
@@ -93,38 +111,24 @@ export default function TasksTab() {
             setSelected(new Set());
           }}
         />
-        {/* Nutzertest: offene Ämtli (ohne Person) mit einem Tipp verteilen */}
-        {!single && unassigned > 0 ? (
-          <ListGroup>
-            <ListRow
-              icon="users"
-              tint="laundry"
-              title={tr('Offene Ämtli verteilen')}
-              hint={unassigned === 1 ? tr('1 Ämtli hat noch niemanden') : tr('{0} Ämtli haben noch niemanden', unassigned)}
-              onPress={() => router.push('/assign')}
-            />
-          </ListGroup>
-        ) : null}
         {single ? null : <Chips scroll options={personOptions} value={person} onChange={setPerson} />}
-        {view === 'upcoming' ? (
-          <UpcomingList
-            rows={tasks.rows.filter((t) => matchesFilter(t, person))}
-            today={today}
-            members={members}
-            showWho={(t) => !single && person === 'all' && (!!t.assignee_id || t.assignment === 'all' || !t.assignee_id)}
-            onComplete={doneFor}
-            onDelete={remove}
-            onEdit={edit}
-          />
+        {view === 'priority' ? (
+          <>
+            <PriorityTiles value={priority} onChange={setChosen} captions={{ 1: caption(counts[1]), 2: caption(counts[2]), 3: caption(counts[3]) }} />
+            <UpcomingList
+              key={priority}
+              rows={mine.filter((t) => priorityOf(t) === priority)}
+              allDone={!tasks.loading && counts[1] + counts[2] + counts[3] === 0}
+              today={today}
+              members={members}
+              showWho={() => !single && person === 'all'}
+              onComplete={doneFor}
+              onDelete={remove}
+              onEdit={edit}
+            />
+          </>
         ) : selecting ? (
-          <Card
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: Spacing.two,
-              flexWrap: 'wrap',
-            }}
-          >
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' }}>
             <ThemedText style={{ flex: 1, fontWeight: 600 }}>{tr('{0} ausgewählt', selected.size)}</ThemedText>
             <Button title={tr('Abbrechen')} variant="secondary" onPress={() => setSelected(new Set())} />
             <Button
@@ -137,54 +141,61 @@ export default function TasksTab() {
               }}
             />
           </Card>
-        ) : (
-          <Hint>
-            {total === 0 && !tasks.loading
-              ? tr('Keine Ämtli für diese Auswahl.')
-              : tr('{0} Ämtli. Nach links wischen zum Bearbeiten oder Löschen, lange drücken für mehrere.', total)}
-          </Hint>
-        )}
+        ) : mine.length === 0 && !tasks.loading ? (
+          <Hint>{tr('Keine Ämtli für diese Auswahl.')}</Hint>
+        ) : null}
 
-        {view === 'upcoming'
-          ? null
-          : groups.map((g) => (
-              <View key={g.key} style={{ gap: Spacing.one }}>
-                <SectionTitle>{`${g.label} (${g.items.length})`}</SectionTitle>
-                <Card style={{ paddingVertical: 0, overflow: 'hidden' }}>
-                  {g.items.map((t, i) => (
-                    <View
-                      key={t.id}
-                      style={[
-                        styles.inCard,
-                        i > 0
-                          ? {
-                              borderTopWidth: StyleSheet.hairlineWidth,
-                              borderTopColor: theme.border,
-                            }
-                          : null,
-                      ]}
-                    >
-                      <TaskRow
-                        task={t}
-                        members={members}
-                        onComplete={doneFor}
-                        onDelete={remove}
-                        onEdit={edit}
-                        selecting={selecting}
-                        selected={selected.has(t.id)}
-                        onSelect={toggleSelect}
-                      />
-                    </View>
-                  ))}
-                </Card>
-              </View>
-            ))}
+        {view === 'category' && groups.length > 0 ? (
+          <ListGroup>
+            {groups.map((g) => {
+              const open = openGroups.has(g.key);
+              const now = g.items.filter((t) => t.due_on && t.due_on <= today).length;
+              return (
+                <View key={g.key}>
+                  <ListRow
+                    icon={categoryIcon(g.key)}
+                    tint={g.key}
+                    title={`${g.label} (${g.items.length})`}
+                    hint={now > 0 ? tr('{0} heute', now) : undefined}
+                    expanded={open}
+                    onPress={() => toggleGroup(g.key)}
+                  />
+                  {open
+                    ? g.items.map((t) => (
+                        <View key={t.id} style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }}>
+                          <TaskRow
+                            task={t}
+                            members={members}
+                            onComplete={doneFor}
+                            onDelete={remove}
+                            onEdit={edit}
+                            showPriority
+                            selecting={selecting}
+                            selected={selected.has(t.id)}
+                            onSelect={toggleSelect}
+                          />
+                        </View>
+                      ))
+                    : null}
+                </View>
+              );
+            })}
+          </ListGroup>
+        ) : null}
+        {/* Nutzertest: offene Ämtli (ohne Person) mit einem Tipp verteilen */}
+        {!single && unassigned > 0 ? (
+          <ListGroup>
+            <ListRow
+              icon="users"
+              tint="laundry"
+              title={tr('Offene Ämtli verteilen')}
+              hint={unassigned === 1 ? tr('1 Ämtli hat noch niemanden') : tr('{0} Ämtli haben noch niemanden', unassigned)}
+              onPress={() => router.push('/assign')}
+            />
+          </ListGroup>
+        ) : null}
       </TabScreen>
       <TaskToast actions={actions} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  inCard: { marginHorizontal: -Spacing.three },
-});
