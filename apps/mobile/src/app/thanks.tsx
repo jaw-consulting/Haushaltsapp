@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
 
@@ -43,19 +43,61 @@ export default function ThanksScreen() {
   const kid = !!person && !person.user_id;
   const bonus = !!params.completion;
 
-  async function send(title: string, category: Category = 'other', effort: Effort = 's'): Promise<boolean> {
+  // Nutzertest R2 E11: statt allgemeiner Vorschläge, was die Person in den letzten Tagen wirklich erledigt hat
+  const [recentFor, setRecentFor] = useState<{ who: string; list: { id: string; title: string; category: Category }[] }>({ who: '', list: [] });
+  const recent = recentFor.who === to ? recentFor.list : [];
+  const setRecent = (fn: (l: typeof recent) => typeof recent) => setRecentFor((r) => ({ who: r.who, list: fn(r.list) }));
+  useEffect(() => {
+    if (!person || kid || bonus || !me) return;
+    let alive = true;
+    (async () => {
+      const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+      const { data: done } = await supabase
+        .from('completions')
+        .select('id, task_id, completed_at')
+        .eq('member_id', person.id)
+        .gte('completed_at', since)
+        .order('completed_at', { ascending: false })
+        .limit(12);
+      const ids = (done ?? []).map((c) => c.id as string);
+      if (!ids.length) return;
+      const [{ data: tasks }, { data: given }] = await Promise.all([
+        supabase.from('tasks').select('id, title, category').in('id', [...new Set((done ?? []).map((c) => c.task_id as string))]),
+        supabase.from('thanks').select('completion_id, member_id, kind').in('completion_id', ids),
+      ]);
+      // schon von mir gedankt, oder der Eintrag ist selbst ein Danke
+      const thanked = new Set((given ?? []).filter((g) => g.member_id === me.id || g.kind === 'thanks').map((g) => g.completion_id as string));
+      const seen = new Set<string>();
+      const list: { id: string; title: string; category: Category }[] = [];
+      for (const c of done ?? []) {
+        const t = (tasks ?? []).find((x) => x.id === c.task_id);
+        // Selbst erfasste Danke-Einträge sind schon ein Danke; jedes Ämtli nur einmal
+        if (!t || thanked.has(c.id as string) || seen.has(t.title as string)) continue;
+        seen.add(t.title as string);
+        list.push({ id: c.id as string, title: t.title as string, category: t.category as Category });
+        if (list.length >= 4) break;
+      }
+      if (alive) setRecentFor({ who: person.id, list });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [person, kid, bonus, me]);
+
+  async function send(title: string, category: Category = 'other', effort: Effort = 's', completionId?: string): Promise<boolean> {
     if (!household || !person || busy) return false;
+    const forCompletion = completionId ?? params.completion ?? null;
     setBusy(true);
     const { data, error } = kid
       ? await supabase.rpc('gift_star', { p_kid_id: person.id, p_reason: title })
       : await supabase.rpc('send_thanks', {
           p_household_id: household.id,
           p_to_member_id: person.id,
-          p_title: bonus ? null : title,
+          p_title: forCompletion ? null : title,
           p_category: category,
           p_effort: effort,
           p_note: note.trim() && note.trim() !== title ? note.trim() : null,
-          p_completion_id: params.completion ?? null,
+          p_completion_id: forCompletion,
         });
     setBusy(false);
     if (error) {
@@ -63,6 +105,7 @@ export default function ThanksScreen() {
       return false;
     }
     tick();
+    if (completionId) setRecent((r) => r.filter((x) => x.id !== completionId));
     setQ('');
     setNote('');
     setToast({
@@ -189,7 +232,22 @@ export default function ThanksScreen() {
                 {kid || !exact ? freeRow(q.trim(), 'free') : null}
               </ListGroup>
             ) : (
-              <ListGroup title={tr('Oft gedankt')}>{(kid ? STAR_QUICK : QUICK).map((t) => freeRow(t))}</ListGroup>
+              <>
+                {recent.length > 0 ? (
+                  <ListGroup title={tr('Zuletzt erledigt von {0}', person?.display_name ?? '')}>
+                    {recent.map((r) => (
+                      <ListRow
+                        key={r.id}
+                        emoji={CATEGORY_META[r.category]?.icon ?? '💚'}
+                        title={r.title}
+                        onPress={() => send(r.title, r.category, 's', r.id)}
+                        right={<ThemedText style={{ color: theme.accent, fontWeight: 700 }}>{tr('Danke')}</ThemedText>}
+                      />
+                    ))}
+                  </ListGroup>
+                ) : null}
+                <ListGroup title={tr('Oft gedankt')}>{(kid ? STAR_QUICK : QUICK).map((t) => freeRow(t))}</ListGroup>
+              </>
             )}
           </>
         )}

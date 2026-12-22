@@ -32,6 +32,7 @@ import { addDays, isoDate } from '@/lib/tasks';
 import { forPerson, inWeekList } from '@/lib/today';
 import { fixedPerMonth } from '@/lib/kasse';
 import { formatMoney } from '@/lib/projects';
+import { formatDayShort } from '@/lib/format';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -51,7 +52,8 @@ const MONTHS = [
 
 function greeting(d: Date) {
   const h = d.getHours();
-  return h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
+  // Nutzertest R2 E9: nach Mitternacht nicht «Guten Morgen»
+  return h < 4 ? tr('Guten Abend') : h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
 }
 
 /**
@@ -211,6 +213,8 @@ export default function Start() {
   ];
 
   const first = single ? undefined : others[0];
+  // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
+  const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
   return (
     <View style={{ flex: 1 }}>
@@ -272,6 +276,17 @@ export default function Start() {
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
           {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
+          {myTurn ? (
+            <Notice
+              emoji="🔁"
+              text={
+                myTurn.due_on! <= today
+                  ? tr('Du bist dran: {0} (heute)', myTurn.title)
+                  : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
+              }
+              onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
+            />
+          ) : null}
           {first ? (
             <Notice
               emoji="👏"

@@ -120,6 +120,13 @@ describe('Vorlagen-Bibliothek (H1/H2)', () => {
     );
     expect(rasen[0].season_months).toEqual([4, 5, 6, 7, 8, 9, 10]);
   });
+  it('WG: «Alle» heisst der Reihe nach, Beginn wechselt reihum', () => {
+    const t = LIBRARY.filter((x) => x.repeat_unit === 'week' && !x.season).slice(0, 3);
+    const rows = buildTaskRows('hh', t.map((template) => ({ template, assign: { kind: 'all' as const } })), ['a', 'b'], '2026-12-04', { rotate: true });
+    expect(rows.map((r) => r.assignment)).toEqual(['rotate', 'rotate', 'rotate']);
+    expect(rows.map((r) => r.assignee_id)).toEqual(['a', 'b', 'a']);
+    expect(rows[0].rotation_ids).toEqual(['a', 'b']);
+  });
   it('fällt auf "offen" zurück, wenn nur eine erwachsene Person da ist', () => {
     const rows = buildTaskRows('hh', [{ template: LIBRARY[0], assign: { kind: 'all' } }], ['a'], '2026-12-04');
     expect(rows[0].assignment).toBe('open');

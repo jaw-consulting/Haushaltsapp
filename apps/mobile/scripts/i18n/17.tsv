@@ -45,3 +45,16 @@ Daueraufträge und PDF in der Haushaltskasse	Ordres permanents et PDF dans la ca
 Wie gross ist der Raum?	Quelle est la taille de la pièce ?	How big is the room?
 Wie gross ist die Fläche?	Quelle est la surface ?	How big is the area?
 Bauplaner für Haus und Garten	Planificateur pour maison et jardin	Planner for home and garden
+Gemeinsame Vorräte auffüllen (WC-Papier, Putzmittel)	Réapprovisionner les stocks communs (papier WC, produits ménagers)	Restock shared supplies (toilet paper, cleaning products)
+Treppenhaus putzen	Nettoyer la cage d'escalier	Clean the stairwell
+Alle der Reihe nach	Tous à tour de rôle	Everyone in turn
+{0} Ämtli wechseln danach reihum unter allen {1}. Wer dran ist, sieht es auf der Startseite.	{0} tâches tourneront ensuite entre les {1}. Qui est de tour le voit sur l'accueil.	{0} chores will then rotate among all {1}. Whoever's turn it is sees it on the home screen.
+Erledigt: {0} Ämtli wechseln jetzt der Reihe nach.	C'est fait : {0} tâches tournent maintenant à tour de rôle.	Done: {0} chores now rotate in turn.
+Du bist dran: {0} (heute)	C'est ton tour : {0} (aujourd'hui)	Your turn: {0} (today)
+Du bist dran: {0} (bis {1})	C'est ton tour : {0} (d'ici {1})	Your turn: {0} (by {1})
+Dein Konto ist gelöscht. Danke fürs Ausprobieren!	Ton compte est supprimé. Merci d'avoir essayé !	Your account is deleted. Thanks for trying it out!
+Zuletzt erledigt von {0}	Fait récemment par {0}	Recently done by {0}
+Wähle aus, was bei dir anfällt. Alles lässt sich später ändern.	Choisis ce qui te concerne. Tout reste modifiable plus tard.	Pick what comes up for you. You can change everything later.
+Wie wohnst du?	Où habites-tu ?	How do you live?
+Was gehört zu dir? (antippen)	Qu'as-tu chez toi ? (touche)	What do you have? (tap)
+Ämtli, die du schon hast, sind ausgeblendet.	Les tâches que tu as déjà sont masquées.	Chores you already have are hidden.

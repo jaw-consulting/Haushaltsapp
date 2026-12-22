@@ -244,8 +244,10 @@ const STARTER_FILL = [
   'kochen-abendessen',
   'bettwaesche-wechseln',
 ];
-/** In einer WG macht das jede Person für sich, gemeinsam geplant führt es nur zu Streit. */
-const NOT_SHARED = new Set(['kochen-abendessen', 'bettwaesche-wechseln', 'kinder-ins-bett-bringen']);
+/** In einer WG macht das jede Person für sich, gemeinsam geplant führt es nur zu Streit (Nutzertest R2 E7: auch Wäsche und Einkauf). */
+const NOT_SHARED = new Set(['kochen-abendessen', 'bettwaesche-wechseln', 'kinder-ins-bett-bringen', 'waesche-waschen', 'wocheneinkauf']);
+/** Was in einer WG wirklich gemeinsam anfällt. */
+const SHARED_EXTRA = ['gemeinsame-vorraete-auffuellen', 'treppenhaus-putzen', 'kuehlschrank-ausmisten-abgelaufenes'];
 export const STARTER_SIZE = 12;
 
 export function starterIds(available: Pick<LibraryTemplate, 'id' | 'when'>[], type?: string | null): Set<string> {
@@ -257,7 +259,7 @@ export function starterIds(available: Pick<LibraryTemplate, 'id' | 'when'>[], ty
   let extra = STARTER_EXTRA.filter(ok);
   if (extra.includes('katzenklo-reinigen') && !have.has('hund-gassi-morgens-abends')) extra = extra.filter((id) => id !== 'tier-fuettern');
   extra = extra.slice(0, 4);
-  const out = [...core, ...extra];
+  const out = [...core, ...(type === 'shared' ? SHARED_EXTRA.filter(ok) : []), ...extra];
   for (const id of STARTER_FILL) if (out.length < STARTER_SIZE && ok(id)) out.push(id);
   return new Set(out);
 }

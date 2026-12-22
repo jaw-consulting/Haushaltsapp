@@ -46,6 +46,7 @@ export function buildTaskRows(
   picks: { template: LibraryTemplate; assign: AssignChoice }[],
   rotationIds: string[],
   today: string,
+  opts: { rotate?: boolean } = {},
 ) {
   return picks.map(({ template: t, assign }, i) => {
     const base = {
@@ -60,6 +61,9 @@ export function buildTaskRows(
       due_on: firstDue(t, i, today),
     };
     if (assign.kind === 'person') return { ...base, assignment: 'person' as const, assignee_id: assign.memberId, rotation_ids: [] };
+    // WG (Nutzertest R2 E3): «Alle» heisst der Reihe nach; wer anfängt, wechselt von Ämtli zu Ämtli
+    if (assign.kind === 'all' && rotationIds.length > 1 && opts.rotate)
+      return { ...base, assignment: 'rotate' as const, assignee_id: rotationIds[i % rotationIds.length], rotation_ids: rotationIds };
     // leere Liste = alle Erwachsenen, auch später Dazukommende
     if (assign.kind === 'all' && rotationIds.length > 1)
       return { ...base, assignment: 'all' as const, assignee_id: null, rotation_ids: [] };
