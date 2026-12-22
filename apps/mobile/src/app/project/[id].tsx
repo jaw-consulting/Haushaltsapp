@@ -6,14 +6,16 @@ import { confirmDestructive } from '@/lib/confirm';
 
 import { PhaseTimeline } from '@/components/bau-bits';
 import { DrawingCanvas } from '@/components/drawing-canvas';
+import { Plan3D } from '@/components/plan-view';
+import { CheckCard, ProjectCategoryTile } from '@/components/planner-bits';
 import { Chips, SectionTitle, Toast } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { BudgetBar, useProjectSummaries } from '@/components/project-bits';
 import { usePlus } from '@/components/plus-bits';
 import { TaskRow, memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, HeaderButton, Hint, ListGroup, ListRow, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Button, Card, ErrorText, Field, HeaderButton, Hint, ListGroup, ListRow, Screen, useElevation } from '@/components/ui';
+import { Radius, Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
@@ -40,6 +42,8 @@ import {
   type WorkLog,
 } from '@/lib/bauplaner';
 import { friendlyError } from '@/lib/errors';
+import { categoryOf, defaultSpace, readPlan, writePlan, type ProjectCategory } from '@/lib/planner';
+import type { Check } from '@/lib/project-templates';
 import { formatDate, formatDayShort } from '@/lib/format';
 import { EXPENSE_KINDS, formatMoney, PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects';
 import {
@@ -61,7 +65,7 @@ type PhaseTask = Task & { phase_id: string | null };
 
 /** F11/F12 + H5: Projekt mit Abschnitten Übersicht, Aufgaben, Pläne, Material, Kosten, Zeit, Feed. */
 export default function ProjectDetail() {
-  const { id, section: initial } = useLocalSearchParams<{ id: string; section?: ProjectSection }>();
+  const { id, section: initial, incomplete } = useLocalSearchParams<{ id: string; section?: ProjectSection; incomplete?: string }>();
   const { household, members } = useHousehold();
   const { withPlus } = usePlus();
   const [section, setSection] = useState<ProjectSection>(initial ?? 'overview');
@@ -148,6 +152,14 @@ export default function ProjectDetail() {
     materials.reload();
   }
 
+  async function takeCheck(c: Check) {
+    const { error } = await supabase
+      .from('tasks')
+      .insert({ household_id: p.household_id, module: 'renovation', project_id: p.id, title: c.title.slice(0, 80), category: 'other', repeat_unit: 'none', assignment: 'open' });
+    setMessage(error ? friendlyError(error) : tr('Als Aufgabe gespeichert'));
+    tasks.reload();
+  }
+
   function remove() {
     confirmDestructive(tr('Projekt löschen?'), tr('«{0}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.', p.title), tr('Löschen'), async () => {
           const paths = attachments.rows.map((a) => a.storage_path);
@@ -171,11 +183,19 @@ export default function ProjectDetail() {
         }}
       />
       <Screen>
-        <ThemedText type="subtitle">{p.title}</ThemedText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+          <ProjectCategoryTile category={p.category} />
+          <View style={{ flex: 1 }}>
+            <Hint>{categoryOf(p.category).label}</Hint>
+            <ThemedText type="subtitle">{p.title}</ThemedText>
+          </View>
+        </View>
+        {incomplete ? <ErrorText>{tr('Das Projekt ist angelegt, aber Plan, Phasen oder Aufgaben kamen nicht vollständig an. Du kannst sie hier ergänzen.')}</ErrorText> : null}
         <Chips scroll options={PROJECT_SECTIONS} value={section} onChange={setSection} />
 
         {section === 'overview' ? (
           <>
+            <PlanHero projectId={p.id} householdId={household.id} category={categoryOf(p.category).key} drawings={drawings.rows} loading={drawings.loading} />
             <Chips options={PROJECT_STATUSES} value={p.status} onChange={setStatus} />
             {p.description ? <ThemedText>{p.description}</ThemedText> : null}
             <Card>
@@ -187,6 +207,7 @@ export default function ProjectDetail() {
                   tr('{0} Teilaufgaben offen', open.length),
                   time.total > 0 ? `${formatMinutes(time.total)} gearbeitet` : null,
                   mat.open > 0 ? tr('{0} Material zu kaufen', mat.open) : null,
+                  mat.planned > 0 ? tr('Material geschätzt {0}', formatMoney(mat.planned, p.currency)) : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -214,6 +235,8 @@ export default function ProjectDetail() {
                 />
               </Card>
             )}
+            <SectionTitle>{tr('Wichtig vor dem Start')}</SectionTitle>
+            <CheckCard category={categoryOf(p.category).key} taken={tasks.rows.map((t) => t.title)} onTake={takeCheck} />
             <SectionTitle>{tr('Handwerker')}</SectionTitle>
             {linked.map((c) => (
               <Card key={c.id}>
@@ -263,6 +286,7 @@ export default function ProjectDetail() {
           <PlansSection
             projectId={p.id}
             householdId={household.id}
+            category={categoryOf(p.category).key}
             drawings={drawings.rows}
             attachments={attachments.rows}
             onOpenFile={openAttachment}
@@ -403,16 +427,89 @@ function CostList({
   );
 }
 
+/** Legt einen leeren Plan an und öffnet den Zeichner. Gibt den Fehler zurück, falls es nicht klappt. */
+async function createPlan(householdId: string, projectId: string, category: ProjectCategory, drawings: Drawing[]) {
+  const n = drawings.filter((d) => readPlan(d.shapes)).length;
+  const { data, error } = await supabase
+    .from('drawings')
+    .insert({ household_id: householdId, project_id: projectId, title: n ? tr('Plan {0}', n + 1) : tr('Plan'), ...writePlan({ space: defaultSpace(category), items: [] }) })
+    .select('id')
+    .single();
+  if (error || !data) return error;
+  router.push({ pathname: '/project/plan', params: { id: (data as { id: string }).id } });
+  return null;
+}
+
+/** Blickfang der Übersicht: das Projekt in 3D, ein Tipp öffnet den Zeichner. */
+function PlanHero({
+  projectId,
+  householdId,
+  category,
+  drawings,
+  loading,
+}: {
+  projectId: string;
+  householdId: string;
+  category: ProjectCategory;
+  drawings: Drawing[];
+  loading: boolean;
+}) {
+  const theme = useTheme();
+  const elevation = useElevation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (loading) return null;
+  const drawing = drawings.find((d) => readPlan(d.shapes));
+  const plan = drawing ? readPlan(drawing.shapes) : null;
+  if (!drawing || !plan)
+    return (
+      <Card>
+        <ThemedText type="row">{tr('Zeichne dein Projekt')}</ThemedText>
+        <Hint>{tr('Masse eingeben, Objekte hineinstellen und in 3D anschauen.')}</Hint>
+        <ErrorText>{error}</ErrorText>
+        <Button
+          title={tr('Plan zeichnen')}
+          icon="ruler"
+          loading={busy}
+          onPress={async () => {
+            setBusy(true);
+            const e = await createPlan(householdId, projectId, category, drawings);
+            setBusy(false);
+            setError(e ? friendlyError(e) : null);
+          }}
+        />
+      </Card>
+    );
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/project/plan', params: { id: drawing.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={tr('Plan öffnen')}
+      style={({ pressed }) => [{ borderRadius: Radius.card, backgroundColor: theme.backgroundElement, padding: Spacing.two, opacity: pressed ? 0.85 : 1 }, elevation]}>
+      <View pointerEvents="none">
+        <Plan3D plan={plan} height={220} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.two }}>
+        <Icon name="ruler" size={20} color={theme.accent} />
+        <ThemedText style={{ flex: 1, fontWeight: 700, color: theme.accent }}>{tr('Plan öffnen')}</ThemedText>
+        <Icon name="chevron" size={18} color={theme.textSecondary} />
+      </View>
+    </Pressable>
+  );
+}
+
 /** Pläne (hochgeladen, annotierbar), Skizzen und übrige Dateien. */
 function PlansSection({
   projectId,
   householdId,
+  category,
   drawings,
   attachments,
   onOpenFile,
 }: {
   projectId: string;
   householdId: string;
+  category: ProjectCategory;
   drawings: Drawing[];
   attachments: Attachment[];
   onOpenFile: (a: Attachment) => void;
@@ -421,6 +518,14 @@ function PlansSection({
   const [error, setError] = useState<string | null>(null);
   const urls = useSignedUrls(attachments.filter((a) => drawings.some((d) => d.attachment_id === a.id)));
   const files = attachments.filter((a) => !drawings.some((d) => d.attachment_id === a.id) && a.kind !== 'photo');
+
+  async function newPlan() {
+    setBusy(true);
+    setError(null);
+    const e = await createPlan(householdId, projectId, category, drawings);
+    setBusy(false);
+    if (e) setError(friendlyError(e));
+  }
 
   async function newSketch() {
     setBusy(true);
@@ -474,6 +579,7 @@ function PlansSection({
 
   return (
     <>
+      <Button title={tr('Neuer Plan mit Massen')} icon="ruler" onPress={newPlan} loading={busy} />
       <Hint>{tr('Lade Pläne oder Fotos hoch und zeichne Notizen, Pfeile und Masse ein. Oder skizziere selbst mit Massen.')}</Hint>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
         <Button title={tr('Plan hochladen')} icon="download" variant="secondary" loading={busy} onPress={async () => upload(await pickFile())} />
@@ -484,26 +590,31 @@ function PlansSection({
       <View style={styles.thumbGrid}>
         {drawings.map((d) => {
           const a = attachments.find((x) => x.id === d.attachment_id);
+          const plan = readPlan(d.shapes);
           return (
             <Pressable
               key={d.id}
               style={styles.thumb}
               accessibilityRole="button"
               accessibilityLabel={tr('{0} {1} öffnen', d.attachment_id ? tr('Plan') : tr('Skizze'), d.title)}
-              onPress={() => router.push({ pathname: '/project/drawing', params: { id: d.id } })}>
+              onPress={() => router.push({ pathname: plan ? '/project/plan' : '/project/drawing', params: { id: d.id } })}>
               <View pointerEvents="none">
-                <DrawingCanvas
+                {plan ? <Plan3D plan={plan} height={130} /> : <DrawingCanvas
                   width={d.width}
                   height={d.height}
                   shapes={d.shapes ?? []}
                   background={a ? urls[a.storage_path] : null}
                   grid={d.attachment_id ? undefined : 50}
-                />
+                />}
               </View>
               <ThemedText type="smallBold" numberOfLines={1}>
                 {d.title}
               </ThemedText>
-              <Hint>{tr('{0} · {1} Einträge', d.attachment_id ? tr('Plan') : tr('Skizze'), (d.shapes ?? []).length)}</Hint>
+              <Hint>
+                {plan
+                  ? tr('Plan mit Massen · {0} Objekte', plan.items.length)
+                  : tr('{0} · {1} Einträge', d.attachment_id ? tr('Plan') : tr('Skizze'), (d.shapes ?? []).length)}
+              </Hint>
             </Pressable>
           );
         })}

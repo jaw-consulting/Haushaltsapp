@@ -122,6 +122,7 @@ export type Project = {
   household_id: string;
   title: string;
   description: string | null;
+  category: import('./planner').ProjectCategory;
   status: import('./projects').ProjectStatus;
   owner_id: string | null;
   starts_on: string | null;
@@ -177,7 +178,7 @@ export type Attachment = {
 export const ATTACHMENT_COLUMNS = 'id, project_id, expense_id, storage_path, file_name, mime_type, size_bytes, created_at, kind, caption';
 
 export const PROJECT_COLUMNS =
-  'id, household_id, title, description, status, owner_id, starts_on, due_on, budget, currency, archived_at, created_at';
+  'id, household_id, title, description, category, status, owner_id, starts_on, due_on, budget, currency, archived_at, created_at';
 
 export type SavingsGoal = {
   id: string;

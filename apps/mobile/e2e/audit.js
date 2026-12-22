@@ -26,6 +26,7 @@ const ALL_ROUTES = [
   ['einstellungen', '/settings'], ['funktionen', '/modules'], ['plus', '/plus'], ['abwesenheit', '/absence'],
   ['aufteilung', '/shares'], ['verlauf', '/history'], ['export', '/export'], ['feedback', '/feedback'], ['kurzbefehle', '/shortcuts'],
   ['einladen', '/invite'], ['person', '/add-person'], ['handwerker', '/contacts'], ['projekt-neu', '/project/edit'],
+  ['projekt', '/project/pr-camper'], ['plan', '/project/plan?id=dr-camper'], ['kategorie-haus', '/project/area?category=house'], ['kategorie-garten', '/project/area?category=garden'], ['kategorie-auto', '/project/area?category=car'], ['vorlage-camper', '/project/new?category=car&template=camper'],
 ];
 const want = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
 const ROUTES = want ? ALL_ROUTES.filter(([n]) => want.includes(n)) : ALL_ROUTES;
@@ -91,6 +92,13 @@ async function axe(page) {
   const report = { overlaps: [], errors: [], axe: {}, clipped: [] };
   for (const sizeName of only) {
     const db = seed();
+    // Ein Projekt mit Plan für die Bauplaner-Bildschirme
+    db.projects.push({ id: 'pr-camper', household_id: 'hh-1', title: 'Unser Camper', description: null, status: 'in_progress', category: 'car', owner_id: 'm-anna', starts_on: null, due_on: null, budget: 5000, currency: 'CHF', archived_at: null, created_at: new Date().toISOString() });
+    db.drawings.push({ id: 'dr-camper', household_id: 'hh-1', project_id: 'pr-camper', title: 'Plan', width: 312, height: 187, shapes: [
+      { t: 'space', cat: 'car', w: 312, d: 187, h: 193, arch: { x: 153, l: 80, w: 23, h: 28 }, payload: 600, board: 15 },
+      { t: 'item', id: 'a', k: 'vanbed', x: 182, y: 0, w: 130, d: 187, h: 75, z: 0, r: 0 },
+      { t: 'item', id: 'b', k: 'vankitchen', x: 50, y: 0, w: 100, d: 45, h: 90, z: 0, r: 0 },
+    ], created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
     if (process.env.EMPTY) {
       // Neuer Haushalt ohne Inhalte: leere Zustände prüfen
       for (const k of ['tasks', 'completions', 'shopping_items', 'projects', 'kid_claims']) db[k] = [];
