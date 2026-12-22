@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
+import { APP_NAME } from '@/constants/brand';
 import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
@@ -16,7 +17,7 @@ export default function Install() {
       <Screen>
         <Card>
           <ThemedText type="smallBold">{tr('Schon installiert')}</ThemedText>
-          <Hint>{tr('Die Haushaltsapp liegt auf deinem Home-Bildschirm. Öffne sie am besten immer von dort.')}</Hint>
+          <Hint>{tr('{0} liegt auf deinem Home-Bildschirm. Öffne die App am besten immer von dort.', APP_NAME)}</Hint>
         </Card>
       </Screen>
     );

@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Share, Text } from 'react-native';
+import { APP_NAME } from '@/constants/brand';
 import { tr } from '@/i18n';
 
 import { Button, Card, ErrorText, Field, Hint, Loading, Screen } from '@/components/ui';
@@ -67,12 +68,12 @@ export default function Invite() {
 
   const link = shareUrl(inviteSharePath(invite.token, household!.name, me?.display_name));
   const message = person
-    ? tr('Hallo {0}, hier ist dein Zugang zu unserem Haushalt «{1}». Öffne den Link, erstelle ein Konto und du bist dabei: {2}', person.display_name, household!.name, link)
-    : tr('Tritt unserem Haushalt «{0}» bei. Öffne den Link, erstelle ein Konto und du bist dabei: {1}', household!.name, link);
+    ? tr('Hallo {0}, hier ist dein Zugang zu unserem Haushalt «{1}» in {3}. Öffne den Link, erstelle ein Konto und du bist dabei: {2}', person.display_name, household!.name, link, APP_NAME)
+    : tr('Tritt unserem Haushalt «{0}» in {2} bei. Öffne den Link, erstelle ein Konto und du bist dabei: {1}', household!.name, link, APP_NAME);
   const validEmail = /^\S+@\S+\.\S+$/.test(email.trim());
 
   function sendMail() {
-    const subject = tr('Einladung zum Haushalt «{0}»', household!.name);
+    const subject = tr('Einladung zum Haushalt «{0}» in {1}', household!.name, APP_NAME);
     Linking.openURL(`mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`);
   }
 

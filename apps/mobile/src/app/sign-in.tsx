@@ -5,6 +5,7 @@ import { Icon } from '@/components/icons';
 import { SignInForm } from '@/components/sign-in-form';
 import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui';
+import { APP_NAME } from '@/constants/brand';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
@@ -20,8 +21,11 @@ export default function SignIn() {
   return (
     <Screen>
       <View style={{ gap: Spacing.three, paddingTop: Spacing.four }}>
-        <View style={{ width: 64, height: 64, borderRadius: Radius.card, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="home" size={34} color={theme.onAccent} strokeWidth={2.2} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 56, height: 56, borderRadius: Radius.card, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="home" size={30} color={theme.onAccent} strokeWidth={2.2} />
+          </View>
+          <ThemedText style={{ fontSize: 28, lineHeight: 34, fontWeight: 800, letterSpacing: -0.5, color: theme.accent }}>{APP_NAME}</ThemedText>
         </View>
         <View style={{ gap: Spacing.one }}>
           <ThemedText type="title" accessibilityRole="header" style={{ fontSize: 32, lineHeight: 38 }}>
