@@ -183,26 +183,36 @@ export function KasseSection() {
   const plan = useMemo(() => settleUp(total), [total]);
   const onHand = cashOnHand(total);
   const monthSum = expenses.rows.reduce((s, e) => s + Number(e.amount), 0);
+  // Gemeinsame Kasse in Gebrauch: Einzahlungsplan oder Geld drin
+  const kitty = plans.rows.length > 0 || deposits.rows.length > 0 || Math.abs(onHand) > 0.004;
 
   return (
     <View style={{ gap: Spacing.three }}>
       <DepositReminder deposits={deposits.rows} plans={plans.rows} />
       <RecurringAsk />
+      {/* Nutzertest R2 (WG): Kassenstand nur, wenn es eine gemeinsame Kasse gibt; sonst gleich der Ausgleich */}
       <Card>
-        <Hint>{tr('Kassenstand')}</Hint>
-        <ThemedText
-          style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, color: onHand < 0 ? theme.danger : theme.text }}
-          accessibilityLabel={tr('Kassenstand {0}', money2(onHand))}>
-          {money2(onHand)}
-        </ThemedText>
-        <Hint>{`${monthLabel(month)}: ${money2(monthSum)} ausgegeben`}</Hint>
+        {kitty ? (
+          <>
+            <Hint>{tr('Kassenstand')}</Hint>
+            <ThemedText
+              style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, color: onHand < 0 ? theme.danger : theme.text }}
+              accessibilityLabel={tr('Kassenstand {0}', money2(onHand))}>
+              {money2(onHand)}
+            </ThemedText>
+            <Hint>{tr('{0}: {1} ausgegeben', monthLabel(month), money2(monthSum))}</Hint>
+          </>
+        ) : (
+          <>
+            <Hint>{tr('Ausgegeben im {0}', monthLabel(month))}</Hint>
+            <ThemedText style={{ fontSize: 34, lineHeight: 42, fontWeight: 800 }}>{money2(monthSum)}</ThemedText>
+          </>
+        )}
         <Button title={tr('Ausgabe erfassen')} icon="plus" onPress={() => router.push('/kasse/expense')} />
       </Card>
 
-      <FixedCostsCard />
-
       {adults.length > 1 ? (
-        <ListGroup title={tr('Bilanz')}>
+        <ListGroup title={tr('Ausgleich')}>
           {adults.map((m) => (
             <ListRow key={m.id} leading={<MemberAvatar id={m.id} name={m.display_name} />} title={m.display_name} hint={personStatus(plan, m.id)} />
           ))}
@@ -213,6 +223,8 @@ export function KasseSection() {
           <ListRow icon="check" title={tr('Monatsabschluss')} hint={tr('Bilanz und Kategorien')} onPress={() => router.push('/kasse/month')} />
         </ListGroup>
       )}
+
+      <FixedCostsCard />
 
       <ListGroup title={tr('Einstellungen der Kasse')}>
         <ListRow
