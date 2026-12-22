@@ -91,7 +91,9 @@ export default function Setup() {
   const assignOptions = [
     { key: 'open', label: tr('Noch offen') },
     ...members.map((m) => ({ key: m.id, label: m.display_name })),
-    ...(adults.length > 1 ? [{ key: 'all', label: adults.length === 2 ? tr('Beide') : tr('Alle') }] : []),
+    ...(adults.length > 1
+      ? [{ key: 'all', label: type === 'shared' ? tr('Alle der Reihe nach') : adults.length === 2 ? tr('Beide') : tr('Alle') }]
+      : []),
   ];
 
   const set = (patch: Partial<HouseholdProfile>) => setProfile((p) => ({ ...p, ...patch }));
@@ -120,6 +122,7 @@ export default function Setup() {
       picks,
       adults.map((m) => m.id),
       isoDate(new Date()),
+      { rotate: type === 'shared' },
     );
     const { error } = rows.length ? await supabase.from('tasks').insert(rows) : { error: null };
     setBusy(null);
@@ -132,12 +135,12 @@ export default function Setup() {
 
   return (
     <Screen>
-      <Hint>{tr('Wähle aus, was bei euch anfällt. Alles lässt sich später ändern.')}</Hint>
+      <Hint>{type === 'single' ? tr('Wähle aus, was bei dir anfällt. Alles lässt sich später ändern.') : tr('Wähle aus, was bei euch anfällt. Alles lässt sich später ändern.')}</Hint>
       {/* Nutzertest M4: Haushaltstyp wurde beim Erstellen schon gefragt */}
       {household?.household_type ? null : <Chips options={HOUSEHOLD_TYPES} value={type} onChange={setType} />}
 
       <Card>
-        <ThemedText type="smallBold">{tr('Wie wohnt ihr?')}</ThemedText>
+        <ThemedText type="smallBold">{type === 'single' ? tr('Wie wohnst du?') : tr('Wie wohnt ihr?')}</ThemedText>
         <Chips
           options={[
             { key: 'apartment', label: tr('🏢 Wohnung') },
@@ -154,9 +157,13 @@ export default function Setup() {
           value={profile.tenure ?? 'renter'}
           onChange={(k) => set({ tenure: k as 'owner' | 'renter' })}
         />
-        <ThemedText type="smallBold">{tr('Kinder im Haushalt?')}</ThemedText>
-        <Chips options={KID_AGES} value={profile.kids ?? []} onChange={toggleKid} />
-        <ThemedText type="smallBold">{tr('Was gehört zu euch? (antippen)')}</ThemedText>
+        {type === 'single' || type === 'shared' ? null : (
+          <>
+            <ThemedText type="smallBold">{tr('Kinder im Haushalt?')}</ThemedText>
+            <Chips options={KID_AGES} value={profile.kids ?? []} onChange={toggleKid} />
+          </>
+        )}
+        <ThemedText type="smallBold">{type === 'single' ? tr('Was gehört zu dir? (antippen)') : tr('Was gehört zu euch? (antippen)')}</ThemedText>
         <Chips
           options={YES_NO.map((q) => ({ key: q.key, label: `${q.icon} ${q.label}` }))}
           value={yesNo}
@@ -164,7 +171,7 @@ export default function Setup() {
         />
       </Card>
 
-      {existing.size > 0 ? <Hint>{tr('Ämtli, die ihr schon habt, sind ausgeblendet.')}</Hint> : null}
+      {existing.size > 0 ? <Hint>{type === 'single' ? tr('Ämtli, die du schon hast, sind ausgeblendet.') : tr('Ämtli, die ihr schon habt, sind ausgeblendet.')}</Hint> : null}
 
       {groups.map((g) => {
         const on = g.items.filter((x) => isOn(x.template.id, x.selected)).length;

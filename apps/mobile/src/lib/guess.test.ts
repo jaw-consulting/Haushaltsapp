@@ -43,4 +43,11 @@ describe('Starterpaket (spec 17 V6, Nutzertest H2)', () => {
     expect(s.has('bettwaesche-wechseln')).toBe(false);
     expect(s.has('glas-pet-alu-zur-sammelstelle')).toBe(true);
   });
+  it('WG-Paket: gemeinsame Vorräte statt eigener Wäsche und Einkauf (R2 E7)', () => {
+    const s = starterIds(setupTemplates({ home: 'apartment', dishwasher: true }), 'shared');
+    expect(s.has('waesche-waschen')).toBe(false);
+    expect(s.has('wocheneinkauf')).toBe(false);
+    expect(s.has('gemeinsame-vorraete-auffuellen')).toBe(true);
+    expect(s.has('treppenhaus-putzen')).toBe(true);
+  });
 });

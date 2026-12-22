@@ -335,6 +335,15 @@ export const LIBRARY: LibraryTemplate[] = [
     repeat_every: 1,
   },
   {
+    id: 'treppenhaus-putzen',
+    title: 'Treppenhaus putzen',
+    category: 'cleaning',
+    effort: 'm',
+    repeat_unit: 'week',
+    repeat_every: 2,
+    when: ['apartment'],
+  },
+  {
     id: 'waschkuechen-termin-eintragen-einhalten',
     title: 'Waschküchen-Termin eintragen/einhalten',
     category: 'laundry',
@@ -362,6 +371,14 @@ export const LIBRARY: LibraryTemplate[] = [
     season: [4, 10],
   },
   { id: 'wocheneinkauf', title: 'Wocheneinkauf', category: 'shopping', effort: 'l', repeat_unit: 'week', repeat_every: 1 },
+  {
+    id: 'gemeinsame-vorraete-auffuellen',
+    title: 'Gemeinsame Vorräte auffüllen (WC-Papier, Putzmittel)',
+    category: 'shopping',
+    effort: 's',
+    repeat_unit: 'week',
+    repeat_every: 2,
+  },
   {
     id: 'kleiner-einkauf-brot-milch',
     title: 'Kleiner Einkauf (Brot, Milch)',

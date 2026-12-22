@@ -19,10 +19,34 @@ import { useHousehold } from '@/providers/household';
  */
 export default function Assign() {
   const { first } = useLocalSearchParams<{ first?: string }>();
-  const { members, me } = useHousehold();
-  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
-    q.eq('assignment', 'open').is('archived_at', null).is('done_at', null).eq('module', 'chores').order('title'),
+  const { members, me, household } = useHousehold();
+  const all = useLive<Task>('tasks', TASK_COLUMNS, (q) =>
+    q.in('assignment', ['open', 'rotate']).is('archived_at', null).is('done_at', null).eq('module', 'chores').order('title'),
   );
+  const tasks = { loading: all.loading, rows: all.rows.filter((t) => t.assignment === 'open') };
+  // Nutzertest R2 E4: In der WG gehört alles «der Reihe nach» allen; wer neu dazukommt, wird in die Reihen aufgenommen
+  const wg = household?.household_type === 'shared';
+  const adults = members.filter((m) => m.user_id).map((m) => m.id);
+  const missing = (t: Task) => t.assignment === 'rotate' && adults.some((id) => !(t.rotation_ids ?? []).includes(id));
+  const toRotate = wg && adults.length > 1 ? all.rows.filter((t) => t.assignment === 'open' || missing(t)) : [];
+  const [rotated, setRotated] = useState<number | null>(null);
+
+  async function rotateAll() {
+    setError(null);
+    const list = toRotate;
+    let i = 0;
+    for (const t of list) {
+      // Wer gerade dran ist, bleibt dran; offene Ämtli beginnen reihum bei einer anderen Person
+      const current = t.assignment === 'rotate' && t.assignee_id && adults.includes(t.assignee_id) ? t.assignee_id : adults[i++ % adults.length];
+      const { error: e } = await supabase
+        .from('tasks')
+        .update({ assignment: 'rotate', rotation_ids: adults, assignee_id: current })
+        .eq('id', t.id);
+      if (e) return setError(friendlyError(e));
+    }
+    setRotated(list.length);
+    setSeen([]);
+  }
   // Zugeteilte bleiben bis zum Verlassen sichtbar, damit sich die Liste beim Tippen nicht verschiebt
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [seen, setSeen] = useState<Task[]>([]);
@@ -43,7 +67,7 @@ export default function Assign() {
   }
 
   // Nichts zu verteilen: direkt weiter, ohne leeren Zwischenschritt
-  const nothing = !tasks.loading && rows.length === 0;
+  const nothing = !tasks.loading && rows.length === 0 && toRotate.length === 0 && rotated === null;
   useEffect(() => {
     if (nothing && first) router.replace('/');
   }, [nothing, first]);
@@ -61,7 +85,15 @@ export default function Assign() {
           ? tr('Willkommen! Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.')
           : tr('Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.')}
       </Hint>
-      {!tasks.loading && rows.length === 0 ? <Hint>{tr('Alle Ämtli sind verteilt.')}</Hint> : null}
+      {toRotate.length > 0 ? (
+        <Card>
+          <ThemedText type="smallBold">{tr('Alle der Reihe nach')}</ThemedText>
+          <Hint>{tr('{0} Ämtli wechseln danach reihum unter allen {1}. Wer dran ist, sieht es auf der Startseite.', toRotate.length, adults.length)}</Hint>
+          <Button title={tr('Alle der Reihe nach')} onPress={rotateAll} />
+        </Card>
+      ) : null}
+      {rotated !== null ? <Hint>{tr('Erledigt: {0} Ämtli wechseln jetzt der Reihe nach.', rotated)}</Hint> : null}
+      {!tasks.loading && rows.length === 0 && toRotate.length === 0 && rotated === null ? <Hint>{tr('Alle Ämtli sind verteilt.')}</Hint> : null}
       {rows.map((t) => (
         <Card key={t.id}>
           <View style={{ gap: Spacing.one }}>

@@ -25,6 +25,12 @@ export default function DeleteAccount() {
       setBusy(false);
       return setError(friendlyError(error));
     }
+    // Nutzertest R2 E10: die Anmeldeseite verabschiedet sich kurz, statt kommentarlos zu erscheinen
+    try {
+      globalThis.sessionStorage?.setItem('account-deleted', '1');
+    } catch {
+      // ohne Speicher eben ohne Abschied
+    }
     await supabase.auth.signOut();
   }
 
