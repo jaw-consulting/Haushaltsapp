@@ -51,7 +51,7 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await shot('dashboard-start');
   let t = await text();
   ok(await anna.getByRole('button', { name: /^Das Wichtigste: \d+ heute offen$/ }).isVisible(), 'F1/D10: Start zeigt im Rad, was heute wichtig ist');
-  ok(!/Level \d|Ich hab 10 Minuten|Woche verteilen|Eure Woche|Zuletzt erledigt|Wer übernimmt/.test(t), 'F1/F3/F13: kein Level, keine Aktionskarten, keine Zusatzblöcke');
+  ok(!/Ich hab 10 Minuten|Woche verteilen|Eure Woche|Zuletzt erledigt|Wer übernimmt/.test(t), 'F1/F13: keine Aktionskarten, keine Zusatzblöcke');
   await go('/tasks');
   await shot('aemtli-anstehend');
   ok(await V(/^Heute$/).isVisible() && await V(/^Diese Woche$/).isVisible(), 'F1: Ämtli zeigt «Heute» und «Diese Woche»');

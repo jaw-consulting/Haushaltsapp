@@ -15,7 +15,7 @@ import { ThanksLine, useThanks } from '@/components/thanks-bits';
 import { TodayDepositCard } from '@/components/kasse-bits';
 import { Highlight } from '@/components/tutorial-bits';
 import { TaskToast } from '@/components/task-toast';
-import { useLevels } from '@/components/level-bits';
+import { LevelHome, useLevels } from '@/components/level-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Hint, TabScreen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -269,6 +269,8 @@ export default function Start() {
             </Highlight>
           </View>
 
+          {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
+          {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
           {first ? (
             <Notice
               emoji="👏"

@@ -1,8 +1,9 @@
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
@@ -43,8 +44,8 @@ function Bar({ progress, height = 6 }: { progress: number; height?: number }) {
   );
 }
 
-/** Klein unter der Begrüssung auf "Heute": Level, Name, Fortschritt. Feiert einen Aufstieg (L5). */
-export function LevelLine({ info, memberId }: { info: LevelInfo; memberId: string }) {
+/** Merkt sich das zuletzt gesehene Level und sagt, ob gerade ein Aufstieg zu feiern ist (L5). */
+function useLevelUp(info: LevelInfo, memberId: string) {
   const key = `xp:level:${memberId}`;
   // Letztes gesehenes Level einmal beim Start lesen
   const [prev] = useState<number | null>(() => {
@@ -65,7 +66,12 @@ export function LevelLine({ info, memberId }: { info: LevelInfo; memberId: strin
       // ohne Speicher keine Feier
     }
   }, [key, info.level, info.xp, prev]);
+  return { celebrate, dismiss: () => setDismissed(true) };
+}
 
+/** Klein unter der Begrüssung auf "Heute": Level, Name, Fortschritt. Feiert einen Aufstieg (L5). */
+export function LevelLine({ info, memberId }: { info: LevelInfo; memberId: string }) {
+  const { celebrate, dismiss } = useLevelUp(info, memberId);
   return (
     <View style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two }}>
@@ -77,7 +83,7 @@ export function LevelLine({ info, memberId }: { info: LevelInfo; memberId: strin
         </ThemedText>
       </View>
       <Bar progress={info.progress} />
-      {celebrate ? <LevelUp info={info} onDone={() => setDismissed(true)} /> : null}
+      {celebrate ? <LevelUp info={info} onDone={dismiss} /> : null}
     </View>
   );
 }
@@ -102,6 +108,43 @@ function LevelUp({ info, onDone }: { info: LevelInfo; onDone: () => void }) {
         </View>
       </Animated.View>
     </Pressable>
+  );
+}
+
+/**
+ * Startseite unter dem Rad (Jamal 2026-12-22): eigenes Level mit Name und Balken, schlicht. Tipp öffnet die Statistik.
+ */
+export function LevelHome({ info, memberId }: { info: LevelInfo; memberId: string }) {
+  const theme = useTheme();
+  const { celebrate, dismiss } = useLevelUp(info, memberId);
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <Pressable
+        onPress={() => router.push('/stats')}
+        accessibilityRole="button"
+        accessibilityLabel={tr('Level {0}, {1}: noch {2} XP bis Level {3}', info.level, info.name, info.need - info.into, info.level + 1)}
+        style={({ pressed }) => [
+          styles.home,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
+        ]}
+      >
+        <View style={[styles.badge, { backgroundColor: theme.accent }]}>
+          <ThemedText style={{ fontSize: 20, fontWeight: 800, color: theme.onAccent }}>{info.level}</ThemedText>
+        </View>
+        <View style={{ flex: 1, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two }}>
+            <ThemedText style={{ fontWeight: 700, flexShrink: 1 }} numberOfLines={1}>
+              {info.name}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {tr('{0} / {1} XP', info.into, info.need)}
+            </ThemedText>
+          </View>
+          <Bar progress={info.progress} height={8} />
+        </View>
+      </Pressable>
+      {celebrate ? <LevelUp info={info} onDone={dismiss} /> : null}
+    </View>
   );
 }
 
@@ -134,5 +177,13 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
   },
   card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: 20, padding: Spacing.three },
+  home: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    padding: Spacing.three,
+  },
   badge: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 });
