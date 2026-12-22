@@ -6,7 +6,7 @@ import { Chips, SectionTitle, Segment } from '@/components/controls';
 import { TaskRow } from '@/components/task-row';
 import { TaskToast } from '@/components/task-toast';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Hint, TabScreen } from '@/components/ui';
+import { Button, Card, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { UpcomingList } from '@/components/upcoming';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
@@ -66,6 +66,7 @@ export default function TasksTab() {
     })).filter((g) => g.items.length > 0);
   }, [tasks.rows, person]);
   const total = groups.reduce((n, g) => n + g.items.length, 0);
+  const unassigned = tasks.rows.filter((t) => matchesFilter(t, 'open')).length;
   const kidIds = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
   // Ämtli eines Kindes zählen für das Kind (die Eltern haken es nur ab)
   const doneFor = (t: Task) => complete(t, t.assignee_id && kidIds.has(t.assignee_id) ? t.assignee_id : undefined);
@@ -92,6 +93,18 @@ export default function TasksTab() {
             setSelected(new Set());
           }}
         />
+        {/* Nutzertest: offene Ämtli (ohne Person) mit einem Tipp verteilen */}
+        {!single && unassigned > 0 ? (
+          <ListGroup>
+            <ListRow
+              icon="users"
+              tint="laundry"
+              title={tr('Offene Ämtli verteilen')}
+              hint={unassigned === 1 ? tr('1 Ämtli hat noch niemanden') : tr('{0} Ämtli haben noch niemanden', unassigned)}
+              onPress={() => router.push('/assign')}
+            />
+          </ListGroup>
+        ) : null}
         {single ? null : <Chips scroll options={personOptions} value={person} onChange={setPerson} />}
         {view === 'upcoming' ? (
           <UpcomingList

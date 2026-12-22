@@ -15,22 +15,22 @@ const APP = 'http://127.0.0.1:8081';
   page.on('pageerror', (e) => errors.push(e.message));
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-  await page.goto(APP + '/'); await page.waitForTimeout(2500);
-  const moon = page.getByRole('button', { name: 'Dunkles Design einschalten' }).locator('visible=true').first();
-  ok(await moon.isVisible(), 'Mond-Knopf oben auf Heute');
-  await moon.click(); await page.waitForTimeout(400);
-  ok((await bg()) === 'rgb(17, 19, 22)', 'Dunkel nach Tipp auf Mond');
-  ok(await page.getByRole('button', { name: 'Helles Design einschalten' }).locator('visible=true').first().isVisible(), 'Jetzt Sonne sichtbar');
+  // spec 20: Design-Wahl liegt in Einstellungen › Design (Wie das Gerät › Hell › Dunkel)
+  const DARK = 'rgb(18, 20, 18)', LIGHT = 'rgb(247, 244, 238)';
+  await page.goto(APP + '/settings'); await page.waitForTimeout(2000);
+  const design = () => page.getByText('Design', { exact: true }).locator('visible=true').first();
+  ok(await design().isVisible(), 'Einstellungen › Design vorhanden');
+  ok(await page.getByText('Wie das Gerät').locator('visible=true').first().isVisible(), 'Start: wie das Gerät');
+  await design().click(); await page.waitForTimeout(300); // -> hell
+  await design().click(); await page.waitForTimeout(400); // -> dunkel
+  ok((await bg()) === DARK, 'Dunkel nach zwei Tipps auf Design');
 
   await page.reload(); await page.waitForTimeout(2500);
-  ok((await bg()) === 'rgb(17, 19, 22)', 'Wahl bleibt nach Neuladen');
+  ok((await bg()) === DARK, 'Wahl bleibt nach Neuladen');
 
-  await page.goto(APP + '/settings'); await page.waitForTimeout(2000);
-  const design = page.getByText('Design', { exact: true }).locator('visible=true').first();
-  ok(await design.isVisible(), 'Einstellungen › Design vorhanden');
-  await design.click(); await page.waitForTimeout(300); // dunkel -> wie das Gerät
+  await design().click(); await page.waitForTimeout(300); // dunkel -> wie das Gerät
   ok(await page.getByText('Wie das Gerät').locator('visible=true').first().isVisible(), 'Design: wie das Gerät');
-  ok((await bg()) === 'rgb(244, 243, 239)', 'Folgt dem hellen Gerät');
+  ok((await bg()) === LIGHT, 'Folgt dem hellen Gerät');
 
   const install = page.getByText('Als App installieren').locator('visible=true').first();
   ok(await install.isVisible(), 'Einstellungen › Als App installieren');
