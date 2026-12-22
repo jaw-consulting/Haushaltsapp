@@ -18,9 +18,9 @@ const APP = 'http://127.0.0.1:8081';
   const B = (p, n, o) => p.getByRole('button', { name: n, ...o }).locator('visible=true').first();
   const go = async (p, r) => { await p.goto(APP + r); await p.waitForTimeout(2200); };
 
-  // spec 17 V1: kein Level auf Heute (steht in der Statistik)
+  // Jamal 2026-12-22: Start zeigt unter dem Rad das eigene Level (schlicht), Details in der Statistik
   await go(anna, '/');
-  ok(!(await V(anna, /^Level \d+/).isVisible()), 'Heute zeigt kein Level mehr');
+  ok(await anna.getByRole('button', { name: /^Level \d+, .+: noch \d+ XP bis Level \d+$/ }).isVisible(), 'Start zeigt Levelbalken mit Levelname');
 
   // Abhaken, dann «Zusammen gemacht»
   await go(anna, '/tasks');
