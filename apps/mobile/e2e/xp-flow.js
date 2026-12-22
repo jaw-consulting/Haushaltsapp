@@ -23,6 +23,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(!(await V(anna, /^Level \d+/).isVisible()), 'Heute zeigt kein Level mehr');
 
   // Abhaken, dann «Zusammen gemacht»
+  await go(anna, '/tasks');
   await anna.getByRole('checkbox', { name: 'Holz heizen erledigt' }).locator('visible=true').first().click();
   await anna.waitForTimeout(1200);
   const tog = B(anna, 'Zusammen gemacht');
@@ -81,7 +82,7 @@ const APP = 'http://127.0.0.1:8081';
   const neu = db.tasks.find((t) => t.title === 'Pflanzen giessen');
   ok(neu && neu.assignment === 'all', 'Ämtli mit Zuweisung «Beide» gespeichert');
   if (neu) Object.assign(neu, { module: 'chores', archived_at: null, done_at: null, stand_in_for: null, swap_offered_by: null, project_id: null, season_months: null }); // DB-Standardwerte
-  await go(ben, '/');
+  await go(ben, '/tasks');
   ok(await V(ben, 'Pflanzen giessen').isVisible(), 'Ben sieht das «Beide»-Ämtli');
 
   // Statistik: Level-Karte

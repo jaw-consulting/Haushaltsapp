@@ -8,7 +8,7 @@ export const TUTORIAL_STEPS: { target: TutorialTarget; title: string; text: stri
   {
     target: 'dashboard',
     title: tr('Dein Tag auf einen Blick'),
-    text: tr('«Als Nächstes» zeigt deine nächsten Ämtli. Darunter führt jede Kachel in einen Bereich: Ämtli, Einkauf, Finanzen und mehr.'),
+    text: tr('Tippe im Rad auf einen Bereich: Ämtli, Einkauf, Finanzen und mehr. In der Mitte siehst du, was heute noch offen ist.'),
   },
   { target: 'row', title: tr('Abhaken'), text: tr('Tippe auf den Kreis oder wische nach rechts. Schon zählt es, und du bekommst XP.') },
   { target: 'plus', title: tr('Neues Ämtli'), text: tr('Über den Plus-Knopf › Neues Ämtli: Name, wer, wie oft. Mehr braucht es nicht.') },

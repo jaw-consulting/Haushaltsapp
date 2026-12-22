@@ -64,6 +64,7 @@ export default function Settings() {
     <Screen>
       <ListGroup title={tr('Haushalt')}>
         <ListRow icon="users" tint="laundry" title={tr('Mitglieder')} hint={tr('Einladen, Rollen, Kinder')} onPress={() => router.push('/members')} />
+        <ListRow icon="chart" tint="cleaning" title={tr('Statistik')} hint={tr('Wer macht wie viel')} onPress={() => router.push('/stats')} />
         <ListRow icon="help" tint="other" title={tr('Hilfe & Support')} hint={tr('Fragen, Tutorial, Feedback')} onPress={() => router.push('/support')} />
         <ListRow icon="plane" tint="vehicle" title={tr('Abwesenheit')} hint={tr('Ferien, Geschäftsreise')} onPress={() => router.push('/absence')} />
         <ListRow
