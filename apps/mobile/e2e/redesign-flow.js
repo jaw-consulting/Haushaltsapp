@@ -10,19 +10,21 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   const db = seed();
   const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'] });
 
-  // spec 20 D10: Start mit Bereichskacheln statt Tab-Leiste
-  for (const k of ['Ämtli', 'Einkauf', 'Finanzen', 'Projekte', 'Kinder', 'Statistik'])
-    ok(await page.getByRole('button', { name: new RegExp('^' + k + ':') }).isVisible(), `Kachel ${k}`);
+  // Jamal 2026-12-22: Start mit Auswahlrad, in der Mitte was heute offen ist
+  for (const k of ['Ämtli', 'Einkauf', 'Finanzen', 'Projekte', 'Kinder'])
+    ok(await page.getByRole('button', { name: new RegExp('^' + k + ':') }).isVisible(), `Rad: ${k}`);
+  ok(await page.getByRole('button', { name: /^Heute: \d+ von \d+ erledigt$/ }).isVisible(), 'Rad: Mitte zeigt den Tag');
+  ok((await page.getByRole('checkbox').locator('visible=true').count()) === 0, 'Start schlicht: keine Liste');
   ok(await page.getByRole('button', { name: 'Einstellungen' }).isVisible(), 'Zahnrad oben rechts');
+  await page.getByRole('button', { name: /^Heute: / }).click(); await page.waitForTimeout(2000);
+  ok(new URL(page.url()).pathname === '/tasks', 'Mitte öffnet die Ämtli');
 
   // spec 17 V1: "Heute" zeigt alle fälligen eigenen und offenen Ämtli, "Diese Woche" ist offen
   const checks = () => page.getByRole('checkbox').locator('visible=true');
   const d = new Date(); const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const annaNow = () => db.tasks.filter((t) => (t.assignee_id === 'm-anna' || !t.assignee_id) && !t.done_at && !t.archived_at && t.due_on <= today).map((t) => `${t.title} erledigt`);
   const mineNow = annaNow().length;
-  const labels = await checks().evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-  const firstBlock = labels.filter((l) => annaNow().includes(l)).length;
-  ok(firstBlock === Math.min(3, mineNow), `«Als Nächstes» zeigt ${Math.min(3, mineNow)} von ${mineNow} fälligen Ämtli (${firstBlock})`);
+  void mineNow;
 
   // U4: Abhaken per Tipp mit Rückgängig
   const before = db.rpcCalls.filter((f) => f === 'complete_task_once').length;
@@ -44,11 +46,11 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.mouse.up();
   await page.waitForTimeout(1500);
   ok(db.rpcCalls.filter((f) => f === 'complete_task_once').length === n + 1, 'Wischen nach rechts hakt ab');
-  ok(new URL(page.url()).pathname === '/', 'Wischen öffnet nicht zusätzlich die Details');
+  ok(new URL(page.url()).pathname === '/tasks', 'Wischen öffnet nicht zusätzlich die Details');
 
-  // U3: alles erledigt -> Feier
+  // U3: alles erledigt -> Feier (nur eigene: Filter «Ich»)
+  await page.getByRole('button', { name: 'Ich', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(600);
   for (let i = 0; i < 15 && annaNow().length > 0; i++) {
-    // «Als Nächstes» zeigt nur die ersten drei: das nächste sichtbare abhaken
     let label = annaNow()[0];
     for (const l of annaNow()) if (await page.getByRole('checkbox', { name: l }).first().isVisible()) { label = l; break; }
     const cb = page.getByRole('checkbox', { name: label }).first();
@@ -59,6 +61,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   await page.screenshot({ path: '/tmp/redesign-feier.png' });
   ok(await page.getByText('Super gemacht!').isVisible(), 'Feier, wenn alles erledigt ist');
 
+  await page.goto('http://127.0.0.1:8081/'); await page.waitForTimeout(2000);
   // spec 17 V2: Plus öffnet ein Menü; H7: Schnellerfassung in einer Zeile (Kurzbefehl)
   await page.getByRole('button', { name: 'Neu hinzufügen' }).click();
   await page.waitForTimeout(600);

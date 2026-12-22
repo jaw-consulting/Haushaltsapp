@@ -31,7 +31,7 @@ const APP = 'http://127.0.0.1:8081';
   // Winkel gegen die Senkrechte: der Daumen zieht selten gerade. Ab etwa 55° scrollt Chrome nicht mehr
   // selbst, dort übernimmt SwipeRow das Scrollen.
   const name = 'Bad putzen';
-  for (const path of ['/tasks', '/']) {
+  for (const path of ['/tasks']) { // Start hat seit dem Auswahlrad keine Ämtli-Zeilen mehr
     await open(path);
     // Kleiner Bildschirm-Rest unten, damit auch die kurze Startseite scrollen kann
     await page.evaluate(() => { for (const e of document.querySelectorAll('*')) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.offsetParent && e.clientHeight > 400) { e.dataset.scroller = '1'; e.firstElementChild.style.paddingBottom = '600px'; } });

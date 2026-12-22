@@ -50,7 +50,7 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await remember('Start');
   await shot('dashboard-start');
   let t = await text();
-  ok(await V(/^Als Nächstes$/).isVisible(), 'F1/D10: Start zeigt «Als Nächstes»');
+  ok(await anna.getByRole('button', { name: /^Heute: \d+ von \d+ erledigt$/ }).isVisible(), 'F1/D10: Start zeigt im Rad, was heute offen ist');
   ok(!/Level \d|Ich hab 10 Minuten|Woche verteilen|Eure Woche|Zuletzt erledigt|Wer übernimmt/.test(t), 'F1/F3/F13: kein Level, keine Aktionskarten, keine Zusatzblöcke');
   await go('/tasks');
   await shot('aemtli-anstehend');
@@ -128,7 +128,7 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await go('/');
   await remember('Start');
   await shot('start');
-  const rows = ['Statistik', 'Finanzen', 'Projekte', 'Kinder', 'Einstellungen', 'Hilfe und Support'];
+  const rows = ['Ämtli', 'Finanzen', 'Projekte', 'Kinder', 'Einstellungen', 'Hilfe und Support'];
   for (const r of rows) ok(await anna.getByRole('button', { name: new RegExp('^' + r) }).first().isVisible(), `F8: Start › ${r}`);
   for (const r of ['/stats', '/members', '/settings']) { await go(r); await remember(r); await shot(r.slice(1)); }
   ok(/Level \d/.test(seen.find((s) => s[0] === '/stats')[1]), 'F3: Level steht in der Statistik');

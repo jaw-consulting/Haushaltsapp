@@ -51,9 +51,11 @@ const OUT = process.env.OUT || '/tmp/auto';
 
   // ---------- Auto ----------
   await page.goto(APP + '/'); await page.waitForTimeout(2500);
-  const autoTile = page.getByRole('button', { name: /^Auto:/ });
-  ok(await autoTile.isVisible(), 'Start: Kachel «Auto»');
-  await autoTile.click(); await page.waitForTimeout(2000);
+  // Auto liegt im Bereich Finanzen (Rad auf Start)
+  await page.getByRole('button', { name: /^Finanzen:/ }).click(); await page.waitForTimeout(2000);
+  const autoTab = page.getByText('Auto', { exact: true }).locator('visible=true').first();
+  ok(await autoTab.isVisible(), 'Finanzen: Bereich «Auto»');
+  await autoTab.click(); await page.waitForTimeout(2000);
   ok(await V('Autokosten im Griff').isVisible(), 'Auto: leerer Zustand mit Erklärung');
   await page.screenshot({ path: `${OUT}/auto-leer.png` });
   await page.getByRole('button', { name: 'Fahrzeug hinzufügen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
