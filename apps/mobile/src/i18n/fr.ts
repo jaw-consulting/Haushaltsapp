@@ -822,7 +822,7 @@ export const fr: Record<string, string> = {
  "Immer dabei": "Toujours inclus",
  "Projekte, Aufgaben und Etappen rund ums Zuhause": "Projets, tâches et étapes autour de la maison",
  "Haushaltskasse, Ausgaben teilen und Sparziele": "Caisse du ménage, partage des dépenses et objectifs d’épargne",
- "CHF 3.50 pro Monat": "CHF 3.50 par mois",
+ "CHF 2.90 pro Monat": "CHF 2.90 par mois",
  "CHF 29 pro Jahr": "CHF 29 par an",
  "Bau & Umbau mit Kosten und Handwerkern": "Travaux & rénovation avec coûts et artisans",
  "Belege und Fotos": "Justificatifs et photos",
