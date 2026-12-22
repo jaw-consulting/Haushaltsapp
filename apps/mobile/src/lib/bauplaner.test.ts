@@ -135,3 +135,11 @@ describe('Zeichnen', () => {
     expect(measureLabel(' ca. 3 Meter ')).toBe('ca. 3 Meter');
   });
 });
+
+describe('Eingaben mit Punkt und Apostroph', () => {
+  it('Dauer mit Abkürzungspunkt, Menge mit Tausender-Apostroph', () => {
+    expect(parseDuration('2 Std.')).toBe(120);
+    expect(parseDuration('30 Min.')).toBe(30);
+    expect(parseQuantity("1'000")).toBe(1000);
+  });
+});

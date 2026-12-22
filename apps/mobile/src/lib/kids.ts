@@ -53,7 +53,8 @@ export const starsFor = (effort: Task['effort']): number => ({ s: 1, m: 2, l: 3 
 export function kidTasks(tasks: Task[], kidId: string, today: string, claims: KidClaim[]): { task: Task; claimed: boolean }[] {
   const open = new Set(claims.filter((c) => !c.confirmed_at && !c.rejected_at).map((c) => c.task_id));
   return tasks
-    .filter((t) => t.assignee_id === kidId && !t.done_at && !t.archived_at && t.due_on != null && t.due_on <= today)
+    // Auch «Gemeinsam» mit dem Kind (assignment all, Kind in rotation_ids), nicht nur Ämtli nur fürs Kind
+    .filter((t) => (t.assignee_id === kidId || (t.assignment === 'all' && (t.rotation_ids ?? []).includes(kidId))) && !t.done_at && !t.archived_at && t.due_on != null && t.due_on <= today)
     .sort((a, b) => Number(open.has(a.id)) - Number(open.has(b.id)) || (a.due_on ?? '').localeCompare(b.due_on ?? ''))
     .map((task) => ({ task, claimed: open.has(task.id) }));
 }
