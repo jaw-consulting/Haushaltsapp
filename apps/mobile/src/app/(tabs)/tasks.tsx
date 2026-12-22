@@ -101,7 +101,7 @@ export default function TasksTab() {
               tint="laundry"
               title={tr('Offene Ämtli verteilen')}
               hint={unassigned === 1 ? tr('1 Ämtli hat noch niemanden') : tr('{0} Ämtli haben noch niemanden', unassigned)}
-              onPress={() => router.push('/assign' as never)}
+              onPress={() => router.push('/assign')}
             />
           </ListGroup>
         ) : null}

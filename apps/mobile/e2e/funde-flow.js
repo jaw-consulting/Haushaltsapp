@@ -60,6 +60,23 @@ const APP = 'http://127.0.0.1:8081';
   await guest.goto(APP + '/join/' + 'a'.repeat(64) + '?h=WG%20Langstrasse&von=Jonas'); await guest.waitForTimeout(2500);
   ok(await guest.getByText('Jonas lädt dich zu «WG Langstrasse» ein').locator('visible=true').first().isVisible(), 'M2: «Jonas lädt dich zu «WG Langstrasse» ein»');
 
+  // U7: offene Ämtli mit je einem Tipp verteilen (Seite nach dem Beitritt)
+  const openBefore = db.tasks.filter((x) => x.assignment === 'open' && !x.archived_at && !x.done_at && x.module === 'chores');
+  await go('/assign?first=1');
+  ok(await V(/Willkommen! Tippe bei jedem Ämtli/).isVisible(), 'U7: Verteilen-Seite mit Willkommen');
+  const cards = await anna.getByRole('button', { name: 'Ben', exact: true }).locator('visible=true').count();
+  ok(openBefore.length > 0 && cards === openBefore.length, `U7: jedes offene Ämtli hat eine Wahl (${cards}/${openBefore.length})`);
+  await B('Ben', { exact: true }).click(); await anna.waitForTimeout(1000);
+  ok(db.tasks.filter((x) => x.assignment === 'person' && x.assignee_id === 'm-ben' && openBefore.some((o) => o.id === x.id)).length === 1, 'U7: ein Tipp teilt Ben zu');
+  ok(await anna.getByRole('button', { name: 'Ben', exact: true }).locator('visible=true').count() === cards, 'U7: Liste springt nicht');
+  await B('Fertig').click(); await anna.waitForTimeout(1500);
+  ok(!anna.url().includes('assign'), 'U7: «Fertig» führt weiter');
+
+  // U8: Formular ist kurz (Aufwand unter «Weitere Angaben», «Anderes Datum» statt Pfeile)
+  await go('/task/edit');
+  ok(!(await V('Aufwand').isVisible().catch(() => false)), 'U8: Aufwand eingeklappt');
+  ok(await B('Anderes Datum').isVisible(), 'U8: «Anderes Datum» angeboten');
+
   ok(errors.length === 0, `keine Seitenfehler ${errors.slice(0, 2).join(' | ')}`);
   await browser.close();
   console.log(failed ? `${failed} FEHLER` : 'ALLES OK');

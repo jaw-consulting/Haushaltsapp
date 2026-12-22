@@ -14,8 +14,8 @@ const PROVIDER_LABEL: Record<OAuthProvider, string> = { apple: tr('Mit Apple anm
  * Anmeldung mit E-Mail und Passwort, dazu Apple/Google (nur wenn im Supabase-Projekt eingeschaltet).
  * returnPath: wohin Bestätigungsmail und Apple/Google zurückführen, z. B. die Einladung.
  */
-export function SignInForm({ returnPath = '' }: { returnPath?: string }) {
-  const [mode, setMode] = useState<Mode>('login');
+export function SignInForm({ returnPath = '', initialMode = 'login' }: { returnPath?: string; initialMode?: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);

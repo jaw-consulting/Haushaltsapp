@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth';
 import { useConsent } from '@/providers/consent';
 
-/** D8: einmalige Frage beim Einrichten. Standard ist "nein", die Antwort lässt sich in den Einstellungen ändern. */
+/** D8: einmalige Frage, seit dem Bedienbarkeits-Test erst ab dem zweiten Tag (nicht als erster Bildschirm). Standard ist "nein", die Antwort lässt sich in den Einstellungen ändern. */
 export default function Consent() {
   const { session } = useAuth();
   const { answered } = useConsent();
@@ -30,7 +30,7 @@ export default function Consent() {
       <Card>
         <Hint>{tr('Wir möchten wissen, ob die App wirklich hilft: zum Beispiel wie viele Haushalte zu zweit abhaken. Dafür zählen wir anonym ein paar Ereignisse.')}</Hint>
         <Hint>{tr('Nie dabei: Ämtli-Titel, Kommentare, Beträge, Namen oder E-Mail-Adressen. Keine Werbung, keine Weitergabe an Dritte.')}</Hint>
-        <Hint>{tr('Du kannst das jederzeit unter Haushalt › Erinnerungen und Statistik ändern.')}</Hint>
+        <Hint>{tr('Du kannst das jederzeit in den Einstellungen ändern.')}</Hint>
       </Card>
       <ErrorText>{error}</ErrorText>
       <Button title={tr('Ja, anonym mithelfen')} loading={busy === true} disabled={busy !== null} onPress={() => answer(true)} />
