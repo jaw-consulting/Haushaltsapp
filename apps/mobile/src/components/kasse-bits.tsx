@@ -245,32 +245,30 @@ export function KasseSection() {
   );
 }
 
-/** K11: Fixkosten sichtbar direkt unter dem Kassenstand (Miete, Strom, Serafe …). */
+/**
+ * K11: Fixkosten direkt unter dem Kassenstand (Miete, Strom, Serafe …). Schlicht als eine Zeile (Jamal: weniger ist mehr):
+ * Betrag pro Monat und die nächste Buchung, Tipp öffnet die Liste.
+ */
 function FixedCostsCard() {
   const items = useLive<RecurringExpense>('recurring_expenses', RECURRING_COLUMNS, (q) => q.order('next_on'));
   if (items.loading) return null;
-  const due = nextDue(items.rows);
+  const next = nextDue(items.rows)[0];
   return (
-    <Card>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <ThemedText type="smallBold">{tr('Fixkosten')}</ThemedText>
-        {items.rows.length ? <ThemedText type="smallBold">{tr('{0} pro Monat', money2(fixedPerMonth(items.rows)))}</ThemedText> : null}
-      </View>
-      {items.rows.length === 0 ? (
-        <Hint>{tr('Strom, Serafe, Miete, Internet: einmal erfassen, die App bucht sie danach selbst und teilt sie auf.')}</Hint>
-      ) : (
-        due.map((r) => (
-          <Hint key={r.id}>
-            {`${r.title} · ${formatDayShort(r.next_on)} · ${r.ask_amount ? tr('Betrag folgt') : money2(Number(r.amount))}`}
-          </Hint>
-        ))
-      )}
-      <Button
-        title={items.rows.length ? tr('Fixkosten verwalten') : tr('Fixkosten erfassen')}
-        variant="secondary"
+    <ListGroup>
+      <ListRow
+        icon="rotate"
+        tint="kitchen"
+        title={items.rows.length ? tr('Fixkosten {0} pro Monat', money2(fixedPerMonth(items.rows))) : tr('Fixkosten erfassen')}
+        hint={
+          next
+            ? tr('Nächste: {0} am {1}', next.title, formatDayShort(next.next_on))
+            : items.rows.length
+              ? undefined
+              : tr('Miete, Strom, Serafe einmal erfassen')
+        }
         onPress={() => router.push('/kasse/recurring')}
       />
-    </Card>
+    </ListGroup>
   );
 }
 

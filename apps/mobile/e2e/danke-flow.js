@@ -24,7 +24,7 @@ const APP = 'http://127.0.0.1:8081';
   await B(ben, 'Neu hinzufügen').click(); await ben.waitForTimeout(500);
   await ben.getByRole('menuitem', { name: 'Danke sagen' }).click(); await ben.waitForTimeout(1200);
   ok(new URL(ben.url()).pathname === '/thanks', 'Plus › Danke sagen öffnet «Danke sagen»');
-  await B(ben, 'Anna', { exact: true }).click();
+  await ben.getByRole('radio', { name: 'Anna', exact: true }).locator('visible=true').first().click();
   await ben.getByLabel('Wofür?').fill('Wäsche');
   await ben.waitForTimeout(400);
   await ben.getByRole('button', { name: /Wäsche/ }).locator('visible=true').first().click(); await ben.waitForTimeout(1200);
