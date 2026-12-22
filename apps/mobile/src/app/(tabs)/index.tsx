@@ -65,7 +65,7 @@ export default function Start() {
   // Breite aus dem Layout (stimmt auch bei Zoom und schmalen Spalten), vorher grob aus dem Fenster
   const [boxWidth, setBoxWidth] = useState(0);
   // Auch an der Höhe messen: Rad, Level und Hinweis passen ohne Scrollen über den Plus-Knopf
-  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(260, height * 0.46));
+  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(250, height * 0.42));
   const { household, members, me } = useHousehold();
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
   const has = (k: string) => !!household?.enabled_modules.includes(k as never);
@@ -156,7 +156,7 @@ export default function Start() {
   const areas: WheelArea[] = [
     {
       key: 'tasks',
-      icon: 'catCleaning',
+      icon: 'list', // Nutzertest R2: Liste statt Wassertropfen, klar «Ämtli»
       title: tr('Ämtli'),
       badge: allWeek > 0 ? String(allWeek) : undefined,
       caption: allWeek > 0 ? tr('offen diese Woche') : tr('Alles erledigt'),

@@ -17,7 +17,7 @@ const APP = 'http://127.0.0.1:8081';
   const tile = page.getByRole('button', { name: /^Finanzen:/ });
   ok(await tile.isVisible(), 'Start: Kachel heisst «Finanzen»');
   await tile.click(); await page.waitForTimeout(2000);
-  ok(await V('Kassenstand').isVisible() && /CHF 0\.00/.test(await body()), 'Finanzen öffnet die Kasse mit Kassenstand CHF 0.00');
+  ok(await V(/^Ausgegeben im /).isVisible() && /CHF 0\.00/.test(await body()), 'Finanzen ohne gemeinsame Kasse: Ausgaben des Monats statt Kassenstand');
 
   // K1: Einzahlung nach Anteil 60/40
   await V('Monatliche Einzahlung').click(); await page.waitForTimeout(1500);
