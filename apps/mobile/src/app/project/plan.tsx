@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { tr } from '@/i18n';
@@ -42,6 +42,7 @@ import {
 import { sharePdf } from '@/lib/share-file';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 type View3 = 'draw' | '3d' | 'list';
 
@@ -173,7 +174,7 @@ function Planner({ drawing, initial }: { drawing: Drawing; initial: Plan }) {
       timer.current = null;
       const { error: e } = await supabase.from('drawings').delete().eq('id', drawing.id);
       if (e) return setError(friendlyError(e));
-      router.back();
+      goBack();
     });
   }
   async function print() {

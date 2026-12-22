@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { tr } from '@/i18n';
 
@@ -12,6 +12,7 @@ import { parseMoney } from '@/lib/projects';
 import { supabase, CASH_DEPOSIT_COLUMNS, CASH_PLAN_COLUMNS, type CashDeposit, type CashPlan } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** K1: Wer zahlt monatlich wie viel in die Kasse (fester Betrag oder nach Anteil). Einzahlungen nachtragen. */
 export default function CashPlanScreen() {
@@ -52,7 +53,7 @@ function PlanForm({ saved }: { saved: CashPlan[] }) {
     const { error } = await supabase.from('cash_plans').upsert(rows, { onConflict: 'household_id,member_id' });
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   const month = monthStart(isoDate(new Date()));

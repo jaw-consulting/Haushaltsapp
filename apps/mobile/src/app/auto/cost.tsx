@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { tr } from '@/i18n';
@@ -27,6 +27,7 @@ import { supabase, VEHICLE_COLUMNS, VEHICLE_COST_COLUMNS } from '@/lib/supabase'
 import { isoDate } from '@/lib/tasks';
 import { pickFile, removeReceipt, signedUrl, takePhoto, uploadReceipt, type PickedFile } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 const KASSE = 'kasse';
 type Energy = 'home' | 'away' | 'fuel';
@@ -147,7 +148,7 @@ export default function CostScreen() {
       return setError(friendlyError(error));
     }
     if (path && existingReceipt) await removeReceipt(existingReceipt);
-    router.back();
+    goBack();
   }
 
   async function remove() {
@@ -157,7 +158,7 @@ export default function CostScreen() {
     setBusy(false);
     if (error) return setError(friendlyError(error));
     if (existingReceipt) await removeReceipt(existingReceipt);
-    router.back();
+    goBack();
   }
 
   if (!vehicle) return <Screen>{null}</Screen>;

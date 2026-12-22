@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { tr } from '@/i18n';
 
@@ -9,6 +9,7 @@ import { friendlyError } from '@/lib/errors';
 import { parseMoney } from '@/lib/projects';
 import { supabase, VEHICLE_COLUMNS } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** M1: Fahrzeug anlegen oder bearbeiten. */
 export default function VehicleScreen() {
@@ -64,7 +65,7 @@ export default function VehicleScreen() {
       : await supabase.from('vehicles').insert(row);
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   async function archive() {
@@ -73,7 +74,7 @@ export default function VehicleScreen() {
     const { error } = await supabase.from('vehicles').update({ archived_at: new Date().toISOString() }).eq('id', id);
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   return (

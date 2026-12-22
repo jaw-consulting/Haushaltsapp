@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { tr } from '@/i18n';
 
@@ -11,6 +11,7 @@ import { parseMoney } from '@/lib/projects';
 import { supabase, VEHICLE_TRIP_COLUMNS } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** M5: Fahrtenbuch, einfach: Datum, km, Zweck. */
 export default function TripScreen() {
@@ -51,14 +52,14 @@ export default function TripScreen() {
       : await supabase.from('vehicle_trips').insert(row);
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   async function remove() {
     if (!params.id) return;
     const { error } = await supabase.from('vehicle_trips').delete().eq('id', params.id);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   return (

@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { tr } from '@/i18n';
@@ -16,6 +16,7 @@ import { roomInfo, roomOf } from '@/lib/rooms';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** E-D: "Ich hab 10 Minuten": passende kleine Ämtli und ein Timer mit Fortschrittsbalken. */
 export default function QuickRound() {
@@ -132,7 +133,7 @@ function Round({ all, today }: { all: Task[]; today: string }) {
           }}
         />
       ) : null}
-      {endsAt && (allDone || over) ? <Button title={tr('Fertig')} onPress={() => router.back()} /> : null}
+      {endsAt && (allDone || over) ? <Button title={tr('Fertig')} onPress={() => goBack()} /> : null}
     </Screen>
   );
 }
