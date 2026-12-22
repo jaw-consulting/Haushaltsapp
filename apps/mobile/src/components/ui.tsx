@@ -95,18 +95,19 @@ export function TabScreen({
                 <ThemedText style={{ color: theme.accent, fontWeight: 700, fontSize: 17 }}>{tr('Startseite')}</ThemedText>
               </Pressable>
             )}
-            <View style={[styles.header, home ? null : { minHeight: 0 }]}>
-              <View style={{ flex: 1 }}>
-                {subtitle ? (
-                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 15 }}>
-                    {subtitle}
+            {/* Knöpfe rechts stehen neben der Unterzeile, damit der Titel die ganze Breite hat (grosse Schrift, kleine Handys) */}
+            <View style={[styles.header, home ? null : { minHeight: 0 }, { flexDirection: 'column', alignItems: 'stretch', gap: 2 }]}>
+              {subtitle || right ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+                  <ThemedText type="small" themeColor="textSecondary" style={{ fontSize: 15, flex: 1 }}>
+                    {subtitle ?? ''}
                   </ThemedText>
-                ) : null}
-                <ThemedText style={styles.title} accessibilityRole="header">
-                  {title}
-                </ThemedText>
-              </View>
-              {right}
+                  {right}
+                </View>
+              ) : null}
+              <ThemedText style={styles.title} accessibilityRole="header">
+                {title}
+              </ThemedText>
             </View>
             {children}
           </View>
@@ -332,20 +333,30 @@ export function ToggleRow({
       disabled={disabled}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
+      aria-checked={value}
       accessibilityLabel={label}
       style={styles.row}>
       <View style={{ flex: 1 }}>
         <ThemedText>{label}</ThemedText>
         {description ? <Hint>{description}</Hint> : null}
       </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        disabled={disabled}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
-      />
+      {Platform.OS === 'web' ? (
+        // Im Browser nur ein Bild des Schalters: ein echtes Eingabefeld in der Zeile wäre für Vorleseprogramme doppelt
+        <View
+          aria-hidden
+          style={[styles.webSwitch, { backgroundColor: value ? theme.accent : theme.backgroundSelected, opacity: disabled ? 0.5 : 1 }]}>
+          <View style={[styles.webKnob, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+        </View>
+      ) : (
+        <Switch
+          value={value}
+          onValueChange={onChange}
+          disabled={disabled}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
+        />
+      )}
     </Pressable>
   );
 }
@@ -374,6 +385,8 @@ export function HeaderButton({ title, onPress }: { title: string; onPress: () =>
 const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three, width: '100%', maxWidth: 720, alignSelf: 'center' },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', minHeight: 32, marginLeft: -4, marginBottom: -Spacing.two },
+  webSwitch: { width: 44, height: 26, borderRadius: 13, padding: 3, justifyContent: 'center' },
+  webKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' },
   tabContent: { gap: 14, width: '100%', maxWidth: 880, alignSelf: 'center', paddingTop: Spacing.three },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56, marginBottom: Spacing.two },
   title: { fontSize: 28, lineHeight: 34, fontWeight: 800, letterSpacing: -0.4 },
