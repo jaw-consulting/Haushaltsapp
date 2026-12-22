@@ -135,6 +135,7 @@ export function parseCommand(input: string): Command {
 export const FAQ_ROUTES: Record<string, string> = {
   Abwesenheit: '/absence',
   Aufteilung: '/shares',
+  Auto: '/savings?tab=auto',
   'Aus Vorlagen': '/setup',
   'App installieren': '/install',
   'Danke sagen': '/thanks',
@@ -142,6 +143,7 @@ export const FAQ_ROUTES: Record<string, string> = {
   Einladen: '/invite',
   'Erledigt eintragen': '/log-done',
   Export: '/export',
+  Fixkosten: '/kasse/recurring',
   'Haushalt Plus': '/plus',
   Haushaltskasse: '/savings',
   Kindermodus: '/kids',

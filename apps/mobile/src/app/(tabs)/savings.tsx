@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Segment } from '@/components/controls';
+import { Segment as SegmentControl } from '@/components/controls';
+import { AutoSection } from '@/components/auto-bits';
 import { KasseSection } from '@/components/kasse-bits';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
@@ -17,29 +18,51 @@ import { celebrationText, recentMilestones } from '@/lib/savings';
 import { supabase, GOAL_COLUMNS, type SavingsGoal, type SavingsMilestone, type SavingsSummary } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
-/** Auftrag 14: Bereich "Finanzen" mit Haushaltskasse (gratis) und Sparzielen (Plus). */
+type Area = 'kasse' | 'goals' | 'auto';
+
+/** Auftrag 14/21: Bereich "Finanzen" mit Haushaltskasse und Fixkosten (gratis), Sparzielen (Plus) und Auto. */
 export default function Finance() {
   const { withPlus } = usePlus();
+  const { household } = useHousehold();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
-  const [segment, setSegment] = useState<'kasse' | 'goals'>(tab === 'goals' ? 'goals' : 'kasse');
+  const money = !!household?.enabled_modules.includes('savings');
+  const car = !!household?.enabled_modules.includes('car');
+  const options: { key: Area; label: string }[] = [
+    ...(money
+      ? [
+          { key: 'kasse' as const, label: tr('Haushaltskasse') },
+          { key: 'goals' as const, label: tr('Sparziele') },
+        ]
+      : []),
+    ...(car ? [{ key: 'auto' as const, label: tr('Auto') }] : []),
+  ];
+  const fromTab = (t?: string): Area => (t === 'goals' || t === 'auto' ? t : 'kasse');
+  const [picked, setSegment] = useState<Area>(fromTab(tab));
+  // Kachel «Auto» auf Start öffnet denselben Bildschirm mit ?tab=auto, auch wenn er schon offen war
+  const [seenTab, setSeenTab] = useState(tab);
+  if (tab !== seenTab) {
+    setSeenTab(tab);
+    setSegment(fromTab(tab));
+  }
+  const segment: Area = options.some((o) => o.key === picked) ? picked : (options[0]?.key ?? 'kasse');
   // Plus-Knopf der Navigation legt hier ein neues Element an
   useFocusEffect(
     useCallback(() => {
-      setPlusHandler('/savings', segment === 'kasse' ? () => router.push('/kasse/expense') : withPlus(() => router.push('/savings/edit')));
+      setPlusHandler(
+        '/savings',
+        segment === 'kasse'
+          ? () => router.push('/kasse/expense')
+          : segment === 'auto'
+            ? null
+            : withPlus(() => router.push('/savings/edit')),
+      );
       return () => setPlusHandler('/savings', null);
     }, [withPlus, segment]),
   );
   return (
     <TabScreen title={tr('Finanzen')}>
-      <Segment
-        options={[
-          { key: 'kasse', label: tr('Haushaltskasse') },
-          { key: 'goals', label: tr('Sparziele') },
-        ]}
-        value={segment}
-        onChange={setSegment}
-      />
-      {segment === 'kasse' ? <KasseSection /> : <Goals />}
+      {options.length > 1 ? <SegmentControl options={options} value={segment} onChange={setSegment} /> : null}
+      {segment === 'kasse' ? <KasseSection /> : segment === 'auto' ? <AutoSection /> : <Goals />}
       <View style={{ height: Spacing.four }} />
     </TabScreen>
   );

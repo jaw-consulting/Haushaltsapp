@@ -3,14 +3,15 @@ import { tr } from '../i18n';
 export const PLUS_PRICE = { monthly: tr('CHF 2.90 pro Monat'), yearly: tr('CHF 29 pro Jahr') };
 
 /** Belegscan liest auf dem Gerät (Apple Vision / ML Kit) und fehlt im Browser: dort nicht bewerben. */
-export const SCAN_FEATURE = tr('Belegscan, Daueraufträge und PDF in der Haushaltskasse');
-export const SCAN_FEATURE_WEB = tr('Daueraufträge und PDF in der Haushaltskasse');
+export const SCAN_FEATURE = tr('Belegscan und PDF in der Haushaltskasse');
+export const SCAN_FEATURE_WEB = tr('PDF-Export der Haushaltskasse');
 
 export const PLUS_FEATURES = [
   tr('Bau & Umbau mit Kosten und Handwerkern'),
   tr('Sparziele'),
   tr('Belege und Fotos'),
   SCAN_FEATURE,
+  tr('Export der Autokosten für Steuern und Spesen'),
   tr('Mehrere Einkaufslisten'),
 ];
 

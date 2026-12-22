@@ -183,6 +183,17 @@ export default function Start() {
           } as TileProps,
         ]
       : []),
+    ...(has('car')
+      ? [
+          {
+            icon: 'catCar',
+            tint: 'vehicle',
+            title: tr('Auto'),
+            caption: tr('Kosten, Laden, Fahrten'),
+            onPress: () => router.navigate('/savings?tab=auto'),
+          } as TileProps,
+        ]
+      : []),
     {
       icon: 'hammer',
       tint: 'vehicle',

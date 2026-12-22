@@ -50,6 +50,7 @@ function seed() {
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
     shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], savings_goals: [], profiles: [],
     team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [],
+    vehicles: [], vehicle_costs: [], vehicle_trips: [],
     support_faq: require('./faq.json'),
     feedback: [],
     rpcCalls: [],
@@ -256,6 +257,20 @@ function makeHandler(db) {
         }));
       }
       if (fn === 'run_recurring') return json(200, []);
+      if (fn === 'save_vehicle_cost') {
+        const v = db.vehicles.find((x) => x.id === body.p_vehicle_id);
+        const id = body.p_id || 'vc' + Date.now();
+        const old = db.vehicle_costs.find((x) => x.id === id);
+        const row = { id, household_id: v.household_id, vehicle_id: v.id, kind: body.p_kind, amount: body.p_amount, spent_on: body.p_spent_on || day(0), odometer: body.p_odometer ?? null, kwh: body.p_kwh ?? null, liters: body.p_liters ?? null, charge_place: body.p_charge_place ?? null, business: !!body.p_business, note: body.p_note ?? null, receipt_path: body.p_receipt_path ?? old?.receipt_path ?? null, paid_by: body.p_paid_by ?? null, household_expense_id: old?.household_expense_id ?? null, created_at: now() };
+        if (v.share_to_kasse) {
+          const eid = row.household_expense_id || 'he-auto' + Date.now();
+          db.household_expenses = db.household_expenses.filter((e) => e.id !== eid);
+          db.household_expenses.push({ id: eid, household_id: v.household_id, title: body.p_kasse_title, category: 'mobility', amount: body.p_amount, spent_on: row.spent_on, paid_by: row.paid_by, split_mode: 'equal', shop: null, receipt_path: null, recurring_id: null, project_expense_id: null, created_at: now() });
+          row.household_expense_id = eid;
+        }
+        db.vehicle_costs = db.vehicle_costs.filter((x) => x.id !== id).concat([row]);
+        return json(200, id);
+      }
       if (fn === 'plan_task') {
         const task = db.tasks.find((x) => x.id === body.p_task_id);
         if (body.p_later) { const d = new Date(task.due_on > day(0) ? task.due_on : day(0)); d.setDate(d.getDate() + 7); task.due_on = iso(d); }

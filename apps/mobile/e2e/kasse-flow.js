@@ -46,7 +46,7 @@ const APP = 'http://127.0.0.1:8081';
   await page.goto(APP + '/kasse/expense'); await page.waitForTimeout(2000);
   await page.getByLabel('Betrag in CHF').fill('60');
   await page.getByLabel('Wofür?').fill('Strom');
-  await V('⚡ Strom & Internet').click();
+  await V('⚡ Energie').click();
   await page.getByRole('button', { name: 'Ben', exact: true }).first().click();
   await V('In Prozent').click();
   await page.getByLabel('Anna in %').fill('70');
@@ -67,7 +67,7 @@ const APP = 'http://127.0.0.1:8081';
   // K5: Monatsabschluss
   await V('Monatsabschluss').click(); await page.waitForTimeout(2000);
   ok(await V('Ben gleicht CHF 3.00 an Anna aus').isVisible(), 'Ausgleichsvorschlag mit einer Zahlung');
-  ok(await V('🛒 Lebensmittel').isVisible() && await V('⚡ Strom & Internet').isVisible(), 'Ausgaben nach Kategorie');
+  ok(await V('🛒 Lebensmittel').isVisible() && await V('⚡ Energie').isVisible(), 'Ausgaben nach Kategorie');
   await page.screenshot({ path: '/tmp/kasse-monat.png' });
   await page.getByRole('button', { name: 'Erledigt' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok(db.settlements.length === 1 && db.settlements[0].from_member === 'm-ben' && db.settlements[0].amount === 3, 'Ausgleich als erledigt markiert');
