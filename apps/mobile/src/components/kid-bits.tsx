@@ -5,7 +5,7 @@ import { tr } from '@/i18n';
 import { ThemedText } from '@/components/themed-text';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
-import { avatarOf, CLAIM_COLUMNS, KID_COLUMNS, REWARD_COLUMNS, type Kid, type KidClaim, type KidReward, type KidStars } from '@/lib/kids';
+import { avatarOf, CLAIM_COLUMNS, KID_COLUMNS, REWARD_COLUMNS, type Kid, type KidClaim, type KidReward, type KidStars, type SolvedRiddle } from '@/lib/kids';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
@@ -19,6 +19,7 @@ export function useKids() {
   );
   const rewards = useLive<KidReward>('kid_rewards', REWARD_COLUMNS, (q) => q.is('archived_at', null).order('stars'));
   const redemptions = useLive<{ id: string }>('reward_redemptions', 'id', (q) => q.order('redeemed_at', { ascending: false }).limit(50));
+  const riddles = useLive<SolvedRiddle>('reward_riddles', 'reward_id, member_id');
   const [stars, setStars] = useState<KidStars[]>([]);
   const key = `${claims.rows.map((c) => c.id + (c.confirmed_at ?? '') + (c.rejected_at ?? '')).join()}|${redemptions.rows.length}`;
   const [tick, setTick] = useState(0);
@@ -38,11 +39,13 @@ export function useKids() {
     claims: claims.rows,
     rewards: rewards.rows,
     stars,
+    solved: riddles.rows,
     reload: () => {
       members.reload();
       claims.reload();
       rewards.reload();
       redemptions.reload();
+      riddles.reload();
       setTick((t) => t + 1);
     },
   };

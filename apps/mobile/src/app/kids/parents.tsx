@@ -14,8 +14,11 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
+import { KID_CHORES, type KidChore } from '@/lib/kid-chores';
 import { AVATARS, balance, openClaims, REWARD_IDEAS, rewardsFor } from '@/lib/kids';
+import { AGE_BANDS, type AgeBand } from '@/lib/riddles';
 import { supabase } from '@/lib/supabase';
+import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /** H6 für Eltern: Meldungen bestätigen, Belohnungen festlegen und einlösen, Bild des Kindes wählen. */
@@ -34,7 +37,9 @@ export default function KidsParents() {
 function KidsParentsInner() {
   const theme = useTheme();
   const { household } = useHousehold();
-  const { kids, claims, rewards, stars, reload } = useKids();
+  const { kids, claims, rewards, stars, solved, reload } = useKids();
+  const chores = useLive<{ id: string; title: string; assignee_id: string | null }>('tasks', 'id, title, assignee_id', (q) => q.is('done_at', null).is('archived_at', null));
+  const [choreKid, setChoreKid] = useState<string | null>(null);
   const titles = useLive<{ id: string; title: string }>(
     'tasks',
     'id, title',
@@ -97,6 +102,33 @@ function KidsParentsInner() {
     reload();
   }
 
+  async function setAge(kidId: string, band: AgeBand) {
+    const { error: e } = await supabase.rpc('set_kid_age', { p_member_id: kidId, p_band: band });
+    setMessage(e ? friendlyError(e) : tr('Alter gespeichert'));
+    reload();
+  }
+
+  const forChores = kids.find((k) => k.id === choreKid) ?? kids[0];
+  const missing = KID_CHORES.filter((c) => !chores.rows.some((t) => t.assignee_id === forChores?.id && t.title === c.title));
+
+  async function addChore(c: KidChore) {
+    if (!forChores) return;
+    const { error: e } = await supabase.from('tasks').insert({
+      household_id: household!.id,
+      title: c.title,
+      category: c.category,
+      effort: c.effort,
+      assignment: 'person',
+      assignee_id: forChores.id,
+      rotation_ids: [],
+      repeat_unit: 'day',
+      repeat_every: 1,
+      due_on: isoDate(new Date()),
+    });
+    setMessage(e ? friendlyError(e) : tr('«{0}» für {1}, jeden Tag', c.title, forChores.display_name));
+    chores.reload();
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ title: tr('Für Eltern') }} />
@@ -119,7 +151,7 @@ function KidsParentsInner() {
         <SectionTitle>{tr('Sterne und Belohnungen')}</SectionTitle>
         {kids.map((k) => {
           const { have } = balance(stars, k.id);
-          const goals = rewardsFor(rewards, k.id, have);
+          const goals = rewardsFor(rewards, k.id, have, solved);
           return (
             <Card key={k.id}>
               <View style={styles.kidHead}>
@@ -148,17 +180,36 @@ function KidsParentsInner() {
                   ))}
                 </View>
               ) : null}
-              {goals.map(({ reward, ready }) => (
+              <Hint>{tr('Alter in Jahren, für passende Rätsel')}</Hint>
+              <Chips options={AGE_BANDS} value={k.age_band} onChange={(b) => setAge(k.id, b)} />
+              {goals.map(({ reward, ready, solved: riddleDone }) => (
                 <View key={reward.id} style={styles.rewardRow}>
                   <ThemedText style={{ flex: 1 }}>{`${reward.emoji ?? '🎁'} ${reward.title} · ${reward.stars} ⭐`}</ThemedText>
-                  {ready ? <Button title={tr('Einlösen')} variant="secondary" onPress={() => redeem(reward.id, k.id)} /> : null}
+                  {ready && riddleDone ? <Button title={tr('Einlösen')} variant="secondary" onPress={() => redeem(reward.id, k.id)} /> : null}
+                  {ready && !riddleDone ? <Hint>{tr('🧩 Rätsel offen')}</Hint> : null}
                 </View>
               ))}
             </Card>
           );
         })}
 
+        {forChores && missing.length > 0 ? (
+          <>
+            <SectionTitle>{tr('Ämtli für Kinder')}</SectionTitle>
+            <Hint>{tr('Antippen fügt das Ämtli hinzu, jeden Tag ab heute.')}</Hint>
+            {kids.length > 1 ? (
+              <Chips options={kids.map((k) => ({ key: k.id, label: k.display_name }))} value={forChores.id} onChange={setChoreKid} />
+            ) : null}
+            <Chips
+              options={missing.map((c) => ({ key: c.title, label: `+ ${c.title}` }))}
+              value={null}
+              onChange={(t) => addChore(KID_CHORES.find((c) => c.title === t)!)}
+            />
+          </>
+        ) : null}
+
         <SectionTitle>{tr('Neue Belohnung')}</SectionTitle>
+        <Hint>{tr('Hat ein Kind genug Sterne, löst es im Kindermodus ein Rätsel. Danach kannst du die Belohnung einlösen.')}</Hint>
         {rewards.length === 0 ? (
           <Chips
             options={REWARD_IDEAS.map((r) => ({ key: r.title, label: `${r.emoji} ${r.title} (${r.stars})` }))}

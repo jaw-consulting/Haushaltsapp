@@ -60,7 +60,7 @@ export default function KidsHome() {
         <ListRow
           icon="check"
           title={tr('Bestätigen und Belohnungen')}
-          hint={waiting > 0 ? `${waiting} ${waiting === 1 ? tr('Meldung wartet') : tr('Meldungen warten')}` : tr('Sterne, Belohnungen, Bilder')}
+          hint={waiting > 0 ? `${waiting} ${waiting === 1 ? tr('Meldung wartet') : tr('Meldungen warten')}` : tr('Ämtli, Alter, Belohnungen')}
           onPress={() => router.push('/kids/parents')}
         />
       </ListGroup>

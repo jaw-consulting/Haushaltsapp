@@ -1,10 +1,11 @@
 /** Auftrag 12 H6: Kinder-Modus (ohne eigenes Konto, Sterne, Eltern bestätigen). Reine Logik, testbar. */
 import { PETS } from './pets';
+import type { AgeBand } from './riddles';
 import type { Task } from './supabase';
 import { tr } from '../i18n';
 
-export type Kid = { id: string; display_name: string; user_id: string | null; avatar: string | null };
-export const KID_COLUMNS = 'id, display_name, user_id, avatar';
+export type Kid = { id: string; display_name: string; user_id: string | null; avatar: string | null; age_band: AgeBand | null };
+export const KID_COLUMNS = 'id, display_name, user_id, avatar, age_band';
 
 export type KidClaim = {
   id: string;
@@ -26,6 +27,9 @@ export type KidReward = {
   archived_at: string | null;
 };
 export const REWARD_COLUMNS = 'id, member_id, title, emoji, stars, archived_at';
+
+/** spec 25: Zeile vorhanden = Rätsel gelöst, Belohnung noch nicht eingelöst. */
+export type SolvedRiddle = { reward_id: string; member_id: string };
 
 export type KidStars = { member_id: string; earned: number; spent: number; pending: number };
 
@@ -60,11 +64,17 @@ export function balance(stars: KidStars[], kidId: string): { have: number; pendi
 }
 
 /** Belohnungen für ein Kind (eigene und für alle), günstigste zuerst, mit Fortschritt 0..1. */
-export function rewardsFor(rewards: KidReward[], kidId: string, have: number): { reward: KidReward; progress: number; ready: boolean }[] {
+export function rewardsFor(
+  rewards: KidReward[],
+  kidId: string,
+  have: number,
+  solved: SolvedRiddle[] = [],
+): { reward: KidReward; progress: number; ready: boolean; solved: boolean }[] {
+  const done = new Set(solved.filter((x) => x.member_id === kidId).map((x) => x.reward_id));
   return rewards
     .filter((r) => !r.archived_at && (r.member_id === null || r.member_id === kidId))
     .sort((a, b) => a.stars - b.stars)
-    .map((reward) => ({ reward, progress: Math.min(1, have / reward.stars), ready: have >= reward.stars }));
+    .map((reward) => ({ reward, progress: Math.min(1, have / reward.stars), ready: have >= reward.stars, solved: done.has(reward.id) }));
 }
 
 export function openClaims(claims: KidClaim[]): KidClaim[] {

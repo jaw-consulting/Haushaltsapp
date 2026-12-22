@@ -11,7 +11,7 @@ function seed() {
   const members = [
     { id: 'm-anna', household_id: HH, user_id: A.id, display_name: 'Anna', role: 'admin', share_weight: 1, created_at: '2026-12-01T00:00:00Z' },
     { id: 'm-ben', household_id: HH, user_id: B.id, display_name: 'Ben', role: 'member', share_weight: 1, created_at: '2026-12-02T00:00:00Z' },
-    { id: 'm-lia', household_id: HH, user_id: null, display_name: 'Lia', role: 'member', share_weight: 0, avatar: '🦊', created_at: '2026-12-03T00:00:00Z' },
+    { id: 'm-lia', household_id: HH, user_id: null, display_name: 'Lia', role: 'member', share_weight: 0, avatar: '🦊', age_band: '6-8', created_at: '2026-12-03T00:00:00Z' },
   ];
   const t = (id, title, category, assignee, due, unit = 'week', every = 1, effort = 's') => ({
     id, household_id: HH, module: 'chores', project_id: null, title, category, effort, assignment: assignee ? 'person' : 'open',
@@ -48,7 +48,7 @@ function seed() {
     ],
     thanks: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
-    shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], savings_goals: [], profiles: [],
+    shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], reward_riddles: [], savings_goals: [], profiles: [],
     team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [],
     vehicles: [], vehicle_costs: [], vehicle_trips: [],
     support_faq: require('./faq.json'),
@@ -218,8 +218,11 @@ function makeHandler(db) {
       if (fn === 'redeem_reward') {
         const r = db.kid_rewards.find((x) => x.id === body.p_reward_id);
         db.reward_redemptions.push({ id: 'rr' + Date.now(), household_id: r.household_id, reward_id: r.id, member_id: body.p_member_id, title: r.title, stars: r.stars, redeemed_at: now() });
+        db.reward_riddles = db.reward_riddles.filter((x) => !(x.reward_id === r.id && x.member_id === body.p_member_id));
         return json(200, 'rr');
       }
+      if (fn === 'solve_reward_riddle') { db.reward_riddles.push({ household_id: db.households[0].id, reward_id: body.p_reward_id, member_id: body.p_member_id }); return json(200, null); }
+      if (fn === 'set_kid_age') { db.members.find((m) => m.id === body.p_member_id).age_band = body.p_band; return json(200, null); }
       if (fn === 'set_member_avatar') { db.members.find((m) => m.id === body.p_member_id).avatar = body.p_avatar; return json(200, null); }
       if (fn === 'materials_to_shopping') {
         let n = 0;
