@@ -138,10 +138,13 @@ export default function ThanksScreen() {
                     onPress={() => setTo(m.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
+                    aria-checked={on}
                     accessibilityLabel={m.user_id ? m.display_name : tr('{0}, Kind', m.display_name)}
-                    style={({ pressed }) => [styles.person, { opacity: pressed ? 0.7 : on || !to ? 1 : 0.55 }]}
+                    style={({ pressed }) => [styles.person, { opacity: pressed ? 0.7 : 1 }]}
                   >
-                    <Avatar name={m.display_name} color={colorOf(m.id)} size={60} ring={on ? theme.accent : undefined} />
+                    <View style={{ opacity: on || !to ? 1 : 0.45 }}>
+                      <Avatar name={m.display_name} color={colorOf(m.id)} size={60} ring={on ? theme.accent : undefined} />
+                    </View>
                     <ThemedText type="smallBold" numberOfLines={1}>
                       {m.user_id ? m.display_name : `${m.display_name} ⭐`}
                     </ThemedText>
