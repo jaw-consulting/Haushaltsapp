@@ -11,6 +11,8 @@ const BY_WORD: [RegExp, string][] = [
   [/lesen|buch|bücher|lire|read/i, '📚'],
   [/schulsack|schulthek|rucksack|cartable|backpack/i, '🎒'],
   [/znünibox|znüni|lunchbox/i, '🥪'],
+  [/haustier|animal|\bfeed (the|your) pet/i, '🐹'],
+  [/\bzimmer aufr|ranger (la|ta|sa) chambre|tidy (your|the) room/i, '🧸'],
   [/tisch|\btable/i, '🍽️'],
   [/katzenklo|litière|litter/i, '🐈'],
   [/katze|chat\b|\bcat\b/i, '🐈'],

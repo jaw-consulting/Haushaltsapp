@@ -4,9 +4,11 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
+import { SceneFilm } from '@/components/chore-scene';
 import { FamilyGoal } from '@/components/family-goal';
 import { StarCount, useKids } from '@/components/kid-bits';
 import { KidOverlay, type Overlay } from '@/components/kid-overlay';
+import { AgePicker } from '@/components/kid-riddle';
 import { ParentGate } from '@/components/parent-gate';
 import { ACT_MS, Burst, LivePet, StillPet, type PetAction } from '@/components/pet';
 import { PetPicker } from '@/components/pet-picker';
@@ -17,12 +19,12 @@ import { areaColor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
-import { chorePicture } from '@/lib/chore-picture';
+import { sceneFor } from '@/lib/chore-scene';
 import { friendlyError } from '@/lib/errors';
 import { playSound, preloadSounds, speak, stopAudio } from '@/lib/kid-audio';
 import { lockToKid, unlockKid } from '@/lib/kid-lock';
 import { setSoundOn, soundOn } from '@/lib/kid-sound-pref';
-import { balance, kidTasks, rewardsFor, starsFor, type Kid } from '@/lib/kids';
+import { balance, kidTasks, rewardsFor, starsFor, type Kid, type KidReward } from '@/lib/kids';
 import {
   celebration,
   nextWear,
@@ -37,6 +39,7 @@ import {
   type Pet,
   type WearKey,
 } from '@/lib/pets';
+import type { AgeBand } from '@/lib/riddles';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
@@ -62,9 +65,10 @@ export default function KidView() {
 function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) {
   const theme = useTheme();
   const wide = useWide();
-  const { claims, rewards, stars, reload } = data;
+  const { claims, rewards, stars, solved, reload } = data;
   const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', kid.id).is('done_at', null).is('archived_at', null), [kid.id]);
   const [picked, setPicked] = useState<Pet | null>(null); // gerade gewählt, Datenbank zieht nach
+  const [age, setAge] = useState<AgeBand | null>(null); // gerade gewählt
   const [picking, setPicking] = useState(false);
   const [choice, setChoice] = useState(() => wearChoice(kid.id));
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -74,15 +78,17 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
   const [sound, setSound] = useState(() => soundOn());
 
   const pet = picked ?? petOf(kid.avatar);
+  const band = age ?? kid.age_band;
   const list = kidTasks(tasks.rows, kid.id, isoDate(new Date()), claims);
   const { have, pending } = balance(stars, kid.id);
   const mine = stars.find((s) => s.member_id === kid.id);
   const earned = mine ? Number(mine.earned) : null;
+  const goals = rewardsFor(rewards, kid.id, have, solved);
   const wear = wornItem(earned ?? 0, choice);
   const scale = petScale(earned ?? 0);
 
   // T3: Haben die Eltern seit dem letzten Mal bestätigt? Dann regnet es Sterne.
-  const canParty = !!pet && !picking && !overlay && !gate;
+  const canParty = !!pet && !!band && !picking && !overlay && !gate;
   useEffect(() => {
     if (earned === null || !canParty) return;
     const fest = celebration(seenStars(kid.id), earned);
@@ -123,11 +129,38 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
     reload();
   }
 
+  async function pickAge(b: AgeBand) {
+    setError(null);
+    const { error: e } = await supabase.rpc('set_kid_age', { p_member_id: kid.id, p_band: b });
+    if (e) return setError(friendlyError(e));
+    setAge(b);
+    reload();
+  }
+
+  function openRiddle(r: KidReward) {
+    setError(null);
+    playSound('pop');
+    setOverlay({ riddle: { rewardId: r.id, title: r.title, emoji: r.emoji ?? '🎁' } });
+  }
+
+  async function riddleSolved() {
+    if (busy || !overlay || !('riddle' in overlay)) return;
+    const r = overlay.riddle;
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.rpc('solve_reward_riddle', { p_reward_id: r.rewardId, p_member_id: kid.id });
+    setBusy(false);
+    if (e) return setError(friendlyError(e));
+    tick();
+    setOverlay({ party: { kind: 'reward', title: r.title, emoji: r.emoji } });
+    reload();
+  }
+
   function ask(t: Task) {
     setError(null);
     playSound('pop');
     speak(`${t.title}. ${tr('Schon fertig?')}`);
-    setOverlay({ ask: { id: t.id, title: t.title, picture: chorePicture(t), stars: starsFor(t.effort) } });
+    setOverlay({ ask: { id: t.id, title: t.title, scene: sceneFor(t), stars: starsFor(t.effort) } });
   }
 
   async function claim() {
@@ -186,9 +219,11 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
             <ThemedText style={{ fontSize: 24, lineHeight: 32 }}>{sound ? '🔊' : '🔇'}</ThemedText>
           </Pressable>
         </View>
-        {error && !overlay && !picking && pet ? <Hint>{error}</Hint> : null}
+        {error && !overlay && !picking && pet && band ? <Hint>{error}</Hint> : null}
 
-        {!pet || picking ? (
+        {!band ? (
+          <AgePicker name={kid.display_name} error={error} onPick={pickAge} />
+        ) : !pet || picking ? (
           <PetPicker current={pet} error={error} onPick={pick} onCancel={pet ? () => setPicking(false) : undefined} />
         ) : (
           <View style={wide ? styles.columns : { gap: Spacing.four }}>
@@ -197,9 +232,10 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
               <Growth earned={earned ?? 0} />
             </View>
             <View style={[{ gap: Spacing.four }, wide ? { flex: 1 } : null]}>
-              <Chores list={list} pending={pending} onAsk={ask} />
+              <Prizes goals={goals} onRiddle={openRiddle} />
+              <Chores list={list} pending={pending} playing={!overlay && !gate} onAsk={ask} />
               <FamilyGoal kids={data.kids} />
-              <Goals goals={rewardsFor(rewards, kid.id, have)} have={have} />
+              <Goals goals={goals.filter((g) => !g.ready)} have={have} />
               <Hearts kidId={kid.id} onHeart={heart} />
               <Wardrobe pet={pet} wear={wear} earned={earned ?? 0} onPutOn={putOn} onChangePet={() => setPicking(true)} />
             </View>
@@ -220,8 +256,8 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
           </Pressable>
         )}
       </ScrollView>
-      {pet ? (
-        <KidOverlay overlay={overlay} pet={pet} wear={wear} scale={scale} busy={busy} error={error} onDone={claim} onClose={() => setOverlay(null)} />
+      {pet && band ? (
+        <KidOverlay overlay={overlay} kidId={kid.id} band={band} pet={pet} wear={wear} scale={scale} busy={busy} error={error} onDone={claim} onSolved={riddleSolved} onClose={() => setOverlay(null)} />
       ) : null}
     </SafeAreaView>
   );
@@ -281,7 +317,45 @@ function Growth({ earned }: { earned: number }) {
   );
 }
 
-function Chores({ list, pending, onAsk }: { list: ReturnType<typeof kidTasks>; pending: number; onAsk: (t: Task) => void }) {
+/** spec 25: Genug Sterne gesammelt? Erst das Rätsel macht die Belohnung fest, danach geben sie die Eltern. */
+function Prizes({ goals, onRiddle }: { goals: ReturnType<typeof rewardsFor>; onRiddle: (r: KidReward) => void }) {
+  const theme = useTheme();
+  const ready = goals.filter((g) => g.ready);
+  if (ready.length === 0) return null;
+  return (
+    <View style={{ gap: Spacing.two }}>
+      {ready.map(({ reward, solved }) => {
+        const name = `${reward.emoji ?? '🎁'} ${reward.title}`;
+        if (solved)
+          return (
+            <View key={reward.id} style={[styles.prize, { backgroundColor: theme.accentSoft }]}>
+              <ThemedText style={styles.prizeIcon}>🎟️</ThemedText>
+              <View style={{ flex: 1 }}>
+                <ThemedText type="subtitle">{name}</ThemedText>
+                <ThemedText>{tr('Geschafft! Zeig es deinen Eltern.')}</ThemedText>
+              </View>
+            </View>
+          );
+        return (
+          <Pressable
+            key={reward.id}
+            onPress={() => onRiddle(reward)}
+            accessibilityRole="button"
+            accessibilityLabel={tr('Rätsel lösen für {0}', reward.title)}
+            style={({ pressed }) => [styles.prize, { backgroundColor: theme.joySoft, borderColor: theme.joy, borderWidth: 2, transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+            <ThemedText style={styles.prizeIcon}>🧩</ThemedText>
+            <View style={{ flex: 1 }}>
+              <ThemedText type="subtitle">{name}</ThemedText>
+              <ThemedText>{tr('Löse das Rätsel und hol es dir!')}</ThemedText>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Chores({ list, pending, playing, onAsk }: { list: ReturnType<typeof kidTasks>; pending: number; playing: boolean; onAsk: (t: Task) => void }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   return (
@@ -306,7 +380,7 @@ function Chores({ list, pending, onAsk }: { list: ReturnType<typeof kidTasks>; p
               styles.card,
               { backgroundColor: claimed ? theme.backgroundElement : areaColor(task.category, dark).bg, transform: [{ scale: pressed ? 0.97 : 1 }] },
             ]}>
-            <ThemedText style={styles.emoji}>{claimed ? '✅' : chorePicture(task)}</ThemedText>
+            {claimed ? <ThemedText style={styles.emoji}>✅</ThemedText> : <SceneFilm scene={sceneFor(task)} playing={playing} />}
             <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
               {task.title}
             </ThemedText>
@@ -327,13 +401,13 @@ function Goals({ goals, have }: { goals: ReturnType<typeof rewardsFor>; have: nu
   return (
     <View style={{ gap: Spacing.two }}>
       <ThemedText type="smallBold">{tr('Dafür sammelst du')}</ThemedText>
-      {goals.map(({ reward, progress, ready }) => (
+      {goals.map(({ reward, progress }) => (
         <View key={reward.id} style={styles.goal}>
           <ThemedText style={{ fontSize: 28, lineHeight: 36 }}>{reward.emoji ?? '🎁'}</ThemedText>
           <View style={{ flex: 1, gap: 4 }}>
-            <ThemedText>{`${reward.title}${ready ? tr(' – geschafft!') : ''}`}</ThemedText>
+            <ThemedText>{reward.title}</ThemedText>
             <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
-              <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: ready ? theme.accent : theme.joy }]} />
+              <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: theme.joy }]} />
             </View>
           </View>
           <ThemedText type="smallBold">{`${Math.min(have, reward.stars)}/${reward.stars} ⭐`}</ThemedText>
@@ -441,6 +515,8 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.two,
   },
+  prize: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.hero, padding: Spacing.three, minHeight: 88 },
+  prizeIcon: { fontSize: 44, lineHeight: 56 },
   emoji: { fontSize: 56, lineHeight: 68 },
   goal: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   track: { height: 12, borderRadius: Radius.full, overflow: 'hidden' },

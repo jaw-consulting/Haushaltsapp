@@ -31,7 +31,7 @@ export default function Settings() {
   const [profile, setProfile] = useState<Profile>(DEFAULT);
   const [push, setPush] = useState<PushResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { household, isAdmin } = useHousehold();
+  const { household, members, isAdmin } = useHousehold();
   const plus = usePlus();
   const themePref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
   const active = MODULES.filter((m) => household?.enabled_modules.includes(m.key));
@@ -64,6 +64,9 @@ export default function Settings() {
     <Screen>
       <ListGroup title={tr('Haushalt')}>
         <ListRow icon="users" tint="laundry" title={tr('Mitglieder')} hint={tr('Einladen, Rollen, Kinder')} onPress={() => router.push('/members')} />
+        {members.some((m) => !m.user_id) ? (
+          <ListRow icon="star" tint="children" title={tr('Kinder')} hint={tr('Alter für die Rätsel, Ämtli, Belohnungen')} onPress={() => router.push('/kids/parents')} />
+        ) : null}
         <ListRow icon="chart" tint="cleaning" title={tr('Statistik')} hint={tr('Wer macht wie viel')} onPress={() => router.push('/stats')} />
         <ListRow icon="help" tint="other" title={tr('Hilfe & Support')} hint={tr('Fragen, Tutorial, Feedback')} onPress={() => router.push('/support')} />
         <ListRow icon="plane" tint="vehicle" title={tr('Abwesenheit')} hint={tr('Ferien, Geschäftsreise')} onPress={() => router.push('/absence')} />
