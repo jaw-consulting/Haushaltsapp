@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
@@ -14,6 +14,7 @@ import { searchLibrary, type LibraryTemplate } from '@/lib/library';
 import { supabase } from '@/lib/supabase';
 import { CATEGORY_META, type Category, type Effort } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** Schnellwahl, bevor man tippt: kleine Dinge, die sonst niemand sieht. */
 const QUICK = [tr('Bett gemacht'), tr('Znüni vorbereitet'), tr('Geschirr abgewaschen'), tr('Kinder ins Bett gebracht'), tr('Einkauf erledigt')];
@@ -66,7 +67,7 @@ export default function ThanksScreen() {
       message: kid ? tr('Stern für {0} verschenkt', person.display_name) : tr('Danke an {0} gesendet', person.display_name),
       id: kid ? undefined : (data as string),
     });
-    if (bonus) setTimeout(() => router.back(), 1800);
+    if (bonus) setTimeout(() => goBack(), 1800);
     return true;
   }
 
@@ -86,10 +87,10 @@ export default function ThanksScreen() {
     if (!bonus && person && typed()) {
       const ok = await sendTyped();
       if (!ok) return;
-      setTimeout(() => router.back(), 900);
+      setTimeout(() => goBack(), 900);
       return;
     }
-    router.back();
+    goBack();
   }
 
   async function undo() {

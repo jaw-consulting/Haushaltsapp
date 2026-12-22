@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { tr } from '@/i18n';
 
@@ -9,6 +9,7 @@ import { parseMoney } from '@/lib/projects';
 import { supabase, GOAL_COLUMNS, type SavingsGoal } from '@/lib/supabase';
 import { addDays, dueLabel, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 export default function EditGoal() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -45,7 +46,7 @@ export default function EditGoal() {
     const { error } = id ? await supabase.from('savings_goals').update(row).eq('id', id) : await supabase.from('savings_goals').insert(row);
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   const presets = [addDays(today, 90), addDays(today, 182), addDays(today, 365)];

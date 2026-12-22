@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -27,6 +27,7 @@ import {
   type RepeatUnit,
 } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** Auftrag 19 V3: die Häufigkeiten, die man ohne Nachdenken wählt; "Eigene" für alles andere. */
 type Freq = 'none' | 'day' | 'week' | 'week2' | 'month' | 'year' | 'custom';
@@ -197,7 +198,7 @@ export default function EditTask() {
       : await supabase.from('tasks').insert(row);
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   const rotate = who.length > 1 && (inTurn ?? household?.household_type === 'shared');

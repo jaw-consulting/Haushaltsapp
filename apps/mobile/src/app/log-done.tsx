@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
@@ -14,6 +13,7 @@ import { LIBRARY, searchLibrary, type LibraryTemplate } from '@/lib/library';
 import { supabase } from '@/lib/supabase';
 import { CATEGORY_META, EFFORTS, type Category, type Effort } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** Häufige ungeplante Dinge als Schnellwahl, bevor man tippt. */
 const QUICK = [
@@ -122,7 +122,7 @@ export default function LogDone() {
           <ListGroup title={tr('Oft gebraucht')}>{quick.map(row)}</ListGroup>
         )}
 
-        <Button title={tr('Fertig')} variant="secondary" onPress={() => router.back()} />
+        <Button title={tr('Fertig')} variant="secondary" onPress={() => goBack()} />
       </Screen>
       <Toast message={toast?.message ?? null} action={toast?.completionId ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
     </View>

@@ -60,6 +60,7 @@ import {
 import { isoDate } from '@/lib/tasks';
 import { pickFile, pickImage, takePhoto, uploadProjectFile, type PickedFile } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 type PhaseTask = Task & { phase_id: string | null };
 
@@ -165,7 +166,7 @@ export default function ProjectDetail() {
           const paths = attachments.rows.map((a) => a.storage_path);
           if (paths.length) await supabase.storage.from('attachments').remove(paths);
           await supabase.from('projects').delete().eq('id', p.id);
-          router.back();
+          goBack();
         },);
   }
 

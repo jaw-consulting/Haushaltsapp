@@ -1,5 +1,5 @@
 import { XP_PER_POINT } from '@/lib/xp';
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { tr } from '@/i18n';
 
@@ -10,6 +10,7 @@ import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { REWARD_IDEAS } from '@/lib/team';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** E-B: gemeinsames Wochenziel und Belohnung festlegen. */
 export default function TeamScreen() {
@@ -36,7 +37,7 @@ function TeamForm({ goal, suggested }: { goal: TeamGoal | null; suggested: numbe
       .upsert({ household_id: household.id, weekly_points: Math.max(1, Math.round(n / XP_PER_POINT)), reward: reward.trim() || null }, { onConflict: 'household_id' });
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    router.back();
+    goBack();
   }
 
   return (

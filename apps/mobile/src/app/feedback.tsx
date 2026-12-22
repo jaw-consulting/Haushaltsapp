@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { tr } from '@/i18n';
@@ -10,6 +9,7 @@ import { fileExtension } from '@/lib/projects';
 import { supabase } from '@/lib/supabase';
 import { pickImage, type PickedFile } from '@/lib/upload';
 import { useAuth } from '@/providers/auth';
+import { goBack } from '@/lib/nav';
 
 /** Feedback-Knopf (spec 9): Text, optional ein Screenshot. Landet beim Team. */
 export default function Feedback() {
@@ -47,7 +47,7 @@ export default function Feedback() {
       <Screen>
         <Title>{tr('Danke!')}</Title>
         <Hint>{tr('Dein Feedback ist bei uns angekommen. Wir lesen alles.')}</Hint>
-        <Button title={tr('Schliessen')} onPress={() => router.back()} />
+        <Button title={tr('Schliessen')} onPress={() => goBack()} />
       </Screen>
     );
   }

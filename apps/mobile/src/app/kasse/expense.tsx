@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, View } from 'react-native';
 import { tr } from '@/i18n';
@@ -19,6 +19,7 @@ import { isoDate } from '@/lib/tasks';
 import { clearDraft, draftHasContent, readDraft, writeDraft } from '@/lib/expense-draft';
 import { pendingPhoto, pickFile, removeReceipt, signedUrl, takePhoto, uploadReceipt, type PickedFile } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 const KASSE = 'kasse';
 
@@ -187,7 +188,7 @@ export default function ExpenseScreen() {
     }
     if (path && existingReceipt) await removeReceipt(existingReceipt);
     if (!params.id) clearDraft();
-    router.back();
+    goBack();
   }
 
   async function remove() {
@@ -197,7 +198,7 @@ export default function ExpenseScreen() {
     setBusy(false);
     if (error) return setError(friendlyError(error));
     if (existingReceipt) await removeReceipt(existingReceipt);
-    router.back();
+    goBack();
   }
 
   const toggle = (id: string) => setForWhom((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
