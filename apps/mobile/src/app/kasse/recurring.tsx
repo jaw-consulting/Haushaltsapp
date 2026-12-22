@@ -16,6 +16,12 @@ import { isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 const KASSE = 'kasse';
+
+/** Nutzertest R2 E13: Miete & Co. sind am Monatsersten fällig, nicht heute. */
+function nextFirst(today = new Date()): string {
+  if (today.getDate() === 1) return isoDate(today);
+  return isoDate(new Date(today.getFullYear(), today.getMonth() + 1, 1));
+}
 const SUGGESTIONS = FIXED_SUGGESTIONS;
 
 /** K3/K10–K13: Fixkosten (wiederkehrende Ausgaben), gratis. */
@@ -36,7 +42,8 @@ export default function RecurringScreen() {
   const [nextOn, setNextOn] = useState(isoDate(new Date()));
   const [ask, setAsk] = useState(false);
   const [active, setActive] = useState(true);
-  const [percent, setPercent] = useState(false);
+  // Nutzertest R2 E12: WG-Zimmer haben feste Beträge (900/800/700), Prozent geht da nicht auf
+  const [mode, setMode] = useState<'equal' | 'percent' | 'amount'>('equal');
   const [pct, setPct] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,10 +55,10 @@ export default function RecurringScreen() {
     setCategory((r?.category as CashCategory) ?? s?.category ?? 'other');
     setPaidBy(r ? (r.paid_by ?? KASSE) : defaultPayer);
     setEvery(String(r?.every_months ?? s?.every ?? 1));
-    setNextOn(r?.next_on ?? isoDate(new Date()));
+    setNextOn(r?.next_on ?? nextFirst());
     setAsk(r?.ask_amount ?? s?.ask ?? false);
     setActive(r?.active ?? true);
-    setPercent(r?.split_mode === 'percent');
+    setMode(r?.split_mode === 'percent' || r?.split_mode === 'amount' ? r.split_mode : 'equal');
     const p: Record<string, string> = {};
     for (const x of r?.split ?? []) p[x.member_id] = String(x.value);
     setPct(p);
@@ -59,9 +66,11 @@ export default function RecurringScreen() {
   }
 
   const value = parseMoney(amount);
-  const split = percent ? adults.map((m) => ({ member_id: m.id, value: Number(pct[m.id] ?? '') })) : [];
-  const preview = percent && value ? previewShares(value, 'percent', split) : null;
+  const percent = mode !== 'equal';
+  const split = percent ? adults.map((m) => ({ member_id: m.id, value: (mode === 'amount' ? parseMoney(pct[m.id] ?? '') : Number(pct[m.id] ?? '')) ?? NaN })) : [];
+  const preview = percent && value ? previewShares(value, mode, split) : null;
   const splitOk = !percent || (adults.length > 1 && !!preview);
+  const splitSum = mode === 'amount' ? split.reduce((t, x) => t + (Number.isFinite(x.value) ? x.value : 0), 0) : 0;
   async function save() {
     if (!household || !value) return;
     setBusy(true);
@@ -75,7 +84,7 @@ export default function RecurringScreen() {
       next_on: nextOn,
       ask_amount: ask,
       active,
-      split_mode: percent ? 'percent' : 'equal',
+      split_mode: mode,
       split,
     };
     const { error } =
@@ -164,23 +173,30 @@ export default function RecurringScreen() {
               <Segment
                 options={[
                   { key: 'equal', label: tr('Gleich') },
+                  { key: 'amount', label: tr('In Beträgen') },
                   { key: 'percent', label: tr('In Prozent') },
                 ]}
-                value={percent ? 'percent' : 'equal'}
-                onChange={(k) => setPercent(k === 'percent')}
+                value={mode}
+                onChange={(k) => {
+                  setMode(k as typeof mode);
+                  setPct({});
+                }}
               />
               {percent
                 ? adults.map((m) => (
                     <Field
                       key={m.id}
-                      label={`${m.display_name} ${tr('in %')}`}
+                      label={`${m.display_name} ${mode === 'amount' ? tr('in CHF') : tr('in %')}`}
                       value={pct[m.id] ?? ''}
                       onChangeText={(v) => setPct((x) => ({ ...x, [m.id]: v }))}
                       keyboardType="decimal-pad"
                     />
                   ))
                 : null}
-              {percent && value && !preview ? <ErrorText>{tr('Die Prozente müssen zusammen 100 ergeben.')}</ErrorText> : null}
+              {mode === 'percent' && value && !preview ? <ErrorText>{tr('Die Prozente müssen zusammen 100 ergeben.')}</ErrorText> : null}
+              {mode === 'amount' && value && !preview ? (
+                <ErrorText>{`${tr('Die Beträge müssen zusammen {0} ergeben.', money2(value))} (${money2(splitSum)})`}</ErrorText>
+              ) : null}
               {preview ? (
                 <Hint>{preview.map((p) => `${adults.find((m) => m.id === p.member_id)?.display_name}: ${money2(p.amount)}`).join(' · ')}</Hint>
               ) : null}
