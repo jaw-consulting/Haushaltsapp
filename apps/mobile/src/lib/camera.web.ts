@@ -29,7 +29,7 @@ function button(label: string, primary = false) {
     padding: '0 18px',
     borderRadius: '24px',
     border: primary ? 'none' : '1px solid rgba(255,255,255,0.5)',
-    background: primary ? '#0D7558' : 'transparent',
+    background: primary ? '#1563BA' : 'transparent',
     color: '#fff',
     font: '600 16px system-ui, sans-serif',
     cursor: 'pointer',

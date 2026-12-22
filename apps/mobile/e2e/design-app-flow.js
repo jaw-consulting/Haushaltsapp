@@ -16,7 +16,7 @@ const APP = 'http://127.0.0.1:8081';
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
   // spec 20: Design-Wahl liegt in Einstellungen › Design (Wie das Gerät › Hell › Dunkel)
-  const DARK = 'rgb(18, 20, 18)', LIGHT = 'rgb(247, 244, 238)';
+  const DARK = 'rgb(17, 20, 24)', LIGHT = 'rgb(247, 244, 238)';
   await page.goto(APP + '/settings'); await page.waitForTimeout(2000);
   const design = () => page.getByText('Design', { exact: true }).locator('visible=true').first();
   ok(await design().isVisible(), 'Einstellungen › Design vorhanden');
