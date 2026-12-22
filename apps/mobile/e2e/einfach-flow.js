@@ -79,8 +79,8 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   await anna.getByRole('menuitem', { name: 'Neues Ämtli' }).click(); await anna.waitForTimeout(1500);
   await remember('Neues Ämtli');
   ok(await V(/^Wie oft\?$/).isVisible(), 'F5: «Wie oft?» sofort sichtbar');
-  for (const f of ['Einmal', 'Täglich', 'Wöchentlich', 'Alle 2 Wochen', 'Monatlich', 'Jährlich', 'Eigene']) ok(await B(f, { exact: true }).isVisible(), `F5: Häufigkeit «${f}»`);
-  ok(await V(/^Ab wann\?$/).isVisible() && await V(/^Aufwand$/).isVisible(), 'F5: «Ab wann?» und «Aufwand» sichtbar');
+  for (const f of ['Einmal', 'Täglich', 'Wöchentlich', 'Monatlich', 'Eigene']) ok(await B(f, { exact: true }).isVisible(), `F5: Häufigkeit «${f}»`);
+  ok(await V(/^Ab wann\?$/).isVisible() && !(await V(/^Aufwand$/).isVisible()), 'F5: «Ab wann?» sichtbar, «Aufwand» unter «Weitere Angaben» (U8)');
   ok(!(await text()).includes('Abwechselnd'), 'F4: kein «Abwechselnd»');
   await anna.getByRole('textbox', { name: 'Was?' }).fill('Pflanzen giessen');
   await B('Ich', { exact: true }).click();

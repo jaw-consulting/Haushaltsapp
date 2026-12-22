@@ -155,6 +155,7 @@ function RootStack() {
         <Stack.Screen name="savings/edit" options={{ title: tr('Sparziel'), presentation: 'modal' }} />
         <Stack.Screen name="quick-round" options={{ title: tr('Schnell-Runde'), presentation: 'modal' }} />
         <Stack.Screen name="team" options={{ title: tr('Gemeinsames Ziel') }} />
+        <Stack.Screen name="assign" options={{ title: tr('Ämtli verteilen') }} />
         <Stack.Screen name="kasse/expense" options={{ title: tr('Ausgabe'), presentation: 'modal' }} />
         <Stack.Screen name="kasse/plan" options={{ title: tr('Monatliche Einzahlung') }} />
         <Stack.Screen name="kasse/month" options={{ title: tr('Monatsabschluss') }} />

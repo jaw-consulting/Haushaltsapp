@@ -4,7 +4,8 @@ import { tr } from '@/i18n';
 import { usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen, Title } from '@/components/ui';
-import { PLUS_FEATURES, PLUS_PRICE } from '@/lib/plus';
+import { PLUS_FEATURES, PLUS_PRICE, SCAN_FEATURE, SCAN_FEATURE_WEB } from '@/lib/plus';
+import { canScanReceipts } from '@/lib/receipt-scan';
 
 /** P3–P6: Was Plus bringt, was gratis bleibt. Kauf kommt mit dem Store-Release (In-App-Abo). */
 export default function Plus() {
@@ -19,7 +20,7 @@ export default function Plus() {
       {!active ? <Hint>{tr('Die Testphase ist vorbei. Alles bleibt lesbar, für Neues in diesen Bereichen braucht ihr Plus.')}</Hint> : null}
       <Card>
         <ThemedText type="smallBold">{tr('Mit Plus')}</ThemedText>
-        {PLUS_FEATURES.map((f) => (
+        {PLUS_FEATURES.map((f) => (f === SCAN_FEATURE && !canScanReceipts ? SCAN_FEATURE_WEB : f)).map((f) => (
           <ThemedText key={f}>{`• ${f}`}</ThemedText>
         ))}
         <Hint>{tr('Ein Abo gilt für alle im Haushalt.')}</Hint>
