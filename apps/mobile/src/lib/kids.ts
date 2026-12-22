@@ -1,4 +1,5 @@
 /** Auftrag 12 H6: Kinder-Modus (ohne eigenes Konto, Sterne, Eltern bestätigen). Reine Logik, testbar. */
+import { PETS } from './pets';
 import type { Task } from './supabase';
 import { tr } from '../i18n';
 
@@ -28,7 +29,8 @@ export const REWARD_COLUMNS = 'id, member_id, title, emoji, stars, archived_at';
 
 export type KidStars = { member_id: string; earned: number; spent: number; pending: number };
 
-export const AVATARS = ['🦊', '🐻', '🐼', '🐸', '🦁', '🐯', '🐰', '🐨', '🦄', '🐙', '🐝', '🐞', '🦖', '🐬', '🚀', '⚽️', '🌈', '⭐️'];
+/** Bilder zur Auswahl = die neun Tiere (spec 22 T1). Ältere Bilder wie 🚀 bleiben gültig, bis das Kind ein Tier wählt. */
+export const AVATARS = PETS.map((p) => p.emoji);
 
 export const REWARD_IDEAS: { title: string; emoji: string; stars: number }[] = [
   { title: tr('Glace'), emoji: '🍦', stars: 10 },

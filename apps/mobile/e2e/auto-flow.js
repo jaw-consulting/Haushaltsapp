@@ -6,7 +6,6 @@ let failed = 0;
 const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
 const APP = 'http://127.0.0.1:8081';
 const OUT = process.env.OUT || '/tmp/auto';
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 (async () => {
   require('fs').mkdirSync(OUT, { recursive: true });
@@ -51,7 +50,10 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
   await page.screenshot({ path: `${OUT}/kasse-fixkosten.png` });
 
   // ---------- Auto ----------
-  await page.getByRole('tab', { name: 'Auto' }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  await page.goto(APP + '/'); await page.waitForTimeout(2500);
+  const autoTile = page.getByRole('button', { name: /^Auto:/ });
+  ok(await autoTile.isVisible(), 'Start: Kachel «Auto»');
+  await autoTile.click(); await page.waitForTimeout(2000);
   ok(await V('Autokosten im Griff').isVisible(), 'Auto: leerer Zustand mit Erklärung');
   await page.screenshot({ path: `${OUT}/auto-leer.png` });
   await page.getByRole('button', { name: 'Fahrzeug hinzufügen' }).locator('visible=true').click(); await page.waitForTimeout(1500);

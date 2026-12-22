@@ -11,7 +11,7 @@ function seed() {
   const members = [
     { id: 'm-anna', household_id: HH, user_id: A.id, display_name: 'Anna', role: 'admin', share_weight: 1, created_at: '2026-12-01T00:00:00Z' },
     { id: 'm-ben', household_id: HH, user_id: B.id, display_name: 'Ben', role: 'member', share_weight: 1, created_at: '2026-12-02T00:00:00Z' },
-    { id: 'm-lia', household_id: HH, user_id: null, display_name: 'Lia', role: 'member', share_weight: 0, created_at: '2026-12-03T00:00:00Z' },
+    { id: 'm-lia', household_id: HH, user_id: null, display_name: 'Lia', role: 'member', share_weight: 0, avatar: '🦊', created_at: '2026-12-03T00:00:00Z' },
   ];
   const t = (id, title, category, assignee, due, unit = 'week', every = 1, effort = 's') => ({
     id, household_id: HH, module: 'chores', project_id: null, title, category, effort, assignment: assignee ? 'person' : 'open',

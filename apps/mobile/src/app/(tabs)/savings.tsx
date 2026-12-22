@@ -36,7 +36,14 @@ export default function Finance() {
       : []),
     ...(car ? [{ key: 'auto' as const, label: tr('Auto') }] : []),
   ];
-  const [picked, setSegment] = useState<Area>(tab === 'goals' || tab === 'auto' ? tab : 'kasse');
+  const fromTab = (t?: string): Area => (t === 'goals' || t === 'auto' ? t : 'kasse');
+  const [picked, setSegment] = useState<Area>(fromTab(tab));
+  // Kachel «Auto» auf Start öffnet denselben Bildschirm mit ?tab=auto, auch wenn er schon offen war
+  const [seenTab, setSeenTab] = useState(tab);
+  if (tab !== seenTab) {
+    setSeenTab(tab);
+    setSegment(fromTab(tab));
+  }
   const segment: Area = options.some((o) => o.key === picked) ? picked : (options[0]?.key ?? 'kasse');
   // Plus-Knopf der Navigation legt hier ein neues Element an
   useFocusEffect(

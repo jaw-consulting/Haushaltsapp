@@ -9,10 +9,13 @@ const SIZES = {
   handy_quer: { ...devices['iPhone 13 landscape'] },
   tablet: { ...devices['iPad (gen 7)'] },
 };
-const ROUTES = [['heute', '/'], ['aemtli', '/tasks'], ['einkauf', '/shopping'], ['mehr', '/household']];
+const ROUTES = [['start', '/'], ['aemtli', '/tasks'], ['einkauf', '/shopping'], ['finanzen', '/savings']];
+// Der Plus-Knopf schwebt (spec 20, D10). Er darf beim Scrollen über Inhalt liegen, aber am Ende der Seite nichts verdecken:
+// Überlappungen mit ihm zählen erst, wenn alles ganz nach unten gescrollt ist.
+const FLOATING = 'Neu hinzufügen';
 
-async function overlaps(page) {
-  return page.evaluate(() => {
+async function overlaps(page, mode) {
+  return page.evaluate(({ mode, floating }) => {
     // Sichtbarer Teil eines Elements: abgeschnitten von scrollenden/abschneidenden Vorfahren
     const vis = (e) => {
       let r = e.getBoundingClientRect(); let l = r.left, t = r.top, rt = r.right, b = r.bottom;
@@ -30,6 +33,8 @@ async function overlaps(page) {
     for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
       const a = els[i], b = els[j];
       if (a.contains(b) || b.contains(a)) continue;
+      const withFloat = a.getAttribute('aria-label') === floating || b.getAttribute('aria-label') === floating;
+      if ((mode === 'top') === withFloat) continue;
       const r1 = vis(a), r2 = vis(b);
       if (r1.width <= 0 || r1.height <= 0 || r2.width <= 0 || r2.height <= 0) continue;
       const w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
@@ -43,7 +48,7 @@ async function overlaps(page) {
     const small = els.filter((e) => { const r = e.getBoundingClientRect(); return (r.height < 40 || r.width < 40) && e.getAttribute('role') !== 'tab' && e.tagName !== 'INPUT'; })
       .map((e) => `${(e.innerText || e.getAttribute('aria-label') || e.tagName).slice(0, 25)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`);
     return { overlaps: [...new Set(res)], small: [...new Set(small)] };
-  });
+  }, { mode, floating: FLOATING });
 }
 
 (async () => {
@@ -55,7 +60,10 @@ async function overlaps(page) {
     for (const [name, route] of ROUTES) {
       await page.goto('http://127.0.0.1:8081' + route); await page.waitForTimeout(2200);
       await page.screenshot({ path: `${outDir}/${sizeName}-${name}.png` });
-      const r = await overlaps(page);
+      const r = await overlaps(page, 'top');
+      await page.evaluate(() => document.querySelectorAll('*').forEach((e) => { if (e.scrollHeight > e.clientHeight + 4) e.scrollTop = e.scrollHeight; }));
+      await page.waitForTimeout(300);
+      r.overlaps.push(...(await overlaps(page, 'bottom')).overlaps);
       if (r.overlaps.length) { bad++; console.log(`ÜBERLAPPT ${sizeName}/${name}: ${r.overlaps.slice(0, 6).join(' | ')}`); }
       if (process.env.SMALL && r.small.length) console.log(`klein ${sizeName}/${name}: ${r.small.slice(0, 8).join(' | ')}`);
     }
