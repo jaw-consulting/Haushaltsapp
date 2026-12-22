@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Chips, SectionTitle, Toast } from '@/components/controls';
+import { Avatar, usePersonColor } from '@/components/avatar';
+import { SectionTitle, Toast } from '@/components/controls';
 import { tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Field, Hint, ListGroup, ListRow, Screen, useElevation } from '@/components/ui';
@@ -30,6 +31,7 @@ export default function ThanksScreen() {
   const elevation = useElevation();
   const { household, members, me } = useHousehold();
   const others = members.filter((m) => m.id !== me?.id);
+  const colorOf = usePersonColor(members);
   const [to, setTo] = useState<string | null>(params.to ?? (others.length === 1 ? others[0].id : null));
   const [q, setQ] = useState(params.title ?? '');
   const [note, setNote] = useState('');
@@ -126,12 +128,27 @@ export default function ThanksScreen() {
         {others.length > 1 && !bonus ? (
           <>
             <SectionTitle>{tr('Wem?')}</SectionTitle>
-            <Chips
-              scroll
-              options={others.map((m) => ({ key: m.id, label: m.user_id ? m.display_name : `${m.display_name} ⭐` }))}
-              value={to}
-              onChange={setTo}
-            />
+            {/* Personen gross als Avatare statt kleiner Chips: ein Tipp, klar wer gemeint ist */}
+            <View style={styles.people}>
+              {others.map((m) => {
+                const on = m.id === to;
+                return (
+                  <Pressable
+                    key={m.id}
+                    onPress={() => setTo(m.id)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    accessibilityLabel={m.user_id ? m.display_name : tr('{0}, Kind', m.display_name)}
+                    style={({ pressed }) => [styles.person, { opacity: pressed ? 0.7 : on || !to ? 1 : 0.55 }]}
+                  >
+                    <Avatar name={m.display_name} color={colorOf(m.id)} size={60} ring={on ? theme.accent : undefined} />
+                    <ThemedText type="smallBold" numberOfLines={1}>
+                      {m.user_id ? m.display_name : `${m.display_name} ⭐`}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
           </>
         ) : null}
 
@@ -141,9 +158,7 @@ export default function ThanksScreen() {
             <Field label={tr('Nachricht (optional)')} value={note} onChangeText={setNote} maxLength={140} placeholder={tr('z. B. Merci!')} />
             <Button title={tr('Danke senden')} onPress={() => send(params.title ?? '')} disabled={busy || !person} />
           </>
-        ) : !person ? (
-          <Hint>{tr('Wähle zuerst, wem du danken möchtest.')}</Hint>
-        ) : (
+        ) : !person ? null : (
           <>
             {kid ? <Hint>{tr('Für Kinder gibt es Sterne statt Danke. Höchstens 3 pro Tag.')}</Hint> : null}
             <View style={[styles.search, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, elevation]}>
@@ -175,7 +190,7 @@ export default function ThanksScreen() {
             )}
           </>
         )}
-        <Button title={tr('Fertig')} variant="secondary" onPress={() => void done()} disabled={busy} />
+        {person ? <Button title={tr('Fertig')} variant="secondary" onPress={() => void done()} disabled={busy} /> : null}
       </Screen>
       <Toast message={toast?.message ?? null} action={toast?.id ? tr('Rückgängig') : undefined} onAction={undo} onHide={hide} />
     </View>
@@ -183,6 +198,8 @@ export default function ThanksScreen() {
 }
 
 const styles = StyleSheet.create({
+  people: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.four, paddingVertical: Spacing.two },
+  person: { alignItems: 'center', gap: 6, minWidth: 72 },
   search: { borderRadius: 18, borderWidth: 1, paddingHorizontal: Spacing.three, minHeight: 56, justifyContent: 'center' },
   input: { fontSize: 17, paddingVertical: 12, minWidth: 0 },
 });

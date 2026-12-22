@@ -20,9 +20,9 @@ const OUT = process.env.OUT || '/tmp/auto';
 
   // ---------- Fixkosten ----------
   await page.goto(APP + '/savings'); await page.waitForTimeout(2500);
-  ok(await V('Fixkosten', { exact: true }).isVisible(), 'Kasse zeigt die Karte «Fixkosten» unter dem Kassenstand');
+  ok(await page.getByRole('button', { name: /^Fixkosten erfassen/ }).locator('visible=true').first().isVisible(), 'Kasse zeigt die Zeile «Fixkosten» unter dem Kassenstand');
   await page.screenshot({ path: `${OUT}/kasse-fixkosten-leer.png` });
-  await page.getByRole('button', { name: 'Fixkosten erfassen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /^Fixkosten erfassen/ }).locator('visible=true').first().click(); await page.waitForTimeout(1500);
   ok(!/Haushalt Plus/.test(await body()), 'Fixkosten ohne Plus-Hinweis');
   await V('Serafe', { exact: true }).click(); await page.waitForTimeout(500);
   ok((await page.getByLabel('Betrag in CHF').inputValue()) === '312', 'Serafe mit CHF 312 vorausgefüllt');
