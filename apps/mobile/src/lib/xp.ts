@@ -8,9 +8,22 @@ import { tr } from '../i18n';
 export const XP_PER_POINT = 10;
 export const XP_PER_HOUR = 30;
 
-/** spec 17 V8: schlicht "Level n", keine Fantasienamen. */
+/**
+ * Jamal 2026-12-22 (ersetzt spec 17 V8 «keine Fantasienamen»): jedes Level hat einen Namen, ab Level 8 bleibt es
+ * «Haushaltslegende». Die Zahl steht immer daneben.
+ */
+const LEVEL_NAMES = [
+  () => tr('Frischling'),
+  () => tr('Helfende Hand'),
+  () => tr('Anpack-Talent'),
+  () => tr('Ordnungsprofi'),
+  () => tr('Alltags-Ass'),
+  () => tr('Haushalts-Ass'),
+  () => tr('Zuhause-Champion'),
+  () => tr('Haushaltslegende'),
+];
 export function levelName(level: number): string {
-  return tr('Level {0}', level);
+  return LEVEL_NAMES[Math.min(Math.max(level, 1), LEVEL_NAMES.length) - 1]();
 }
 
 /** Gesamte XP, ab der ein Level erreicht ist: 0, 100, 300, 600, 1000 … */
