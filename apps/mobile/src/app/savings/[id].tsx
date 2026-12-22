@@ -18,6 +18,7 @@ import { celebrationText, MILESTONES, recentMilestones } from '@/lib/savings';
 import { supabase, GOAL_COLUMNS, type SavingsDeposit, type SavingsGoal, type SavingsMilestone, type SavingsSummary } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 import { formatDate } from '@/lib/format';
+import { goBack } from '@/lib/nav';
 
 export default function GoalDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,7 +68,7 @@ export default function GoalDetail() {
 
   async function archive() {
     await supabase.from('savings_goals').update({ archived_at: new Date().toISOString() }).eq('id', g.id);
-    router.back();
+    goBack();
   }
 
   return (

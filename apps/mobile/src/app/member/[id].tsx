@@ -7,6 +7,7 @@ import { Button, ErrorText, Field, Hint, Screen, ToggleRow } from '@/components/
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 export default function MemberDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,7 +29,7 @@ export default function MemberDetail() {
           const { error } = await supabase.from('members').delete().eq('id', member!.id);
           if (error) return setError(friendlyError(error));
           await refresh();
-          router.back();
+          goBack();
         },);
   }
 

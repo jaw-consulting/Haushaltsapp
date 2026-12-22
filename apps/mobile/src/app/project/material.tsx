@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { tr } from '@/i18n';
@@ -12,6 +12,7 @@ import { friendlyError } from '@/lib/errors';
 import { parseMoney } from '@/lib/projects';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 const UNITS = [tr('Stk'), 'm', 'm²', 'kg', 'l', tr('Pack')];
 
@@ -68,7 +69,7 @@ export default function MaterialScreen() {
     const res = id ? await supabase.from('materials').update(row).eq('id', id) : await supabase.from('materials').insert(row);
     setBusy(false);
     if (res.error) return setError(friendlyError(res.error));
-    if (!again) return router.back();
+    if (!again) return goBack();
     setTitle('');
     setQuantity('');
     setPrice('');
@@ -77,7 +78,7 @@ export default function MaterialScreen() {
   async function remove() {
     if (!id) return;
     await supabase.from('materials').delete().eq('id', id);
-    router.back();
+    goBack();
   }
 
   async function toggleBought() {
@@ -85,7 +86,7 @@ export default function MaterialScreen() {
     const bought = original.bought_at ? null : new Date().toISOString();
     await supabase.from('materials').update({ bought_at: bought }).eq('id', original.id);
     if (original.shopping_item_id) await supabase.from('shopping_items').update({ checked_at: bought }).eq('id', original.shopping_item_id);
-    router.back();
+    goBack();
   }
 
   return (

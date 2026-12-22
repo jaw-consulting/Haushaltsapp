@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { tr } from '@/i18n';
 
@@ -10,6 +10,7 @@ import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { addDays, daysBetween, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 const SUGGESTIONS = [tr('Planen'), tr('Material besorgen'), tr('Vorbereiten'), tr('Bauen'), tr('Aufräumen')];
 const DURATIONS = [1, 3, 7, 14, 30];
@@ -67,13 +68,13 @@ export default function PhaseScreen() {
     const res = id ? await supabase.from('project_phases').update(row).eq('id', id) : await supabase.from('project_phases').insert(row);
     setBusy(false);
     if (res.error) return setError(friendlyError(res.error));
-    router.back();
+    goBack();
   }
 
   async function remove() {
     if (!id) return;
     await supabase.from('project_phases').delete().eq('id', id);
-    router.back();
+    goBack();
   }
 
   const durationOptions = [...new Set([...DURATIONS, days])]

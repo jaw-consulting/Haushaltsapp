@@ -25,6 +25,7 @@ const APP = 'http://127.0.0.1:8081';
   await B('Ben', { exact: true }).click(); await anna.waitForTimeout(300);
   ok(await V(/Der Reihe nach: du → Ben/).isVisible(), 'H1: WG-Standard «Der Reihe nach» mit Reihenfolge');
   await B('Speichern').click(); await anna.waitForTimeout(1500);
+  ok(!anna.url().includes('/task/edit'), 'Nachtest: Speichern ohne Verlauf führt weiter (' + anna.url() + ')');
   const t = db.tasks.find((x) => x.title === 'Treppenhaus putzen');
   if (process.env.DEBUG) console.log(JSON.stringify(t), (await anna.locator('body').innerText()).slice(0, 600));
   ok(t && t.assignment === 'rotate' && t.rotation_ids.join() === 'm-anna,m-ben' && t.assignee_id === 'm-anna', 'H1: gespeichert als Reihe Anna → Ben, Anna zuerst');
@@ -76,6 +77,12 @@ const APP = 'http://127.0.0.1:8081';
   await go('/task/edit');
   ok(!(await V('Aufwand').isVisible().catch(() => false)), 'U8: Aufwand eingeklappt');
   ok(await B('Anderes Datum').isVisible(), 'U8: «Anderes Datum» angeboten');
+
+  // Nachtest: Fixkosten ohne Kasse sind «von mir bezahlt», die Kasse wird nicht angeboten
+  db.cash_plans = [];
+  await go('/kasse/recurring');
+  await V('Serafe', { exact: true }).click(); await anna.waitForTimeout(800);
+  ok(!(await anna.getByRole('button', { name: /Kasse/ }).locator('visible=true').count()), 'Fixkosten: keine Kasse ohne Einzahlung');
 
   ok(errors.length === 0, `keine Seitenfehler ${errors.slice(0, 2).join(' | ')}`);
   await browser.close();

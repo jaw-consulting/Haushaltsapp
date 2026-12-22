@@ -10,6 +10,7 @@ import { parseMoney, PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects
 import { supabase, PROJECT_COLUMNS, type Project } from '@/lib/supabase';
 import { addDays, dueLabel, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 export default function EditProject() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -67,7 +68,7 @@ export default function EditProject() {
       : await supabase.from('projects').insert(row).select('id').single();
     setBusy(false);
     if (res.error) return setError(friendlyError(res.error));
-    if (id) router.back();
+    if (id) goBack();
     else router.replace({ pathname: '/project/[id]', params: { id: (res.data as { id: string }).id } });
   }
 

@@ -181,11 +181,15 @@ export default function Start() {
       icon: 'hammer',
       title: tr('Projekte'),
       badge: has('renovation') && activeProjects > 0 ? String(activeProjects) : undefined,
-      caption: !has('renovation') ? tr('Antippen zum Einschalten') : activeProjects > 0 ? tr('aktiv') : tr('Haus, Garten, Auto'),
+      caption: !has('renovation') ? tr('Antippen zum Einschalten') : activeProjects > 0 ? tr('aktiv') : tr('Bauplaner für Haus und Garten'),
       onPress: () => (has('renovation') ? router.navigate('/projects') : setOffer('renovation')),
       ghost: !has('renovation'),
     },
-    ...(single && kids === 0
+    // Nachtest 2026-12-22: Familie mit Kindern im Profil sieht die Kachel schon, bevor das Kind erfasst ist
+    ...(kids === 0 &&
+    (single || household?.household_type === 'shared') &&
+    !household?.profile?.kids?.length &&
+    household?.household_type !== 'family'
       ? []
       : [
           {

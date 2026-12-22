@@ -89,7 +89,7 @@ export default function NewProject() {
         <Plan3D plan={plan} height={240} />
       </PlanSheet>
       <Field label={tr('Name')} value={title} onChangeText={setTitle} maxLength={80} placeholder={cat.key === 'car' ? tr('z. B. Unser Camper') : cat.key === 'garden' ? tr('z. B. Sitzplatz') : tr('z. B. Estrich Outdoor-Ecke')} />
-      <SectionTitle>{cat.key === 'car' ? tr('Welches Fahrzeug?') : tr('Wie gross ist es?')}</SectionTitle>
+      <SectionTitle>{cat.key === 'car' ? tr('Welches Fahrzeug?') : cat.key === 'garden' ? tr('Wie gross ist die Fläche?') : tr('Wie gross ist der Raum?')}</SectionTitle>
       <SpaceEditor space={space} onChange={setSpace} />
       <Field label={tr('Budget in CHF (optional)')} value={budget} onChangeText={setBudget} inputMode="decimal" placeholder={tr('z. B. 1500')} />
       {badMoney ? <ErrorText>{tr('Bitte einen Betrag wie 1500 oder 1’500.50 eingeben.')}</ErrorText> : null}

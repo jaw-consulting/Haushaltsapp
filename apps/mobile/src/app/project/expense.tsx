@@ -13,6 +13,7 @@ import { EXPENSE_KINDS, parseMoney, type ExpenseKind } from '@/lib/projects';
 import { supabase, type Contact, type Expense } from '@/lib/supabase';
 import { pickFile, takePhoto, uploadAttachment, type PickedFile } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
+import { goBack } from '@/lib/nav';
 
 /** F12/A6: Kosten mit Foto der Rechnung oder Offerte erfassen. */
 export default function ExpenseScreen() {
@@ -76,13 +77,13 @@ export default function ExpenseScreen() {
       }
     }
     setBusy(false);
-    router.back();
+    goBack();
   }
 
   async function remove() {
     if (!id) return;
     await supabase.from('expenses').delete().eq('id', id);
-    router.back();
+    goBack();
   }
 
   return (
