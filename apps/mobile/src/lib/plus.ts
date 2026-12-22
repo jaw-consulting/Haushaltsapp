@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 /** P1–P6: Haushalt Plus pro Haushalt. Preise nur zur Anzeige, verkauft wird später über App Store / Google Play. */
-export const PLUS_PRICE = { monthly: tr('CHF 3.50 pro Monat'), yearly: tr('CHF 29 pro Jahr') };
+export const PLUS_PRICE = { monthly: tr('CHF 2.90 pro Monat'), yearly: tr('CHF 29 pro Jahr') };
 
 /** Belegscan liest auf dem Gerät (Apple Vision / ML Kit) und fehlt im Browser: dort nicht bewerben. */
 export const SCAN_FEATURE = tr('Belegscan, Daueraufträge und PDF in der Haushaltskasse');
