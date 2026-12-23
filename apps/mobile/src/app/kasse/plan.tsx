@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText, Field, Hint, ListGroup, ListRow, Loading, Screen } from '@/components/ui';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
-import { money2, monthLabel, monthStart, planFromPercent } from '@/lib/kasse';
+import { money2, monthLabel, monthStart, planFromPercent, inKasse } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { supabase, CASH_DEPOSIT_COLUMNS, CASH_PLAN_COLUMNS, type CashDeposit, type CashPlan } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
@@ -23,7 +23,7 @@ export default function CashPlanScreen() {
 
 function PlanForm({ saved }: { saved: CashPlan[] }) {
   const { household, members } = useHousehold();
-  const adults = members.filter((m) => m.user_id);
+  const adults = members.filter(inKasse);
   const savedSum = saved.reduce((s, p) => s + Number(p.amount), 0);
   const deposits = useLive<CashDeposit>('cash_deposits', CASH_DEPOSIT_COLUMNS, (q) =>
     q.order('month', { ascending: false }).order('deposited_on', { ascending: false }).limit(24),

@@ -24,6 +24,7 @@ import {
   recentIncoming,
   settleUp,
   soloExpenses,
+  inKasse,
   type Balance,
 } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
@@ -196,7 +197,7 @@ export function KasseSection() {
   const today = isoDate(new Date());
   const month = monthStart(today);
   const { expenses, deposits, plans, settlements, shares, total } = useKasse({ from: month, to: null });
-  const adults = members.filter((m) => m.user_id);
+  const adults = members.filter(inKasse);
   const solo = soloExpenses(shares, adults.length);
   const soloSum = expenses.rows.filter((e) => solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
   const incoming = me ? recentIncoming(settlements.rows, me.id, today) : [];
@@ -281,7 +282,7 @@ export function KasseSection() {
       </ListGroup>
       <Hint>
         {/* Nutzertest R10 E38: allein ohne «alle Erwachsenen» */}
-        {members.filter((m) => m.user_id).length > 1
+        {members.filter(inKasse).length > 1
           ? tr('Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.')
           : tr('Nur von Hand erfasst, keine Bankanbindung.')}
       </Hint>

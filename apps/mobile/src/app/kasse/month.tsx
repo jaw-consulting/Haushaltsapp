@@ -22,6 +22,7 @@ import {
   personStatus,
   settleUp,
   soloExpenses,
+  inKasse,
   totalsByCategory,
 } from '@/lib/kasse';
 import { sharePdf } from '@/lib/share-file';
@@ -44,7 +45,7 @@ export default function MonthScreen() {
   const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
   // Nutzertest R11 E40: Kategorien nur mit gemeinsamen Ausgaben, «nur für eine Person» separat
-  const solo = soloExpenses(shares, members.filter((m) => m.user_id).length);
+  const solo = soloExpenses(shares, members.filter(inKasse).length);
   const shared = expenses.rows.filter((e) => !solo.has(e.id));
   const soloSum = expenses.rows.filter((e) => solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
   const cats = totalsByCategory(shared);

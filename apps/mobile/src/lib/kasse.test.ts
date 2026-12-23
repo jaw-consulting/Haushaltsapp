@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  inKasse,
   addMonths,
   recentIncoming,
   soloExpenses,
@@ -246,5 +247,14 @@ describe('R11 E40/E42', () => {
       { to_member: 'elif', settled_on: '2026-12-22' },
     ];
     expect(recentIncoming(list, 'dario', '2026-12-23')).toHaveLength(1);
+  });
+});
+
+describe('inKasse (E30b)', () => {
+  it('zählt Erwachsene mit Konto oder ohne Handy, keine Kinder', () => {
+    expect(inKasse({ user_id: 'u1', is_adult: false })).toBe(true);
+    expect(inKasse({ user_id: null, is_adult: true })).toBe(true);
+    expect(inKasse({ user_id: null, is_adult: false })).toBe(false);
+    expect(inKasse({ user_id: null })).toBe(false);
   });
 });

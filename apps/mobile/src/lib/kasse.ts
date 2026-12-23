@@ -4,6 +4,9 @@ import { tr } from '../i18n';
  * Wortwahl: nie "Schuld". Positiv = "bekommt", negativ = "gleicht aus".
  */
 
+/** Wer in der Kasse mitzählt: Erwachsene mit Konto oder als «Erwachsen» erfasst (ohne Handy, E30b). */
+export const inKasse = (m: { user_id: string | null; is_adult?: boolean | null }) => !!m.user_id || !!m.is_adult;
+
 export type CashCategory =
   | 'groceries'
   | 'household'
