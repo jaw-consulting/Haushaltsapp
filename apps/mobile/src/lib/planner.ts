@@ -19,6 +19,8 @@ export type Space = {
   h: number;
   slope?: Slope | null;
   arch?: Arch | null;
+  /** Vorlage, aus der der Plan entstand (für passende Hinweise, Nutzertest R2 E14) */
+  tpl?: string | null;
   /** Zuladung in kg (nur Auto) */
   payload?: number | null;
   /** Plattenstärke für den Zuschnitt in mm */

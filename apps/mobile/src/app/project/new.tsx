@@ -75,6 +75,12 @@ export default function NewProject() {
       );
       if (tasks.length && !phases.error) failed = failed ?? (await supabase.from('tasks').insert(tasks)).error;
     }
+    // Nutzertest R2 E15: Material aus den Massen (z. B. Farbmenge), mit einem Tipp in die Einkaufsliste
+    const mats = template?.materials?.(space) ?? [];
+    if (mats.length && steps) {
+      const res = await supabase.from('materials').insert(mats.map((m) => ({ household_id: hh, project_id: projectId, title: m.title, quantity: m.quantity, unit: m.unit })));
+      failed = failed ?? res.error;
+    }
     setBusy(false);
     // Das Projekt steht. Fehlt ein Teil, zeigt die Übersicht, was da ist, und alles lässt sich dort nachholen.
     router.replace({ pathname: '/project/[id]', params: { id: projectId, ...(failed ? { incomplete: '1' } : {}) } });

@@ -49,6 +49,17 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   await anna.getByRole('button', { name: 'In einem Jahr' }).locator('visible=true').click(); await anna.waitForTimeout(300);
   ok(/Das sind etwa CHF 250(\.00)? pro Monat\./.test(await body()), 'E18: «etwa CHF 250 pro Monat»');
 
+  // E14/E15/D7: Kinderzimmer-Vorlage mit Einzelbett, Farbmenge und nur passenden Hinweisen
+  await anna.goto(APP + '/project/new?category=house&template=kidsroom'); await anna.waitForTimeout(2500);
+  await anna.getByRole('button', { name: 'Projekt starten' }).locator('visible=true').click(); await anna.waitForTimeout(3000);
+  const paint = db.materials.find((m) => m.title === 'Wandfarbe (2 Anstriche)');
+  ok(paint && paint.quantity === 8 && paint.unit === 'l', 'E15: Wandfarbe 8 l aus 3.5 × 3 × 2.4 m (' + JSON.stringify(paint) + ')');
+  ok(db.materials.some((m) => m.title === 'Abdeckband'), 'E15: Abdeckband dabei');
+  const pid = db.projects[db.projects.length - 1].id;
+  await anna.goto(APP + '/project/' + pid); await anna.waitForTimeout(3000);
+  const txt = await body();
+  ok(/Eigentum oder Miete klären/.test(txt) && !/Baubewilligung abklären/.test(txt) && !/Asbest/.test(txt), 'E14: Kinderzimmer ohne Baubewilligung/Asbest-Hinweis');
+
   ok(errors.length === 0, 'Keine JS-Fehler ' + errors.join(' | '));
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');

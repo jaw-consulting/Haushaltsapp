@@ -182,10 +182,21 @@ export function KindPicker({ category, onPick }: { category: ProjectCategory; on
 }
 
 /** «Wichtig vor dem Start»: Regeln und Risiken je Kategorie, mit einem Tipp als Aufgabe übernehmbar. */
-export function CheckCard({ category, taken, onTake }: { category: ProjectCategory; taken: string[]; onTake: (c: Check) => void }) {
+export function CheckCard({
+  category,
+  only,
+  taken,
+  onTake,
+}: {
+  category: ProjectCategory;
+  /** Nutzertest R2 E14: nur die Hinweise, die zur Vorlage passen (Streichen braucht keine Baubewilligung) */
+  only?: string[];
+  taken: string[];
+  onTake: (c: Check) => void;
+}) {
   const theme = useTheme();
   const [open, setOpen] = useState<string | null>(null);
-  const checks = CHECKS[category];
+  const checks = only ? CHECKS[category].filter((c) => only.includes(c.key)) : CHECKS[category];
   return (
     <Card>
       {checks.map((c) => {
