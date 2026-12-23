@@ -6,14 +6,15 @@ import { tr } from '@/i18n';
 import { Chips, SectionTitle } from '@/components/controls';
 import { formerName, memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, HeaderButton, Hint, Screen, Title } from '@/components/ui';
+import { Button, Card, ErrorText, Field, HeaderButton, Hint, ListGroup, ListRow, Screen, Title } from '@/components/ui';
+import { CategoryTile } from '@/components/avatar';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { priorityLabel, priorityOf } from '@/lib/priority';
 import { supabase, TASK_COLUMNS, type Comment, type Completion, type Task, type Thanks } from '@/lib/supabase';
-import { addDays, CATEGORY_META, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
+import { addDays, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 import { formatDateTime } from '@/lib/format';
 
@@ -141,24 +142,36 @@ export default function TaskDetail() {
           ),
         }}
       />
-      <Title>{`${CATEGORY_META[t.category]?.icon ?? ''} ${t.title}`}</Title>
-      <Card>
-        <ThemedText type="smallBold">
-          {t.assignment === 'all'
-            ? t.rotation_ids.length > 0
-              ? t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(' & ')
-              : tr('Alle')
-            : who
-              ? standIn
-                ? tr('{0} (für {1})', who, standIn)
-                : who
-              : tr('offen')}
-        </ThemedText>
-        <Hint>{assignText}</Hint>
-        <Hint>{`${t.done_at ? tr('Erledigt') : dueLabel(t.due_on, today)} · ${repeatLabel(t.repeat_unit, t.repeat_every, t.repeat_weekdays)}`}</Hint>
-        <Hint>{tr('Priorität {0}, {1}', priorityOf(t), priorityLabel(priorityOf(t)))}</Hint>
-        <Hint>{tr('{0} · Aufwand {1}', categoryLabel(t.category), EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase())}</Hint>
-      </Card>
+      {/* Ruhiger: Kategorie als Symbol neben dem Titel, Angaben als drei klare Zeilen statt fünf grauer Sätze */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+        <CategoryTile category={t.category} size={48} />
+        <View style={{ flex: 1 }}>
+          <Title>{t.title}</Title>
+        </View>
+      </View>
+      <ListGroup>
+        <ListRow
+          icon="users"
+          title={
+            t.assignment === 'all'
+              ? t.rotation_ids.length > 0
+                ? t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(' & ')
+                : tr('Alle')
+              : who
+                ? standIn
+                  ? tr('{0} (für {1})', who, standIn)
+                  : who
+                : tr('offen')
+          }
+          hint={t.assignment === 'person' && t.assignee_id ? undefined : assignText}
+        />
+        <ListRow icon="today" title={`${t.done_at ? tr('Erledigt') : dueLabel(t.due_on, today)} · ${repeatLabel(t.repeat_unit, t.repeat_every, t.repeat_weekdays)}`} />
+        <ListRow
+          icon="star"
+          title={tr('Priorität {0}, {1}', priorityOf(t), priorityLabel(priorityOf(t)))}
+          hint={tr('{0} · Aufwand {1}', categoryLabel(t.category), EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase())}
+        />
+      </ListGroup>
 
       {late > 0 ? (
         <Card>
@@ -225,7 +238,7 @@ export default function TaskDetail() {
         multiline
         onSubmitEditing={addComment}
       />
-      <Button title={tr('Senden')} variant="secondary" onPress={addComment} disabled={!comment.trim()} />
+      {comment.trim() ? <Button title={tr('Senden')} variant="secondary" onPress={addComment} /> : null}
 
       <SectionTitle>{tr('Verlauf')}</SectionTitle>
       {history.rows.length === 0 ? <Hint>{tr('Noch nie erledigt.')}</Hint> : null}
