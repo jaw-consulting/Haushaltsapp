@@ -70,7 +70,7 @@ export default function Settings() {
     <Screen>
       <ListGroup title={tr('Haushalt')}>
         <ListRow icon="users" tint="laundry" title={tr('Mitglieder')} hint={tr('Einladen, Rollen, Kinder')} onPress={() => router.push('/members')} />
-        {members.some((m) => !m.user_id) ? (
+        {members.some((m) => !m.user_id && !m.is_adult) ? (
           <ListRow icon="star" tint="children" title={tr('Kinder')} hint={tr('Alter für die Rätsel, Ämtli, Belohnungen')} onPress={() => router.push('/kids/parents')} />
         ) : null}
         <ListRow icon="chart" tint="cleaning" title={tr('Statistik')} hint={tr('Wer macht wie viel')} onPress={() => router.push('/stats')} />

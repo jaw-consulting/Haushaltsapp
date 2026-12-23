@@ -9,9 +9,9 @@ function seed() {
   const A = { id: 'u-anna', email: 'anna@test.ch', password: 'geheim123' };
   const B = { id: 'u-ben', email: 'ben@test.ch', password: 'benpasswort' };
   const members = [
-    { id: 'm-anna', household_id: HH, user_id: A.id, display_name: 'Anna', role: 'admin', share_weight: 1, created_at: '2026-12-01T00:00:00Z' },
-    { id: 'm-ben', household_id: HH, user_id: B.id, display_name: 'Ben', role: 'member', share_weight: 1, created_at: '2026-12-02T00:00:00Z' },
-    { id: 'm-lia', household_id: HH, user_id: null, display_name: 'Lia', role: 'member', share_weight: 0, avatar: '🦊', age_band: '6-8', created_at: '2026-12-03T00:00:00Z' },
+    { id: 'm-anna', household_id: HH, user_id: A.id, display_name: 'Anna', role: 'admin', share_weight: 1, is_adult: false, created_at: '2026-12-01T00:00:00Z' },
+    { id: 'm-ben', household_id: HH, user_id: B.id, display_name: 'Ben', role: 'member', share_weight: 1, is_adult: false, created_at: '2026-12-02T00:00:00Z' },
+    { id: 'm-lia', household_id: HH, user_id: null, display_name: 'Lia', role: 'member', share_weight: 0, is_adult: false, avatar: '🦊', age_band: '6-8', created_at: '2026-12-03T00:00:00Z' },
   ];
   const t = (id, title, category, assignee, due, unit = 'week', every = 1, effort = 's') => ({
     id, household_id: HH, module: 'chores', project_id: null, title, category, effort, assignment: assignee ? 'person' : 'open',
@@ -294,7 +294,7 @@ function makeHandler(db) {
       const table = p.split('/').pop();
       const rows = db[table] ?? [];
       if (method === 'POST' && url.searchParams.get('on_conflict')) { const keys = url.searchParams.get('on_conflict').split(','); const items = Array.isArray(body) ? body : [body]; for (const it of items) { const ex = rows.find((r) => keys.every((k) => r[k] === it[k])); if (ex) Object.assign(ex, it); else rows.push({ ...it }); } db[table] = rows; return json(201, items); }
-      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
+      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...(table === 'members' ? { user_id: null, is_adult: false, share_weight: it.is_adult ? 1 : 0 } : {}), ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
       if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }
       if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false }]);

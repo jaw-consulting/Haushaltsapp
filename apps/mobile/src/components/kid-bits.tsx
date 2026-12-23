@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
@@ -14,6 +14,8 @@ export function useKids() {
   const { household } = useHousehold();
   const [since] = useState(() => new Date(Date.now() - 30 * 86_400_000).toISOString());
   const members = useLive<Kid>('members', KID_COLUMNS, (q) => q.is('user_id', null).order('created_at'));
+  // Nutzertest R9 E30: Erwachsene ohne Handy sind keine Kinder
+  const kids = useMemo(() => members.rows.filter((k) => !k.is_adult), [members.rows]);
   const claims = useLive<KidClaim>('kid_claims', CLAIM_COLUMNS, (q) =>
     q.gte('claimed_at', since).order('claimed_at', { ascending: false }),
   );
@@ -34,7 +36,7 @@ export function useKids() {
   }, [household, key, tick]);
 
   return {
-    kids: members.rows,
+    kids,
     kidsLoading: members.loading,
     claims: claims.rows,
     rewards: rewards.rows,

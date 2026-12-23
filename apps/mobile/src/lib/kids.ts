@@ -4,8 +4,8 @@ import type { AgeBand } from './riddles';
 import type { Task } from './supabase';
 import { tr } from '../i18n';
 
-export type Kid = { id: string; display_name: string; user_id: string | null; avatar: string | null; age_band: AgeBand | null };
-export const KID_COLUMNS = 'id, display_name, user_id, avatar, age_band';
+export type Kid = { id: string; display_name: string; user_id: string | null; avatar: string | null; age_band: AgeBand | null; is_adult?: boolean };
+export const KID_COLUMNS = 'id, display_name, user_id, avatar, age_band, is_adult';
 
 export type KidClaim = {
   id: string;
