@@ -1,5 +1,5 @@
 /** Auftrag an die KI (spec 27): Anweisung, Antwortschema und Nachricht. Getrennt von der Funktion, damit es testbar bleibt. */
-import { CASH_KEYS, CATEGORY_KEYS, MAX_SHOPPING, MAX_TASKS, MAX_TEXT, SCREENS, type VoiceContext, type VoiceRequest } from '../src/lib/voice/types';
+import { CASH_KEYS, CATEGORY_KEYS, MAX_SHOPPING, MAX_TASKS, MAX_TEXT, SCREENS, type VoiceAction, type VoiceContext, type VoiceRequest } from '../src/lib/voice/types';
 
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const kind = (k: string) => ({ type: 'string', const: k });
@@ -16,26 +16,41 @@ const repeat = obj({
   weekdays: { type: 'array', items: { type: 'integer' } },
 });
 
+/** Felder je Aktion, ohne «type» */
+const FIELDS: Record<VoiceAction['type'], Record<string, unknown>> = {
+  create_task: { title: text, who: texts, in_turn: { type: 'boolean' }, repeat, due: date, priority, category, effort },
+  update_task: { task: text, title: text, who: orNull(texts), in_turn: { type: 'boolean' }, due: date, repeat: orNull(repeat), priority },
+  complete_task: { task: text, who: orNull(text) },
+  skip_task: { task: text },
+  delete_task: { task: text },
+  log_done: { title: text, who: orNull(text), category, effort },
+  add_shopping: { items: texts },
+  check_shopping: { items: texts },
+  remove_shopping: { items: texts },
+  add_todo: { titles: texts },
+  expense: { title: text, amount: orNull({ type: 'number' }), category: { type: 'string', enum: CASH_KEYS } },
+  open: { screen: { type: 'string', enum: [...SCREENS] } },
+};
+const TYPES = Object.keys(FIELDS) as VoiceAction['type'][];
+
 export const SCHEMA = obj({
-  actions: {
-    type: 'array',
-    items: {
-      anyOf: [
-        obj({ type: kind('create_task'), title: text, who: texts, in_turn: { type: 'boolean' }, repeat, due: date, priority, category, effort }),
-        obj({ type: kind('update_task'), task: text, title: text, who: orNull(texts), in_turn: { type: 'boolean' }, due: date, repeat: orNull(repeat), priority }),
-        obj({ type: kind('complete_task'), task: text, who: orNull(text) }),
-        obj({ type: { type: 'string', enum: ['skip_task', 'delete_task'] }, task: text }),
-        obj({ type: kind('log_done'), title: text, who: orNull(text), category, effort }),
-        obj({ type: { type: 'string', enum: ['add_shopping', 'check_shopping', 'remove_shopping'] }, items: texts }),
-        obj({ type: kind('add_todo'), titles: texts }),
-        obj({ type: kind('expense'), title: text, amount: orNull({ type: 'number' }), category: { type: 'string', enum: CASH_KEYS } }),
-        obj({ type: kind('open'), screen: { type: 'string', enum: [...SCREENS] } }),
-      ],
-    },
-  },
+  actions: { type: 'array', items: { anyOf: TYPES.map((t) => obj({ type: kind(t), ...FIELDS[t] })) } },
   say: text,
   question: text,
 });
+
+/**
+ * Für die günstige KI: je Aktion eine eigene Liste. Im Live-Test (2026-12-23) griff sie bei der gemischten Liste oft zur
+ * falschen Aktion («verschieb …» wurde zu delete_task).
+ */
+export const SCHEMA_LISTS = obj({ ...Object.fromEntries(TYPES.map((t) => [t, { type: 'array', items: obj(FIELDS[t]) }])), say: text, question: text });
+export const SYSTEM_LISTS = '\n\nAntwortform: Für jede Aktion gibt es eine Liste mit ihrem Namen. Trag jede gewünschte Aktion in ihre Liste ein, alle anderen Listen bleiben leer.';
+
+/** Listen je Aktion zurück in eine gemeinsame Liste */
+export function fromLists(raw: Record<string, unknown>): { actions: unknown[]; say: unknown; question: unknown } {
+  const actions = TYPES.flatMap((type) => (Array.isArray(raw[type]) ? (raw[type] as object[]).map((a) => ({ ...a, type })) : []));
+  return { actions, say: raw.say, question: raw.question };
+}
 
 export const SYSTEM = `Du steuerst eine Schweizer Haushalt-App per Sprache. Du bekommst, was jemand gesagt hat, und die Listen des Haushalts. Du gibst zurück, was die App tun soll.
 
