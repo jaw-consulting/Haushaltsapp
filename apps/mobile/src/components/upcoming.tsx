@@ -68,7 +68,11 @@ export function SectionHead({ title, count, action }: { title: string; count?: s
 export function splitLater(rows: Task[], today: string) {
   const week = splitWeek(rows, today);
   const shown = new Set([...week.today, ...week.days.flatMap((d) => d.items)].map((t) => t.id));
-  return { ...week, later: [...rows].sort(byDue).filter((t) => !shown.has(t.id)) };
+  // Nutzertest R12 E45: Tägliches, heute schon erledigt (fällig morgen), kommt morgen wieder unter «Heute».
+  // Nicht unter «Später» zeigen, sonst steht es an einer anderen Stelle als die übrigen Ämtli von morgen.
+  const tomorrow = addDays(today, 1);
+  const dailyTomorrow = (t: Task) => t.repeat_unit === 'day' && t.repeat_every === 1 && t.due_on === tomorrow;
+  return { ...week, later: [...rows].sort(byDue).filter((t) => !shown.has(t.id) && !dailyTomorrow(t)) };
 }
 
 /** Kleine Feier statt leerer Liste. */
