@@ -51,6 +51,8 @@ function KidsParentsInner() {
     [claims.map((c) => c.task_id).join()],
   );
   const [message, setMessage] = useState<string | null>(null);
+  // Nutzertest R9: gewähltes Alter sofort zeigen, nicht erst nach dem Neuladen
+  const [ages, setAges] = useState<Record<string, AgeBand>>({});
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [emoji, setEmoji] = useState('🎁');
@@ -103,7 +105,9 @@ function KidsParentsInner() {
   }
 
   async function setAge(kidId: string, band: AgeBand) {
+    setAges((a) => ({ ...a, [kidId]: band }));
     const { error: e } = await supabase.rpc('set_kid_age', { p_member_id: kidId, p_band: band });
+    if (e) setAges(({ [kidId]: _, ...rest }) => rest);
     setMessage(e ? friendlyError(e) : tr('Alter gespeichert'));
     reload();
   }
@@ -181,7 +185,7 @@ function KidsParentsInner() {
                 </View>
               ) : null}
               <Hint>{tr('Alter in Jahren, für passende Rätsel')}</Hint>
-              <Chips options={AGE_BANDS} value={k.age_band} onChange={(b) => setAge(k.id, b)} />
+              <Chips options={AGE_BANDS} value={ages[k.id] ?? k.age_band} onChange={(b) => setAge(k.id, b)} />
               {goals.map(({ reward, ready, solved: riddleDone }) => (
                 <View key={reward.id} style={styles.rewardRow}>
                   <ThemedText style={{ flex: 1 }}>{`${reward.emoji ?? '🎁'} ${reward.title} · ${reward.stars} ⭐`}</ThemedText>
