@@ -49,7 +49,7 @@ export default function MonthScreen() {
   const soloSum = expenses.rows.filter((e) => solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
   const cats = totalsByCategory(shared);
   const maxCat = Math.max(1, ...cats.map((c) => c.amount));
-  const split = fixedVsVariable(expenses.rows);
+  const split = fixedVsVariable(shared);
   const monthSettlements = settlements.rows.filter((s) => s.month === month);
 
   async function settle(from: string, to: string, amount: number) {
