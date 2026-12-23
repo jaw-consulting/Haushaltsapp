@@ -41,7 +41,7 @@ export default function Members() {
           <ListRow
             icon="plus"
             title={tr('Person ohne Login')}
-            hint={tr('z. B. für kleine Kinder')}
+            hint={tr('Kinder oder Erwachsene ohne Handy')}
             onPress={() => router.push('/add-person')}
           />
         </ListGroup>
