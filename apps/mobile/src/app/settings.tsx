@@ -15,6 +15,7 @@ import { Spacing } from '@/constants/theme';
 import { friendlyError } from '@/lib/errors';
 import { registerForPush, type PushResult } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
+import { startTutorial } from '@/lib/tutorial';
 import { useAuth } from '@/providers/auth';
 
 type Profile = { reminder_time: string; daily_push: boolean; weekly_push: boolean; analytics_consent: boolean | null };
@@ -34,6 +35,11 @@ export default function Settings() {
   const { household, members, isAdmin } = useHousehold();
   const plus = usePlus();
   const themePref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
+
+  function tour() {
+    startTutorial();
+    router.dismissTo('/');
+  }
   const active = MODULES.filter((m) => household?.enabled_modules.includes(m.key));
 
   useEffect(() => {
@@ -69,6 +75,8 @@ export default function Settings() {
         ) : null}
         <ListRow icon="chart" tint="cleaning" title={tr('Statistik')} hint={tr('Wer macht wie viel')} onPress={() => router.push('/stats')} />
         <ListRow icon="help" tint="other" title={tr('Hilfe & Support')} hint={tr('Fragen, Tutorial, Feedback')} onPress={() => router.push('/support')} />
+        {/* Nutzertest R9 E31: Rundgang auch später leicht finden */}
+        <ListRow icon="star" tint="other" title={tr('Rundgang durch die App')} hint={tr('In einer Minute erklärt')} onPress={tour} />
         <ListRow icon="plane" tint="vehicle" title={tr('Abwesenheit')} hint={tr('Ferien, krank, unterwegs')} onPress={() => router.push('/absence')} />
         <ListRow
           icon="grid"

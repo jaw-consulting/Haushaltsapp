@@ -52,8 +52,8 @@ const MONTHS = [
 
 function greeting(d: Date) {
   const h = d.getHours();
-  // Nutzertest R2 E9: nach Mitternacht nicht «Guten Morgen»
-  return h < 4 ? tr('Guten Abend') : h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
+  // Nutzertest R2 E9/E29: nach Mitternacht weder «Guten Morgen» noch «Guten Abend»
+  return h < 4 ? tr('Hallo') : h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
 }
 
 /**

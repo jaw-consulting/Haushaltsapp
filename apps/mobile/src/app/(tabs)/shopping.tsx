@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -14,6 +14,7 @@ import { Spacing, TouchTarget } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
+import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
 import { splitNew } from '@/lib/shopping';
@@ -28,6 +29,9 @@ export default function Shopping() {
   const [current, setCurrent] = useState<string>('main');
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // Nutzertest R9 E35: Abhaken im Laden ohne Netz. Sofort durchstreichen, merken und nachschicken.
+  const [local, setLocal] = useState<Record<string, string | null>>({});
+  const [offline, setOffline] = useState(false);
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const plus = usePlus();
   // K6: nach dem Einkauf den Betrag in die Haushaltskasse
@@ -48,7 +52,7 @@ export default function Shopping() {
 
   // Hauptliste (gratis) plus weitere Listen (Plus, P3)
   const listId = current === 'main' || !lists.rows.some((l) => l.id === current) ? null : current;
-  const items = list.rows.filter((i) => (i.list_id ?? null) === listId);
+  const items = list.rows.filter((i) => (i.list_id ?? null) === listId).map((i) => (i.id in local ? { ...i, checked_at: local[i.id] } : i));
   const open = items.filter((i) => !i.checked_at);
   const done = items.filter((i) => i.checked_at);
   const extraList = lists.rows.find((l) => l.id === listId);
@@ -95,15 +99,46 @@ export default function Shopping() {
     list.reload();
   }
 
+  async function send(id: string, checkedAt: string | null) {
+    const { error } = await supabase
+      .from('shopping_items')
+      .update(checkedAt ? { checked_at: checkedAt, checked_by: me?.id } : { checked_at: null, checked_by: null })
+      .eq('id', id);
+    return error;
+  }
+
   async function toggle(item: ShoppingItem) {
     if (!item.checked_at) tick();
     if (!item.checked_at && kasse && open.length === 1 && open[0].id === item.id) setAskAmount(true);
-    await supabase
-      .from('shopping_items')
-      .update(item.checked_at ? { checked_at: null, checked_by: null } : { checked_at: new Date().toISOString(), checked_by: me?.id })
-      .eq('id', item.id);
-    list.reload();
+    const next = item.checked_at ? null : new Date().toISOString();
+    setLocal((l) => ({ ...l, [item.id]: next }));
+    const error = await send(item.id, next);
+    if (error && isNetworkError(error)) return setOffline(true);
+    if (error) setError(friendlyError(error));
+    await list.reload();
+    setLocal(({ [item.id]: _, ...rest }) => rest);
   }
+
+  // Wieder Netz: Gemerktes nachschicken
+  useEffect(() => {
+    if (!offline || typeof window === 'undefined' || !window.addEventListener) return;
+    const retry = async () => {
+      for (const [id, at] of Object.entries(local)) {
+        const error = await send(id, at);
+        if (error && isNetworkError(error)) return;
+      }
+      setOffline(false);
+      await list.reload();
+      setLocal({});
+    };
+    window.addEventListener('online', retry);
+    const t = setInterval(retry, 15_000);
+    return () => {
+      window.removeEventListener('online', retry);
+      clearInterval(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offline, local]);
 
   async function clearDone() {
     if (kasse && open.length === 0) setAskAmount(true);
@@ -143,6 +178,7 @@ export default function Shopping() {
       </View>
       {note ? <Hint>{note}</Hint> : <Hint>{tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
+      {offline ? <Hint>{tr('Kein Netz. Abgehakt bleibt abgehakt und wird nachgeschickt, sobald du wieder Netz hast.')}</Hint> : null}
     </View>
   );
 
