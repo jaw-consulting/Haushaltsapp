@@ -1401,6 +1401,7 @@ export const fr: Record<string, string> = {
  "{0} hat dir {1} geschickt.": "{0} t’a envoyé {1}.",
  "Als Ausgleich eingetragen am {0}. Schau kurz nach, ob das Geld angekommen ist.": "Noté comme remboursement le {0}. Vérifie que l’argent est bien arrivé.",
  " · nur für {0}": " · seulement pour {0}",
+ "Das dauert einen Moment …": "Cela prend un instant …",
  "Fixkosten": "Frais fixes",
  "Fahrzeug": "Véhicule",
  "Autokosten": "Frais de voiture",

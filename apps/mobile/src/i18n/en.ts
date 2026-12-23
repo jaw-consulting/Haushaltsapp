@@ -1401,6 +1401,7 @@ export const en: Record<string, string> = {
  "{0} hat dir {1} geschickt.": "{0} sent you {1}.",
  "Als Ausgleich eingetragen am {0}. Schau kurz nach, ob das Geld angekommen ist.": "Recorded as settlement on {0}. Check that the money has arrived.",
  " · nur für {0}": " · only for {0}",
+ "Das dauert einen Moment …": "This takes a moment …",
  "Fixkosten": "Fixed costs",
  "Fahrzeug": "Vehicle",
  "Autokosten": "Car costs",
