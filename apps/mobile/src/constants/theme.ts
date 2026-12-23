@@ -99,8 +99,9 @@ export function areaColor(category: string | null | undefined, dark: boolean): T
 
 /** Personenfarben in Beitrittsreihenfolge (D2). */
 export const PersonColors = {
-  light: ['#12694F', '#2F6FD0', '#8E4FC4', '#D9574A', '#C98512', '#1E8A9A'],
-  dark: ['#3FAF88', '#5B8EE0', '#A877D6', '#E27A6F', '#D9A040', '#3FA9B8'],
+  // Seit Ozeanblau als Marke: Blau ans Ende, damit Person 2 nicht wie ein Knopf aussieht
+  light: ['#12694F', '#D9574A', '#8E4FC4', '#C98512', '#1E8A9A', '#2F6FD0'],
+  dark: ['#3FAF88', '#E27A6F', '#A877D6', '#D9A040', '#3FA9B8', '#5B8EE0'],
 } as const;
 
 /** Bauplaner (spec 23): Materialfarben der gezeichneten Objekte. Flächen werden in planner.shade() heller oder dunkler. */

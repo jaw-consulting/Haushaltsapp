@@ -103,7 +103,7 @@ export default function RecurringScreen() {
       <Card>
         <Hint>{tr('Fixkosten pro Monat')}</Hint>
         <ThemedText style={{ fontSize: 28, lineHeight: 36, fontWeight: 800 }}>{money2(fixedPerMonth(items.rows))}</ThemedText>
-        <Hint>{tr('Jährliche Kosten sind auf 12 Monate verteilt. Fällige Beträge bucht die App beim Öffnen der Kasse selbst; bei wechselnden Beträgen (z. B. Strom) fragt sie nach.')}</Hint>
+        <Hint>{tr('Jährliche Kosten auf 12 Monate verteilt. Die App bucht Fälliges selbst und fragt bei wechselnden Beträgen nach.')}</Hint>
       </Card>
 
       {items.rows.length ? (
