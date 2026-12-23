@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { shoppingKey, splitNew } from './shopping';
+
+describe('Einkauf doppelt (R2 E27)', () => {
+  it('erkennt gleiche Dinge trotz Menge und Schreibweise', () => {
+    expect(shoppingKey('Milch 2l')).toBe('milch');
+    expect(shoppingKey('milch')).toBe('milch');
+    expect(shoppingKey('2 x Brot')).toBe('brot');
+    expect(shoppingKey('500 g Hackfleisch')).toBe('hackfleisch');
+    expect(shoppingKey('WC-Papier')).toBe('wc papier');
+  });
+  it('lässt Doppelte weg, auch innerhalb einer Eingabe', () => {
+    expect(splitNew(['milch', 'Eier', 'eier 6 Stk'], [{ title: 'Milch 2l' }])).toEqual({ add: ['Eier'], dup: ['milch', 'eier 6 Stk'] });
+  });
+});

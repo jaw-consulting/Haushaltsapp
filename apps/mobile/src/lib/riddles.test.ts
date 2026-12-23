@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { en } from '../i18n/en';
 import { fr } from '../i18n/fr';
-import { AGE_BANDS, fixedRiddles, pickRiddle, triesFor } from './riddles';
+import { AGE_BANDS, clearOpenRiddle, fixedRiddles, openRiddle, pickRiddle, triesFor } from './riddles';
 
 /** Zufall mit festem Start, damit Fehler wiederholbar sind. */
 function seeded(seed: number) {
@@ -48,5 +48,18 @@ describe('Rätsel sind vollständig übersetzt', () => {
           const options = [x.right, ...x.wrong].map((o) => dict[o] ?? o);
           expect(new Set(options).size, x.id).toBe(options.length);
         }
+  });
+  it('R2 E26: offenes Rätsel bleibt bis gelöst', () => {
+    const mem = new Map<string, string>();
+    (globalThis as { localStorage?: unknown }).localStorage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    };
+    const a = openRiddle('kid', '6-8');
+    expect(openRiddle('kid', '6-8')).toEqual(a);
+    clearOpenRiddle('kid');
+    expect(mem.has('kid-riddle-open:kid')).toBe(false);
+    delete (globalThis as { localStorage?: unknown }).localStorage;
   });
 });

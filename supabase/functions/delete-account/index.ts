@@ -68,6 +68,15 @@ Deno.serve(async (req) => {
     await admin.storage.from('feedback').remove(shotPaths.slice(i, i + 100));
   }
 
+  // Nutzertest R2 E28: Beim Löschen eines Haushalts verteilt ein Trigger die Ämtli der Mitglieder noch um
+  // und scheitert dann am fehlenden Haushalt. Was ohnehin verschwindet, vorher leeren.
+  for (const hid of lonely) {
+    await admin.from('projects').update({ owner_id: null }).eq('household_id', hid);
+    const { error: tErr } = await admin.from('tasks').delete().eq('household_id', hid);
+    if (tErr) return json({ error: tErr.message }, 400);
+    await admin.from('areas').update({ member_id: null }).eq('household_id', hid);
+  }
+
   // Als die Person ausführen, damit auth.uid() stimmt
   const asUser = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
     auth: { persistSession: false },

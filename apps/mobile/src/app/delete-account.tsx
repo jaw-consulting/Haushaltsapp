@@ -24,7 +24,9 @@ export default function DeleteAccount() {
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
     if (error) {
       setBusy(false);
-      return setError(friendlyError(error));
+      // Die Funktion meldet nur «non-2xx»: verständlich sagen, was zu tun ist (Nutzertest R2 E28)
+      const raw = friendlyError(error) ?? '';
+      return setError(/non-2xx|Edge Function/i.test(raw) ? tr('Das Löschen hat nicht geklappt. Bitte versuch es nochmals oder schreib uns über «Hilfe».') : raw);
     }
     // Nutzertest R2 E10: die Anmeldeseite verabschiedet sich kurz, statt kommentarlos zu erscheinen
     try {

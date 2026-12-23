@@ -211,3 +211,33 @@ export function rememberRiddle(kidId: string, id: string): void {
     // Speicher nicht verfügbar: dann kann sich ein Rätsel wiederholen
   }
 }
+
+/**
+ * Nutzertest R2 E26: Das offene Rätsel bleibt, bis es gelöst ist. Sonst blättert ein Kind mit «Später»
+ * und neu Öffnen so lange, bis ein leichtes kommt. Neu gibt es erst nach den Fehlversuchen.
+ */
+export function openRiddle(kidId: string, band: AgeBand, rand: Rand = Math.random): Riddle {
+  const key = `kid-riddle-open:${kidId}`;
+  try {
+    const saved = JSON.parse(store()?.getItem(key) ?? 'null') as { band: AgeBand; riddle: Riddle } | null;
+    if (saved && saved.band === band && saved.riddle?.id && Array.isArray(saved.riddle.options)) return saved.riddle;
+  } catch {
+    // kaputter Eintrag: neu wählen
+  }
+  return keepRiddle(kidId, band, pickRiddle(band, recentRiddles(kidId), rand));
+}
+export function keepRiddle(kidId: string, band: AgeBand, riddle: Riddle): Riddle {
+  try {
+    store()?.setItem(`kid-riddle-open:${kidId}`, JSON.stringify({ band, riddle }));
+  } catch {
+    // ohne Speicher eben ein neues beim nächsten Mal
+  }
+  return riddle;
+}
+export function clearOpenRiddle(kidId: string): void {
+  try {
+    store()?.removeItem(`kid-riddle-open:${kidId}`);
+  } catch {
+    // nichts zu tun
+  }
+}
