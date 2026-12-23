@@ -41,7 +41,9 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
   const cx = size / 2;
   const R = size / 2 - 2;
   const r = size * 0.21;
-  const mid = (R + r) / 2 + size * 0.025;
+  // Kleine Räder (iPhone SE mit Hinweisen): Symbol und Schrift kleiner, Knöpfe näher zur Mitte, damit unten nichts abgeschnitten wird
+  const k = Math.min(1, Math.max(0.8, size / 300));
+  const mid = (R + r) / 2 + (k < 1 ? -2 : size * 0.025);
   const step = (2 * Math.PI) / n;
   // Knopf so breit wie das Segment erlaubt (lange Namen, grosse Schrift), so hoch, dass er die Mitte nicht berührt
   const bw = Math.min(size * 0.34, (2 * Math.PI * mid) / n - 10);
@@ -88,7 +90,7 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
             ]}
           >
             <View>
-              <Icon name={a.icon} size={26} color={a.ghost ? theme.textMuted : theme.accent} />
+              <Icon name={a.icon} size={Math.round(26 * k)} color={a.ghost ? theme.textMuted : theme.accent} />
               {a.badge ? (
                 <View style={[styles.badge, { backgroundColor: theme.accent, borderColor: theme.accentSoft }]}>
                   <ThemedText style={[styles.badgeText, { color: theme.onAccent }]}>{a.badge}</ThemedText>
@@ -98,7 +100,7 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
             <ThemedText
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[styles.label, { color: a.ghost ? theme.textSecondary : theme.text }]}
+              style={[styles.label, k < 1 && { fontSize: 13, lineHeight: 16 }, { color: a.ghost ? theme.textSecondary : theme.text }]}
             >
               {a.title}
             </ThemedText>

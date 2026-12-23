@@ -65,6 +65,7 @@ export default function Start() {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   // Breite aus dem Layout (stimmt auch bei Zoom und schmalen Spalten), vorher grob aus dem Fenster
+  const [noticesH, setNoticesH] = useState(0);
   const [boxWidth, setBoxWidth] = useState(0);
   // Auch an der Höhe messen: Rad, Level und Hinweis passen ohne Scrollen über den Plus-Knopf
   const { household, members, me } = useHousehold();
@@ -236,8 +237,15 @@ export default function Start() {
   const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
   // Nutzertest R2: Rad nimmt nur, was nach Kopf, Hinweisen, Level-Karte und Plus übrig bleibt (auch iPhone SE 375×667)
-  const notices = [first, proposal && me && !proposal.approved_by.includes(me.id), myTurn].filter(Boolean).length + away.length;
-  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(200, Math.min(height * 0.42, height - 400 - notices * 72)));
+  // Höhe der Hinweise wird gemessen (Danke-Zeile, Abwesenheit usw. sind unterschiedlich hoch). Unter 230 wird das Rad unleserlich: dann scrollt die Seite.
+  // Wird es eng, fällt die Level-Karte weg (sie füllt nur leeren Platz, Jamal 2026-12-22); Level bleibt unter Einstellungen › Statistik.
+  const roomWithLevel = height - 350 - noticesH;
+  const showLevel = roomWithLevel >= 230;
+  const wheelSize = Math.min(
+    boxWidth || width - 2 * PageInset,
+    360,
+    Math.max(230, Math.min(height * 0.42, showLevel ? roomWithLevel : height - 240 - noticesH)),
+  );
 
   return (
     <View style={{ flex: 1 }}>
@@ -267,6 +275,7 @@ export default function Start() {
           ) : null}
 
           {/* Nutzertest R2: Hinweise (Danke, Aufteilung, Einzahlung) über dem Rad, damit der Plus-Knopf sie nie verdeckt */}
+          <View style={{ gap: 20 }} onLayout={(e) => setNoticesH(Math.round(e.nativeEvent.layout.height))}>
           {first ? (
             <Notice
               emoji="👏"
@@ -319,6 +328,7 @@ export default function Start() {
           ) : null}
           {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
           <TodayDepositCard />
+          </View>
           <View onLayout={(e) => setBoxWidth(Math.floor(e.nativeEvent.layout.width))} style={{ alignItems: 'center' }}>
             <Highlight target="dashboard" style={{ borderRadius: wheelSize / 2 }}>
               <AreaWheel
@@ -351,7 +361,7 @@ export default function Start() {
           </View>
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
-          {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
+          {me && showLevel ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
           {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
         </View>
       </TabScreen>
@@ -443,7 +453,7 @@ function Notice({ emoji, text, action, onPress }: { emoji: string; text: string;
       style={[styles.notice, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
     >
       <ThemedText>{emoji}</ThemedText>
-      <ThemedText style={{ flex: 1 }} numberOfLines={2}>
+      <ThemedText style={{ flex: 1 }} numberOfLines={3}>
         {text}
       </ThemedText>
       <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>{action ? `${action} ›` : '›'}</ThemedText>
