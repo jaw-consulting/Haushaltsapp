@@ -313,7 +313,7 @@ function Growth({ earned }: { earned: number }) {
       <View style={[styles.track, { flex: 1, backgroundColor: theme.backgroundElement }]}>
         <View style={[styles.fill, { width: `${Math.max(4, next.progress * 100)}%`, backgroundColor: theme.joy }]} />
       </View>
-      <ThemedText type="smallBold">{tr('noch {0} ⭐', next.missing)}</ThemedText>
+      <ThemedText type="smallBold">{tr('noch {0} ⭐ bis zur Tier-Überraschung', next.missing)}</ThemedText>
       <ThemedText style={{ fontSize: 28, lineHeight: 36 }}>🎁</ThemedText>
     </View>
   );

@@ -314,7 +314,7 @@ export default function Start() {
                   ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
                   : a.mineNow.length > 0
                     ? tr('{0} ist bis {1} weg. Du übernimmst: {2}.', a.member!.display_name, formatDayShort(a.ends_on), a.mineNow.join(', '))
-                    : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+                    : tr('{0} ist bis {1} weg.', a.member!.display_name, formatDayShort(a.ends_on))
               }
               onPress={() => router.push('/absence')}
             />

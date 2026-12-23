@@ -9,7 +9,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { hasVoice, playSound, speak } from '@/lib/kid-audio';
 import type { Pet, WearKey } from '@/lib/pets';
-import { AGE_BANDS, pickRiddle, recentRiddles, rememberRiddle, triesFor, type AgeBand } from '@/lib/riddles';
+import { AGE_BANDS, clearOpenRiddle, keepRiddle, openRiddle, pickRiddle, recentRiddles, rememberRiddle, triesFor, type AgeBand } from '@/lib/riddles';
 
 /** spec 25: Altersspanne wählen, nie das genaue Alter. Beim ersten Öffnen des Kindermodus. */
 export function AgePicker({ name, error, onPick }: { name: string; error: string | null; onPick: (b: AgeBand) => Promise<void> }) {
@@ -75,7 +75,7 @@ export function RiddleView({
   onClose: () => void;
 }) {
   const theme = useTheme();
-  const [riddle, setRiddle] = useState(() => pickRiddle(band, recentRiddles(kidId)));
+  const [riddle, setRiddle] = useState(() => openRiddle(kidId, band));
   const [wrong, setWrong] = useState<string[]>([]);
   const [solved, setSolved] = useState(false);
   const [action, setAction] = useState<PetAction>(null);
@@ -98,6 +98,7 @@ export function RiddleView({
     if (solved || over || busy) return;
     if (o === riddle.answer) {
       setSolved(true);
+      clearOpenRiddle(kidId);
       playSound('star');
       setAction({ act: 'hop', n: 1 });
       timer.current = setTimeout(onSolved, 900);
@@ -110,7 +111,7 @@ export function RiddleView({
     speak(tr('Hier kommt ein neues Rätsel.'));
     timer.current = setTimeout(() => {
       setWrong([]);
-      setRiddle(pickRiddle(band, recentRiddles(kidId)));
+      setRiddle(keepRiddle(kidId, band, pickRiddle(band, recentRiddles(kidId))));
     }, NEXT_MS);
   }
 

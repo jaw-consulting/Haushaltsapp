@@ -66,6 +66,14 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   const txt = await body();
   ok(/Eigentum oder Miete klären/.test(txt) && !/Baubewilligung abklären/.test(txt) && !/Asbest/.test(txt), 'E14: Kinderzimmer ohne Baubewilligung/Asbest-Hinweis');
 
+  // E27: Einkauf ohne Doppelte
+  await anna.goto(APP + '/shopping'); await anna.waitForTimeout(2500);
+  const nShop = db.shopping_items.length;
+  const inp = anna.getByPlaceholder('Milch, Brot, Äpfel …').locator('visible=true').first();
+  await inp.fill('milch 2l, Brot, Kaffee'); await inp.press('Enter'); await anna.waitForTimeout(1500);
+  ok(db.shopping_items.length === nShop + 1 && db.shopping_items.some((x) => x.title === 'Kaffee'), 'E27: nur «Kaffee» neu');
+  ok(/Steht schon drauf: milch 2l, Brot/.test(await body()), 'E27: «Steht schon drauf» genannt');
+
   ok(errors.length === 0, 'Keine JS-Fehler ' + errors.join(' | '));
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');

@@ -16,6 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
+import { splitNew } from '@/lib/shopping';
 import { useHousehold } from '@/providers/household';
 
 export default function Shopping() {
@@ -26,6 +27,7 @@ export default function Shopping() {
   const [newList, setNewList] = useState<string | null>(null);
   const [current, setCurrent] = useState<string>('main');
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const input = useRef<React.ComponentRef<typeof TextInput>>(null);
   const plus = usePlus();
   // K6: nach dem Einkauf den Betrag in die Haushaltskasse
@@ -83,9 +85,12 @@ export default function Shopping() {
     if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
     setText('');
     setError(null);
+    const { add: fresh, dup } = splitNew(titles, open);
+    setNote(dup.length ? tr('Steht schon drauf: {0}', dup.join(', ')) : null);
+    if (fresh.length === 0) return;
     const { error } = await supabase
       .from('shopping_items')
-      .insert(titles.map((title) => ({ household_id: household.id, list_id: listId, title, created_by: me?.id })));
+      .insert(fresh.map((title) => ({ household_id: household.id, list_id: listId, title, created_by: me?.id })));
     if (error) setError(friendlyError(error));
     list.reload();
   }
@@ -136,7 +141,7 @@ export default function Shopping() {
           <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
         </Pressable>
       </View>
-      <Hint>{tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>
+      {note ? <Hint>{note}</Hint> : <Hint>{tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
     </View>
   );
