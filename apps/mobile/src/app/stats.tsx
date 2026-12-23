@@ -23,7 +23,7 @@ export default function Stats() {
     <Screen>
       <Columns>
         <View style={{ gap: Spacing.three }}>
-          {me ? <LevelCard info={levels.of(me.id)} /> : null}
+          {me ? <LevelCard info={levels.of(me.id)} parts={levels.parts(me.id)} /> : null}
           {adults.length > 1 ? <ShareStats /> : null}
         </View>
         <View style={{ gap: Spacing.three }}>

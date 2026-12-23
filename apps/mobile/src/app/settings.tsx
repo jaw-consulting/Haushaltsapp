@@ -69,7 +69,7 @@ export default function Settings() {
         ) : null}
         <ListRow icon="chart" tint="cleaning" title={tr('Statistik')} hint={tr('Wer macht wie viel')} onPress={() => router.push('/stats')} />
         <ListRow icon="help" tint="other" title={tr('Hilfe & Support')} hint={tr('Fragen, Tutorial, Feedback')} onPress={() => router.push('/support')} />
-        <ListRow icon="plane" tint="vehicle" title={tr('Abwesenheit')} hint={tr('Ferien, Geschäftsreise')} onPress={() => router.push('/absence')} />
+        <ListRow icon="plane" tint="vehicle" title={tr('Abwesenheit')} hint={tr('Ferien, krank, unterwegs')} onPress={() => router.push('/absence')} />
         <ListRow
           icon="grid"
           tint="cleaning"

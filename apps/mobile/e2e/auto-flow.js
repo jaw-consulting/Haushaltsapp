@@ -49,6 +49,22 @@ const OUT = process.env.OUT || '/tmp/auto';
   ok(/CHF 106\.00 pro Monat/.test(await body()) && /Serafe/.test(await body()), 'Kasse zeigt Fixkosten pro Monat und nächste Fälligkeiten');
   await page.screenshot({ path: `${OUT}/kasse-fixkosten.png` });
 
+  // Nutzertest R2 E12/E13: WG-Miete in festen Beträgen, fällig am Monatsersten
+  await page.goto(APP + '/kasse/recurring'); await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: 'Neue Fixkosten' }).locator('visible=true').click(); await page.waitForTimeout(500);
+  await page.getByLabel('Was?').fill('Miete Zimmer');
+  await page.getByLabel('Betrag in CHF').fill("2'400");
+  await page.getByRole('tab', { name: 'In Beträgen' }).locator('visible=true').click();
+  await page.getByLabel('Anna in CHF').fill('1300');
+  await page.getByLabel('Ben in CHF').fill('1000');
+  ok(/Die Beträge müssen zusammen CHF 2.?400.00 ergeben/.test(await body()), 'Beträge werden geprüft');
+  await page.getByLabel('Ben in CHF').fill('1100');
+  ok(/Anna: CHF 1.?300\.00 · Ben: CHF 1.?100\.00/.test(await body()), 'Vorschau in Beträgen');
+  await save();
+  const miete = db.recurring_expenses.find((r) => r.title === 'Miete Zimmer');
+  ok(miete && miete.split_mode === 'amount' && miete.split.map((x) => x.value).join('/') === '1300/1100', 'Miete in Beträgen gespeichert');
+  ok(miete && miete.next_on.endsWith('-01'), 'Neue Fixkosten fällig am Monatsersten');
+
   // ---------- Auto ----------
   await page.goto(APP + '/'); await page.waitForTimeout(2500);
   // Auto liegt im Bereich Finanzen (Rad auf Start)

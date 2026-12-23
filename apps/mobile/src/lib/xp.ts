@@ -59,6 +59,30 @@ export function xpByMember(
   return map;
 }
 
+export type XpParts = { chores: number; work: number; thanks: number };
+
+/** Nutzertest R2 E22: wofür es XP gab (Ämtli, Projektarbeit, Danke), je Person. */
+export function xpPartsByMember(
+  completions: { member_id: string | null; points: number }[],
+  workLogs: { member_id: string | null; minutes: number }[] = [],
+  thanks: { member_id: string; to_member_id: string; recipient_xp: number; giver_xp: number }[] = [],
+): Map<string, XpParts> {
+  const map = new Map<string, XpParts>();
+  const add = (id: string | null, k: keyof XpParts, xp: number) => {
+    if (!id || !xp) return;
+    const p = map.get(id) ?? { chores: 0, work: 0, thanks: 0 };
+    p[k] += xp;
+    map.set(id, p);
+  };
+  for (const c of completions) add(c.member_id, 'chores', Number(c.points) * XP_PER_POINT);
+  for (const w of workLogs) add(w.member_id, 'work', Math.round((w.minutes / 60) * XP_PER_HOUR));
+  for (const t of thanks) {
+    add(t.to_member_id, 'thanks', Number(t.recipient_xp) || 0);
+    add(t.member_id, 'thanks', Number(t.giver_xp) || 0);
+  }
+  return map;
+}
+
 /** Neues Level seit dem letzten Mal? (für die kleine Feier) */
 export function levelUp(prev: number | null, now: number): boolean {
   return prev !== null && now > prev;

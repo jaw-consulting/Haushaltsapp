@@ -191,7 +191,7 @@ export default function Setup() {
                 accessibilityState={{ expanded }}
                 style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <ThemedText type="smallBold">{`${CATEGORY_META[g.category].icon}  ${g.label}`}</ThemedText>
-                <Hint>{`${on} von ${g.items.length}  ${expanded ? '▾' : '▸'}`}</Hint>
+                <Hint>{`${tr('{0} von {1}', on, g.items.length)}  ${expanded ? '▾' : '▸'}`}</Hint>
               </Pressable>
             </View>
             {expanded

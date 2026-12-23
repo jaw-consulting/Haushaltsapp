@@ -58,3 +58,22 @@ Wähle aus, was bei dir anfällt. Alles lässt sich später ändern.	Choisis ce 
 Wie wohnst du?	Où habites-tu ?	How do you live?
 Was gehört zu dir? (antippen)	Qu'as-tu chez toi ? (touche)	What do you have? (tap)
 Ämtli, die du schon hast, sind ausgeblendet.	Les tâches que tu as déjà sont masquées.	Chores you already have are hidden.
+{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.	{0} est absent·e de demain jusqu'au {1}. Les tâches seront réparties.	{0} is away from tomorrow until {1}. Chores will be shared out.
+{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.	{0} est absent·e jusqu'au {1}. Les tâches sont réparties entre vous.	{0} is away until {1}. Chores are shared among you.
+Unterwegs	En déplacement	Away
+{0} bis {1}	{0} au {1}	{0} to {1}
+1 Tag. Deine Ämtli gehen in dieser Zeit an die anderen.	1 jour. Tes tâches passent aux autres pendant ce temps.	1 day. Your chores go to the others during this time.
+{0} Tage. Deine Ämtli gehen in dieser Zeit an die anderen.	{0} jours. Tes tâches passent aux autres pendant ce temps.	{0} days. Your chores go to the others during this time.
+Ferien, krank, unterwegs	Vacances, malade, en déplacement	Holiday, sick, away
+{0} von {1}	{0} sur {1}	{0} of {1}
+Dazu heute {0} in Prio 2 und 3: ansehen	En plus aujourd’hui : {0} en priorité 2 et 3, voir	Also today: {0} in priority 2 and 3, view
+{0} erledigt · Ziel {1} % (1 Tag weg)	{0} faites · objectif {1} % (absent·e 1 jour)	{0} done · target {1}% (away 1 day)
+{0} erledigt · Ziel {1} % ({2} Tage weg)	{0} faites · objectif {1} % (absent·e {2} jours)	{0} done · target {1}% (away {2} days)
+Ämtli {0}	Tâches {0}	Chores {0}
+Danke {0}	Mercis {0}	Thanks {0}
+Projekte {0}	Projets {0}	Projects {0}
+XP aus: {0}	XP gagnés : {0}	XP from: {0}
+Jetzt für alle offen.	Maintenant ouvert à tous.	Now open to everyone.
+Jetzt bei {0}.	Maintenant chez {0}.	Now with {0}.
+{0} ist bis {1} weg. Du übernimmst: {2}.	{0} est absent·e jusqu’au {1}. Tu reprends : {2}.	{0} is away until {1}. You take over: {2}.
+Das sind etwa {0} pro Monat.	Cela fait environ {0} par mois.	That is about {0} per month.

@@ -1,0 +1,56 @@
+// Nutzertest R2: D1 Hinweis auf Prio 2/3, E16 Abwesenheit der anderen, E17 Tage-Text.
+// Ablauf: node e2e/serve.js dist & node e2e/r2-flow.js
+const { chromium, devices } = require('playwright');
+const { seed, loggedInPage } = require('./mock');
+
+let failed = 0;
+const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
+const APP = 'http://127.0.0.1:8081';
+const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10);
+
+(async () => {
+  const browser = await chromium.launch();
+  const db = seed();
+  db.absences.push({ id: 'ab1', household_id: 'hh-1', member_id: 'm-ben', starts_on: iso(0), ends_on: iso(2), reason: 'other', created_at: new Date().toISOString() });
+  Object.assign(db.tasks.find((t) => t.id === 't9'), { assignee_id: 'm-anna', stand_in_for: 'm-ben' }); // Bens Wäsche ist jetzt bei Anna
+  const anna = await loggedInPage(browser, db, db.users[0], { ...devices['Pixel 7'] });
+  const errors = [];
+  anna.on('pageerror', (e) => errors.push(e.message));
+  const V = (t, o) => anna.getByText(t, o).locator('visible=true').first();
+  const body = () => anna.locator('body').innerText();
+
+  // D1 (im Konzept von Jamal): die Radmitte nennt, was heute in Prio 2 und 3 noch offen ist
+  await anna.getByRole('button', { name: /^Das Wichtigste:/ }).click(); await anna.waitForTimeout(1500);
+  ok(await V(/^Dazu heute \d+ in Prio 2 und 3: ansehen$/).isVisible(), 'D1: Hinweis auf weitere Stufen in der Schnellübersicht');
+  await anna.keyboard.press('Escape'); await anna.goto(APP + '/'); await anna.waitForTimeout(2500);
+  // E16: Anna sieht, dass Ben weg ist
+  ok(/Ben ist bis .+ weg\. Du übernimmst: Wäsche waschen und aufhängen\./.test(await body()), 'E16: «Ben ist bis … weg. Du übernimmst: …»');
+  await anna.screenshot({ path: '/tmp/r2-start.png' });
+  await V(/Ben ist bis/).click(); await anna.waitForTimeout(2000);
+  ok(anna.url().includes('/absence') && (await V(/Ben: Unterwegs/).isVisible()), 'E17: Abwesenheit «Unterwegs»');
+  ok(await V(/^7 Tage\. Deine Ämtli/).isVisible(), 'E17: «7 Tage» statt «Tag(e)»');
+
+  // D5: «Person ändern» zeigt nur die Personenwahl
+  await anna.goto(APP + '/task/t8'); await anna.waitForTimeout(2200);
+  await anna.getByRole('button', { name: 'Person ändern' }).locator('visible=true').last().click(); await anna.waitForTimeout(500);
+  ok(anna.url().includes('/task/t8') && (await V('Wer macht es?').isVisible()), 'D5: Personenwahl direkt auf der Ämtli-Seite');
+  await anna.getByRole('button', { name: 'Ben', exact: true }).locator('visible=true').last().click(); await anna.waitForTimeout(1200);
+  ok(db.tasks.find((x) => x.id === 't8').assignee_id === 'm-ben' && (await V('Jetzt bei Ben.').isVisible()), 'D5: «Abfall rausbringen» jetzt bei Ben');
+
+  // E21/E22: Ziel mit Grund, XP mit Herkunft
+  await anna.goto(APP + '/stats'); await anna.waitForTimeout(2500);
+  ok(/XP aus: Ämtli \d+/.test(await body()), 'E22: «XP aus: Ämtli …»');
+  ok(/Ziel 50 % \(\d+ Tage? weg\)/.test(await body()), 'E21: Ziel mit «… Tage weg» bei Ben');
+
+  // E18: Sparziel mit Datum zeigt die Monatsrate
+  await anna.goto(APP + '/savings/edit'); await anna.waitForTimeout(2000);
+  await anna.getByLabel('Wofür spart ihr?').fill('Sommerferien');
+  await anna.getByLabel('Zielbetrag in CHF').fill('3000');
+  await anna.getByRole('button', { name: 'In einem Jahr' }).locator('visible=true').click(); await anna.waitForTimeout(300);
+  ok(/Das sind etwa CHF 250(\.00)? pro Monat\./.test(await body()), 'E18: «etwa CHF 250 pro Monat»');
+
+  ok(errors.length === 0, 'Keine JS-Fehler ' + errors.join(' | '));
+  await browser.close();
+  console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');
+  process.exit(failed ? 1 : 0);
+})();

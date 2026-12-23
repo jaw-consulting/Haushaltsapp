@@ -113,6 +113,12 @@ export default function Start() {
     (q) => q.eq('active', true),
   );
   const fixed = fixedPerMonth(recurring.rows);
+  // Nutzertest R2 E16: wer gerade weg ist, sehen die anderen auf dem Start
+  const absences = useLive<{ id: string; member_id: string; starts_on: string; ends_on: string }>(
+    'absences',
+    'id, member_id, starts_on, ends_on',
+    (q) => q.gte('ends_on', isoDate(new Date())).lte('starts_on', addDays(isoDate(new Date()), 1)),
+  );
   const projects = useLive<{ id: string; status: string }>('projects', 'id, status', (q) => q.is('archived_at', null));
   const thanks = useThanks();
   const levels = useLevels();
@@ -213,10 +219,24 @@ export default function Start() {
 
   const first = single ? undefined : others[0];
   // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
+  const away = single
+    ? []
+    : absences.rows
+        .filter((a) => a.member_id !== me?.id)
+        .map((a) => ({
+          ...a,
+          member: members.find((m) => m.id === a.member_id && m.user_id),
+          // Nutzertest R2 E16: konkret sagen, was jetzt bei mir ist
+          mineNow: tasks.rows
+            .filter((t) => t.stand_in_for === a.member_id && t.assignee_id === me?.id)
+            .slice(0, 2)
+            .map((t) => t.title),
+        }))
+        .filter((a) => a.member);
   const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
   // Nutzertest R2: Rad nimmt nur, was nach Kopf, Hinweisen, Level-Karte und Plus übrig bleibt (auch iPhone SE 375×667)
-  const notices = [first, proposal && me && !proposal.approved_by.includes(me.id), myTurn].filter(Boolean).length;
+  const notices = [first, proposal && me && !proposal.approved_by.includes(me.id), myTurn].filter(Boolean).length + away.length;
   const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(200, Math.min(height * 0.42, height - 400 - notices * 72)));
 
   return (
@@ -272,6 +292,20 @@ export default function Start() {
           {proposal && me && !proposal.approved_by.includes(me.id) ? (
             <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
           ) : null}
+          {away.map((a) => (
+            <Notice
+              key={a.id}
+              emoji="✈️"
+              text={
+                a.starts_on > today
+                  ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+                  : a.mineNow.length > 0
+                    ? tr('{0} ist bis {1} weg. Du übernimmst: {2}.', a.member!.display_name, formatDayShort(a.ends_on), a.mineNow.join(', '))
+                    : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+              }
+              onPress={() => router.push('/absence')}
+            />
+          ))}
           {myTurn ? (
             <Notice
               emoji="🔁"
@@ -336,6 +370,7 @@ export default function Start() {
         onComplete={(t) => actions.complete(t)}
         today={today}
         open={important}
+        otherToday={mineToday.length - important.length}
         next={importantNext}
         done={importantDone}
         members={members}

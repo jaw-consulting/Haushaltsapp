@@ -7,7 +7,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
-import { levelFor, levelUp, xpByMember, type LevelInfo } from '@/lib/xp';
+import { levelFor, levelUp, xpByMember, xpPartsByMember, type LevelInfo, type XpParts } from '@/lib/xp';
 
 /** L5: XP aller Personen im Haushalt, rückwirkend aus dem ganzen Verlauf. */
 export function useLevels() {
@@ -26,11 +26,13 @@ export function useLevels() {
   );
   const map = useMemo(() => xpByMember(completions.rows, work.rows, thanks.rows), [completions.rows, work.rows, thanks.rows]);
   const of = (memberId: string | null | undefined): LevelInfo => levelFor((memberId && map.get(memberId)) || 0);
+  const partsMap = useMemo(() => xpPartsByMember(completions.rows, work.rows, thanks.rows), [completions.rows, work.rows, thanks.rows]);
+  const parts = (memberId: string | null | undefined): XpParts => (memberId && partsMap.get(memberId)) || { chores: 0, work: 0, thanks: 0 };
   const reload = () => {
     completions.reload();
     thanks.reload();
   };
-  return { of, loading: completions.loading, reload };
+  return { of, parts, loading: completions.loading, reload };
 }
 
 function Bar({ progress, height = 6 }: { progress: number; height?: number }) {
@@ -150,7 +152,14 @@ export function LevelHome({ info, memberId }: { info: LevelInfo; memberId: strin
 }
 
 /** Gross unter "Mehr": eigenes Level mit Fortschritt (L7: persönlich, keine Rangliste). */
-export function LevelCard({ info }: { info: LevelInfo }) {
+export function LevelCard({ info, parts }: { info: LevelInfo; parts?: XpParts }) {
+  const from = parts
+    ? [
+        parts.chores ? tr('Ämtli {0}', parts.chores) : null,
+        parts.thanks ? tr('Danke {0}', parts.thanks) : null,
+        parts.work ? tr('Projekte {0}', parts.work) : null,
+      ].filter(Boolean)
+    : [];
   const theme = useTheme();
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -163,6 +172,11 @@ export function LevelCard({ info }: { info: LevelInfo }) {
         <ThemedText type="small" themeColor="textSecondary">
           {tr('{0} XP · noch {1} XP bis Level {2}', info.xp, info.need - info.into, info.level + 1)}
         </ThemedText>
+        {from.length ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {tr('XP aus: {0}', from.join(' · '))}
+          </ThemedText>
+        ) : null}
       </View>
     </View>
   );
