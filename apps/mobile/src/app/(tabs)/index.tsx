@@ -67,7 +67,6 @@ export default function Start() {
   // Breite aus dem Layout (stimmt auch bei Zoom und schmalen Spalten), vorher grob aus dem Fenster
   const [boxWidth, setBoxWidth] = useState(0);
   // Auch an der Höhe messen: Rad, Level und Hinweis passen ohne Scrollen über den Plus-Knopf
-  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(250, height * 0.42));
   const { household, members, me } = useHousehold();
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
   const has = (k: string) => !!household?.enabled_modules.includes(k as never);
@@ -228,6 +227,10 @@ export default function Start() {
         .filter((a) => a.member);
   const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
+  // Nutzertest R2: mit Hinweisen über dem Rad wird das Rad kleiner, damit die Level-Karte über dem Plus bleibt
+  const notices = [first, proposal && me && !proposal.approved_by.includes(me.id), myTurn].filter(Boolean).length + away.length;
+  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(220, height * 0.42 - notices * 64));
+
   return (
     <View style={{ flex: 1 }}>
       <TabScreen
@@ -255,6 +258,57 @@ export default function Start() {
             </Card>
           ) : null}
 
+          {/* Nutzertest R2: Hinweise (Danke, Aufteilung, Einzahlung) über dem Rad, damit der Plus-Knopf sie nie verdeckt */}
+          {first ? (
+            <Notice
+              emoji="👏"
+              text={
+                first.count === 1
+                  ? tr('{0} hat heute schon 1 erledigt.', first.member!.display_name)
+                  : tr('{0} hat heute schon {1} erledigt.', first.member!.display_name, first.count)
+              }
+              action={tr('Danke')}
+              onPress={() =>
+                router.push({
+                  pathname: '/thanks',
+                  params: {
+                    to: first.member!.id,
+                    completion: first.latest,
+                    title: doneTitles.rows.find((t) => t.id === first.task)?.title ?? '',
+                  },
+                })
+              }
+            />
+          ) : null}
+          {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
+          {proposal && me && !proposal.approved_by.includes(me.id) ? (
+            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
+          ) : null}
+          {away.map((a) => (
+            <Notice
+              key={a.id}
+              emoji="✈️"
+              text={
+                a.starts_on > today
+                  ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+                  : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+              }
+              onPress={() => router.push('/absence')}
+            />
+          ))}
+          {myTurn ? (
+            <Notice
+              emoji="🔁"
+              text={
+                myTurn.due_on! <= today
+                  ? tr('Du bist dran: {0} (heute)', myTurn.title)
+                  : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
+              }
+              onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
+            />
+          ) : null}
+          {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
+          <TodayDepositCard />
           <View onLayout={(e) => setBoxWidth(Math.floor(e.nativeEvent.layout.width))} style={{ alignItems: 'center' }}>
             <Highlight target="dashboard" style={{ borderRadius: wheelSize / 2 }}>
               <AreaWheel
@@ -288,56 +342,6 @@ export default function Start() {
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
           {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
-          {away.map((a) => (
-            <Notice
-              key={a.id}
-              emoji="✈️"
-              text={
-                a.starts_on > today
-                  ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
-                  : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
-              }
-              onPress={() => router.push('/absence')}
-            />
-          ))}
-          {myTurn ? (
-            <Notice
-              emoji="🔁"
-              text={
-                myTurn.due_on! <= today
-                  ? tr('Du bist dran: {0} (heute)', myTurn.title)
-                  : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
-              }
-              onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
-            />
-          ) : null}
-          {first ? (
-            <Notice
-              emoji="👏"
-              text={
-                first.count === 1
-                  ? tr('{0} hat heute schon 1 erledigt.', first.member!.display_name)
-                  : tr('{0} hat heute schon {1} erledigt.', first.member!.display_name, first.count)
-              }
-              action={tr('Danke')}
-              onPress={() =>
-                router.push({
-                  pathname: '/thanks',
-                  params: {
-                    to: first.member!.id,
-                    completion: first.latest,
-                    title: doneTitles.rows.find((t) => t.id === first.task)?.title ?? '',
-                  },
-                })
-              }
-            />
-          ) : null}
-          {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
-          {proposal && me && !proposal.approved_by.includes(me.id) ? (
-            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
-          ) : null}
-          {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
-          <TodayDepositCard />
           {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
         </View>
       </TabScreen>
