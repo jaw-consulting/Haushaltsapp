@@ -39,7 +39,7 @@ async function fetchHousehold(userId: string | null): Promise<Loaded> {
     supabase.from('households').select('id, name, enabled_modules, household_type, profile, created_at, plus_until, plus_source').eq('id', mine.household_id).single(),
     supabase
       .from('members')
-      .select('id, household_id, user_id, display_name, role, share_weight, created_at')
+      .select('id, household_id, user_id, display_name, role, share_weight, is_adult, created_at')
       .eq('household_id', mine.household_id)
       .order('created_at'),
   ]);

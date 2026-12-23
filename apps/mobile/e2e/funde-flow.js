@@ -50,8 +50,19 @@ const APP = 'http://127.0.0.1:8081';
   // M7: Person ohne Login mit Bestätigung
   await go('/add-person');
   await anna.getByLabel('Vor- oder Spitzname').fill('Max');
+  await B('Kind').click();
   await B('Hinzufügen').click(); await anna.waitForTimeout(1500);
   ok(await V('Max hinzugefügt ✓').isVisible(), 'M7: Bestätigung «Max hinzugefügt»');
+  // R9 E30: Erwachsene ohne Handy sind keine Kinder
+  await B('Weitere Person hinzufügen').click(); await anna.waitForTimeout(500);
+  await anna.getByLabel('Vor- oder Spitzname').fill('Hans');
+  ok(await B('Hinzufügen').isDisabled(), 'E30: erst «Kind» oder «Erwachsen» wählen');
+  await B('Erwachsen').click();
+  await B('Hinzufügen').click(); await anna.waitForTimeout(1500);
+  const hans = db.members.find((m) => m.display_name === 'Hans');
+  ok(hans && hans.is_adult === true && hans.share_weight === 1, 'E30: Hans als Erwachsener gespeichert');
+  await go('/kids');
+  ok(await anna.getByText('Max').locator('visible=true').count() > 0 && await anna.getByText('Hans').locator('visible=true').count() === 0, 'E30: Kinder-Modus zeigt Max, nicht Hans');
 
   // M2: Einladungslink zeigt vor dem Anmelden, wer zu welchem Haushalt einlädt
   const ctx = await browser.newContext({ locale: 'de-CH', ...devices['iPhone 13'] });

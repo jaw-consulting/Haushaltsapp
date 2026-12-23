@@ -51,6 +51,8 @@ export type Member = {
   display_name: string;
   role: 'admin' | 'member';
   share_weight: number;
+  /** Nutzertest R9 E30: Person ohne Login, aber erwachsen (kein Kind) */
+  is_adult?: boolean;
   created_at: string;
 };
 

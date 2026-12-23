@@ -157,7 +157,7 @@ export default function Start() {
     }
     return [...by.entries()].map(([id, v]) => ({ member: members.find((m) => m.id === id), ...v })).filter((o) => o.member);
   })();
-  const kidIds = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
+  const kidIds = new Set(members.filter((m) => !m.user_id && !m.is_adult).map((m) => m.id));
   const kids = kidIds.size;
 
   const activeProjects = projects.rows.filter((p) => p.status !== 'done').length;

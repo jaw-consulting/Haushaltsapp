@@ -81,7 +81,7 @@ export default function TasksTab() {
   const [chosen, setChosen] = useState<Priority | null>(null);
   const priority = chosen ?? ([1, 2, 3] as const).find((p) => counts[p] > 0) ?? 1;
   const unassigned = tasks.rows.filter((t) => matchesFilter(t, 'open')).length;
-  const kidIds = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
+  const kidIds = new Set(members.filter((m) => !m.user_id && !m.is_adult).map((m) => m.id));
   // Ämtli eines Kindes zählen für das Kind (die Eltern haken es nur ab)
   const doneFor = (t: Task) => {
     // Nach dem letzten Haken nicht von selbst in die nächste Stufe springen
