@@ -106,6 +106,9 @@ export default function Start() {
   const doneTaskIds = [...new Set(doneToday.rows.map((c) => c.task_id))];
   const doneTitles = useLive<Pick<Task, 'id' | 'title' | 'category' | 'repeat_unit' | 'repeat_every' | 'priority'>>('tasks', 'id, title, category, repeat_unit, repeat_every, priority', (q) => q.in('id', doneTaskIds), [doneTaskIds.join()]);
   const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
+  // Nutzertest R12 E46: gelöste Rätsel warten aufs Einlösen der Belohnung
+  const riddlesSolved = useLive<{ reward_id: string }>('reward_riddles', 'reward_id');
+  const kidTodo = kidClaims.rows.length + riddlesSolved.rows.length;
   // Zahlen für die Kacheln
   const shopping = useLive<{ id: string }>('shopping_items', 'id', (q) => q.is('checked_at', null));
   const recurring = useLive<{ amount: number; every_months: number; active: boolean }>(
@@ -211,9 +214,16 @@ export default function Start() {
             key: 'kids',
             icon: 'star',
             title: tr('Kinder'),
-            badge: kidClaims.rows.length > 0 ? String(kidClaims.rows.length) : undefined,
-            caption: kids === 0 ? tr('Kind hinzufügen') : kidClaims.rows.length > 0 ? tr('zu bestätigen') : tr('Kinder-Modus'),
-            onPress: () => router.push(kids === 0 ? '/add-person' : kidClaims.rows.length > 0 ? '/kids/parents' : '/kids'),
+            badge: kidTodo > 0 ? String(kidTodo) : undefined,
+            caption:
+              kids === 0
+                ? tr('Kind hinzufügen')
+                : kidClaims.rows.length > 0
+                  ? tr('zu bestätigen')
+                  : riddlesSolved.rows.length > 0
+                    ? tr('Belohnung einlösen')
+                    : tr('Kinder-Modus'),
+            onPress: () => router.push(kids === 0 ? '/add-person' : kidTodo > 0 ? '/kids/parents' : '/kids'),
           } as WheelArea,
         ]),
   ];
