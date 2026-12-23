@@ -30,7 +30,7 @@ export default function Finance() {
   const options: { key: Area; label: string }[] = [
     ...(money
       ? [
-          { key: 'kasse' as const, label: tr('Haushaltskasse') },
+          { key: 'kasse' as const, label: tr('Kasse') },
           { key: 'goals' as const, label: tr('Sparziele') },
         ]
       : []),

@@ -132,7 +132,8 @@ export function LevelHome({ info, memberId }: { info: LevelInfo; memberId: strin
           <ThemedText style={{ fontSize: 20, fontWeight: 800, color: theme.onAccent }}>{info.level}</ThemedText>
         </View>
         <View style={{ flex: 1, gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: Spacing.two }}>
+          {/* XP direkt nach dem Namen (links), damit der schwebende Plus sie auf kleinen Handys nicht verdeckt */}
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two }}>
             <ThemedText style={{ fontWeight: 700, flexShrink: 1 }} numberOfLines={1}>
               {info.name}
             </ThemedText>
