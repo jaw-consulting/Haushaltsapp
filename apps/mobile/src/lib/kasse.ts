@@ -390,3 +390,24 @@ export function monthReportHtml(input: {
       .join(''),
   );
 }
+
+/**
+ * Nutzertest R11 E40/E41: Ausgaben, die nur eine Person betreffen (genau ein Anteil), statt gemeinsamer Ausgaben.
+ * Gibt je Ausgabe die Person zurück. Bei nur einer erwachsenen Person ist alles gemeinsam.
+ */
+export function soloExpenses(shares: { expense_id: string; member_id: string }[], adults: number): Map<string, string> {
+  const out = new Map<string, string>();
+  if (adults <= 1) return out;
+  const count = new Map<string, number>();
+  for (const s of shares) count.set(s.expense_id, (count.get(s.expense_id) ?? 0) + 1);
+  for (const s of shares) if (count.get(s.expense_id) === 1) out.set(s.expense_id, s.member_id);
+  return out;
+}
+
+/** Nutzertest R11 E42: Ausgleich, den jemand in den letzten Tagen an mich geschickt hat. */
+export function recentIncoming<T extends { to_member: string; settled_on: string }>(list: T[], me: string, today: string, days = 7): T[] {
+  const from = new Date(today);
+  from.setDate(from.getDate() - days);
+  const limit = from.toISOString().slice(0, 10);
+  return list.filter((s) => s.to_member === me && s.settled_on >= limit);
+}
