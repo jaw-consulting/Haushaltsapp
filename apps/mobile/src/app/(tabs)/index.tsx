@@ -243,6 +243,34 @@ export default function Start() {
             </Card>
           ) : null}
 
+          {/* Nutzertest R2: Hinweise (Danke, Aufteilung, Einzahlung) über dem Rad, damit der Plus-Knopf sie nie verdeckt */}
+          {first ? (
+            <Notice
+              emoji="👏"
+              text={
+                first.count === 1
+                  ? tr('{0} hat heute schon 1 erledigt.', first.member!.display_name)
+                  : tr('{0} hat heute schon {1} erledigt.', first.member!.display_name, first.count)
+              }
+              action={tr('Danke')}
+              onPress={() =>
+                router.push({
+                  pathname: '/thanks',
+                  params: {
+                    to: first.member!.id,
+                    completion: first.latest,
+                    title: doneTitles.rows.find((t) => t.id === first.task)?.title ?? '',
+                  },
+                })
+              }
+            />
+          ) : null}
+          {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
+          {proposal && me && !proposal.approved_by.includes(me.id) ? (
+            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
+          ) : null}
+          {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
+          <TodayDepositCard />
           <View onLayout={(e) => setBoxWidth(Math.floor(e.nativeEvent.layout.width))} style={{ alignItems: 'center' }}>
             <Highlight target="dashboard" style={{ borderRadius: wheelSize / 2 }}>
               <AreaWheel
@@ -287,33 +315,6 @@ export default function Start() {
               onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
             />
           ) : null}
-          {first ? (
-            <Notice
-              emoji="👏"
-              text={
-                first.count === 1
-                  ? tr('{0} hat heute schon 1 erledigt.', first.member!.display_name)
-                  : tr('{0} hat heute schon {1} erledigt.', first.member!.display_name, first.count)
-              }
-              action={tr('Danke')}
-              onPress={() =>
-                router.push({
-                  pathname: '/thanks',
-                  params: {
-                    to: first.member!.id,
-                    completion: first.latest,
-                    title: doneTitles.rows.find((t) => t.id === first.task)?.title ?? '',
-                  },
-                })
-              }
-            />
-          ) : null}
-          {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
-          {proposal && me && !proposal.approved_by.includes(me.id) ? (
-            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
-          ) : null}
-          {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
-          <TodayDepositCard />
           {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
         </View>
       </TabScreen>

@@ -8,7 +8,7 @@ import { AutoSection } from '@/components/auto-bits';
 import { KasseSection } from '@/components/kasse-bits';
 import { PlusNotice, usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Accent, Button, Card, EmptyState, Hint, TabScreen } from '@/components/ui';
+import { Accent, Button, Card, EmptyState, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { setPlusHandler } from '@/lib/plus-button';
@@ -63,6 +63,18 @@ export default function Finance() {
     <TabScreen title={tr('Finanzen')}>
       {options.length > 1 ? <SegmentControl options={options} value={segment} onChange={setSegment} /> : null}
       {segment === 'kasse' ? <KasseSection /> : segment === 'auto' ? <AutoSection /> : <Goals />}
+      {/* Auto ist nicht von Anfang an dabei: hier leise anbieten, statt einen leeren Reiter zu zeigen */}
+      {!car && segment === 'kasse' ? (
+        <ListGroup>
+          <ListRow
+            icon="catCar"
+            tint="vehicle"
+            title={tr('Auto dazunehmen')}
+            hint={tr('Kosten, Laden, Fahrtenbuch')}
+            onPress={() => router.push('/modules')}
+          />
+        </ListGroup>
+      ) : null}
       <View style={{ height: Spacing.four }} />
     </TabScreen>
   );

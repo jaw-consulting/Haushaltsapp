@@ -17,7 +17,8 @@ export default function CreateHousehold() {
   const [displayName, setDisplayName] = useState('');
   const [type, setType] = useState<HouseholdType>('couple');
   // Bedienbarkeit: keine Funktions-Frage beim Start. Alles ist an, abschalten geht unter Einstellungen › Funktionen.
-  const modules: ModuleKey[] = MODULES.map((m) => m.key);
+  // Nutzertest R2: Auto nicht von Anfang an (WG ohne Auto sah den Reiter), einschalten unter Finanzen oder Funktionen.
+  const modules: ModuleKey[] = MODULES.map((m) => m.key).filter((k) => k !== 'car');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
