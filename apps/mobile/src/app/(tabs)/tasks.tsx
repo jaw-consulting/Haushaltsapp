@@ -8,7 +8,7 @@ import { PriorityTiles } from '@/components/priority-bits';
 import { TaskRow } from '@/components/task-row';
 import { TaskToast } from '@/components/task-toast';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
+import { Button, Card, EmptyState, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { byDue, UpcomingList } from '@/components/upcoming';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
@@ -100,6 +100,17 @@ export default function TasksTab() {
   return (
     <View style={{ flex: 1 }}>
       <TabScreen title={tr('Ämtli')}>
+        {/* Erster Eindruck: neuer Haushalt ohne Ämtli sieht nicht «Super gemacht», sondern den Weg zu den Vorlagen */}
+        {!tasks.loading && tasks.rows.length === 0 ? (
+          <EmptyState
+            tint="cleaning"
+            icon="list"
+            title={tr('Noch keine Ämtli')}
+            text={tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}
+            action={{ label: tr('Ämtli auswählen'), onPress: () => router.push('/setup') }}
+          />
+        ) : (
+          <>
         <Segment
           options={[
             { key: 'priority', label: tr('Nach Priorität') },
@@ -194,6 +205,8 @@ export default function TasksTab() {
             />
           </ListGroup>
         ) : null}
+          </>
+        )}
       </TabScreen>
       <TaskToast actions={actions} />
     </View>
