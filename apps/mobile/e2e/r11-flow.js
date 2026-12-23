@@ -36,6 +36,7 @@ const APP = 'http://127.0.0.1:8081';
   const m = await body();
   ok(/Ausgaben nach Kategorie \(CHF 84\.60\)/.test(m) && /Dazu CHF 30\.00 nur für einzelne Personen/.test(m), 'E40: Monatsabschluss trennt gemeinsam und einzeln');
 
+  ok(!/(?<!Bezahlt )CHF 114\.60/.test(m), 'E43: Fix/Variabel ohne Einzelausgaben (keine zweite Summe)');
   ok(errors.length === 0, `keine Seitenfehler ${errors.join(' | ')}`);
   await browser.close();
   console.log(failed ? `${failed} FEHLER` : 'ALLES OK');
