@@ -203,7 +203,7 @@ export default function RecurringScreen() {
             </>
           ) : null}
           <Hint>
-            {percent
+            {percent || adults.length <= 1
               ? tr('Bezahlt von: {0}.', name(paidBy === KASSE ? null : paidBy))
               : tr('Wird auf alle Erwachsenen gleich aufgeteilt. Bezahlt von: {0}.', name(paidBy === KASSE ? null : paidBy))}
           </Hint>

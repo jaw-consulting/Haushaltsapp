@@ -25,14 +25,20 @@ export const TUTORIAL_STEPS: { target: TutorialTarget; title: string; text: stri
 ];
 
 let step: number | null = null;
+let steps = TUTORIAL_STEPS;
+/** Die aktuellen Schritte. Nutzertest R10 E38: allein ohne «Danke sagen». */
+export const tutorialSteps = () => steps;
 const listeners = new Set<() => void>();
 function set(n: number | null) {
   step = n;
   listeners.forEach((l) => l());
 }
 
-export const startTutorial = () => set(0);
-export const nextTutorialStep = () => set(step === null || step + 1 >= TUTORIAL_STEPS.length ? null : step + 1);
+export const startTutorial = (single = false) => {
+  steps = single ? TUTORIAL_STEPS.filter((s) => s.target !== 'thanks') : TUTORIAL_STEPS;
+  set(0);
+};
+export const nextTutorialStep = () => set(step === null || step + 1 >= steps.length ? null : step + 1);
 export const endTutorial = () => set(null);
 
 export function useTutorialStep(): number | null {
@@ -49,5 +55,5 @@ export function useTutorialStep(): number | null {
 /** true, wenn gerade dieses Element hervorgehoben werden soll. */
 export function useTutorialTarget(target: TutorialTarget): boolean {
   const s = useTutorialStep();
-  return s !== null && TUTORIAL_STEPS[s].target === target;
+  return s !== null && steps[s].target === target;
 }

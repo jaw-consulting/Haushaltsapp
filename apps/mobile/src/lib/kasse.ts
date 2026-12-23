@@ -216,6 +216,8 @@ export function fixedPerMonth(items: { amount: number; every_months: number; act
 export const FIXED_SUGGESTIONS: { title: string; category: CashCategory; every: number; ask?: boolean; amount?: number }[] = [
   { title: tr('Miete'), category: 'rent', every: 1 },
   { title: tr('Nebenkosten'), category: 'rent', every: 1 },
+  // Nutzertest R10 E39: oft die grösste Rechnung
+  { title: tr('Krankenkasse'), category: 'health', every: 1, ask: true },
   { title: tr('Hypothekarzins'), category: 'rent', every: 3 },
   { title: tr('Strom'), category: 'energy', every: 3, ask: true },
   { title: tr('Heizung (Öl, Gas, Fernwärme)'), category: 'energy', every: 12, ask: true },

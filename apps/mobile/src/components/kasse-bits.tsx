@@ -244,14 +244,17 @@ export function KasseSection() {
             key={e.id}
             emoji={categoryInfo(e.category).emoji}
             title={e.title}
-            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? `bezahlt von ${name(e.paid_by)}` : tr('aus der Kasse')}${e.receipt_path ? tr(' · Beleg') : ''}`}
+            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? tr('bezahlt von {0}', name(e.paid_by)) : tr('aus der Kasse')}${e.receipt_path ? tr(' · Beleg') : ''}`}
             right={<ThemedText type="smallBold">{money2(Number(e.amount))}</ThemedText>}
             onPress={() => router.push({ pathname: '/kasse/expense', params: { id: e.id } })}
           />
         ))}
       </ListGroup>
       <Hint>
-        {tr('Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.')}
+        {/* Nutzertest R10 E38: allein ohne «alle Erwachsenen» */}
+        {members.filter((m) => m.user_id).length > 1
+          ? tr('Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.')
+          : tr('Nur von Hand erfasst, keine Bankanbindung.')}
       </Hint>
     </View>
   );
