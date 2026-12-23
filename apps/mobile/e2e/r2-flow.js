@@ -40,7 +40,7 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   // E21/E22: Ziel mit Grund, XP mit Herkunft
   await anna.goto(APP + '/stats'); await anna.waitForTimeout(2500);
   ok(/XP aus: Ämtli \d+/.test(await body()), 'E22: «XP aus: Ämtli …»');
-  ok(/Ziel 50 % \(\d+ Tage? weg\)/.test(await body()), 'E21: Ziel mit «… Tage weg» bei Ben');
+  ok(/Ziel 50 % \(bis heute \d+ Tage? weg\)/.test(await body()), 'E21: Ziel mit «… Tage weg» bei Ben');
 
   // E18: Sparziel mit Datum zeigt die Monatsrate
   await anna.goto(APP + '/savings/edit'); await anna.waitForTimeout(2000);

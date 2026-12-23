@@ -154,8 +154,8 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
                 <Hint>
                   {away[r.member_id]
                     ? away[r.member_id] === 1
-                      ? tr('{0} erledigt · Ziel {1} % (1 Tag weg)', r.done, target)
-                      : tr('{0} erledigt · Ziel {1} % ({2} Tage weg)', r.done, target, away[r.member_id])
+                      ? tr('{0} erledigt · Ziel {1} % (bis heute 1 Tag weg)', r.done, target)
+                      : tr('{0} erledigt · Ziel {1} % (bis heute {2} Tage weg)', r.done, target, away[r.member_id])
                     : tr('{0} erledigt · Ziel {1} %', r.done, target)}
                 </Hint>
               </View>
