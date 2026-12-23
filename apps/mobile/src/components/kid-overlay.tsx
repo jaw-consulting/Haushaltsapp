@@ -32,6 +32,7 @@ export function KidOverlay({
   overlay,
   kidId,
   band,
+  simple,
   pet,
   wear,
   scale,
@@ -44,6 +45,8 @@ export function KidOverlay({
   overlay: Overlay;
   kidId: string;
   band: AgeBand;
+  /** Nutzertest R9 E32: ab 12 ohne Spiel-Szene, nur «Schon fertig?» */
+  simple?: boolean;
   pet: Pet;
   wear: WearKey | null;
   scale: number;
@@ -57,7 +60,7 @@ export function KidOverlay({
   return (
     <Modal visible={!!overlay} animationType="fade" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-        {overlay && 'ask' in overlay ? <Ask {...overlay.ask} pet={pet} wear={wear} busy={busy} error={error} onDone={onDone} onClose={onClose} /> : null}
+        {overlay && 'ask' in overlay ? <Ask {...overlay.ask} simple={simple} pet={pet} wear={wear} busy={busy} error={error} onDone={onDone} onClose={onClose} /> : null}
         {overlay && 'riddle' in overlay ? (
           <RiddleView kidId={kidId} band={band} reward={overlay.riddle} pet={pet} wear={wear} busy={busy} error={error} onSolved={onSolved} onClose={onClose} />
         ) : null}
@@ -71,6 +74,7 @@ function Ask({
   title,
   scene,
   stars,
+  simple,
   pet,
   wear,
   busy,
@@ -81,6 +85,7 @@ function Ask({
   title: string;
   scene: Scene;
   stars: number;
+  simple?: boolean;
   pet: Pet;
   wear: WearKey | null;
   busy: boolean;
@@ -102,26 +107,30 @@ function Ask({
         </ThemedText>
         <ThemedText style={styles.stars}>{'⭐'.repeat(stars)}</ThemedText>
       </View>
-      <ScenePlay
-        scene={scene}
-        width={sceneWidth}
-        onStep={() => setAction((a) => ({ act: 'hop', n: (a?.n ?? 0) + 1 }))}
-        onComplete={() => {
-          setPlayed(true);
-          setAction((a) => ({ act: 'dance', n: (a?.n ?? 0) + 1 }));
-          speak(tr('So geht’s! Jetzt du in echt.'));
-        }}
-      />
-      <View style={styles.coach} accessibilityLiveRegion="polite">
-        <LivePet pet={pet} wear={wear} size={76} action={action} asleep={false} />
-        <Pressable
-          onPress={() => speak(say)}
-          accessibilityRole="button"
-          accessibilityLabel={`${say} ${tr('Vorlesen')}`}
-          style={[styles.bubble, { backgroundColor: theme.joySoft }]}>
-          <ThemedText type="smallBold">{`${say}  🔊`}</ThemedText>
-        </Pressable>
-      </View>
+      {simple ? null : (
+        <>
+          <ScenePlay
+            scene={scene}
+            width={sceneWidth}
+            onStep={() => setAction((a) => ({ act: 'hop', n: (a?.n ?? 0) + 1 }))}
+            onComplete={() => {
+              setPlayed(true);
+              setAction((a) => ({ act: 'dance', n: (a?.n ?? 0) + 1 }));
+              speak(tr('So geht’s! Jetzt du in echt.'));
+            }}
+          />
+          <View style={styles.coach} accessibilityLiveRegion="polite">
+            <LivePet pet={pet} wear={wear} size={76} action={action} asleep={false} />
+            <Pressable
+              onPress={() => speak(say)}
+              accessibilityRole="button"
+              accessibilityLabel={`${say} ${tr('Vorlesen')}`}
+              style={[styles.bubble, { backgroundColor: theme.joySoft }]}>
+              <ThemedText type="smallBold">{`${say}  🔊`}</ThemedText>
+            </Pressable>
+          </View>
+        </>
+      )}
       <ThemedText type="subtitle">{tr('Schon fertig?')}</ThemedText>
       <ErrorText>{error}</ErrorText>
       <View style={styles.answers}>

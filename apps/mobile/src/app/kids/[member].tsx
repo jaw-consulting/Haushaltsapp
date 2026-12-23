@@ -31,6 +31,7 @@ import {
   nextWear,
   petOf,
   petScale,
+  PETS,
   seenStars,
   setSeenStars,
   setWearChoice,
@@ -78,8 +79,10 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
   const [gate, setGate] = useState(false);
   const [sound, setSound] = useState(() => soundOn());
 
-  const pet = picked ?? petOf(kid.avatar);
   const band = age ?? kid.age_band;
+  // Nutzertest R9 E32: ab 12 schlichte Liste ohne Tierbaby; die Feste brauchen trotzdem ein Tier
+  const teen = band === '12+';
+  const pet = picked ?? petOf(kid.avatar) ?? (teen ? PETS[0] : null);
   const list = kidTasks(tasks.rows, kid.id, isoDate(new Date()), claims);
   const { have, pending } = balance(stars, kid.id);
   const mine = stars.find((s) => s.member_id === kid.id);
@@ -161,7 +164,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
     setError(null);
     playSound('pop');
     // Namen der Standard-Ämtli sind aufgenommen, selbst geschriebene nicht
-    speak(hasVoice(t.title) ? t.title : tr('Hilf mir! Tippe alles an.'));
+    if (!teen) speak(hasVoice(t.title) ? t.title : tr('Hilf mir! Tippe alles an.'));
     setOverlay({ ask: { id: t.id, title: t.title, scene: sceneFor(t), stars: starsFor(t.effort) } });
   }
 
@@ -225,6 +228,14 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
 
         {!band ? (
           <AgePicker name={kid.display_name} error={error} onPick={pickAge} />
+        ) : teen ? (
+          <View style={{ gap: Spacing.four }}>
+            <Prizes goals={goals} onRiddle={openRiddle} />
+            <Chores list={list} pending={pending} playing={!overlay && !gate} onAsk={ask} />
+            <FamilyGoal kids={data.kids} />
+            <Goals goals={goals.filter((g) => !g.ready)} have={have} />
+            <Hearts kidId={kid.id} onHeart={heart} />
+          </View>
         ) : !pet || picking ? (
           <PetPicker current={pet} error={error} onPick={pick} onCancel={pet ? () => setPicking(false) : undefined} />
         ) : (
@@ -259,7 +270,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
         )}
       </ScrollView>
       {pet && band ? (
-        <KidOverlay overlay={overlay} kidId={kid.id} band={band} pet={pet} wear={wear} scale={scale} busy={busy} error={error} onDone={claim} onSolved={riddleSolved} onClose={() => setOverlay(null)} />
+        <KidOverlay overlay={overlay} kidId={kid.id} band={band} simple={teen} pet={pet} wear={wear} scale={scale} busy={busy} error={error} onDone={claim} onSolved={riddleSolved} onClose={() => setOverlay(null)} />
       ) : null}
     </SafeAreaView>
   );

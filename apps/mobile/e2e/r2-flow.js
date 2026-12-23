@@ -74,6 +74,19 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   ok(db.shopping_items.length === nShop + 1 && db.shopping_items.some((x) => x.title === 'Kaffee'), 'E27: nur «Kaffee» neu');
   ok(/Steht schon drauf: milch 2l, Brot/.test(await body()), 'E27: «Steht schon drauf» genannt');
 
+  // R9 E35: offline im Laden abhaken
+  // Der Mock antwortet auch offline, darum das Abhaken selbst scheitern lassen
+  const cut = (r) => (r.request().method() === 'PATCH' ? r.abort('internetdisconnected') : r.fallback());
+  await anna.route('**/rest/v1/shopping_items**', cut);
+  await anna.getByRole('checkbox', { name: 'Eier' }).locator('visible=true').first().click(); await anna.waitForTimeout(1500);
+  ok(/Kein Netz\. Abgehakt bleibt abgehakt/.test(await body()), 'E35: Hinweis «Kein Netz»');
+  ok(await anna.getByRole('checkbox', { name: 'Eier', checked: true }).count() > 0, 'E35: Eier bleibt abgehakt');
+  ok(!db.shopping_items.find((x) => x.title === 'Eier').checked_at, 'E35: offline noch nicht gespeichert');
+  await anna.unroute('**/rest/v1/shopping_items**', cut);
+  await anna.evaluate(() => window.dispatchEvent(new Event('online'))); await anna.waitForTimeout(2500);
+  ok(!!db.shopping_items.find((x) => x.title === 'Eier').checked_at, 'E35: wieder online nachgeschickt');
+  ok(!/Kein Netz\./.test(await body()), 'E35: Hinweis wieder weg');
+
   ok(errors.length === 0, 'Keine JS-Fehler ' + errors.join(' | '));
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');

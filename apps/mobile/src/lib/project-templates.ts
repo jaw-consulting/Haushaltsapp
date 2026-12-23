@@ -33,6 +33,25 @@ const paintMaterials = (s: Space): MaterialSeed[] => [
   { title: tr('Spachtelmasse'), quantity: 1, unit: tr('Stk') },
 ];
 
+/** Nutzertest R9 E33: Camper-Material aus den Massen. Innenfläche von Wänden und Dach (ohne Boden), 10 % Verschnitt. */
+export function vanSurface(s: Pick<Space, 'w' | 'd' | 'h'>): number {
+  return Math.ceil(((2 * s.w * s.h + 2 * s.d * s.h + s.w * s.d) / 10000) * 1.1);
+}
+const camperMaterials = (s: Space): MaterialSeed[] => [
+  { title: tr('Isoliermatte selbstklebend'), quantity: vanSurface(s), unit: 'm²' },
+  { title: tr('Sperrholz 4 mm für die Verkleidung'), quantity: vanSurface(s), unit: 'm²' },
+  { title: tr('Bodenplatte Sperrholz 15 mm'), quantity: Math.ceil(((s.w * s.d) / 10000) * 1.1), unit: 'm²' },
+  { title: tr('Rostschutzfarbe'), quantity: 1, unit: tr('Stk') },
+  { title: tr('Montagekleber / Dichtmasse'), quantity: 4, unit: tr('Stk') },
+  { title: tr('Dachlüfter'), quantity: 1, unit: tr('Stk') },
+];
+const miniCamperMaterials = (s: Space): MaterialSeed[] => [
+  { title: tr('Sperrholz 15 mm für Bett und Auszug'), quantity: Math.ceil(((s.w * Math.min(120, s.d)) / 10000) * 1.6), unit: 'm²' },
+  { title: tr('Schwerlast-Auszüge (Paar)'), quantity: 1, unit: tr('Stk') },
+  { title: tr('Matratze oder Schaumstoff'), quantity: 1, unit: tr('Stk') },
+  { title: tr('Spanngurte'), quantity: 2, unit: tr('Stk') },
+];
+
 const room = (w: number, d: number, h = 240, extra: Partial<Space> = {}): Space => ({ ...defaultSpace('house'), w, d, h, ...extra });
 const garden = (w: number, d: number): Space => ({ ...defaultSpace('garden'), w, d });
 const min = Math.min;
@@ -77,6 +96,7 @@ export const TEMPLATES: ProjectTemplate[] = [
       { title: tr('Verkleidung und Möbel'), days: 14, tasks: [tr('Wände und Dach verkleiden'), tr('Bett, Küche und Schränke bauen und fest verschrauben')] },
       { title: tr('Prüfen und Probenacht'), days: 7, tasks: [tr('Fahrzeug wiegen'), tr('Termin beim Strassenverkehrsamt'), tr('Eine Nacht vor der Haustür testen')] },
     ],
+    materials: camperMaterials,
   },
   {
     key: 'minicamper',
@@ -95,6 +115,7 @@ export const TEMPLATES: ProjectTemplate[] = [
       { title: tr('Bauen'), days: 5, tasks: [tr('Auszug bauen und testen'), tr('An den Zurrösen befestigen')] },
       { title: tr('Probenacht'), days: 1, tasks: [] },
     ],
+    materials: miniCamperMaterials,
   },
   {
     key: 'cargo',

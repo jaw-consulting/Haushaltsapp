@@ -18,7 +18,7 @@ import {
   type Phase,
   type Shape,
 } from './bauplaner';
-import { paintLiters, planFrom, templateByKey } from './project-templates';
+import { paintLiters, planFrom, templateByKey, vanSurface } from './project-templates';
 
 const phase = (id: string, starts: string | null, ends: string | null, position = 0, done: string | null = null): Phase => ({
   id,
@@ -156,5 +156,15 @@ describe('Eingaben mit Punkt und Apostroph', () => {
     expect([bed.w, bed.d]).toEqual([90, 200]);
     expect(t.checks).not.toContain('permit');
     expect(templateByKey('roomreno')!.checks).not.toContain('asbestos');
+  });
+  it('R9 E33: Camper bekommt Material aus den Massen', () => {
+    // 330 × 170 × 180: Wände 18 m² + Dach 5.6 m², 10 % Verschnitt
+    expect(vanSurface({ w: 330, d: 170, h: 180 })).toBe(26);
+    for (const key of ['camper', 'minicamper']) {
+      const t = templateByKey(key)!;
+      const list = t.materials!(t.space);
+      expect(list.length).toBeGreaterThan(3);
+      expect(list.every((m) => m.quantity > 0)).toBe(true);
+    }
   });
 });
