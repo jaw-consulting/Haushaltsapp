@@ -223,7 +223,15 @@ export default function Start() {
     ? []
     : absences.rows
         .filter((a) => a.member_id !== me?.id)
-        .map((a) => ({ ...a, member: members.find((m) => m.id === a.member_id && m.user_id) }))
+        .map((a) => ({
+          ...a,
+          member: members.find((m) => m.id === a.member_id && m.user_id),
+          // Nutzertest R2 E16: konkret sagen, was jetzt bei mir ist
+          mineNow: tasks.rows
+            .filter((t) => t.stand_in_for === a.member_id && t.assignee_id === me?.id)
+            .slice(0, 2)
+            .map((t) => t.title),
+        }))
         .filter((a) => a.member);
   const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
@@ -291,7 +299,9 @@ export default function Start() {
               text={
                 a.starts_on > today
                   ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
-                  : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+                  : a.mineNow.length > 0
+                    ? tr('{0} ist bis {1} weg. Du übernimmst: {2}.', a.member!.display_name, formatDayShort(a.ends_on), a.mineNow.join(', '))
+                    : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
               }
               onPress={() => router.push('/absence')}
             />

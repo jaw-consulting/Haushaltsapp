@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { SectionTitle } from '@/components/controls';
+import { Chips, SectionTitle } from '@/components/controls';
 import { formerName, memberName } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, HeaderButton, Hint, Screen, Title } from '@/components/ui';
@@ -38,6 +38,7 @@ export default function TaskDetail() {
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const done = useComplete(() => {
     task.reload();
     history.reload();
@@ -71,6 +72,34 @@ export default function TaskDetail() {
     task.reload();
     history.reload();
   }
+
+  // Nutzertest R2 D5: «Person ändern» zeigt nur die Personenwahl statt des ganzen Formulars
+  async function reassign(to: string) {
+    setError(null);
+    const keepTurn = t.assignment === 'rotate' && t.rotation_ids.includes(to);
+    const patch =
+      to === 'open'
+        ? { assignment: 'open', assignee_id: null, stand_in_for: null, rotation_ids: [] }
+        : keepTurn
+          ? { assignee_id: to, stand_in_for: null }
+          : { assignment: 'person', assignee_id: to, stand_in_for: null, rotation_ids: [] };
+    const { error } = await supabase.from('tasks').update(patch).eq('id', t.id);
+    setPicking(false);
+    if (error) return setError(friendlyError(error));
+    setInfo(to === 'open' ? tr('Jetzt für alle offen.') : tr('Jetzt bei {0}.', memberName(members, to) ?? ''));
+    task.reload();
+  }
+  const pickOptions = [
+    ...members.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name })),
+    { key: 'open', label: tr('offen') },
+  ];
+  const picker = picking ? (
+    <Card>
+      <ThemedText type="smallBold">{tr('Wer macht es?')}</ThemedText>
+      <Chips options={pickOptions} value={t.assignee_id ?? 'open'} onChange={reassign} />
+      <Button title={tr('Abbrechen')} variant="ghost" onPress={() => setPicking(false)} />
+    </Card>
+  ) : null;
 
   async function postpone(days: number) {
     setError(null);
@@ -138,11 +167,7 @@ export default function TaskDetail() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
             <Button title={tr('Auf morgen')} variant="secondary" onPress={() => postpone(1)} />
             <Button title={tr('In einer Woche')} variant="secondary" onPress={() => postpone(7)} />
-            <Button
-              title={tr('Person ändern')}
-              variant="secondary"
-              onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })}
-            />
+            <Button title={tr('Person ändern')} variant="secondary" onPress={() => setPicking(true)} />
             {t.repeat_unit !== 'none' ? (
               <Button
                 title={tr('Seltener machen')}
@@ -158,11 +183,7 @@ export default function TaskDetail() {
         <View style={{ gap: Spacing.two }}>
           <Button title={tr('Erledigt')} onPress={() => done.complete(t, doer ?? undefined)} />
           {/* spec 17 / Fund 9: statt Tauschangebot einfach die Person ändern */}
-          <Button
-            title={tr('Person ändern')}
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/task/edit', params: { id: t.id } })}
-          />
+          {picker ?? <Button title={tr('Person ändern')} variant="secondary" onPress={() => setPicking(true)} />}
           {mine && t.swap_offered_by ? (
             <Button
               title={tr('Tauschangebot zurückziehen')}

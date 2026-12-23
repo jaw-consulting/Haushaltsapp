@@ -67,3 +67,13 @@ Unterwegs	En déplacement	Away
 Ferien, krank, unterwegs	Vacances, malade, en déplacement	Holiday, sick, away
 {0} von {1}	{0} sur {1}	{0} of {1}
 Dazu heute {0} in Prio 2 und 3: ansehen	En plus aujourd’hui : {0} en priorité 2 et 3, voir	Also today: {0} in priority 2 and 3, view
+{0} erledigt · Ziel {1} % (1 Tag weg)	{0} faites · objectif {1} % (absent·e 1 jour)	{0} done · target {1}% (away 1 day)
+{0} erledigt · Ziel {1} % ({2} Tage weg)	{0} faites · objectif {1} % (absent·e {2} jours)	{0} done · target {1}% (away {2} days)
+Ämtli {0}	Tâches {0}	Chores {0}
+Danke {0}	Mercis {0}	Thanks {0}
+Projekte {0}	Projets {0}	Projects {0}
+XP aus: {0}	XP gagnés : {0}	XP from: {0}
+Jetzt für alle offen.	Maintenant ouvert à tous.	Now open to everyone.
+Jetzt bei {0}.	Maintenant chez {0}.	Now with {0}.
+{0} ist bis {1} weg. Du übernimmst: {2}.	{0} est absent·e jusqu’au {1}. Tu reprends : {2}.	{0} is away until {1}. You take over: {2}.
+Das sind etwa {0} pro Monat.	Cela fait environ {0} par mois.	That is about {0} per month.
