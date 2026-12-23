@@ -1,0 +1,66 @@
+Haushalt Ultra	Ménage Ultra	Household Ultra
+Alles aus Plus, dazu die App mit der Stimme steuern: Ämtli, Einkauf und mehr. Die KI versteht auch lange Sätze.	Tout Plus, et en plus l’app se commande à la voix : tâches, courses et plus. L’IA comprend aussi les longues phrases.	Everything in Plus, and you can control the app by voice: chores, shopping and more. The AI understands long sentences too.
+Ultra ist für euren Haushalt aktiv. Noch {0} Sprachbefehle diesen Monat.	Ultra est actif pour votre ménage. Encore {0} commandes vocales ce mois-ci.	Ultra is active for your household. {0} voice commands left this month.
+Sprachbefehle mit KI	Commandes vocales avec IA	Voice commands with AI
+Dein Satz, eure Namen und Listen gehen dafür an Anthropic (USA)	Ta phrase, vos noms et vos listes sont envoyés à Anthropic (États-Unis)	Your sentence, your names and lists are sent to Anthropic (USA)
+Das Mikrofon ist gesperrt. Erlaube es in den Einstellungen deines Browsers oder tippe hier.	Le micro est bloqué. Autorise-le dans les réglages de ton navigateur ou écris ici.	The microphone is blocked. Allow it in your browser settings or type here.
+Zum Mitschreiben braucht es Internet. Du kannst auch tippen.	La transcription a besoin d’Internet. Tu peux aussi écrire.	Transcribing needs an internet connection. You can also type.
+Hier kann die App nicht selbst zuhören. Tipp ins Feld und nimm das Mikrofon deiner Tastatur.	Ici, l’app ne peut pas écouter elle-même. Touche le champ et utilise le micro de ton clavier.	The app can’t listen by itself here. Tap the field and use the microphone on your keyboard.
+Ich habe nichts gehört. Versuch es nochmals oder tippe hier.	Je n’ai rien entendu. Réessaie ou écris ici.	I didn’t hear anything. Try again or type here.
+Die KI-Befehle für diesen Monat sind aufgebraucht. Bis zum nächsten Monat verstehe ich nur einfache Sätze.	Les commandes IA de ce mois sont épuisées. Jusqu’au mois prochain, je ne comprends que les phrases simples.	This month’s AI commands are used up. Until next month I only understand simple sentences.
+Ultra ist nicht mehr aktiv. Ich verstehe nur einfache Sätze.	Ultra n’est plus actif. Je ne comprends que les phrases simples.	Ultra is no longer active. I only understand simple sentences.
+Die KI antwortet gerade nicht. Ich verstehe im Moment nur einfache Sätze.	L’IA ne répond pas. Pour l’instant, je ne comprends que les phrases simples.	The AI isn’t responding. For now I only understand simple sentences.
+Sprechen	Parler	Speak
+Ich höre zu	Je t’écoute	I’m listening
+Zum Beispiel:	Par exemple :	For example:
+«Anna putzt jeden Montag das Bad»	«Anna nettoie la salle de bain chaque lundi»	“Anna cleans the bathroom every Monday”
+«Milch und Brot auf die Einkaufsliste»	«Ajoute du lait et du pain à la liste de courses»	“Put milk and bread on the shopping list”
+«Staubsaugen ist erledigt»	«L’aspirateur, c’est fait»	“Vacuuming is done”
+Lieber tippen	Plutôt écrire	Type instead
+Zum Mitschreiben schickt dein Browser den Ton an seinen Hersteller (Chrome: Google, Safari: Apple).	Pour transcrire, ton navigateur envoie le son à son fabricant (Chrome : Google, Safari : Apple).	To transcribe, your browser sends the audio to its maker (Chrome: Google, Safari: Apple).
+Was soll ich tun?	Que dois-je faire ?	What should I do?
+Dein Befehl	Ta commande	Your command
+z. B. Bad putzen jeden Montag	p. ex. nettoyer la salle de bain chaque lundi	e.g. clean the bathroom every Monday
+Los	C’est parti	Go
+Einen Moment	Un instant	One moment
+Darf die KI mithelfen?	L’IA peut-elle aider ?	May the AI help?
+Damit ich dich gut verstehe, gehen dein Satz, eure Namen, Ämtli und die Einkaufsliste an die KI Claude von Anthropic in den USA. Dort werden sie höchstens 30 Tage gespeichert. Deine Stimme geht nicht dorthin.	Pour bien te comprendre, ta phrase, vos noms, vos tâches et la liste de courses sont envoyés à l’IA Claude d’Anthropic aux États-Unis. Ils y sont conservés 30 jours au plus. Ta voix n’y est pas envoyée.	To understand you well, your sentence, your names, chores and the shopping list are sent to the AI Claude by Anthropic in the USA. They are kept there for 30 days at most. Your voice is not sent there.
+Ja, mit KI	Oui, avec l’IA	Yes, with AI
+Nein, nur einfache Sätze	Non, seulement des phrases simples	No, simple sentences only
+Du kannst das später in den Einstellungen ändern.	Tu peux changer cela plus tard dans les réglages.	You can change this later in the settings.
+Hat nicht geklappt	Ça n’a pas marché	Didn’t work
+Soll ich das machen?	Je le fais ?	Shall I do this?
+Ja, machen	Oui, vas-y	Yes, do it
+Nein	Non	No
+Eine Frage dazu	Une question	A question
+Antwort	Réponse	Answer
+Das hat nicht geklappt	Ça n’a pas marché	That didn’t work
+Zurückgenommen	Annulé	Undone
+Öffnen	Ouvrir	Open
+Prüfen	Vérifier	Check
+Alles rückgängig	Tout annuler	Undo all
+Antworten	Répondre	Answer
+Weiter sprechen	Continuer à parler	Keep talking
+CHF 7.90 pro Monat	CHF 7.90 par mois	CHF 7.90 per month
+CHF 79 pro Jahr	CHF 79 par an	CHF 79 per year
+Welches meinst du: {0}?	Laquelle veux-tu dire : {0} ?	Which one do you mean: {0}?
+«{0}» habe ich nicht gefunden.	Je n’ai pas trouvé «{0}».	I couldn’t find “{0}”.
+Das habe ich nicht verstanden. Sag zum Beispiel «Bad putzen jeden Montag».	Je n’ai pas compris. Dis par exemple «Nettoyer la salle de bain».	I didn’t understand that. Say for example “Clean the bathroom”.
+Das Datum habe ich nicht verstanden.	Je n’ai pas compris la date.	I didn’t understand the date.
+Die To-do-Liste gibt es noch nicht.	La liste To-do n’existe pas encore.	The to-do list doesn’t exist yet.
+Fragen kann ich nur mit KI beantworten.	Je ne peux répondre aux questions qu’avec l’IA.	I can only answer questions with AI.
+Das war zu lang für mich. Sag es bitte in kurzen Sätzen.	C’était trop long pour moi. Dis-le en phrases courtes, s’il te plaît.	That was too long for me. Please say it in short sentences.
+Prio {0}	Prio {0}	Prio {0}
+offen für alle	libre pour tous	open to everyone
+Geändert	Modifié	Changed
+Diesmal ausgelassen	Sauté cette fois	Skipped this time
+Gelöscht	Supprimé	Deleted
+Auf die Einkaufsliste	Sur la liste de courses	Added to the shopping list
+Gekauft	Acheté	Bought
+Von der Einkaufsliste genommen	Retiré de la liste de courses	Taken off the shopping list
+To-do, nur für dich	To-do, rien que pour toi	To-do, just for you
+Ausgabe, noch nicht gespeichert	Dépense, pas encore enregistrée	Expense, not saved yet
+Ändern	Modifier	Change
+Diesmal auslassen	Sauter cette fois	Skip this time
+Wird gesendet, sobald du online bist.	Sera envoyé dès que tu seras en ligne.	Will be sent once you’re online.
+Schon auf der Liste: {0}	Déjà sur la liste : {0}	Already on the list: {0}

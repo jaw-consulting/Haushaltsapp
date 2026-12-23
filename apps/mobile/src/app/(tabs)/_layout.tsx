@@ -17,6 +17,7 @@ import { registerForPush, webPushGranted } from '@/lib/push';
 import { useAuth } from '@/providers/auth';
 import { useHousehold } from '@/providers/household';
 import { resumeAfterCamera } from '@/lib/expense-draft';
+import { VoiceControl } from '@/components/voice-sheet';
 import { TutorialCard } from '@/components/tutorial-bits';
 import { useTutorialTarget } from '@/lib/tutorial';
 
@@ -73,6 +74,8 @@ export default function TabsLayout() {
   };
 
   const onTasks = pathname.startsWith('/tasks');
+  const plusHidden = pathname.startsWith('/shopping');
+  const plusRight = wide ? Spacing.five : Spacing.four;
   const plusBottom = Math.max(insets.bottom, Spacing.two) + Spacing.three;
 
   return (
@@ -90,9 +93,9 @@ export default function TabsLayout() {
         <TabSlot style={{ flex: 1 }} />
         <TutorialCard bottom={plusBottom + 72} wide={wide} />
         {/* Einkauf hat sein eigenes Eingabefeld mit Plus: kein zweiter Knopf */}
-        {pathname.startsWith('/shopping') ? null : (
-          <PlusButton onPress={onPlus} style={{ right: wide ? Spacing.five : Spacing.four, bottom: plusBottom }} />
-        )}
+        {plusHidden ? null : <PlusButton onPress={onPlus} style={{ right: plusRight, bottom: plusBottom }} />}
+        {/* spec 27: Sprechen, neben dem Plus */}
+        <VoiceControl style={{ right: plusHidden ? plusRight : plusRight + 58 + 12, bottom: plusBottom }} />
       </View>
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <Pressable style={styles.backdrop} onPress={() => setMenu(false)} accessibilityLabel={tr('Schliessen')}>

@@ -287,6 +287,8 @@ function makeHandler(db) {
         db.lastWeights = body.p_weights;
         return json(200, db.share_proposals[0].id);
       }
+      // spec 27: Ultra (db.ultra nicht gesetzt = Datenbank kennt Ultra noch nicht)
+      if (fn === 'ultra_state') return db.ultra ? json(200, db.ultra) : json(404, { code: 'PGRST202', message: 'Could not find the function' });
       if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
       return json(200, single ? null : []);
     }
@@ -294,7 +296,7 @@ function makeHandler(db) {
       const table = p.split('/').pop();
       const rows = db[table] ?? [];
       if (method === 'POST' && url.searchParams.get('on_conflict')) { const keys = url.searchParams.get('on_conflict').split(','); const items = Array.isArray(body) ? body : [body]; for (const it of items) { const ex = rows.find((r) => keys.every((k) => r[k] === it[k])); if (ex) Object.assign(ex, it); else rows.push({ ...it }); } db[table] = rows; return json(201, items); }
-      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...(table === 'members' ? { user_id: null, is_adult: false, share_weight: it.is_adult ? 1 : 0 } : {}), ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
+      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...(table === 'tasks' ? { module: 'chores', done_at: null, archived_at: null } : {}), ...(table === 'members' ? { user_id: null, is_adult: false, share_weight: it.is_adult ? 1 : 0 } : {}), ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
       if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }
       if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false }]);

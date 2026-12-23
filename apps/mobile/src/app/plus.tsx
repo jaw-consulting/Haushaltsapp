@@ -6,10 +6,13 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen, Title } from '@/components/ui';
 import { PLUS_FEATURES, PLUS_PRICE, SCAN_FEATURE, SCAN_FEATURE_WEB } from '@/lib/plus';
 import { canScanReceipts } from '@/lib/receipt-scan';
+import { ULTRA_PRICE, useUltra } from '@/lib/ultra';
+import { useHousehold } from '@/providers/household';
 
 /** P3–P6: Was Plus bringt, was gratis bleibt. Kauf kommt mit dem Store-Release (In-App-Abo). */
 export default function Plus() {
   const { active, trial, daysLeft } = usePlus();
+  const ultra = useUltra(useHousehold().household?.id);
   const store = Platform.OS === 'ios' ? tr('App Store') : Platform.OS === 'android' ? tr('Google Play') : tr('App Store oder Google Play');
 
   return (
@@ -32,6 +35,13 @@ export default function Plus() {
       <Card>
         <ThemedText>{PLUS_PRICE.monthly}</ThemedText>
         <ThemedText>{tr('oder {0}', PLUS_PRICE.yearly)}</ThemedText>
+      </Card>
+      <Card>
+        <ThemedText type="smallBold">{tr('Haushalt Ultra')}</ThemedText>
+        <ThemedText>{tr('Alles aus Plus, dazu die App mit der Stimme steuern: Ämtli, Einkauf und mehr. Die KI versteht auch lange Sätze.')}</ThemedText>
+        {ultra.active ? <Hint>{tr('Ultra ist für euren Haushalt aktiv. Noch {0} Sprachbefehle diesen Monat.', ultra.left)}</Hint> : null}
+        <ThemedText>{ULTRA_PRICE.monthly}</ThemedText>
+        <ThemedText>{tr('oder {0}', ULTRA_PRICE.yearly)}</ThemedText>
       </Card>
       <Button title={tr('Abschliessen über {0}', store)} disabled onPress={() => {}} />
       <Hint>{tr('Das Abo kann man abschliessen, sobald die App im Store ist.')}</Hint>

@@ -1,4 +1,3 @@
-// @ts-expect-error Node gibt es nur im Test, nicht in der App
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
