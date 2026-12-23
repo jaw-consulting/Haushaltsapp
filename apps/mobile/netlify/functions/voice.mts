@@ -8,7 +8,7 @@ import type { Config } from '@netlify/functions';
 import { createClient } from '@supabase/supabase-js';
 
 import { cleanResult } from '../../src/lib/voice/clean';
-import { fromLists, parseRequest, SCHEMA, SCHEMA_LISTS, SYSTEM, SYSTEM_LISTS, userMessage } from '../voice-ai';
+import { parseJson, parseRequest, SCHEMA, SYSTEM, SYSTEM_LIGHT, userMessage } from '../voice-ai';
 
 /** Jamal 2026-12-23: stärkste KI. Nach den ersten Befehlen im Monat (voice_limits in der Datenbank) die günstige, damit das Abo die Kosten deckt. */
 const MODELS: Record<string, string> = { best: process.env.VOICE_MODEL || 'claude-opus-5-6', light: 'claude-haiku-5-5' };
@@ -38,10 +38,10 @@ export default async (req: Request) => {
     const message = await new Anthropic({ timeout: 25_000, maxRetries: 1 }).messages.create({
       model,
       max_tokens: 8000,
-      system: light ? SYSTEM + SYSTEM_LISTS : SYSTEM,
+      system: light ? SYSTEM_LIGHT : SYSTEM,
       messages: [{ role: 'user', content: userMessage(input) }],
       // Live-Test 2026-12-23: Die günstige KI verwechselt mit wenig Nachdenken Notizen, Ämtli und Erledigtes. Opus nicht.
-      output_config: { effort: light ? 'high' : 'low', format: { type: 'json_schema', schema: light ? SCHEMA_LISTS : SCHEMA } },
+      output_config: light ? { effort: 'high' } : { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
     });
     // Für die Kostenrechnung: nur Zahlen
     console.log('voice:', model, message.usage.input_tokens, message.usage.output_tokens);
@@ -50,7 +50,7 @@ export default async (req: Request) => {
       return reply(502, { error: 'ai' });
     }
     const text = message.content.filter((b) => b.type === 'text').at(-1)?.text ?? '';
-    return reply(200, cleanResult(light ? fromLists(JSON.parse(text)) : JSON.parse(text), input.context));
+    return reply(200, cleanResult(parseJson(text), input.context));
   } catch (e) {
     // Nur die Art des Fehlers, nie den Inhalt
     console.error('voice:', e instanceof Anthropic.APIError ? `API ${e.status}` : e instanceof Error ? e.name : 'unbekannt');
