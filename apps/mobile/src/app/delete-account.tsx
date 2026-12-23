@@ -19,10 +19,13 @@ export default function DeleteAccount() {
   const lastLogin = !!me && !members.some((m) => m.id !== me.id && m.user_id);
 
   async function remove() {
+    if (busy) return;
     setBusy(true);
     setError(null);
     const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
-    if (error) {
+    // Nutzertest R11 E44: Antwort kam zu spät oder ein zweiter Tipp meldet 401, obwohl das Konto schon weg ist
+    const gone = error ? !!(await supabase.auth.getUser().catch(() => ({ error: true }))).error : false;
+    if (error && !gone) {
       setBusy(false);
       // Die Funktion meldet nur «non-2xx»: verständlich sagen, was zu tun ist (Nutzertest R2 E28)
       const raw = friendlyError(error) ?? '';
@@ -57,6 +60,7 @@ export default function DeleteAccount() {
       </Card>
       <Field label={tr('Zum Bestätigen {0} eintippen', CONFIRM)} value={text} onChangeText={setText} autoCapitalize="characters" autoCorrect={false} />
       <ErrorText>{error}</ErrorText>
+      {busy ? <Hint>{tr('Das dauert einen Moment …')}</Hint> : null}
       <Button title={tr('Konto löschen')} variant="danger" loading={busy} disabled={text.trim().toUpperCase() !== CONFIRM} onPress={confirm} />
     </Screen>
   );
