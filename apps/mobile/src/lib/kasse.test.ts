@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   addMonths,
+  recentIncoming,
+  soloExpenses,
   balanceText,
   cashOnHand,
   categoryInfo,
@@ -222,5 +224,27 @@ describe('PDF Monatsabschluss', () => {
     expect(html).toContain('CHF 47.85');
     expect(html).toContain('Ben gleicht CHF 20.00 an Anna aus');
     expect(html).not.toMatch(/schuld/i);
+  });
+});
+
+describe('R11 E40/E42', () => {
+  it('erkennt Ausgaben nur für eine Person', () => {
+    const shares = [
+      { expense_id: 'a', member_id: 'elif' },
+      { expense_id: 'a', member_id: 'dario' },
+      { expense_id: 'b', member_id: 'dario' },
+    ];
+    const solo = soloExpenses(shares, 2);
+    expect(solo.get('b')).toBe('dario');
+    expect(solo.has('a')).toBe(false);
+    expect(soloExpenses(shares, 1).size).toBe(0);
+  });
+  it('zeigt Ausgleich an mich der letzten 7 Tage', () => {
+    const list = [
+      { to_member: 'dario', settled_on: '2026-12-22' },
+      { to_member: 'dario', settled_on: '2026-12-01' },
+      { to_member: 'elif', settled_on: '2026-12-22' },
+    ];
+    expect(recentIncoming(list, 'dario', '2026-12-23')).toHaveLength(1);
   });
 });

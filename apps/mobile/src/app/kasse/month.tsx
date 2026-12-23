@@ -21,6 +21,7 @@ import {
   monthStart,
   personStatus,
   settleUp,
+  soloExpenses,
   totalsByCategory,
 } from '@/lib/kasse';
 import { sharePdf } from '@/lib/share-file';
@@ -36,13 +37,17 @@ export default function MonthScreen() {
   const thisMonth = monthStart(isoDate(new Date()));
   const [month, setMonth] = useState(thisMonth);
   const range = useMemo(() => ({ from: month, to: monthEnd(month) }), [month]);
-  const { expenses, balances, total, settlements, deposits } = useKasse(range);
+  const { expenses, balances, total, settlements, deposits, shares } = useKasse(range);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
-  const cats = totalsByCategory(expenses.rows);
+  // Nutzertest R11 E40: Kategorien nur mit gemeinsamen Ausgaben, «nur für eine Person» separat
+  const solo = soloExpenses(shares, members.filter((m) => m.user_id).length);
+  const shared = expenses.rows.filter((e) => !solo.has(e.id));
+  const soloSum = expenses.rows.filter((e) => solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
+  const cats = totalsByCategory(shared);
   const maxCat = Math.max(1, ...cats.map((c) => c.amount));
   const split = fixedVsVariable(expenses.rows);
   const monthSettlements = settlements.rows.filter((s) => s.month === month);
@@ -159,6 +164,7 @@ export default function MonthScreen() {
 
       <SectionTitle>{tr('Ausgaben nach Kategorie ({0})', money2(cats.reduce((s, c) => s + c.amount, 0)))}</SectionTitle>
       {cats.length === 0 ? <Hint>{tr('Keine Ausgaben in diesem Monat.')}</Hint> : null}
+      {soloSum > 0 ? <Hint>{tr('Dazu {0} nur für einzelne Personen.', money2(soloSum))}</Hint> : null}
       {cats.map((c) => (
         <View key={c.key} style={{ gap: Spacing.one }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

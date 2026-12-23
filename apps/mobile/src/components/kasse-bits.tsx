@@ -11,7 +11,21 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { formatDayShort } from '@/lib/format';
-import { cashOnHand, categoryInfo, depositDue, fixedPerMonth, money2, monthLabel, monthStart, nextDue, personStatus, settleUp, type Balance } from '@/lib/kasse';
+import {
+  cashOnHand,
+  categoryInfo,
+  depositDue,
+  fixedPerMonth,
+  money2,
+  monthLabel,
+  monthStart,
+  nextDue,
+  personStatus,
+  recentIncoming,
+  settleUp,
+  soloExpenses,
+  type Balance,
+} from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import {
   supabase,
@@ -22,6 +36,7 @@ import {
   SETTLEMENT_COLUMNS,
   type CashDeposit,
   type CashPlan,
+  type ExpenseShare,
   type HouseholdExpense,
   type RecurringExpense,
   type Settlement,
@@ -52,6 +67,9 @@ export function useKasse(range: { from: string | null; to: string | null } = { f
   const deposits = useLive<CashDeposit>('cash_deposits', CASH_DEPOSIT_COLUMNS, (q) => q.order('month', { ascending: false }));
   const plans = useLive<CashPlan>('cash_plans', CASH_PLAN_COLUMNS);
   const settlements = useLive<Settlement>('settlements', SETTLEMENT_COLUMNS, (q) => q.order('settled_on', { ascending: false }));
+  // Nutzertest R11 E40/E41: Anteile, um Ausgaben «nur für eine Person» zu erkennen
+  const ids = expenses.rows.map((e) => e.id).join(',');
+  const shares = useLive<ExpenseShare>('expense_shares', 'expense_id, member_id, amount', (q) => q.in('expense_id', ids ? ids.split(',') : []), [ids]);
   const [balances, setBalances] = useState<Balance[]>([]);
   const [total, setTotal] = useState<Balance[]>([]);
 
@@ -82,7 +100,7 @@ export function useKasse(range: { from: string | null; to: string | null } = { f
     };
   }, [householdId, range.from, range.to, expenses.rows, deposits.rows, settlements.rows]);
 
-  return { expenses, deposits, plans, settlements, balances, total };
+  return { expenses, deposits, plans, settlements, shares: shares.rows, balances, total };
 }
 
 /** K1: Erinnerung "Einzahlung für Dezember" mit einem Tipp erledigt. Auf Heute und in der Kasse. */
@@ -174,21 +192,30 @@ function RecurringAsk() {
 /** Kasse im Bereich Finanzen: Kassenstand, Bilanz live, letzte Ausgaben. */
 export function KasseSection() {
   const theme = useTheme();
-  const { members } = useHousehold();
+  const { members, me } = useHousehold();
   const today = isoDate(new Date());
   const month = monthStart(today);
-  const { expenses, deposits, plans, total } = useKasse({ from: month, to: null });
+  const { expenses, deposits, plans, settlements, shares, total } = useKasse({ from: month, to: null });
   const adults = members.filter((m) => m.user_id);
+  const solo = soloExpenses(shares, adults.length);
+  const soloSum = expenses.rows.filter((e) => solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
+  const incoming = me ? recentIncoming(settlements.rows, me.id, today) : [];
   const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
   const onHand = cashOnHand(total);
-  const monthSum = expenses.rows.reduce((s, e) => s + Number(e.amount), 0);
+  const monthSum = expenses.rows.filter((e) => !solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
   // Gemeinsame Kasse in Gebrauch: Einzahlungsplan oder Geld drin
   const kitty = plans.rows.length > 0 || deposits.rows.length > 0 || Math.abs(onHand) > 0.004;
 
   return (
     <View style={{ gap: Spacing.three }}>
       <DepositReminder deposits={deposits.rows} plans={plans.rows} />
+      {incoming.map((s) => (
+        <Card key={s.id}>
+          <ThemedText type="smallBold">{tr('{0} hat dir {1} geschickt.', name(s.from_member), money2(Number(s.amount)))}</ThemedText>
+          <Hint>{tr('Als Ausgleich eingetragen am {0}. Schau kurz nach, ob das Geld angekommen ist.', formatDayShort(s.settled_on))}</Hint>
+        </Card>
+      ))}
       <RecurringAsk />
       {/* Nutzertest R2 (WG): Kassenstand nur, wenn es eine gemeinsame Kasse gibt; sonst gleich der Ausgleich */}
       <Card>
@@ -201,11 +228,13 @@ export function KasseSection() {
               {money2(onHand)}
             </ThemedText>
             <Hint>{tr('{0}: {1} ausgegeben', monthLabel(month), money2(monthSum))}</Hint>
+            {soloSum > 0 ? <Hint>{tr('Dazu {0} nur für einzelne Personen.', money2(soloSum))}</Hint> : null}
           </>
         ) : (
           <>
             <Hint>{tr('Ausgegeben im {0}', monthLabel(month))}</Hint>
             <ThemedText style={{ fontSize: 34, lineHeight: 42, fontWeight: 800 }}>{money2(monthSum)}</ThemedText>
+            {soloSum > 0 ? <Hint>{tr('Dazu {0} nur für einzelne Personen.', money2(soloSum))}</Hint> : null}
           </>
         )}
         <Button title={tr('Ausgabe erfassen')} icon="plus" onPress={() => router.push('/kasse/expense')} />
@@ -244,7 +273,7 @@ export function KasseSection() {
             key={e.id}
             emoji={categoryInfo(e.category).emoji}
             title={e.title}
-            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? tr('bezahlt von {0}', name(e.paid_by)) : tr('aus der Kasse')}${e.receipt_path ? tr(' · Beleg') : ''}`}
+            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? tr('bezahlt von {0}', name(e.paid_by)) : tr('aus der Kasse')}${solo.has(e.id) ? tr(' · nur für {0}', name(solo.get(e.id)!)) : ''}${e.receipt_path ? tr(' · Beleg') : ''}`}
             right={<ThemedText type="smallBold">{money2(Number(e.amount))}</ThemedText>}
             onPress={() => router.push({ pathname: '/kasse/expense', params: { id: e.id } })}
           />
