@@ -9,6 +9,7 @@ import { widgetProps } from '@/lib/widget-data';
 import { AreaWheel, type WheelArea } from '@/components/area-wheel';
 import { ProgressRing } from '@/components/controls';
 import { ImportantSheet } from '@/components/important-sheet';
+import { TaskRow } from '@/components/task-row';
 import { Icon, type IconName } from '@/components/icons';
 import { useOpenProposal } from '@/components/share-bits';
 import { ThanksLine, useThanks } from '@/components/thanks-bits';
@@ -17,7 +18,7 @@ import { Highlight } from '@/components/tutorial-bits';
 import { TaskToast } from '@/components/task-toast';
 import { LevelHome, useLevels } from '@/components/level-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Hint, TabScreen } from '@/components/ui';
+import { Button, Card, ErrorText, Hint, ListGroup, TabScreen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { MODULES, toggleModule } from '@/lib/modules';
 import { byDue, DAYS } from '@/components/upcoming';
@@ -114,6 +115,12 @@ export default function Start() {
     (q) => q.eq('active', true),
   );
   const fixed = fixedPerMonth(recurring.rows);
+  // Nutzertest R2 E16: wer gerade weg ist, sehen die anderen auf dem Start
+  const absences = useLive<{ id: string; member_id: string; starts_on: string; ends_on: string }>(
+    'absences',
+    'id, member_id, starts_on, ends_on',
+    (q) => q.gte('ends_on', isoDate(new Date())).lte('starts_on', addDays(isoDate(new Date()), 1)),
+  );
   const projects = useLive<{ id: string; status: string }>('projects', 'id, status', (q) => q.is('archived_at', null));
   const thanks = useThanks();
   const levels = useLevels();
@@ -214,6 +221,14 @@ export default function Start() {
 
   const first = single ? undefined : others[0];
   // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
+  // Nutzertest R2 D1: die nächsten eigenen Ämtli von heute direkt sehen und abhaken (wichtigste zuerst)
+  const todayList = [...mineToday].sort((a, b) => priorityOf(a) - priorityOf(b)).slice(0, 3);
+  const away = single
+    ? []
+    : absences.rows
+        .filter((a) => a.member_id !== me?.id)
+        .map((a) => ({ ...a, member: members.find((m) => m.id === a.member_id && m.user_id) }))
+        .filter((a) => a.member);
   const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
   return (
@@ -276,6 +291,37 @@ export default function Start() {
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
           {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
+          {todayList.length > 0 ? (
+            <View style={{ gap: Spacing.two }}>
+              <ThemedText type="smallBold">
+                {mineToday.length > todayList.length
+                  ? tr('Heute für dich ({0} von {1})', todayList.length, mineToday.length)
+                  : single
+                    ? tr('Heute')
+                    : tr('Heute für dich')}
+              </ThemedText>
+              <ListGroup>
+                {todayList.map((t) => (
+                  <TaskRow key={t.id} task={t} members={members} onComplete={(x) => actions.complete(x)} showAssignee={false} showDue={false} />
+                ))}
+              </ListGroup>
+              {mineToday.length > todayList.length ? (
+                <Button title={tr('Alle ansehen')} variant="ghost" onPress={() => router.navigate('/tasks')} />
+              ) : null}
+            </View>
+          ) : null}
+          {away.map((a) => (
+            <Notice
+              key={a.id}
+              emoji="✈️"
+              text={
+                a.starts_on > today
+                  ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+                  : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+              }
+              onPress={() => router.push('/absence')}
+            />
+          ))}
           {myTurn ? (
             <Notice
               emoji="🔁"

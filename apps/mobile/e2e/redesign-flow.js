@@ -14,7 +14,8 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   for (const k of ['Ämtli', 'Einkauf', 'Finanzen', 'Projekte', 'Kinder'])
     ok(await page.getByRole('button', { name: new RegExp('^' + k + ':') }).isVisible(), `Rad: ${k}`);
   ok(await page.getByRole('button', { name: /^Das Wichtigste: \d+ heute offen$/ }).isVisible(), 'Rad: Mitte zeigt das Wichtigste');
-  ok((await page.getByRole('checkbox').locator('visible=true').count()) === 0, 'Start schlicht: keine Liste');
+  // Nutzertest R2 D1: höchstens die 3 wichtigsten eigenen Ämtli von heute
+  ok((await page.getByRole('checkbox').locator('visible=true').count()) <= 3, 'Start schlicht: höchstens 3 Ämtli');
   ok(await page.getByRole('button', { name: 'Einstellungen' }).isVisible(), 'Zahnrad oben rechts');
   await page.getByRole('button', { name: /^Das Wichtigste/ }).click(); await page.waitForTimeout(800);
   await page.getByRole('button', { name: 'Alle Ämtli ansehen' }).click(); await page.waitForTimeout(2000);

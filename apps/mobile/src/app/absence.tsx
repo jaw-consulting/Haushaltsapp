@@ -51,7 +51,7 @@ export default function AbsenceScreen() {
   }
 
   const fmt = (iso: string) => formatDayShort(iso);
-  const reasonLabel = { vacation: tr('Ferien'), sick: tr('Krank'), other: tr('Abwesend') } as const;
+  const reasonLabel = { vacation: tr('Ferien'), sick: tr('Krank'), other: tr('Unterwegs') } as const;
 
   return (
     <Screen>
@@ -59,7 +59,7 @@ export default function AbsenceScreen() {
       {list.rows.map((a) => (
         <Card key={a.id}>
           <ThemedText>{`${memberName(members, a.member_id)}: ${reasonLabel[(a.reason ?? 'other') as keyof typeof reasonLabel]}`}</ThemedText>
-          <Hint>{`${fmt(a.starts_on)} bis ${fmt(a.ends_on)}`}</Hint>
+          <Hint>{tr('{0} bis {1}', fmt(a.starts_on), fmt(a.ends_on))}</Hint>
           {a.member_id === me?.id || !members.find((m) => m.id === a.member_id)?.user_id ? (
             <Button title={a.starts_on > today ? tr('Löschen') : tr('Bin früher zurück')} variant="secondary" onPress={() => end_(a)} />
           ) : null}
@@ -72,14 +72,14 @@ export default function AbsenceScreen() {
         options={[
           { key: 'vacation', label: tr('Ferien') },
           { key: 'sick', label: tr('Krank') },
-          { key: 'other', label: tr('Anderes') },
+          { key: 'other', label: tr('Unterwegs') },
         ]}
         value={reason}
         onChange={setReason}
       />
       <DateStepper label={tr('Von')} value={start} onChange={(d) => { setStart(d); if (d > end) setEnd(d); }} min={today} />
       <DateStepper label={tr('Bis')} value={end} onChange={setEnd} min={start} />
-      <Hint>{tr('{0} Tag(e). Deine Ämtli gehen in dieser Zeit an die anderen.', daysBetween(start, end) + 1)}</Hint>
+      <Hint>{daysBetween(start, end) === 0 ? tr('1 Tag. Deine Ämtli gehen in dieser Zeit an die anderen.') : tr('{0} Tage. Deine Ämtli gehen in dieser Zeit an die anderen.', daysBetween(start, end) + 1)}</Hint>
       <ErrorText>{error}</ErrorText>
       <Button title={tr('Eintragen')} onPress={save} loading={busy} />
     </Screen>
