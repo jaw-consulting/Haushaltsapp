@@ -9,7 +9,7 @@ import { ProjectCategoryTile } from '@/components/planner-bits';
 import { PlusNotice } from '@/components/plus-bits';
 import { ProjectCard, useProjectSummaries } from '@/components/project-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Hint, TabScreen, useElevation, useWide } from '@/components/ui';
+import { Hint, ListGroup, ListRow, TabScreen, useElevation, useWide } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
@@ -67,8 +67,10 @@ export default function Projects() {
           {shown.length === 0 ? <Hint>{tr('Hier ist gerade nichts.')}</Hint> : null}
         </>
       ) : null}
-      <SectionTitle>{tr('Adressbuch')}</SectionTitle>
-      <Button title={tr('Handwerker und Firmen')} variant="secondary" onPress={() => router.push('/contacts')} />
+      {/* Design-Nachtschicht: Adressbuch als Zeile wie überall, statt Abschnitt mit losem Knopf */}
+      <ListGroup>
+        <ListRow icon="users" tint="house" title={tr('Handwerker und Firmen')} hint={tr('Adressbuch')} onPress={() => router.push('/contacts')} />
+      </ListGroup>
     </TabScreen>
   );
 }
