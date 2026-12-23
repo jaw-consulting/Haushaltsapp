@@ -56,12 +56,12 @@ export function ThanksLine({ thanks, onChanged }: { thanks: ReturnType<typeof us
   return (
     <View style={[styles.line, { backgroundColor: theme.accentSoft, borderColor: theme.border }]}>
       <ThemedText>{thanksEmoji(t.kind)}</ThemedText>
-      <ThemedText style={{ flex: 1 }} numberOfLines={2}>
+      <ThemedText style={{ flex: 1 }} numberOfLines={3}>
         {thanksLine(t, members, me?.id) + (t.note ? ` «${t.note}»` : '')}
       </ThemedText>
       {forMe ? (
         <Pressable onPress={() => reject(t.id)} accessibilityRole="button" accessibilityLabel={tr('Das war nicht ich')} hitSlop={8}>
-          <ThemedText style={{ color: theme.textSecondary, fontSize: 14 }}>{tr('Das war nicht ich')}</ThemedText>
+          <ThemedText style={{ color: theme.textSecondary, fontSize: 14 }}>{tr('Nicht ich')}</ThemedText>
         </Pressable>
       ) : null}
     </View>
@@ -130,7 +130,7 @@ export function ThanksWall({ thanks, onChanged }: { thanks: ReturnType<typeof us
               </View>
               {forMe ? (
                 <Pressable onPress={() => reject(t)} accessibilityRole="button" accessibilityLabel={tr('Das war nicht ich')} hitSlop={8}>
-                  <ThemedText style={{ color: theme.textSecondary, fontSize: 14 }}>{tr('Das war nicht ich')}</ThemedText>
+                  <ThemedText style={{ color: theme.textSecondary, fontSize: 14 }}>{tr('Nicht ich')}</ThemedText>
                 </Pressable>
               ) : null}
             </View>

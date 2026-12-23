@@ -235,9 +235,9 @@ export default function Start() {
         .filter((a) => a.member);
   const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
-  // Nutzertest R2: mit Hinweisen über dem Rad wird das Rad kleiner, damit die Level-Karte über dem Plus bleibt
+  // Nutzertest R2: Rad nimmt nur, was nach Kopf, Hinweisen, Level-Karte und Plus übrig bleibt (auch iPhone SE 375×667)
   const notices = [first, proposal && me && !proposal.approved_by.includes(me.id), myTurn].filter(Boolean).length + away.length;
-  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(220, height * 0.42 - notices * 64));
+  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(200, Math.min(height * 0.42, height - 400 - notices * 72)));
 
   return (
     <View style={{ flex: 1 }}>
