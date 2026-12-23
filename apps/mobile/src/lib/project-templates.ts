@@ -13,7 +13,25 @@ export type ProjectTemplate = {
   /** Einrichtung passend zu den gewählten Massen */
   layout: (s: Space) => Item[];
   phases: PhaseSeed[];
+  /** Nur diese «Wichtig vor dem Start»-Hinweise (Schlüssel aus CHECKS); ohne Angabe alle der Kategorie */
+  checks?: string[];
+  /** Material aus den Massen vorgeschlagen (Nutzertest R2 E15) */
+  materials?: (s: Space) => MaterialSeed[];
 };
+export type MaterialSeed = { title: string; quantity: number; unit: string };
+
+/** Wandfarbe für zwei Anstriche, ca. 8 m² pro Liter, Fenster und Tür nicht abgezogen (Reserve). */
+export function paintLiters(s: Pick<Space, 'w' | 'd' | 'h'>): number {
+  const wall = (2 * (s.w + s.d) * s.h) / 10000;
+  return Math.ceil((wall * 2) / 8);
+}
+const paintMaterials = (s: Space): MaterialSeed[] => [
+  { title: tr('Wandfarbe (2 Anstriche)'), quantity: paintLiters(s), unit: 'l' },
+  { title: tr('Abdeckband'), quantity: 2, unit: tr('Stk') },
+  { title: tr('Farbroller mit Wanne'), quantity: 1, unit: tr('Stk') },
+  { title: tr('Abdeckfolie'), quantity: 1, unit: tr('Pack') },
+  { title: tr('Spachtelmasse'), quantity: 1, unit: tr('Stk') },
+];
 
 const room = (w: number, d: number, h = 240, extra: Partial<Space> = {}): Space => ({ ...defaultSpace('house'), w, d, h, ...extra });
 const garden = (w: number, d: number): Space => ({ ...defaultSpace('garden'), w, d });
@@ -127,12 +145,37 @@ export const TEMPLATES: ProjectTemplate[] = [
       makeItem('window', { x: Math.round(s.w / 2) - 60, y: 0 }),
       makeItem('door', { x: s.w - 110, y: s.d - 6 }),
     ],
+    checks: ['rent', 'power'],
+    materials: paintMaterials,
     phases: [
       { title: tr('Planen'), days: 5, tasks: [tr('Farben und Boden aussuchen, Muster an die Wand halten')] },
       { title: tr('Vorbereiten'), days: 2, tasks: [tr('Zimmer leeren und abdecken'), tr('Löcher spachteln und schleifen')] },
       { title: tr('Streichen'), days: 3, tasks: [tr('Decke, dann Wände zweimal streichen')] },
       { title: tr('Boden'), days: 3, tasks: [tr('Boden verlegen'), tr('Sockelleisten montieren')] },
       { title: tr('Einrichten'), days: 2, tasks: [] },
+    ],
+  },
+  {
+    key: 'kidsroom',
+    category: 'house',
+    title: tr('Kinderzimmer einrichten'),
+    hint: tr('Bett, Pult, Regal, frische Farbe'),
+    space: room(350, 300),
+    layout: (s) => [
+      makeItem('bed', { x: 0, y: 30, w: 90, d: 200 }),
+      makeItem('table', { x: s.w - 120, y: 0, w: 120, d: 60 }),
+      makeItem('chair', { x: s.w - 80, y: 65 }),
+      makeItem('shelf', { x: min(120, s.w - 220), y: 0, w: 80, d: 35, h: 160 }),
+      makeItem('closet', { x: s.w - 100, y: s.d - 60, w: 100 }),
+      makeItem('window', { x: Math.round(s.w / 2) - 60, y: 0 }),
+      makeItem('door', { x: 10, y: s.d - 6 }),
+    ],
+    checks: ['rent', 'power'],
+    materials: paintMaterials,
+    phases: [
+      { title: tr('Planen'), days: 3, tasks: [tr('Mit dem Kind Farbe und Möbel aussuchen')] },
+      { title: tr('Streichen'), days: 2, tasks: [tr('Zimmer leeren und abdecken'), tr('Wände zweimal streichen')] },
+      { title: tr('Einrichten'), days: 2, tasks: [tr('Regal und Schrank an der Wand befestigen (Kippschutz)')] },
     ],
   },
   {
@@ -243,7 +286,7 @@ export function templateByKey(key: string | null | undefined): ProjectTemplate |
   return TEMPLATES.find((t) => t.key === key) ?? null;
 }
 export function planFrom(template: ProjectTemplate | null, space: Space): Plan {
-  return { space, items: template ? template.layout(space) : [] };
+  return { space: template ? { ...space, tpl: template.key } : space, items: template ? template.layout(space) : [] };
 }
 
 export type Check = { key: string; title: string; text: string; url?: string };

@@ -18,6 +18,7 @@ import {
   type Phase,
   type Shape,
 } from './bauplaner';
+import { paintLiters, planFrom, templateByKey } from './project-templates';
 
 const phase = (id: string, starts: string | null, ends: string | null, position = 0, done: string | null = null): Phase => ({
   id,
@@ -141,5 +142,19 @@ describe('Eingaben mit Punkt und Apostroph', () => {
     expect(parseDuration('2 Std.')).toBe(120);
     expect(parseDuration('30 Min.')).toBe(30);
     expect(parseQuantity("1'000")).toBe(1000);
+  });
+  it('R2 E15: Farbmenge aus den Raummassen', () => {
+    // 400 × 350 × 240: 36 m² Wand, zwei Anstriche à 8 m²/l
+    expect(paintLiters({ w: 400, d: 350, h: 240 })).toBe(9);
+    expect(paintLiters({ w: 350, d: 300, h: 250 })).toBe(9);
+  });
+  it('R2 E14/D7: Kinderzimmer mit Einzelbett, Streichen ohne Baubewilligung', () => {
+    const t = templateByKey('kidsroom')!;
+    const plan = planFrom(t, t.space);
+    expect(plan.space.tpl).toBe('kidsroom');
+    const bed = plan.items.find((i) => i.k === 'bed')!;
+    expect([bed.w, bed.d]).toEqual([90, 200]);
+    expect(t.checks).not.toContain('permit');
+    expect(templateByKey('roomreno')!.checks).not.toContain('asbestos');
   });
 });

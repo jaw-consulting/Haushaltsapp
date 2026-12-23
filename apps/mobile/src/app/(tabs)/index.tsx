@@ -220,6 +220,7 @@ export default function Start() {
 
   const first = single ? undefined : others[0];
   // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
+  const meAway = absences.rows.some((a) => a.member_id === me?.id && a.starts_on <= today);
   const away = single
     ? []
     : absences.rows
@@ -306,7 +307,10 @@ export default function Start() {
               key={a.id}
               emoji="✈️"
               text={
-                a.starts_on > today
+                // Nutzertest R2 E23: alle Erwachsenen weg, dann übernimmt niemand
+                meAway && a.starts_on <= today
+                  ? tr('Du und {0} seid weg. Die Ämtli warten, bis ihr zurück seid.', a.member!.display_name)
+                  : a.starts_on > today
                   ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
                   : a.mineNow.length > 0
                     ? tr('{0} ist bis {1} weg. Du übernimmst: {2}.', a.member!.display_name, formatDayShort(a.ends_on), a.mineNow.join(', '))

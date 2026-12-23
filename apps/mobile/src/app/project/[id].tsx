@@ -43,7 +43,7 @@ import {
 } from '@/lib/bauplaner';
 import { friendlyError } from '@/lib/errors';
 import { categoryOf, defaultSpace, readPlan, writePlan, type ProjectCategory } from '@/lib/planner';
-import type { Check } from '@/lib/project-templates';
+import { templateByKey, type Check } from '@/lib/project-templates';
 import { formatDate, formatDayShort } from '@/lib/format';
 import { EXPENSE_KINDS, formatMoney, PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects';
 import {
@@ -93,6 +93,7 @@ export default function ProjectDetail() {
   const drawings = useLive<Drawing>('drawings', DRAWING_COLUMNS, (q) => q.eq('project_id', id).order('updated_at', { ascending: false }), [
     id,
   ]);
+  const fromTemplate = drawings.rows.map((d) => readPlan(d.shapes)?.space.tpl).find(Boolean);
   const materials = useLive<Material>('materials', MATERIAL_COLUMNS, (q) => q.eq('project_id', id).order('created_at'), [id]);
   const logs = useLive<WorkLog>('work_logs', WORK_LOG_COLUMNS, (q) => q.eq('project_id', id).order('worked_on', { ascending: false }), [
     id,
@@ -237,7 +238,7 @@ export default function ProjectDetail() {
               </Card>
             )}
             <SectionTitle>{tr('Wichtig vor dem Start')}</SectionTitle>
-            <CheckCard category={categoryOf(p.category).key} taken={tasks.rows.map((t) => t.title)} onTake={takeCheck} />
+            <CheckCard category={categoryOf(p.category).key} only={templateByKey(fromTemplate)?.checks} taken={tasks.rows.map((t) => t.title)} onTake={takeCheck} />
             <SectionTitle>{tr('Handwerker')}</SectionTitle>
             {linked.map((c) => (
               <Card key={c.id}>

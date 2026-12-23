@@ -30,6 +30,12 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   ok(anna.url().includes('/absence') && (await V(/Ben: Unterwegs/).isVisible()), 'E17: Abwesenheit «Unterwegs»');
   ok(await V(/^7 Tage\. Deine Ämtli/).isVisible(), 'E17: «7 Tage» statt «Tag(e)»');
 
+  // E23: beide weg
+  db.absences.push({ id: 'ab2', household_id: 'hh-1', member_id: 'm-anna', starts_on: iso(0), ends_on: iso(1), reason: 'vacation', created_at: new Date().toISOString() });
+  await anna.goto(APP + '/'); await anna.waitForTimeout(2500);
+  ok(/Du und Ben seid weg\. Die Ämtli warten/.test(await body()), 'E23: beide weg, keine falsche «verteilt»-Meldung');
+  db.absences.pop();
+
   // D5: «Person ändern» zeigt nur die Personenwahl
   await anna.goto(APP + '/task/t8'); await anna.waitForTimeout(2200);
   await anna.getByRole('button', { name: 'Person ändern' }).locator('visible=true').last().click(); await anna.waitForTimeout(500);
@@ -40,7 +46,7 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   // E21/E22: Ziel mit Grund, XP mit Herkunft
   await anna.goto(APP + '/stats'); await anna.waitForTimeout(2500);
   ok(/XP aus: Ämtli \d+/.test(await body()), 'E22: «XP aus: Ämtli …»');
-  ok(/Ziel 50 % \(\d+ Tage? weg\)/.test(await body()), 'E21: Ziel mit «… Tage weg» bei Ben');
+  ok(/Ziel 50 % \(bis heute \d+ Tage? weg\)/.test(await body()), 'E21: Ziel mit «… Tage weg» bei Ben');
 
   // E18: Sparziel mit Datum zeigt die Monatsrate
   await anna.goto(APP + '/savings/edit'); await anna.waitForTimeout(2000);
@@ -48,6 +54,17 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   await anna.getByLabel('Zielbetrag in CHF').fill('3000');
   await anna.getByRole('button', { name: 'In einem Jahr' }).locator('visible=true').click(); await anna.waitForTimeout(300);
   ok(/Das sind etwa CHF 250(\.00)? pro Monat\./.test(await body()), 'E18: «etwa CHF 250 pro Monat»');
+
+  // E14/E15/D7: Kinderzimmer-Vorlage mit Einzelbett, Farbmenge und nur passenden Hinweisen
+  await anna.goto(APP + '/project/new?category=house&template=kidsroom'); await anna.waitForTimeout(2500);
+  await anna.getByRole('button', { name: 'Projekt starten' }).locator('visible=true').click(); await anna.waitForTimeout(3000);
+  const paint = db.materials.find((m) => m.title === 'Wandfarbe (2 Anstriche)');
+  ok(paint && paint.quantity === 8 && paint.unit === 'l', 'E15: Wandfarbe 8 l aus 3.5 × 3 × 2.4 m (' + JSON.stringify(paint) + ')');
+  ok(db.materials.some((m) => m.title === 'Abdeckband'), 'E15: Abdeckband dabei');
+  const pid = db.projects[db.projects.length - 1].id;
+  await anna.goto(APP + '/project/' + pid); await anna.waitForTimeout(3000);
+  const txt = await body();
+  ok(/Eigentum oder Miete klären/.test(txt) && !/Baubewilligung abklären/.test(txt) && !/Asbest/.test(txt), 'E14: Kinderzimmer ohne Baubewilligung/Asbest-Hinweis');
 
   ok(errors.length === 0, 'Keine JS-Fehler ' + errors.join(' | '));
   await browser.close();

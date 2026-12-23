@@ -67,8 +67,8 @@ Unterwegs	En déplacement	Away
 Ferien, krank, unterwegs	Vacances, malade, en déplacement	Holiday, sick, away
 {0} von {1}	{0} sur {1}	{0} of {1}
 Dazu heute {0} in Prio 2 und 3: ansehen	En plus aujourd’hui : {0} en priorité 2 et 3, voir	Also today: {0} in priority 2 and 3, view
-{0} erledigt · Ziel {1} % (1 Tag weg)	{0} faites · objectif {1} % (absent·e 1 jour)	{0} done · target {1}% (away 1 day)
-{0} erledigt · Ziel {1} % ({2} Tage weg)	{0} faites · objectif {1} % (absent·e {2} jours)	{0} done · target {1}% (away {2} days)
+{0} erledigt · Ziel {1} % (bis heute 1 Tag weg)	{0} faites · objectif {1} % (absent·e 1 jour jusqu’ici)	{0} done · target {1}% (away 1 day so far)
+{0} erledigt · Ziel {1} % (bis heute {2} Tage weg)	{0} faites · objectif {1} % (absent·e {2} jours jusqu’ici)	{0} done · target {1}% (away {2} days so far)
 Ämtli {0}	Tâches {0}	Chores {0}
 Danke {0}	Mercis {0}	Thanks {0}
 Projekte {0}	Projets {0}	Projects {0}
@@ -77,3 +77,13 @@ Jetzt für alle offen.	Maintenant ouvert à tous.	Now open to everyone.
 Jetzt bei {0}.	Maintenant chez {0}.	Now with {0}.
 {0} ist bis {1} weg. Du übernimmst: {2}.	{0} est absent·e jusqu’au {1}. Tu reprends : {2}.	{0} is away until {1}. You take over: {2}.
 Das sind etwa {0} pro Monat.	Cela fait environ {0} par mois.	That is about {0} per month.
+Abdeckband	Ruban de masquage	Masking tape
+Farbroller mit Wanne	Rouleau avec bac	Paint roller with tray
+Abdeckfolie	Bâche de protection	Dust sheet
+Spachtelmasse	Enduit de rebouchage	Filler
+Kinderzimmer einrichten	Aménager la chambre d'enfant	Set up the kids' room
+Bett, Pult, Regal, frische Farbe	Lit, bureau, étagère, peinture fraîche	Bed, desk, shelf, fresh paint
+Mit dem Kind Farbe und Möbel aussuchen	Choisir couleur et meubles avec l'enfant	Pick colour and furniture with your child
+Wände zweimal streichen	Peindre les murs deux fois	Paint the walls twice
+Regal und Schrank an der Wand befestigen (Kippschutz)	Fixer étagère et armoire au mur (anti-basculement)	Fix shelf and wardrobe to the wall (anti-tip)
+Du und {0} seid weg. Die Ämtli warten, bis ihr zurück seid.	Toi et {0} êtes absents. Les tâches attendent votre retour.	You and {0} are both away. Chores wait until you are back.
