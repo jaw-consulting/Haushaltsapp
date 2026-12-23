@@ -12,7 +12,7 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { CATEGORIES, CATEGORY_META, isoDate, weekStart, type Category } from '@/lib/tasks';
+import { CATEGORIES, CATEGORY_META, daysBetween, isoDate, weekStart, type Category } from '@/lib/tasks';
 import { sharePercents } from '@/lib/templates';
 import { useHousehold } from '@/providers/household';
 
@@ -88,6 +88,8 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
   const colorOf = usePersonColor(members);
   const [period, setPeriod] = useState<'week' | 'month'>('week');
   const [rows, setRows] = useState<ReviewRow[]>([]);
+  // Nutzertest R2 E21: das Ziel sinkt bei Abwesenheit; ohne Grund versteht das niemand
+  const [away, setAway] = useState<Record<string, number>>({});
   const today = isoDate(new Date());
 
   useEffect(() => {
@@ -97,6 +99,20 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
     supabase.rpc('share_review', { p_household_id: household.id, p_from: from, p_to: today }).then(({ data }) => {
       if (alive) setRows(((data as ReviewRow[]) ?? []).filter((r) => r.expected_share !== null));
     });
+    supabase
+      .from('absences')
+      .select('member_id, starts_on, ends_on')
+      .gte('ends_on', from)
+      .lte('starts_on', today)
+      .then(({ data }) => {
+        const days: Record<string, number> = {};
+        for (const a of (data as { member_id: string; starts_on: string; ends_on: string }[] | null) ?? []) {
+          const s = a.starts_on > from ? a.starts_on : from;
+          const e = a.ends_on < today ? a.ends_on : today;
+          if (e >= s) days[a.member_id] = (days[a.member_id] ?? 0) + daysBetween(s, e) + 1;
+        }
+        if (alive) setAway(days);
+      });
     return () => {
       alive = false;
     };
@@ -135,7 +151,13 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
               <Avatar name={r.display_name} color={colorOf(r.member_id)} size={36} />
               <View style={{ flex: 1 }}>
                 <ThemedText style={{ fontWeight: 700 }}>{r.member_id === me?.id ? tr('{0} (du)', r.display_name) : r.display_name}</ThemedText>
-                <Hint>{tr('{0} erledigt · Ziel {1} %', r.done, target)}</Hint>
+                <Hint>
+                  {away[r.member_id]
+                    ? away[r.member_id] === 1
+                      ? tr('{0} erledigt · Ziel {1} % (1 Tag weg)', r.done, target)
+                      : tr('{0} erledigt · Ziel {1} % ({2} Tage weg)', r.done, target, away[r.member_id])
+                    : tr('{0} erledigt · Ziel {1} %', r.done, target)}
+                </Hint>
               </View>
               <ThemedText style={{ fontSize: 20, fontWeight: 800, fontVariant: ['tabular-nums'] }}>{`${actual} %`}</ThemedText>
             </View>
