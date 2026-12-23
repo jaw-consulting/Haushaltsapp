@@ -22,6 +22,8 @@ export type ExportData = {
   contacts: Row[];
   savings_goals: Row[];
   savings_deposits: Row[];
+  /** Nur die eigenen To-dos der exportierenden Person (spec 26) */
+  todos?: Row[];
 };
 
 export type Section = { key: string; title: string; headers: string[]; rows: string[][] };
@@ -127,6 +129,15 @@ export function buildSections(d: ExportData): Section[] {
       rows: d.shopping_items.map((i) => [s(i.title), formatDateCH(i.created_at), formatDateCH(i.checked_at)]),
     },
   ];
+
+  if (d.todos?.length) {
+    sections.push({
+      key: 'todos',
+      title: tr('Meine To-dos'),
+      headers: [tr('To-do'), tr('Von'), tr('Erfasst'), tr('Erledigt am')],
+      rows: d.todos.map((t) => [s(t.title), name(t.member_id), formatDateCH(t.created_at), formatDateCH(t.done_at)]),
+    });
+  }
 
   if (d.projects.length > 0) {
     sections.push(

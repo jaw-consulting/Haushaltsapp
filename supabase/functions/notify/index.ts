@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
-import { dailyMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
+import { dailyMessage, favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
 
 const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
 
@@ -132,6 +132,32 @@ async function thanks(): Promise<Outgoing[]> {
   return out;
 }
 
+// spec 26: Gefallen. Die Anfrage geht an die gefragte Person, jede Antwort zurück an die Person, die gefragt hat.
+async function favors(): Promise<Outgoing[]> {
+  type Person = { display_name: string; user_id: string | null } | null;
+  const { data } = await supabase
+    .from('todos')
+    .select('id, title, favor_notify, owner:members!todos_member_id_fkey(display_name, user_id), helper:members!todos_favor_to_fkey(display_name, user_id)')
+    .not('favor_notify', 'is', null)
+    .limit(500);
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    title: string;
+    favor_notify: 'asked' | 'accepted' | 'declined' | 'done';
+    owner: Person;
+    helper: Person;
+  }[];
+  const tokens = await tokensFor(rows.flatMap((r) => [r.owner?.user_id, r.helper?.user_id]).filter((x): x is string => !!x));
+  const out: Outgoing[] = [];
+  for (const r of rows) {
+    const [to, other] = r.favor_notify === 'asked' ? [r.helper, r.owner] : [r.owner, r.helper];
+    if (to?.user_id && other) out.push(...toOutgoing(tokens.get(to.user_id) ?? [], favorMessage(r.favor_notify, other.display_name, r.title)));
+    // nur diese Mitteilung abhaken: kam inzwischen eine neue Antwort dazu, geht sie beim nächsten Lauf raus
+    await supabase.from('todos').update({ favor_notify: null }).eq('id', r.id).eq('favor_notify', r.favor_notify);
+  }
+  return out;
+}
+
 async function milestones(): Promise<Outgoing[]> {
   const { data } = await supabase
     .from('savings_milestones')
@@ -234,7 +260,7 @@ Deno.serve(async (req) => {
     return new Response('Nicht erlaubt', { status: 401 });
   }
   const now = new Date();
-  const messages = [...(await nudges()), ...(await thanks()), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
+  const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
   const sent = await send(messages);
   return Response.json({ queued: messages.length, sent });
 });

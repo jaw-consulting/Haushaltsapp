@@ -12,7 +12,7 @@ import { useHousehold } from '@/providers/household';
 
 const TABLES = [
   'members', 'tasks', 'completions', 'shopping_items', 'comments', 'absences',
-  'projects', 'project_phases', 'materials', 'work_logs', 'project_posts', 'drawings', 'kid_claims', 'kid_rewards', 'reward_redemptions', 'expenses', 'contacts', 'savings_goals', 'savings_deposits', 'cash_plans', 'cash_deposits', 'household_expenses', 'expense_shares', 'recurring_expenses', 'settlements',
+  'projects', 'project_phases', 'materials', 'work_logs', 'project_posts', 'drawings', 'kid_claims', 'kid_rewards', 'reward_redemptions', 'expenses', 'contacts', 'savings_goals', 'savings_deposits', 'cash_plans', 'cash_deposits', 'household_expenses', 'expense_shares', 'recurring_expenses', 'settlements', 'todos',
 ] as const;
 
 async function loadAll(householdId: string, name: string): Promise<ExportData> {
@@ -67,7 +67,7 @@ export default function Export() {
 
   return (
     <Screen>
-      <Hint>{tr('Hier kannst du jederzeit alle Daten eures Haushalts mitnehmen. Alle Mitglieder sehen und exportieren dieselben Daten.')}</Hint>
+      <Hint>{tr('Hier kannst du jederzeit alle Daten eures Haushalts mitnehmen. Alle Mitglieder sehen und exportieren dieselben Daten. Private To-dos sind nur in deinem eigenen Export.')}</Hint>
       <Card>
         <Button
           title={tr('Alles als PDF')}

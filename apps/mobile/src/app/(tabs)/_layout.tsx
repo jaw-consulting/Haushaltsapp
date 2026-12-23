@@ -81,6 +81,7 @@ export default function TabsLayout() {
       <TabList style={styles.hidden}>
         <TabTrigger name="index" href="/" />
         <TabTrigger name="tasks" href="/tasks" />
+        <TabTrigger name="todo" href="/todo" />
         <TabTrigger name="shopping" href="/shopping" />
         <TabTrigger name="household" href="/household" />
         <TabTrigger name="projects" href="/projects" />
@@ -89,8 +90,8 @@ export default function TabsLayout() {
       <View style={{ flex: 1 }}>
         <TabSlot style={{ flex: 1 }} />
         <TutorialCard bottom={plusBottom + 72} wide={wide} />
-        {/* Einkauf hat sein eigenes Eingabefeld mit Plus: kein zweiter Knopf */}
-        {pathname.startsWith('/shopping') ? null : (
+        {/* Einkauf und To-do haben ihr eigenes Eingabefeld mit Plus: kein zweiter Knopf */}
+        {pathname.startsWith('/shopping') || pathname.startsWith('/todo') ? null : (
           <PlusButton onPress={onPlus} style={{ right: wide ? Spacing.five : Spacing.four, bottom: plusBottom }} />
         )}
       </View>
@@ -104,6 +105,14 @@ export default function TabsLayout() {
             ]}
             accessibilityRole="menu">
             <MenuItem icon="plus" label={tr('Neues Ämtli')} onPress={() => go('/task/edit')} />
+            <MenuItem
+              icon="todo"
+              label={tr('Neues To-do')}
+              onPress={() => {
+                setMenu(false);
+                router.navigate({ pathname: '/todo', params: { neu: String(Date.now()) } });
+              }}
+            />
             {onTasks ? <MenuItem icon="grid" label={tr('Aus Vorlagen')} onPress={() => go('/setup')} /> : null}
             {onTasks ? <MenuItem icon="today" label={tr('Ich hab 10 Minuten')} onPress={() => go('/quick-round')} /> : null}
             <MenuItem icon="check" label={tr('Erledigt eintragen')} onPress={() => go('/log-done')} />

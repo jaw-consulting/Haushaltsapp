@@ -46,8 +46,10 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
   const mid = (R + r) / 2 + (k < 1 ? -2 : size * 0.025);
   const step = (2 * Math.PI) / n;
   // Knopf so breit wie das Segment erlaubt (lange Namen, grosse Schrift), so hoch, dass er die Mitte nicht berührt
-  const bw = Math.min(size * 0.34, (2 * Math.PI * mid) / n - 10);
-  const bh = size * 0.21;
+  // Ab sechs Bereichen (mit To-do, spec 26) etwas kleiner, damit sich die Tippflächen der Nachbarn nicht überlappen
+  const dense = n >= 6;
+  const bw = Math.min(size * (dense ? 0.3 : 0.34), (2 * Math.PI * mid) / n - 10);
+  const bh = size * (dense ? 0.18 : 0.21);
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>

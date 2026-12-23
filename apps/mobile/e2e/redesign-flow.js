@@ -71,7 +71,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   // spec 17 V2: Plus öffnet ein Menü; H7: Schnellerfassung in einer Zeile (Kurzbefehl)
   await page.getByRole('button', { name: 'Neu hinzufügen' }).click();
   await page.waitForTimeout(600);
-  ok((await page.getByRole('menuitem').count()) === 3, 'Plus öffnet das Menü');
+  ok((await page.getByRole('menuitem').count()) === 4, 'Plus öffnet das Menü');
   await page.keyboard.press('Escape'); await page.goto('http://127.0.0.1:8081/quick-add'); await page.waitForTimeout(2000);
   ok(await page.getByLabel('Neues Ämtli').isVisible(), 'Schnellerfassung erreichbar');
   await page.getByLabel('Neues Ämtli').fill('Pflanzen giessen alle 3 Tage');

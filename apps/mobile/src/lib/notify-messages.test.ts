@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   dailyMessage,
+  favorMessage,
   isDue,
   localParts,
   milestoneMessage,
@@ -39,6 +40,19 @@ describe('Push-Texte', () => {
   it('Single-Haushalt bekommt keine Fairness-Übersicht (S7)', () => {
     const m = weeklyMessage([{ display_name: 'Sam', done: 5, actual_share: 1, expected_share: 1 }], false);
     expect(m).toEqual({ title: 'Deine Woche', body: '5 Ämtli erledigt. Gut gemacht!', data: { url: '/history' } });
+  });
+});
+
+describe('Gefallen (spec 26)', () => {
+  it('nennt die andere Person und das To-do und öffnet die Liste', () => {
+    expect(favorMessage('asked', 'Anna', 'Paket zur Post')).toEqual({
+      title: '🙏 Anna bittet dich um einen Gefallen',
+      body: '«Paket zur Post»',
+      data: { url: '/todo' },
+    });
+    expect(favorMessage('accepted', 'Ben', 'X').title).toContain('Ben übernimmt');
+    expect(favorMessage('declined', 'Ben', 'X').body).toBe('«X» steht wieder auf deiner Liste.');
+    expect(favorMessage('done', 'Ben', 'X').title).toContain('Ben hat es erledigt');
   });
 });
 

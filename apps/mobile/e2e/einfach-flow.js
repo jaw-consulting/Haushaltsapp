@@ -72,11 +72,11 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   const rowLabel = await anna.getByRole('button', { name: /^Holz heizen, / }).first().getAttribute('aria-label');
   ok(/^Holz heizen, /.test(rowLabel || ''), 'F15: Zeile beginnt mit dem Titel');
 
-  // Fund 14: Plus-Menü (auf Start drei Einträge)
+  // Fund 14: Plus-Menü (auf Start vier Einträge, spec 26: mit To-do)
   await go('/');
   await anna.getByRole('button', { name: 'Neu hinzufügen' }).locator('visible=true').first().click(); await anna.waitForTimeout(600);
   const items = await anna.getByRole('menuitem').allInnerTexts();
-  ok(items.length === 3 && /Neues Ämtli/.test(items[0]) && /Erledigt eintragen/.test(items[1]) && /Danke sagen/.test(items[2]), 'F14: Plus-Menü mit drei Einträgen');
+  ok(items.length === 4 && /Neues Ämtli/.test(items[0]) && /Neues To-do/.test(items[1]) && /Erledigt eintragen/.test(items[2]) && /Danke sagen/.test(items[3]), 'F14: Plus-Menü mit vier Einträgen');
   await shot('plus-menue');
 
   // Fund 4, 5: Neues Ämtli
