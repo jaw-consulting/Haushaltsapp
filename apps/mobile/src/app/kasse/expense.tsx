@@ -30,6 +30,7 @@ export default function ExpenseScreen() {
   const plus = usePlus();
   const adults = members.filter((m) => m.user_id);
   // Neue Ausgabe: angefangenen Entwurf wiederherstellen (z. B. nach einem Neustart während der Kamera)
+  const [splitOpen, setSplitOpen] = useState(false);
   const [saved] = useState(() => (!params.id && household ? readDraft(household.id) : null));
   const [amountText, setAmountText] = useState(saved?.amountText ?? params.amount ?? '');
   const [title, setTitle] = useState(saved?.title ?? params.title ?? '');
@@ -246,7 +247,12 @@ export default function ExpenseScreen() {
         <>
           <SectionTitle>{tr('Für wen?')}</SectionTitle>
           <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={forWhom} onChange={toggle} />
-          <Chips options={SPLIT_MODES} value={mode} onChange={setMode} />
+          {/* Ruhiger: meist wird gleich geteilt; Prozent oder Beträge erst auf Wunsch */}
+          {mode !== 'equal' || splitOpen ? (
+            <Chips options={SPLIT_MODES} value={mode} onChange={setMode} />
+          ) : (
+            <Button title={tr('Anders aufteilen')} variant="ghost" onPress={() => setSplitOpen(true)} />
+          )}
           {mode !== 'equal'
             ? ordered.map((m) => (
                 <Field
@@ -298,9 +304,14 @@ export default function ExpenseScreen() {
             }}
           />
         ) : null}
-        <View style={{ flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' }}>
-          <Button title={tr('Fotografieren')} icon="plus" variant="secondary" onPress={photo} />
-          <Button title={tr('Datei wählen')} variant="secondary" onPress={async () => attach(await pickFile({ shrink: true }))} />
+        {/* Beide Wege nebeneinander statt untereinander */}
+        <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+          <View style={{ flex: 1 }}>
+            <Button title={tr('Fotografieren')} variant="secondary" onPress={photo} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button title={tr('Datei wählen')} variant="secondary" onPress={async () => attach(await pickFile({ shrink: true }))} />
+          </View>
         </View>
         {scanNote ? (
           <Hint>{scanNote}</Hint>

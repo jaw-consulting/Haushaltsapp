@@ -48,6 +48,7 @@ const APP = 'http://127.0.0.1:8081';
   await page.getByLabel('Wofür?').fill('Strom');
   await V('⚡ Energie').click();
   await page.getByRole('button', { name: 'Ben', exact: true }).first().click();
+  await V('Anders aufteilen').click();
   await V('In Prozent').click();
   await page.getByLabel('Anna in %').fill('70');
   await page.getByLabel('Ben in %').fill('20');
