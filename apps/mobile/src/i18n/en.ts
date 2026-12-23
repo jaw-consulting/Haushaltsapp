@@ -1371,6 +1371,7 @@ export const en: Record<string, string> = {
  "Mit dem Kind Farbe und Möbel aussuchen": "Pick colour and furniture with your child",
  "Wände zweimal streichen": "Paint the walls twice",
  "Regal und Schrank an der Wand befestigen (Kippschutz)": "Fix shelf and wardrobe to the wall (anti-tip)",
+ "Du und {0} seid weg. Die Ämtli warten, bis ihr zurück seid.": "You and {0} are both away. Chores wait until you are back.",
  "Fixkosten": "Fixed costs",
  "Fahrzeug": "Vehicle",
  "Autokosten": "Car costs",

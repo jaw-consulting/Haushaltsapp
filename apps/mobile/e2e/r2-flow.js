@@ -30,6 +30,12 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   ok(anna.url().includes('/absence') && (await V(/Ben: Unterwegs/).isVisible()), 'E17: Abwesenheit «Unterwegs»');
   ok(await V(/^7 Tage\. Deine Ämtli/).isVisible(), 'E17: «7 Tage» statt «Tag(e)»');
 
+  // E23: beide weg
+  db.absences.push({ id: 'ab2', household_id: 'hh-1', member_id: 'm-anna', starts_on: iso(0), ends_on: iso(1), reason: 'vacation', created_at: new Date().toISOString() });
+  await anna.goto(APP + '/'); await anna.waitForTimeout(2500);
+  ok(/Du und Ben seid weg\. Die Ämtli warten/.test(await body()), 'E23: beide weg, keine falsche «verteilt»-Meldung');
+  db.absences.pop();
+
   // D5: «Person ändern» zeigt nur die Personenwahl
   await anna.goto(APP + '/task/t8'); await anna.waitForTimeout(2200);
   await anna.getByRole('button', { name: 'Person ändern' }).locator('visible=true').last().click(); await anna.waitForTimeout(500);
