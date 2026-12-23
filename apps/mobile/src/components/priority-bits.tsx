@@ -67,11 +67,11 @@ export function PriorityTiles({
             ]}
           >
             <PriorityBadge priority={p.key} size={30} />
-            <ThemedText numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: on ? theme.accent : theme.text }]}>
+            <ThemedText numberOfLines={2} style={[styles.label, { color: on ? theme.accent : theme.text }]}>
               {p.label}
             </ThemedText>
             {captions ? (
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={2} style={{ textAlign: 'center' }}>
                 {captions[p.key]}
               </ThemedText>
             ) : null}
@@ -94,5 +94,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.one,
     borderRadius: Radius.card,
   },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: 700, maxWidth: '100%' },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: 700, maxWidth: '100%', textAlign: 'center' }, // kleines Handy: zwei Zeilen statt «Kann war…»
 });

@@ -1,65 +1,59 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
-import { tr } from "@/i18n";
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { tr } from '@/i18n';
 
-import HeuteWidget from "@/widgets/heute";
-import { widgetProps } from "@/lib/widget-data";
+import HeuteWidget from '@/widgets/heute';
+import { widgetProps } from '@/lib/widget-data';
 
-import { AreaWheel, type WheelArea } from "@/components/area-wheel";
-import { ProgressRing } from "@/components/controls";
-import { ImportantSheet } from "@/components/important-sheet";
-import { Icon, type IconName } from "@/components/icons";
-import { useOpenProposal } from "@/components/share-bits";
-import { ThanksLine, useThanks } from "@/components/thanks-bits";
-import { TodayDepositCard } from "@/components/kasse-bits";
-import { Highlight } from "@/components/tutorial-bits";
-import { TaskToast } from "@/components/task-toast";
-import { LevelHome, useLevels } from "@/components/level-bits";
-import { ThemedText } from "@/components/themed-text";
-import { Button, Card, ErrorText, Hint, TabScreen } from "@/components/ui";
-import { friendlyError } from "@/lib/errors";
-import { MODULES, toggleModule } from "@/lib/modules";
-import { byDue, DAYS } from "@/components/upcoming";
-import { PageInset, Radius, Spacing, TouchTarget } from "@/constants/theme";
-import { useComplete } from "@/hooks/use-complete";
-import { useLive } from "@/hooks/use-live";
-import { useTheme } from "@/hooks/use-theme";
-import type { Task } from "@/lib/supabase";
-import { priorityOf } from "@/lib/priority";
-import { supabase, TASK_COLUMNS } from "@/lib/supabase";
-import { addDays, isoDate } from "@/lib/tasks";
-import { forPerson, inWeekList } from "@/lib/today";
-import { fixedPerMonth } from "@/lib/kasse";
-import { formatMoney } from "@/lib/projects";
-import { formatDayShort } from "@/lib/format";
-import { useHousehold } from "@/providers/household";
+import { AreaWheel, type WheelArea } from '@/components/area-wheel';
+import { ProgressRing } from '@/components/controls';
+import { ImportantSheet } from '@/components/important-sheet';
+import { Icon, type IconName } from '@/components/icons';
+import { useOpenProposal } from '@/components/share-bits';
+import { ThanksLine, useThanks } from '@/components/thanks-bits';
+import { TodayDepositCard } from '@/components/kasse-bits';
+import { Highlight } from '@/components/tutorial-bits';
+import { TaskToast } from '@/components/task-toast';
+import { LevelHome, useLevels } from '@/components/level-bits';
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, ErrorText, Hint, TabScreen } from '@/components/ui';
+import { friendlyError } from '@/lib/errors';
+import { MODULES, toggleModule } from '@/lib/modules';
+import { byDue, DAYS } from '@/components/upcoming';
+import { PageInset, Radius, Spacing, TouchTarget } from '@/constants/theme';
+import { useComplete } from '@/hooks/use-complete';
+import { useLive } from '@/hooks/use-live';
+import { useTheme } from '@/hooks/use-theme';
+import type { Task } from '@/lib/supabase';
+import { priorityOf } from '@/lib/priority';
+import { supabase, TASK_COLUMNS } from '@/lib/supabase';
+import { addDays, isoDate } from '@/lib/tasks';
+import { forPerson, inWeekList } from '@/lib/today';
+import { fixedPerMonth } from '@/lib/kasse';
+import { formatMoney } from '@/lib/projects';
+import { formatDayShort } from '@/lib/format';
+import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
-  tr("Januar"),
-  tr("Februar"),
-  tr("März"),
-  tr("April"),
-  tr("Mai"),
-  tr("Juni"),
-  tr("Juli"),
-  tr("August"),
-  tr("September"),
-  tr("Oktober"),
-  tr("November"),
-  tr("Dezember"),
+  tr('Januar'),
+  tr('Februar'),
+  tr('März'),
+  tr('April'),
+  tr('Mai'),
+  tr('Juni'),
+  tr('Juli'),
+  tr('August'),
+  tr('September'),
+  tr('Oktober'),
+  tr('November'),
+  tr('Dezember'),
 ];
 
 function greeting(d: Date) {
   const h = d.getHours();
   // Nutzertest R2 E9: nach Mitternacht nicht «Guten Morgen»
-  return h < 4
-    ? tr("Guten Abend")
-    : h < 11
-      ? tr("Guten Morgen")
-      : h < 17
-        ? tr("Hallo")
-        : tr("Guten Abend");
+  return h < 4 ? tr('Guten Abend') : h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
 }
 
 /**
@@ -74,32 +68,23 @@ export default function Start() {
   const [boxWidth, setBoxWidth] = useState(0);
   // Auch an der Höhe messen: Rad, Level und Hinweis passen ohne Scrollen über den Plus-Knopf
   const { household, members, me } = useHousehold();
-  const single =
-    household?.household_type === "single" ||
-    members.filter((m) => m.user_id).length < 2;
+  const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
   const has = (k: string) => !!household?.enabled_modules.includes(k as never);
   const { proposal } = useOpenProposal();
   // Nutzertest: ausgeschalteten Bereich direkt hier einschalten statt in die Einstellungen zu schicken
-  const [offer, setOffer] = useState<"savings" | "renovation" | null>(null);
+  const [offer, setOffer] = useState<'savings' | 'renovation' | null>(null);
   const now = new Date();
   const today = isoDate(now);
   const weekEnd = addDays(today, 6);
 
   const tasks = useLive<Task>(
-    "tasks",
+    'tasks',
     TASK_COLUMNS,
-    (q) =>
-      q
-        .is("archived_at", null)
-        .is("done_at", null)
-        .lte("due_on", weekEnd)
-        .order("due_on"),
+    (q) => q.is('archived_at', null).is('done_at', null).lte('due_on', weekEnd).order('due_on'),
     [weekEnd],
     { cache: `heute:${weekEnd}` },
   );
-  const anyTask = useLive<{ id: string }>("tasks", "id", (q) =>
-    q.is("archived_at", null).limit(1),
-  );
+  const anyTask = useLive<{ id: string }>('tasks', 'id', (q) => q.is('archived_at', null).limit(1));
   // H4: was heute erledigt wurde (für Fortschritt und "Marco hat 2 erledigt")
   const [dayStart] = useState(() => {
     const d = new Date();
@@ -112,57 +97,29 @@ export default function Start() {
     member_id: string | null;
     completed_at: string;
   }>(
-    "completions",
-    "id, task_id, member_id, completed_at",
-    (q) =>
-      q
-        .gte("completed_at", dayStart)
-        .order("completed_at", { ascending: false }),
+    'completions',
+    'id, task_id, member_id, completed_at',
+    (q) => q.gte('completed_at', dayStart).order('completed_at', { ascending: false }),
     [dayStart],
   );
   const doneTaskIds = [...new Set(doneToday.rows.map((c) => c.task_id))];
-  const doneTitles = useLive<
-    Pick<
-      Task,
-      "id" | "title" | "category" | "repeat_unit" | "repeat_every" | "priority"
-    >
-  >(
-    "tasks",
-    "id, title, category, repeat_unit, repeat_every, priority",
-    (q) => q.in("id", doneTaskIds),
-    [doneTaskIds.join()],
-  );
-  const kidClaims = useLive<{ id: string }>("kid_claims", "id", (q) =>
-    q.is("confirmed_at", null).is("rejected_at", null),
-  );
+  const doneTitles = useLive<Pick<Task, 'id' | 'title' | 'category' | 'repeat_unit' | 'repeat_every' | 'priority'>>('tasks', 'id, title, category, repeat_unit, repeat_every, priority', (q) => q.in('id', doneTaskIds), [doneTaskIds.join()]);
+  const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
   // Zahlen für die Kacheln
-  const shopping = useLive<{ id: string }>("shopping_items", "id", (q) =>
-    q.is("checked_at", null),
-  );
-  const recurring = useLive<{
-    amount: number;
-    every_months: number;
-    active: boolean;
-  }>("recurring_expenses", "amount, every_months, active", (q) =>
-    q.eq("active", true),
+  const shopping = useLive<{ id: string }>('shopping_items', 'id', (q) => q.is('checked_at', null));
+  const recurring = useLive<{ amount: number; every_months: number; active: boolean }>(
+    'recurring_expenses',
+    'amount, every_months, active',
+    (q) => q.eq('active', true),
   );
   const fixed = fixedPerMonth(recurring.rows);
   // Nutzertest R2 E16: wer gerade weg ist, sehen die anderen auf dem Start
-  const absences = useLive<{
-    id: string;
-    member_id: string;
-    starts_on: string;
-    ends_on: string;
-  }>("absences", "id, member_id, starts_on, ends_on", (q) =>
-    q
-      .gte("ends_on", isoDate(new Date()))
-      .lte("starts_on", addDays(isoDate(new Date()), 1)),
+  const absences = useLive<{ id: string; member_id: string; starts_on: string; ends_on: string }>(
+    'absences',
+    'id, member_id, starts_on, ends_on',
+    (q) => q.gte('ends_on', isoDate(new Date())).lte('starts_on', addDays(isoDate(new Date()), 1)),
   );
-  const projects = useLive<{ id: string; status: string }>(
-    "projects",
-    "id, status",
-    (q) => q.is("archived_at", null),
-  );
+  const projects = useLive<{ id: string; status: string }>('projects', 'id, status', (q) => q.is('archived_at', null));
   const thanks = useThanks();
   const levels = useLevels();
   const actions = useComplete(() => {
@@ -172,144 +129,97 @@ export default function Start() {
   });
 
   // H7: Widget "Heute" auf dem Startbildschirm aktuell halten (iOS/Android, auf dem Web ohne Wirkung)
-  const widgetKey = JSON.stringify(
-    widgetProps(tasks.rows, members, me?.id ?? null, today),
-  );
+  const widgetKey = JSON.stringify(widgetProps(tasks.rows, members, me?.id ?? null, today));
   useEffect(() => {
     if (!tasks.loading) HeuteWidget.updateSnapshot(JSON.parse(widgetKey));
   }, [widgetKey, tasks.loading]);
 
-  const mine = (
-    single || !me ? tasks.rows : tasks.rows.filter((t) => forPerson(t, me.id))
-  ).sort(byDue);
+  const mine = (single || !me ? tasks.rows : tasks.rows.filter((t) => forPerson(t, me.id))).sort(byDue);
   const mineToday = mine.filter((t) => t.due_on && t.due_on <= today);
   const allWeek = tasks.rows.length;
 
   const emptyHousehold = !anyTask.loading && anyTask.rows.length === 0;
   // spec 24: die Radmitte zählt nur Prio 1, passend zur Schnellübersicht dahinter
   const important = mineToday.filter((t) => priorityOf(t) === 1);
-  const importantNext = mine.filter(
-    (t) => inWeekList(t, today) && priorityOf(t) === 1,
-  );
-  const importantIds = new Set(
-    doneTitles.rows.filter((t) => priorityOf(t) === 1).map((t) => t.id),
-  );
-  const importantDone = doneToday.rows.filter(
-    (c) => (single || c.member_id === me?.id) && importantIds.has(c.task_id),
-  ).length;
+  const importantNext = mine.filter((t) => inWeekList(t, today) && priorityOf(t) === 1);
+  const importantIds = new Set(doneTitles.rows.filter((t) => priorityOf(t) === 1).map((t) => t.id));
+  const importantDone = doneToday.rows.filter((c) => (single || c.member_id === me?.id) && importantIds.has(c.task_id)).length;
   const [sheet, setSheet] = useState(false);
   // Andere Erwachsene, die heute etwas erledigt haben (neueste zuerst)
   const others = (() => {
-    const by = new Map<
-      string,
-      { count: number; latest: string; task: string }
-    >();
+    const by = new Map<string, { count: number; latest: string; task: string }>();
     for (const c of doneToday.rows) {
       if (!c.member_id || c.member_id === me?.id) continue;
       const e = by.get(c.member_id);
       if (e) e.count += 1;
       else by.set(c.member_id, { count: 1, latest: c.id, task: c.task_id });
     }
-    return [...by.entries()]
-      .map(([id, v]) => ({ member: members.find((m) => m.id === id), ...v }))
-      .filter((o) => o.member);
+    return [...by.entries()].map(([id, v]) => ({ member: members.find((m) => m.id === id), ...v })).filter((o) => o.member);
   })();
   const kidIds = new Set(members.filter((m) => !m.user_id).map((m) => m.id));
   const kids = kidIds.size;
 
-  const activeProjects = projects.rows.filter(
-    (p) => p.status !== "done",
-  ).length;
+  const activeProjects = projects.rows.filter((p) => p.status !== 'done').length;
   const areas: WheelArea[] = [
     {
-      key: "tasks",
-      icon: "list", // Nutzertest R2: Liste statt Wassertropfen, klar «Ämtli»
-      title: tr("Ämtli"),
+      key: 'tasks',
+      icon: 'list', // Nutzertest R2: Liste statt Wassertropfen, klar «Ämtli»
+      title: tr('Ämtli'),
       badge: allWeek > 0 ? String(allWeek) : undefined,
-      caption: allWeek > 0 ? tr("offen diese Woche") : tr("Alles erledigt"),
-      onPress: () => router.navigate("/tasks"),
+      caption: allWeek > 0 ? tr('offen diese Woche') : tr('Alles erledigt'),
+      onPress: () => router.navigate('/tasks'),
     },
     {
-      key: "shopping",
-      icon: "cart",
-      title: tr("Einkauf"),
-      badge:
-        shopping.rows.length > 0 ? String(shopping.rows.length) : undefined,
-      caption:
-        shopping.rows.length > 0 ? tr("auf der Liste") : tr("Liste ist leer"),
-      onPress: () => router.navigate("/shopping"),
+      key: 'shopping',
+      icon: 'cart',
+      title: tr('Einkauf'),
+      badge: shopping.rows.length > 0 ? String(shopping.rows.length) : undefined,
+      caption: shopping.rows.length > 0 ? tr('auf der Liste') : tr('Liste ist leer'),
+      onPress: () => router.navigate('/shopping'),
     },
     {
-      key: "savings",
-      icon: "piggy",
-      title: tr("Finanzen"),
+      key: 'savings',
+      icon: 'piggy',
+      title: tr('Finanzen'),
       // Fixkosten pro Monat (spec 18): die Zahl, die man im Haushalt am ehesten wissen will
-      caption: !has("savings")
-        ? tr("Antippen zum Einschalten")
+      caption: !has('savings')
+        ? tr('Antippen zum Einschalten')
         : fixed > 0
-          ? tr("Fixkosten {0} pro Monat", formatMoney(Math.round(fixed)))
-          : tr("Kasse und Sparziele"),
-      onPress: () =>
-        has("savings") ? router.navigate("/savings") : setOffer("savings"),
-      ghost: !has("savings"),
+          ? tr('Fixkosten {0} pro Monat', formatMoney(Math.round(fixed)))
+          : tr('Kasse und Sparziele'),
+      onPress: () => (has('savings') ? router.navigate('/savings') : setOffer('savings')),
+      ghost: !has('savings'),
     },
     {
-      key: "projects",
-      icon: "hammer",
-      title: tr("Projekte"),
-      badge:
-        has("renovation") && activeProjects > 0
-          ? String(activeProjects)
-          : undefined,
-      caption: !has("renovation")
-        ? tr("Antippen zum Einschalten")
-        : activeProjects > 0
-          ? tr("aktiv")
-          : tr("Bauplaner für Haus und Garten"),
-      onPress: () =>
-        has("renovation")
-          ? router.navigate("/projects")
-          : setOffer("renovation"),
-      ghost: !has("renovation"),
+      key: 'projects',
+      icon: 'hammer',
+      title: tr('Projekte'),
+      badge: has('renovation') && activeProjects > 0 ? String(activeProjects) : undefined,
+      caption: !has('renovation') ? tr('Antippen zum Einschalten') : activeProjects > 0 ? tr('aktiv') : tr('Bauplaner für Haus und Garten'),
+      onPress: () => (has('renovation') ? router.navigate('/projects') : setOffer('renovation')),
+      ghost: !has('renovation'),
     },
     // Nachtest 2026-12-22: Familie mit Kindern im Profil sieht die Kachel schon, bevor das Kind erfasst ist
     ...(kids === 0 &&
-    (single || household?.household_type === "shared") &&
+    (single || household?.household_type === 'shared') &&
     !household?.profile?.kids?.length &&
-    household?.household_type !== "family"
+    household?.household_type !== 'family'
       ? []
       : [
           {
-            key: "kids",
-            icon: "star",
-            title: tr("Kinder"),
-            badge:
-              kidClaims.rows.length > 0
-                ? String(kidClaims.rows.length)
-                : undefined,
-            caption:
-              kids === 0
-                ? tr("Kind hinzufügen")
-                : kidClaims.rows.length > 0
-                  ? tr("zu bestätigen")
-                  : tr("Kinder-Modus"),
-            onPress: () =>
-              router.push(
-                kids === 0
-                  ? "/add-person"
-                  : kidClaims.rows.length > 0
-                    ? "/kids/parents"
-                    : "/kids",
-              ),
+            key: 'kids',
+            icon: 'star',
+            title: tr('Kinder'),
+            badge: kidClaims.rows.length > 0 ? String(kidClaims.rows.length) : undefined,
+            caption: kids === 0 ? tr('Kind hinzufügen') : kidClaims.rows.length > 0 ? tr('zu bestätigen') : tr('Kinder-Modus'),
+            onPress: () => router.push(kids === 0 ? '/add-person' : kidClaims.rows.length > 0 ? '/kids/parents' : '/kids'),
           } as WheelArea,
         ]),
   ];
 
   const first = single ? undefined : others[0];
   // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
-  const meAway = absences.rows.some(
-    (a) => a.member_id === me?.id && a.starts_on <= today,
-  );
+  const meAway = absences.rows.some((a) => a.member_id === me?.id && a.starts_on <= today);
   const away = single
     ? []
     : absences.rows
@@ -319,81 +229,41 @@ export default function Start() {
           member: members.find((m) => m.id === a.member_id && m.user_id),
           // Nutzertest R2 E16: konkret sagen, was jetzt bei mir ist
           mineNow: tasks.rows
-            .filter(
-              (t) => t.stand_in_for === a.member_id && t.assignee_id === me?.id,
-            )
+            .filter((t) => t.stand_in_for === a.member_id && t.assignee_id === me?.id)
             .slice(0, 2)
             .map((t) => t.title),
         }))
         .filter((a) => a.member);
-  const myTurn =
-    single || !me
-      ? undefined
-      : mine.find(
-          (t) =>
-            t.assignment === "rotate" &&
-            t.assignee_id === me.id &&
-            t.due_on &&
-            t.due_on <= addDays(today, 7),
-        );
+  const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
-  // Nutzertest R2: mit Hinweisen über dem Rad wird das Rad kleiner, damit die Level-Karte über dem Plus bleibt
-  const notices =
-    [
-      first,
-      proposal && me && !proposal.approved_by.includes(me.id),
-      myTurn,
-    ].filter(Boolean).length + away.length;
-  const wheelSize = Math.min(
-    boxWidth || width - 2 * PageInset,
-    360,
-    Math.max(220, height * 0.42 - notices * 64),
-  );
+  // Nutzertest R2: Rad nimmt nur, was nach Kopf, Hinweisen, Level-Karte und Plus übrig bleibt (auch iPhone SE 375×667)
+  const notices = [first, proposal && me && !proposal.approved_by.includes(me.id), myTurn].filter(Boolean).length + away.length;
+  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(200, Math.min(height * 0.42, height - 400 - notices * 72)));
 
   return (
     <View style={{ flex: 1 }}>
       <TabScreen
         title={me ? `${greeting(now)}, ${me.display_name}` : greeting(now)}
-        subtitle={tr(
-          "{0}, {1}. {2}",
-          DAYS[now.getDay()],
-          now.getDate(),
-          MONTHS[now.getMonth()],
-        )}
+        subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}
         right={
-          <View style={{ flexDirection: "row", gap: Spacing.two }}>
+          <View style={{ flexDirection: 'row', gap: Spacing.two }}>
             <Highlight target="help" style={{ borderRadius: TouchTarget }}>
               <RoundButton
                 icon="help"
-                label={tr("Hilfe und Support")}
-                onPress={() =>
-                  router.push({ pathname: "/support", params: { from: "/" } })
-                }
+                label={tr('Hilfe und Support')}
+                onPress={() => router.push({ pathname: '/support', params: { from: '/' } })}
               />
             </Highlight>
-            <RoundButton
-              icon="settings"
-              label={tr("Einstellungen")}
-              onPress={() => router.push("/settings")}
-            />
+            <RoundButton icon="settings" label={tr('Einstellungen')} onPress={() => router.push('/settings')} />
           </View>
         }
       >
         <View style={{ gap: 20 }}>
           {emptyHousehold ? (
             <Card>
-              <ThemedText style={{ fontWeight: 700 }}>
-                {tr("Noch keine Ämtli")}
-              </ThemedText>
-              <Hint>
-                {tr(
-                  "Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.",
-                )}
-              </Hint>
-              <Button
-                title={tr("Ämtli auswählen")}
-                onPress={() => router.push("/setup")}
-              />
+              <ThemedText style={{ fontWeight: 700 }}>{tr('Noch keine Ämtli')}</ThemedText>
+              <Hint>{tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}</Hint>
+              <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
 
@@ -403,40 +273,25 @@ export default function Start() {
               emoji="👏"
               text={
                 first.count === 1
-                  ? tr(
-                      "{0} hat heute schon 1 erledigt.",
-                      first.member!.display_name,
-                    )
-                  : tr(
-                      "{0} hat heute schon {1} erledigt.",
-                      first.member!.display_name,
-                      first.count,
-                    )
+                  ? tr('{0} hat heute schon 1 erledigt.', first.member!.display_name)
+                  : tr('{0} hat heute schon {1} erledigt.', first.member!.display_name, first.count)
               }
-              action={tr("Danke")}
+              action={tr('Danke')}
               onPress={() =>
                 router.push({
-                  pathname: "/thanks",
+                  pathname: '/thanks',
                   params: {
                     to: first.member!.id,
                     completion: first.latest,
-                    title:
-                      doneTitles.rows.find((t) => t.id === first.task)?.title ??
-                      "",
+                    title: doneTitles.rows.find((t) => t.id === first.task)?.title ?? '',
                   },
                 })
               }
             />
           ) : null}
-          {single ? null : (
-            <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />
-          )}
+          {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
           {proposal && me && !proposal.approved_by.includes(me.id) ? (
-            <Notice
-              emoji="⚖️"
-              text={tr("Neue Aufteilung vorgeschlagen: ansehen")}
-              onPress={() => router.push("/shares")}
-            />
+            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
           ) : null}
           {away.map((a) => (
             <Notice
@@ -445,30 +300,14 @@ export default function Start() {
               text={
                 // Nutzertest R2 E23: alle Erwachsenen weg, dann übernimmt niemand
                 meAway && a.starts_on <= today
-                  ? tr(
-                      "Du und {0} seid weg. Die Ämtli warten, bis ihr zurück seid.",
-                      a.member!.display_name,
-                    )
+                  ? tr('Du und {0} seid weg. Die Ämtli warten, bis ihr zurück seid.', a.member!.display_name)
                   : a.starts_on > today
-                    ? tr(
-                        "{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.",
-                        a.member!.display_name,
-                        formatDayShort(a.ends_on),
-                      )
-                    : a.mineNow.length > 0
-                      ? tr(
-                          "{0} ist bis {1} weg. Du übernimmst: {2}.",
-                          a.member!.display_name,
-                          formatDayShort(a.ends_on),
-                          a.mineNow.join(", "),
-                        )
-                      : tr(
-                          "{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.",
-                          a.member!.display_name,
-                          formatDayShort(a.ends_on),
-                        )
+                  ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+                  : a.mineNow.length > 0
+                    ? tr('{0} ist bis {1} weg. Du übernimmst: {2}.', a.member!.display_name, formatDayShort(a.ends_on), a.mineNow.join(', '))
+                    : tr('{0} ist bis {1} weg. Die Ämtli sind auf euch verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
               }
-              onPress={() => router.push("/absence")}
+              onPress={() => router.push('/absence')}
             />
           ))}
           {myTurn ? (
@@ -476,33 +315,16 @@ export default function Start() {
               emoji="🔁"
               text={
                 myTurn.due_on! <= today
-                  ? tr("Du bist dran: {0} (heute)", myTurn.title)
-                  : tr(
-                      "Du bist dran: {0} (bis {1})",
-                      myTurn.title,
-                      formatDayShort(myTurn.due_on!),
-                    )
+                  ? tr('Du bist dran: {0} (heute)', myTurn.title)
+                  : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
               }
-              onPress={() =>
-                router.push({
-                  pathname: "/task/[id]",
-                  params: { id: myTurn.id },
-                })
-              }
+              onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
             />
           ) : null}
           {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
           <TodayDepositCard />
-          <View
-            onLayout={(e) =>
-              setBoxWidth(Math.floor(e.nativeEvent.layout.width))
-            }
-            style={{ alignItems: "center" }}
-          >
-            <Highlight
-              target="dashboard"
-              style={{ borderRadius: wheelSize / 2 }}
-            >
+          <View onLayout={(e) => setBoxWidth(Math.floor(e.nativeEvent.layout.width))} style={{ alignItems: 'center' }}>
+            <Highlight target="dashboard" style={{ borderRadius: wheelSize / 2 }}>
               <AreaWheel
                 areas={areas}
                 size={wheelSize}
@@ -511,42 +333,19 @@ export default function Start() {
                     onPress={() => setSheet(true)}
                     accessibilityRole="button"
                     accessibilityLabel={
-                      important.length > 0
-                        ? tr(
-                            "Das Wichtigste: {0} heute offen",
-                            important.length,
-                          )
-                        : tr("Das Wichtigste: nichts offen")
+                      important.length > 0 ? tr('Das Wichtigste: {0} heute offen', important.length) : tr('Das Wichtigste: nichts offen')
                     }
-                    style={({ pressed }) => ({
-                      transform: [{ scale: pressed ? 0.94 : 1 }],
-                    })}
+                    style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.94 : 1 }] })}
                   >
                     <ProgressRing
-                      value={
-                        important.length + importantDone
-                          ? importantDone / (important.length + importantDone)
-                          : 0
-                      }
+                      value={important.length + importantDone ? importantDone / (important.length + importantDone) : 0}
                       size={wheelSize * 0.42 - 26}
                       stroke={6}
                       color={theme.accent}
                     >
-                      <ThemedText style={styles.centerValue}>
-                        {tasks.loading
-                          ? " "
-                          : important.length > 0
-                            ? String(important.length)
-                            : "✓"}
-                      </ThemedText>
-                      <ThemedText
-                        type="small"
-                        themeColor="textSecondary"
-                        style={{ textAlign: "center" }}
-                      >
-                        {important.length > 0
-                          ? tr("wichtig")
-                          : tr("nichts Wichtiges offen")}
+                      <ThemedText style={styles.centerValue}>{tasks.loading ? ' ' : important.length > 0 ? String(important.length) : '✓'}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
+                        {important.length > 0 ? tr('wichtig') : tr('nichts Wichtiges offen')}
                       </ThemedText>
                     </ProgressRing>
                   </Pressable>
@@ -557,9 +356,7 @@ export default function Start() {
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
           {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
-          {offer ? (
-            <EnableOffer module={offer} onClose={() => setOffer(null)} />
-          ) : null}
+          {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
         </View>
       </TabScreen>
       {sheet ? null : <TaskToast actions={actions} />}
@@ -568,11 +365,11 @@ export default function Start() {
         onClose={() => setSheet(false)}
         onAll={() => {
           setSheet(false);
-          router.navigate("/tasks");
+          router.navigate('/tasks');
         }}
         onOpen={(t) => {
           setSheet(false);
-          router.push({ pathname: "/task/[id]", params: { id: t.id } });
+          router.push({ pathname: '/task/[id]', params: { id: t.id } });
         }}
         onComplete={(t) => actions.complete(t)}
         today={today}
@@ -590,13 +387,7 @@ export default function Start() {
 }
 
 /** Angebot, einen ausgeschalteten Bereich einzuschalten (für alle im Haushalt). */
-function EnableOffer({
-  module,
-  onClose,
-}: {
-  module: "savings" | "renovation";
-  onClose: () => void;
-}) {
+function EnableOffer({ module, onClose }: { module: 'savings' | 'renovation'; onClose: () => void }) {
   const { household, refresh } = useHousehold();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -606,47 +397,27 @@ function EnableOffer({
     setBusy(true);
     setError(null);
     const next = toggleModule(household.enabled_modules, module);
-    const { error } = await supabase
-      .from("households")
-      .update({ enabled_modules: next })
-      .eq("id", household.id);
+    const { error } = await supabase.from('households').update({ enabled_modules: next }).eq('id', household.id);
     setBusy(false);
     if (error) return setError(friendlyError(error));
     await refresh();
     onClose();
-    router.navigate(module === "savings" ? "/savings" : "/projects");
+    router.navigate(module === 'savings' ? '/savings' : '/projects');
   }
   return (
     <Card style={{ gap: Spacing.two }}>
-      <ThemedText type="section">
-        {tr("{0} einschalten?", meta.label)}
-      </ThemedText>
-      <Hint>{`${meta.description}. ${tr("Gilt für alle im Haushalt, jederzeit wieder ausschaltbar.")}`}</Hint>
+      <ThemedText type="section">{tr('{0} einschalten?', meta.label)}</ThemedText>
+      <Hint>{`${meta.description}. ${tr('Gilt für alle im Haushalt, jederzeit wieder ausschaltbar.')}`}</Hint>
       <ErrorText>{error}</ErrorText>
-      <View
-        style={{
-          flexDirection: "row",
-          gap: Spacing.two,
-          justifyContent: "flex-end",
-          flexWrap: "wrap",
-        }}
-      >
-        <Button title={tr("Abbrechen")} variant="secondary" onPress={onClose} />
-        <Button title={tr("Einschalten")} onPress={enable} disabled={busy} />
+      <View style={{ flexDirection: 'row', gap: Spacing.two, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+        <Button title={tr('Abbrechen')} variant="secondary" onPress={onClose} />
+        <Button title={tr('Einschalten')} onPress={enable} disabled={busy} />
       </View>
     </Card>
   );
 }
 
-function RoundButton({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-}) {
+function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
@@ -667,34 +438,19 @@ function RoundButton({
 }
 
 /** Schmale Hinweiszeile statt Aktionskarte. */
-function Notice({
-  emoji,
-  text,
-  action,
-  onPress,
-}: {
-  emoji: string;
-  text: string;
-  action?: string;
-  onPress: () => void;
-}) {
+function Notice({ emoji, text, action, onPress }: { emoji: string; text: string; action?: string; onPress: () => void }) {
   const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={[
-        styles.notice,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-      ]}
+      style={[styles.notice, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
     >
       <ThemedText>{emoji}</ThemedText>
       <ThemedText style={{ flex: 1 }} numberOfLines={2}>
         {text}
       </ThemedText>
-      <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>
-        {action ? `${action} ›` : "›"}
-      </ThemedText>
+      <ThemedText style={{ color: theme.accent, fontWeight: 700 }}>{action ? `${action} ›` : '›'}</ThemedText>
     </Pressable>
   );
 }
@@ -704,23 +460,17 @@ const styles = StyleSheet.create({
     width: TouchTarget,
     height: TouchTarget,
     borderRadius: TouchTarget / 2,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   notice: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.control,
     paddingHorizontal: Spacing.three,
     minHeight: TouchTarget,
   },
-  centerValue: {
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: 800,
-    letterSpacing: -0.8,
-    textAlign: "center",
-  },
+  centerValue: { fontSize: 34, lineHeight: 40, fontWeight: 800, letterSpacing: -0.8, textAlign: 'center' },
 });
