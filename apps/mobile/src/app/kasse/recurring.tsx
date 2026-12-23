@@ -22,7 +22,9 @@ function nextFirst(today = new Date()): string {
   if (today.getDate() === 1) return isoDate(today);
   return isoDate(new Date(today.getFullYear(), today.getMonth() + 1, 1));
 }
-const SUGGESTIONS = FIXED_SUGGESTIONS;
+// Die sechs häufigsten zuerst (Miete, Nebenkosten, Krankenkasse, Strom, Serafe, Internet), der Rest auf Wunsch
+const TOP = [0, 1, 2, 4, 7, 9];
+const SUGGESTIONS = [...TOP.map((i) => FIXED_SUGGESTIONS[i]), ...FIXED_SUGGESTIONS.filter((_, i) => !TOP.includes(i))];
 
 /** K3/K10–K13: Fixkosten (wiederkehrende Ausgaben), gratis. */
 export default function RecurringScreen() {
@@ -34,6 +36,7 @@ export default function RecurringScreen() {
   const defaultPayer = planned || !me ? KASSE : me.id;
   const items = useLive<RecurringExpense>('recurring_expenses', RECURRING_COLUMNS, (q) => q.order('next_on'));
   const [editing, setEditing] = useState<string | null>(null); // id oder 'new'
+  const [allTips, setAllTips] = useState(false);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<CashCategory>('rent');
@@ -216,8 +219,11 @@ export default function RecurringScreen() {
         <>
           <Button title={tr('Neue Fixkosten')} icon="plus" onPress={() => open(null)} />
           <SectionTitle>{tr('Häufig in der Schweiz')}</SectionTitle>
+          {/* Ruhiger: zuerst die sechs häufigsten, der Rest auf Wunsch */}
           <Chips
-            options={SUGGESTIONS.filter((s) => !items.rows.some((r) => r.title === s.title)).map((s) => ({ key: s.title, label: s.title }))}
+            options={SUGGESTIONS.filter((s) => !items.rows.some((r) => r.title === s.title))
+              .slice(0, allTips ? undefined : 6)
+              .map((s) => ({ key: s.title, label: s.title }))}
             value={null}
             onChange={(k) =>
               open(
@@ -226,6 +232,9 @@ export default function RecurringScreen() {
               )
             }
           />
+          {!allTips && SUGGESTIONS.filter((s) => !items.rows.some((r) => r.title === s.title)).length > 6 ? (
+            <Button title={tr('Weitere Vorschläge')} variant="ghost" onPress={() => setAllTips(true)} />
+          ) : null}
         </>
       )}
     </Screen>
