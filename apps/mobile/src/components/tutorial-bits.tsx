@@ -6,7 +6,7 @@ import { Button } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
-import { endTutorial, nextTutorialStep, TUTORIAL_STEPS, useTutorialStep, useTutorialTarget, type TutorialTarget } from '@/lib/tutorial';
+import { endTutorial, nextTutorialStep, tutorialSteps, useTutorialStep, useTutorialTarget, type TutorialTarget } from '@/lib/tutorial';
 
 /** spec 17 V12: Rahmen um das Element, das der Rundgang gerade erklärt. */
 export function Highlight({ target, children, style }: { target: TutorialTarget; children: ReactNode; style?: ViewStyle }) {
@@ -20,8 +20,8 @@ export function TutorialCard({ bottom, wide }: { bottom: number; wide: boolean }
   const theme = useTheme();
   const step = useTutorialStep();
   if (step === null) return null;
-  const s = TUTORIAL_STEPS[step];
-  const last = step === TUTORIAL_STEPS.length - 1;
+  const s = tutorialSteps()[step];
+  const last = step === tutorialSteps().length - 1;
   return (
     <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { justifyContent: 'flex-end' }]}>
       <View
@@ -33,7 +33,7 @@ export function TutorialCard({ bottom, wide }: { bottom: number; wide: boolean }
           wide ? { alignSelf: 'center', width: 420 } : null,
         ]}>
         <ThemedText type="small" themeColor="textSecondary">
-          {tr('Rundgang {0} von {1}', step + 1, TUTORIAL_STEPS.length)}
+          {tr('Rundgang {0} von {1}', step + 1, tutorialSteps().length)}
         </ThemedText>
         <ThemedText style={{ fontWeight: 800, fontSize: 18 }}>{s.title}</ThemedText>
         <ThemedText>{s.text}</ThemedText>

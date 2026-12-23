@@ -37,7 +37,7 @@ export default function Settings() {
   const themePref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
 
   function tour() {
-    startTutorial();
+    startTutorial(household?.household_type === 'single');
     router.dismissTo('/');
   }
   const active = MODULES.filter((m) => household?.enabled_modules.includes(m.key));

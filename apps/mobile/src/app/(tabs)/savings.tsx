@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Accent, Button, Card, EmptyState, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
+import { toggleModule } from '@/lib/modules';
 import { setPlusHandler } from '@/lib/plus-button';
 import { useTheme } from '@/hooks/use-theme';
 import { formatMoney } from '@/lib/projects';
@@ -23,7 +24,7 @@ type Area = 'kasse' | 'goals' | 'auto';
 /** Auftrag 14/21: Bereich "Finanzen" mit Haushaltskasse und Fixkosten (gratis), Sparzielen (Plus) und Auto. */
 export default function Finance() {
   const { withPlus } = usePlus();
-  const { household } = useHousehold();
+  const { household, refresh } = useHousehold();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
   const money = !!household?.enabled_modules.includes('savings');
   const car = !!household?.enabled_modules.includes('car');
@@ -43,6 +44,14 @@ export default function Finance() {
   if (tab !== seenTab) {
     setSeenTab(tab);
     setSegment(fromTab(tab));
+  }
+  // Nutzertest R10 E37: Auto direkt einschalten und öffnen, statt in die Einstellungen zu springen
+  async function addCar() {
+    if (!household) return;
+    const { error } = await supabase.from('households').update({ enabled_modules: toggleModule(household.enabled_modules, 'car') }).eq('id', household.id);
+    if (error) return router.push('/modules');
+    await refresh();
+    setSegment('auto');
   }
   const segment: Area = options.some((o) => o.key === picked) ? picked : (options[0]?.key ?? 'kasse');
   // Plus-Knopf der Navigation legt hier ein neues Element an
@@ -71,7 +80,7 @@ export default function Finance() {
             tint="vehicle"
             title={tr('Auto dazunehmen')}
             hint={tr('Kosten, Laden, Fahrtenbuch')}
-            onPress={() => router.push('/modules')}
+            onPress={addCar}
           />
         </ListGroup>
       ) : null}
@@ -114,7 +123,7 @@ function Goals() {
       <PlusNotice />
       <Button title={tr('Neues Sparziel')} onPress={withPlus(() => router.push('/savings/edit'))} />
       {goals.rows.length === 0 && !goals.loading ? (
-        <EmptyState tint="kitchen" icon="piggy" title={tr('Noch kein Sparziel')} text={tr('Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.')} />
+        <EmptyState tint="kitchen" icon="piggy" title={tr('Noch kein Sparziel')} text={household?.household_type === 'single' ? tr('Spar auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.') : tr('Spart gemeinsam auf etwas Schönes: Ferien, ein neues Sofa, ein Notgroschen.')} />
       ) : null}
       {goals.rows.map((g) => {
         const s = summary.find((x) => x.goal_id === g.id);

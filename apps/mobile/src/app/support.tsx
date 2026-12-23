@@ -12,6 +12,7 @@ import { getLang, tr } from '@/i18n';
 import { FAQ_ROUTES, indexFaq, parseCommand, searchFaq, templatesFor, type Faq } from '@/lib/support';
 import { supabase } from '@/lib/supabase';
 import { startTutorial } from '@/lib/tutorial';
+import { useHousehold } from '@/providers/household';
 
 type Action = { label: string; run: () => void };
 type Msg = { id: number; from: 'bot' | 'me'; text: string; actions?: Action[] };
@@ -30,6 +31,7 @@ function deviceInfo(): string {
  */
 export default function Support() {
   const theme = useTheme();
+  const { household } = useHousehold();
   const { intro, from } = useLocalSearchParams<{ intro?: string; from?: string }>();
   const [faq, setFaq] = useState<Faq[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -39,7 +41,7 @@ export default function Support() {
   const index = useMemo(() => indexFaq(faq ?? []), [faq]);
 
   function tour() {
-    startTutorial();
+    startTutorial(household?.household_type === 'single');
     router.dismissTo('/');
   }
 
