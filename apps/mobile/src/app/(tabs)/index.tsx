@@ -9,7 +9,6 @@ import { widgetProps } from '@/lib/widget-data';
 import { AreaWheel, type WheelArea } from '@/components/area-wheel';
 import { ProgressRing } from '@/components/controls';
 import { ImportantSheet } from '@/components/important-sheet';
-import { TaskRow } from '@/components/task-row';
 import { Icon, type IconName } from '@/components/icons';
 import { useOpenProposal } from '@/components/share-bits';
 import { ThanksLine, useThanks } from '@/components/thanks-bits';
@@ -18,7 +17,7 @@ import { Highlight } from '@/components/tutorial-bits';
 import { TaskToast } from '@/components/task-toast';
 import { LevelHome, useLevels } from '@/components/level-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Hint, ListGroup, TabScreen } from '@/components/ui';
+import { Button, Card, ErrorText, Hint, TabScreen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { MODULES, toggleModule } from '@/lib/modules';
 import { byDue, DAYS } from '@/components/upcoming';
@@ -221,8 +220,6 @@ export default function Start() {
 
   const first = single ? undefined : others[0];
   // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
-  // Nutzertest R2 D1: die nächsten eigenen Ämtli von heute direkt sehen und abhaken (wichtigste zuerst)
-  const todayList = [...mineToday].sort((a, b) => priorityOf(a) - priorityOf(b)).slice(0, 3);
   const away = single
     ? []
     : absences.rows
@@ -291,25 +288,6 @@ export default function Start() {
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
           {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
-          {todayList.length > 0 ? (
-            <View style={{ gap: Spacing.two }}>
-              <ThemedText type="smallBold">
-                {mineToday.length > todayList.length
-                  ? tr('Heute für dich ({0} von {1})', todayList.length, mineToday.length)
-                  : single
-                    ? tr('Heute')
-                    : tr('Heute für dich')}
-              </ThemedText>
-              <ListGroup>
-                {todayList.map((t) => (
-                  <TaskRow key={t.id} task={t} members={members} onComplete={(x) => actions.complete(x)} showAssignee={false} showDue={false} />
-                ))}
-              </ListGroup>
-              {mineToday.length > todayList.length ? (
-                <Button title={tr('Alle ansehen')} variant="ghost" onPress={() => router.navigate('/tasks')} />
-              ) : null}
-            </View>
-          ) : null}
           {away.map((a) => (
             <Notice
               key={a.id}
@@ -378,6 +356,7 @@ export default function Start() {
         onComplete={(t) => actions.complete(t)}
         today={today}
         open={important}
+        otherToday={mineToday.length - important.length}
         next={importantNext}
         done={importantDone}
         members={members}

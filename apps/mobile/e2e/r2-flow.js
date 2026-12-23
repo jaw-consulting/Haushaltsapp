@@ -1,4 +1,4 @@
-// Nutzertest R2: D1 «Heute für dich» auf dem Start, E16 Abwesenheit der anderen, E17 Tage-Text.
+// Nutzertest R2: D1 Hinweis auf Prio 2/3, E16 Abwesenheit der anderen, E17 Tage-Text.
 // Ablauf: node e2e/serve.js dist & node e2e/r2-flow.js
 const { chromium, devices } = require('playwright');
 const { seed, loggedInPage } = require('./mock');
@@ -18,15 +18,10 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   const V = (t, o) => anna.getByText(t, o).locator('visible=true').first();
   const body = () => anna.locator('body').innerText();
 
-  // D1: die wichtigsten eigenen Ämtli von heute stehen direkt auf dem Start
-  ok(/Heute für dich \(3 von \d+\)/.test(await body()), 'D1: «Heute für dich (3 von …)» auf dem Start');
-  const first = anna.getByRole('checkbox', { name: /erledigt$/ }).locator('visible=true').first();
-  const label = await first.getAttribute('aria-label');
-  ok(/^(Holz heizen|Bad putzen) erledigt$/.test(label ?? ''), 'D1: Prio 1 zuerst (' + label + ')');
-  const before = db.completions.length;
-  await first.click(); await anna.waitForTimeout(2500);
-  ok(db.completions.length === before + 1, 'D1: direkt auf dem Start abgehakt');
-
+  // D1 (im Konzept von Jamal): die Radmitte nennt, was heute in Prio 2 und 3 noch offen ist
+  await anna.getByRole('button', { name: /^Das Wichtigste:/ }).click(); await anna.waitForTimeout(1500);
+  ok(await V(/^Dazu heute \d+ in Prio 2 und 3: ansehen$/).isVisible(), 'D1: Hinweis auf weitere Stufen in der Schnellübersicht');
+  await anna.keyboard.press('Escape'); await anna.goto(APP + '/'); await anna.waitForTimeout(2500);
   // E16: Anna sieht, dass Ben weg ist
   ok(/Ben ist bis .+ weg\. Die Ämtli sind auf euch verteilt\./.test(await body()), 'E16: Hinweis «Ben ist bis … weg»');
   await anna.screenshot({ path: '/tmp/r2-start.png' });
