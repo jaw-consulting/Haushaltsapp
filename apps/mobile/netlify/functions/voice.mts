@@ -39,7 +39,8 @@ export default async (req: Request) => {
       max_tokens: 8000,
       system: SYSTEM,
       messages: [{ role: 'user', content: userMessage(input) }],
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+      // Live-Test 2026-12-23: Die günstige KI verwechselt mit wenig Nachdenken Notizen, Ämtli und Erledigtes. Opus nicht.
+      output_config: { effort: allowed === 'light' ? 'high' : 'low', format: { type: 'json_schema', schema: SCHEMA } },
     });
     // Für die Kostenrechnung: nur Zahlen
     console.log('voice:', model, message.usage.input_tokens, message.usage.output_tokens);
