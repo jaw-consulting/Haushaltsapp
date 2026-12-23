@@ -1285,6 +1285,8 @@ export const fr: Record<string, string> = {
  "{0}: {1} ausgegeben": "{0} : {1} dépensés",
  "Ausgegeben im {0}": "Dépensé en {0}",
  "Jährliche Kosten auf 12 Monate verteilt. Die App bucht Fälliges selbst und fragt bei wechselnden Beträgen nach.": "Coûts annuels répartis sur 12 mois. L'app comptabilise ce qui est dû et demande pour les montants variables.",
+ "Auto dazunehmen": "Ajouter la voiture",
+ "Kosten, Laden, Fahrtenbuch": "Coûts, recharge, carnet de route",
  "Ämtli verteilen": "Répartir les tâches",
  "Willkommen! Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Bienvenue ! Touche chaque tâche pour choisir qui s'en charge. Ce qui reste ouvert, le fait celui qui a le temps.",
  "Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Touche chaque tâche pour choisir qui s'en charge. Ce qui reste ouvert, le fait celui qui a le temps.",

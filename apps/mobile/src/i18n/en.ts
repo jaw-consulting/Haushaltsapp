@@ -1285,6 +1285,8 @@ export const en: Record<string, string> = {
  "{0}: {1} ausgegeben": "{0}: {1} spent",
  "Ausgegeben im {0}": "Spent in {0}",
  "Jährliche Kosten auf 12 Monate verteilt. Die App bucht Fälliges selbst und fragt bei wechselnden Beträgen nach.": "Yearly costs spread over 12 months. The app books what's due and asks when amounts vary.",
+ "Auto dazunehmen": "Add the car",
+ "Kosten, Laden, Fahrtenbuch": "Costs, charging, logbook",
  "Ämtli verteilen": "Assign chores",
  "Willkommen! Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Welcome! Tap who takes each chore. Whatever stays open is done by whoever has time.",
  "Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Tap who takes each chore. Whatever stays open is done by whoever has time.",
