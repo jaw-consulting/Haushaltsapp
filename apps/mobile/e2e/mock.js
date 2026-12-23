@@ -47,6 +47,7 @@ function seed() {
       { id: 'c2', household_id: HH, task_id: 't2', member_id: 'm-anna', recorded_by: 'm-anna', points: 1, completed_at: new Date(Date.now() - 86400e3).toISOString() },
     ],
     thanks: [],
+    todos: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
     shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], reward_riddles: [], savings_goals: [], profiles: [],
     team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [], absences: [],
@@ -196,6 +197,18 @@ function makeHandler(db) {
         else Object.assign(th, { rejected_at: now(), completion_id: null, recipient_xp: 0, giver_xp: 0 });
         return json(200, null);
       }
+      // spec 26: private To-dos und Gefallen (Regeln wie in der Datenbank)
+      if (['ask_favor', 'withdraw_favor', 'answer_favor', 'set_todo_done'].includes(fn)) {
+        const t = db.todos.find((x) => x.id === body.p_todo_id);
+        const own = t && t.member_id === member.id;
+        const helper = t && t.favor_to === member.id;
+        const gone = () => json(400, { code: 'P0002', message: 'To-do nicht gefunden.' });
+        if (fn === 'ask_favor') { if (!own || ['asked', 'accepted'].includes(t.favor_status)) return gone(); Object.assign(t, { favor_to: body.p_to_member_id, favor_status: 'asked' }); }
+        if (fn === 'withdraw_favor') { if (!own) return gone(); Object.assign(t, { favor_to: null, favor_status: null }); }
+        if (fn === 'answer_favor') { if (!helper || t.favor_status === 'declined') return json(400, { code: 'P0002', message: 'Diese Anfrage gibt es nicht mehr.' }); t.favor_status = body.p_accept ? 'accepted' : 'declined'; }
+        if (fn === 'set_todo_done') { if (!own && !(helper && t.favor_status === 'accepted')) return gone(); Object.assign(t, body.p_done ? { done_at: now(), done_by: member.id } : { done_at: null, done_by: null }); }
+        return json(200, null);
+      }
       if (fn === 'kid_claim') {
         const task = db.tasks.find((x) => x.id === body.p_task_id);
         const open = db.kid_claims.find((c) => c.task_id === task.id && !c.confirmed_at && !c.rejected_at);
@@ -294,9 +307,11 @@ function makeHandler(db) {
     }
     if (p.startsWith('/rest/v1/')) {
       const table = p.split('/').pop();
-      const rows = db[table] ?? [];
+      let rows = db[table] ?? [];
+      // RLS für To-dos: eigene, dazu offene oder zugesagte Bitten an mich
+      if (table === 'todos' && method === 'GET') rows = rows.filter((t) => t.member_id === member?.id || (t.favor_to === member?.id && ['asked', 'accepted'].includes(t.favor_status)));
       if (method === 'POST' && url.searchParams.get('on_conflict')) { const keys = url.searchParams.get('on_conflict').split(','); const items = Array.isArray(body) ? body : [body]; for (const it of items) { const ex = rows.find((r) => keys.every((k) => r[k] === it[k])); if (ex) Object.assign(ex, it); else rows.push({ ...it }); } db[table] = rows; return json(201, items); }
-      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...(table === 'tasks' ? { module: 'chores', done_at: null, archived_at: null } : {}), ...(table === 'members' ? { user_id: null, is_adult: false, share_weight: it.is_adult ? 1 : 0 } : {}), ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
+      if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...(table === 'tasks' ? { module: 'chores', done_at: null, archived_at: null } : {}), ...(table === 'todos' ? { done_at: null, done_by: null, favor_to: null, favor_status: null } : {}), ...(table === 'members' ? { user_id: null, is_adult: false, share_weight: it.is_adult ? 1 : 0 } : {}), ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
       if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }
       if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false }]);

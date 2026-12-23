@@ -71,6 +71,15 @@ export function thanksMessage(from: string, kind: string, title: string | null, 
   };
 }
 
+/** spec 26: Gefallen in der privaten To-do-Liste. `name` ist die andere Person (wer bittet bzw. wer geantwortet hat). */
+export function favorMessage(event: 'asked' | 'accepted' | 'declined' | 'done', name: string, title: string): PushMessage {
+  const data = { url: '/todo' };
+  if (event === 'asked') return { title: `🙏 ${name} bittet dich um einen Gefallen`, body: `«${title}»`, data };
+  if (event === 'accepted') return { title: `👍 ${name} übernimmt das für dich`, body: `«${title}»`, data };
+  if (event === 'declined') return { title: `${name} kann gerade nicht`, body: `«${title}» steht wieder auf deiner Liste.`, data };
+  return { title: `✅ ${name} hat es erledigt`, body: `«${title}»`, data };
+}
+
 export type WeekRow = { display_name: string; done: number; actual_share: number | null; expected_share: number | null };
 
 /** A4: Sonntagabend "Eure Woche". Alphabetisch, ohne Rangliste. */

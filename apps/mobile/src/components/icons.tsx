@@ -23,6 +23,7 @@ export type IconName =
   | 'grid'
   | 'list'
   | 'send'
+  | 'todo'
   | 'sun'
   | 'moon'
   | 'edit'
@@ -140,6 +141,8 @@ const SHAPES: Record<IconName, (p: P) => React.ReactNode> = {
   logout: (p) => <Path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" {...p} />,
   trash: (p) => <Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" {...p} />,
   list: (p) => <Path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" {...p} />,
+  // Notizblock mit Haken: private To-do-Liste (spec 26)
+  todo: (p) => <Path d="M6 5h12a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5v-13A1.5 1.5 0 0 1 6 5zM9 3v4M15 3v4M8.5 14l2.5 2.5 4.5-5" {...p} />,
   send: (p) => <Path d="M4 12h15M13 6l6 6-6 6" {...p} />,
   close: (p) => <Path d="M6 6l12 12M18 6 6 18" {...p} />,
   heart: (p) => <Path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" {...p} />,

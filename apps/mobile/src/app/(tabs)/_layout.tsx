@@ -74,7 +74,7 @@ export default function TabsLayout() {
   };
 
   const onTasks = pathname.startsWith('/tasks');
-  const plusHidden = pathname.startsWith('/shopping');
+  const plusHidden = pathname.startsWith('/shopping') || pathname.startsWith('/todo');
   const plusRight = wide ? Spacing.five : Spacing.four;
   const plusBottom = Math.max(insets.bottom, Spacing.two) + Spacing.three;
 
@@ -84,6 +84,7 @@ export default function TabsLayout() {
       <TabList style={styles.hidden}>
         <TabTrigger name="index" href="/" />
         <TabTrigger name="tasks" href="/tasks" />
+        <TabTrigger name="todo" href="/todo" />
         <TabTrigger name="shopping" href="/shopping" />
         <TabTrigger name="household" href="/household" />
         <TabTrigger name="projects" href="/projects" />
@@ -92,7 +93,7 @@ export default function TabsLayout() {
       <View style={{ flex: 1 }}>
         <TabSlot style={{ flex: 1 }} />
         <TutorialCard bottom={plusBottom + 72} wide={wide} />
-        {/* Einkauf hat sein eigenes Eingabefeld mit Plus: kein zweiter Knopf */}
+        {/* Einkauf und To-do haben ihr eigenes Eingabefeld mit Plus: kein zweiter Knopf */}
         {plusHidden ? null : <PlusButton onPress={onPlus} style={{ right: plusRight, bottom: plusBottom }} />}
         {/* spec 27: Sprechen, neben dem Plus */}
         <VoiceControl style={{ right: plusHidden ? plusRight : plusRight + 58 + 12, bottom: plusBottom }} />
@@ -107,6 +108,14 @@ export default function TabsLayout() {
             ]}
             accessibilityRole="menu">
             <MenuItem icon="plus" label={tr('Neues Ämtli')} onPress={() => go('/task/edit')} />
+            <MenuItem
+              icon="todo"
+              label={tr('Neues To-do')}
+              onPress={() => {
+                setMenu(false);
+                router.navigate({ pathname: '/todo', params: { neu: String(Date.now()) } });
+              }}
+            />
             {onTasks ? <MenuItem icon="grid" label={tr('Aus Vorlagen')} onPress={() => go('/setup')} /> : null}
             {onTasks ? <MenuItem icon="today" label={tr('Ich hab 10 Minuten')} onPress={() => go('/quick-round')} /> : null}
             <MenuItem icon="check" label={tr('Erledigt eintragen')} onPress={() => go('/log-done')} />

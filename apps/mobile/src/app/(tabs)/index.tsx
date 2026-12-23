@@ -33,6 +33,7 @@ import { forPerson, inWeekList } from '@/lib/today';
 import { fixedPerMonth } from '@/lib/kasse';
 import { formatMoney } from '@/lib/projects';
 import { formatDayShort } from '@/lib/format';
+import { openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -124,6 +125,10 @@ export default function Start() {
     (q) => q.gte('ends_on', isoDate(new Date())).lte('starts_on', addDays(isoDate(new Date()), 1)),
   );
   const projects = useLive<{ id: string; status: string }>('projects', 'id, status', (q) => q.is('archived_at', null));
+  // spec 26: private To-dos und Gefallen (die Datenbank gibt nur eigene und an mich gerichtete heraus)
+  const todos = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.is('done_at', null));
+  const todoOpen = todoCount(todos.rows, me?.id);
+  const favors = openRequests(todos.rows, me?.id);
   const thanks = useThanks();
   const levels = useLevels();
   const actions = useComplete(() => {
@@ -172,6 +177,14 @@ export default function Start() {
       badge: allWeek > 0 ? String(allWeek) : undefined,
       caption: allWeek > 0 ? tr('offen diese Woche') : tr('Alles erledigt'),
       onPress: () => router.navigate('/tasks'),
+    },
+    {
+      key: 'todo',
+      icon: 'todo',
+      title: tr('To-do'),
+      badge: todoOpen > 0 ? String(todoOpen) : undefined,
+      caption: todoOpen > 0 ? tr('offen, nur für dich') : tr('Deine private Liste'),
+      onPress: () => router.navigate('/todo'),
     },
     {
       key: 'shopping',
@@ -307,6 +320,17 @@ export default function Start() {
                   },
                 })
               }
+            />
+          ) : null}
+          {favors.length > 0 ? (
+            <Notice
+              emoji="🙏"
+              text={
+                favors.length === 1
+                  ? tr('{0} bittet dich um einen Gefallen: {1}', members.find((m) => m.id === favors[0].member_id)?.display_name ?? tr('Jemand'), favors[0].title)
+                  : tr('{0} Bitten um einen Gefallen warten auf dich', favors.length)
+              }
+              onPress={() => router.navigate('/todo')}
             />
           ) : null}
           {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
