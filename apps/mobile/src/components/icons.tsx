@@ -49,7 +49,8 @@ export type IconName =
   | 'catFamily'
   | 'catOther'
   | 'settings'
-  | 'back';
+  | 'back'
+  | 'mic';
 
 /** Schlichte Strich-Icons (24er Raster), überall gleich auf iOS, Android und Web. */
 export function Icon({ name, size = 24, color, strokeWidth = 2 }: { name: IconName; size?: number; color: string; strokeWidth?: number }) {
@@ -81,6 +82,12 @@ const SHAPES: Record<IconName, (p: P) => React.ReactNode> = {
     <>
       <Circle cx={12} cy={12} r={3} {...p} />
       <Path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" {...p} />
+    </>
+  ),
+  mic: (p) => (
+    <>
+      <Rect x={9} y={3} width={6} height={11} rx={3} {...p} />
+      <Path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" {...p} />
     </>
   ),
   back: (p) => <Path d="M15 5l-7 7 7 7" {...p} />,
