@@ -1,7 +1,7 @@
 # Web-Version der App (Expo Web) auf Netlify. Baut aus apps/mobile, Supabase-Werte kommen aus den Netlify-Umgebungsvariablen.
 [build]
   base = "apps/mobile"
-  command = "npm ci && npx expo export -p web --output-dir dist"
+  command = "npm ci && npx expo export -p web --output-dir dist && node scripts/web-preload.js dist"
   publish = "dist"
 
 [build.environment]
@@ -24,3 +24,14 @@
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
+
+# Dateien mit Hash im Namen ändern sich nie: Browser darf sie ein Jahr behalten (schnellerer zweiter Start)
+[[headers]]
+  for = "/_expo/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
