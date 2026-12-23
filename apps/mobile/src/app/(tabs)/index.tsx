@@ -354,8 +354,8 @@ export default function Start() {
                       stroke={6}
                       color={theme.accent}
                     >
-                      <ThemedText style={styles.centerValue}>{tasks.loading ? ' ' : important.length > 0 ? String(important.length) : '✓'}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: 'center' }}>
+                      <ThemedText style={[styles.centerValue, wheelSize < 260 && styles.centerValueSmall]}>{tasks.loading ? ' ' : important.length > 0 ? String(important.length) : '✓'}</ThemedText>
+                      <ThemedText type="small" themeColor="textSecondary" style={[{ textAlign: 'center' }, wheelSize < 260 && { fontSize: 12, lineHeight: 14 }]}>
                         {important.length > 0 ? tr('wichtig') : tr('nichts Wichtiges offen')}
                       </ThemedText>
                     </ProgressRing>
@@ -484,4 +484,6 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget,
   },
   centerValue: { fontSize: 34, lineHeight: 40, fontWeight: 800, letterSpacing: -0.8, textAlign: 'center' },
+  // Nutzertest D13: kleines Rad (iPhone SE mit Hinweisen), Text berührte den Ring
+  centerValueSmall: { fontSize: 26, lineHeight: 30 },
 });
