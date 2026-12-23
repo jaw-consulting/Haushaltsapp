@@ -415,7 +415,7 @@ export function hitItem(items: Item[], x: number, y: number, tol: number): Item 
 
 // --- Teile für die Darstellung -----------------------------------------------
 
-export type Part = Box & { tone: Tone; round?: boolean; disc?: boolean; shade?: number; item?: string };
+export type Part = Box & { tone: Tone; round?: boolean; disc?: boolean; shade?: number; item?: string; soft?: boolean };
 
 /** Zerlegt ein Objekt in Quader (Beine, Matratze, Tablare …), damit Plan und 3D-Bild erkennbar aussehen. */
 export function partsOf(i: Item): Part[] {
@@ -439,7 +439,8 @@ export function partsOf(i: Item): Part[] {
       parts = [P(0, 0, 0, w, d, h - m, 'wood'), P(1, 1, h - m, w - 2, d - 2, m)];
       for (let j = 0; j < n; j++) {
         const span = (long ? w : d) / n;
-        parts.push(long ? P(j * span + 5, 5, h, span - 10, pl, 7, 'white') : P(5, j * span + 5, h, pl, span - 10, 7, 'white'));
+        // Nutzertest D14: Kissen weich gezeichnet, damit man es im Plan als Kissen erkennt
+        parts.push({ ...(long ? P(j * span + 5, 5, h, span - 10, pl, 7, 'white') : P(5, j * span + 5, h, pl, span - 10, 7, 'white')), soft: true });
       }
       break;
     }

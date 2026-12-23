@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { useMemo, useState } from 'react';
 import { Platform, StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
@@ -104,7 +105,15 @@ export function PlanTop({
             />
           ) : null}
           {archBoxes(s).map((a, i) => (
-            <Rect key={i} x={X(a.x)} y={Y(a.y)} width={a.w * px} height={a.d * px} rx={4} fill={c.metal} stroke={shade(c.metal, -0.3)} strokeDasharray="4 3" />
+            <G key={i}>
+              <Rect x={X(a.x)} y={Y(a.y)} width={a.w * px} height={a.d * px} rx={4} fill={c.metal} stroke={shade(c.metal, -0.3)} strokeDasharray="4 3" />
+              {/* Nutzertest D14: «Was ist das graue Ding?» – Radkasten beschriften (nur wenn kein Möbel darauf steht) */}
+              {a.w * px > 52 && a.d * px > 12 && !order.some((o) => o.x < a.x + a.w && o.x + o.w > a.x && o.y < a.y + a.d && o.y + o.d > a.y) ? (
+                <SvgText x={X(a.x + a.w / 2)} y={Y(a.y + a.d / 2) + 4} fontSize={Math.min(11, a.d * px * 0.6)} fill={theme.textSecondary} textAnchor="middle" fontFamily={FontFamily[700]} fontWeight="700">
+                  {tr('Radkasten')}
+                </SvgText>
+              ) : null}
+            </G>
           ))}
           {order.map((i) => (
             <TopItem key={i.id} item={i} X={X} Y={Y} px={px} c={c} bad={!!problems?.has(i.id)} danger={theme.danger} />
@@ -175,7 +184,7 @@ function TopItem({ item: i, X, Y, px, c, bad, danger }: { item: Item; X: (v: num
         p.round ? (
           <Ellipse key={k} cx={X(p.x + p.w / 2)} cy={Y(p.y + p.d / 2)} rx={(p.w / 2) * px} ry={(p.d / 2) * px} fill={shade(c[p.tone], (p.shade ?? 0) + 0.08)} opacity={0.92} stroke={shade(c[p.tone], -0.25)} strokeWidth={0.8} />
         ) : (
-          <Rect key={k} x={X(p.x)} y={Y(p.y)} width={p.w * px} height={p.d * px} fill={shade(c[p.tone], (p.shade ?? 0) + 0.1)} stroke={shade(c[p.tone], -0.3)} strokeWidth={0.7} />
+          <Rect key={k} x={X(p.x)} y={Y(p.y)} width={p.w * px} height={p.d * px} rx={p.soft ? Math.min(p.w, p.d) * px * 0.3 : 0} fill={shade(c[p.tone], (p.shade ?? 0) + 0.1)} stroke={shade(c[p.tone], -0.3)} strokeWidth={0.7} />
         ),
       )}
       {bad ? <Rect x={X(i.x)} y={Y(i.y)} width={w} height={h} fill={danger} fillOpacity={0.25} stroke={danger} strokeWidth={2} /> : null}
