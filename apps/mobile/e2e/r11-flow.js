@@ -37,6 +37,16 @@ const APP = 'http://127.0.0.1:8081';
   ok(/Ausgaben nach Kategorie \(CHF 84\.60\)/.test(m) && /Dazu CHF 30\.00 nur für einzelne Personen/.test(m), 'E40: Monatsabschluss trennt gemeinsam und einzeln');
 
   ok(!/(?<!Bezahlt )CHF 114\.60/.test(m), 'E43: Fix/Variabel ohne Einzelausgaben (keine zweite Summe)');
+  // R11 E44: Konto ist schon weg, die Funktion meldet trotzdem einen Fehler (401): als gelöscht behandeln
+  page.on('dialog', (d) => d.accept());
+  await page.route('**/functions/v1/delete-account', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"Nicht angemeldet"}' }));
+  await page.route('**/auth/v1/user', (r) => r.fulfill({ status: 401, contentType: 'application/json', body: '{}' }));
+  await go('/delete-account');
+  await page.getByLabel(/Zum Bestätigen/).fill('LÖSCHEN');
+  await page.getByRole('button', { name: 'Konto löschen', exact: true }).locator('visible=true').last().click();
+  await page.waitForTimeout(3000);
+  ok(page.url().includes('/sign-in') && !/nicht geklappt/.test(await body()), 'E44: bereits gelöschtes Konto landet bei der Anmeldung, ohne Fehler');
+
   ok(errors.length === 0, `keine Seitenfehler ${errors.join(' | ')}`);
   await browser.close();
   console.log(failed ? `${failed} FEHLER` : 'ALLES OK');
