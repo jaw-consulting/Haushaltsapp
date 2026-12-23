@@ -9,7 +9,7 @@ import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow, Screen, Toggl
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { formatDayShort } from '@/lib/format';
-import { CASH_CATEGORIES, categoryInfo, EVERY_MONTHS, FIXED_SUGGESTIONS, fixedPerMonth, money2, previewShares, type CashCategory } from '@/lib/kasse';
+import { CASH_CATEGORIES, categoryInfo, EVERY_MONTHS, FIXED_SUGGESTIONS, fixedPerMonth, money2, previewShares, type CashCategory, inKasse } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { supabase, CASH_PLAN_COLUMNS, RECURRING_COLUMNS, type CashPlan, type RecurringExpense } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
@@ -29,7 +29,7 @@ const SUGGESTIONS = [...TOP.map((i) => FIXED_SUGGESTIONS[i]), ...FIXED_SUGGESTIO
 /** K3/K10–K13: Fixkosten (wiederkehrende Ausgaben), gratis. */
 export default function RecurringScreen() {
   const { household, members, me } = useHousehold();
-  const adults = members.filter((m) => m.user_id);
+  const adults = members.filter(inKasse);
   // Wie bei Ausgaben (M9): ohne monatliche Einzahlung gibt es keine Kasse, also bezahlt man selbst
   const plans = useLive<CashPlan>('cash_plans', CASH_PLAN_COLUMNS);
   const planned = plans.rows.some((p) => Number(p.amount) > 0);

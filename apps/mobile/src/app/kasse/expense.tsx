@@ -10,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { friendlyError } from '@/lib/errors';
-import { CASH_CATEGORIES, categoryInfo, money2, previewShares, SPLIT_MODES, type CashCategory, type SplitMode } from '@/lib/kasse';
+import { CASH_CATEGORIES, categoryInfo, money2, previewShares, SPLIT_MODES, type CashCategory, type SplitMode, inKasse } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { canScanReceipts, scanReceipt } from '@/lib/receipt-scan';
 import { supabase, CASH_PLAN_COLUMNS, HOUSEHOLD_EXPENSE_COLUMNS, type CashPlan, type ExpenseShare, type HouseholdExpense } from '@/lib/supabase';
@@ -28,7 +28,7 @@ export default function ExpenseScreen() {
   const params = useLocalSearchParams<{ id?: string; title?: string; amount?: string; category?: string; projectExpenseId?: string }>();
   const { household, members, me } = useHousehold();
   const plus = usePlus();
-  const adults = members.filter((m) => m.user_id);
+  const adults = members.filter(inKasse);
   // Neue Ausgabe: angefangenen Entwurf wiederherstellen (z. B. nach einem Neustart während der Kamera)
   const [splitOpen, setSplitOpen] = useState(false);
   const [saved] = useState(() => (!params.id && household ? readDraft(household.id) : null));

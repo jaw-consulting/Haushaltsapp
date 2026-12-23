@@ -21,7 +21,7 @@ import {
   type VehicleCost,
 } from '@/lib/auto';
 import { friendlyError } from '@/lib/errors';
-import { money2 } from '@/lib/kasse';
+import { money2, inKasse } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { supabase, VEHICLE_COLUMNS, VEHICLE_COST_COLUMNS } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
@@ -36,7 +36,7 @@ type Energy = 'home' | 'away' | 'fuel';
 export default function CostScreen() {
   const params = useLocalSearchParams<{ vehicle: string; id?: string }>();
   const { household, members, me } = useHousehold();
-  const adults = members.filter((m) => m.user_id);
+  const adults = members.filter(inKasse);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [kind, setKind] = useState<CostKind>('energy');
   const [energy, setEnergy] = useState<Energy>('home');
