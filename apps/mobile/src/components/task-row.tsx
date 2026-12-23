@@ -216,7 +216,7 @@ export function TaskRow({
             </ThemedText>
             <ThemedText
               type="small"
-              numberOfLines={1}
+              numberOfLines={2}
               style={{ color: checked ? theme.textMuted : overdue ? theme.overdue : theme.textSecondary, fontWeight: overdue ? 700 : 500 }}>
               {overdue ? [dueLabel(task.due_on, today), ...parts.slice(0, 1)].join(' · ') : parts.join(' · ')}
             </ThemedText>

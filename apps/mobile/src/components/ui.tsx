@@ -284,7 +284,7 @@ export function ListRow({
         </View>
       ) : null}
       <View style={{ flex: 1 }}>
-        <ThemedText style={{ color, fontWeight: 600 }} numberOfLines={1}>
+        <ThemedText style={{ color, fontWeight: 600 }} numberOfLines={3}>
           {title}
         </ThemedText>
         {hint ? <Hint>{hint}</Hint> : null}
