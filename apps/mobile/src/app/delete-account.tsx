@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -31,7 +32,10 @@ export default function DeleteAccount() {
     } catch {
       // ohne Speicher eben ohne Abschied
     }
-    await supabase.auth.signOut();
+    // Das Konto gibt es nicht mehr: nur lokal abmelden (der Server antwortet sonst 401) und sicher zur Anmeldung
+    // (Nutzertest R2: im WG-Haushalt als letzte Person blieb die Seite sonst stehen)
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    router.replace('/sign-in');
   }
 
   function confirm() {

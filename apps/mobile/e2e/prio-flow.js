@@ -40,7 +40,7 @@ const APP = 'http://127.0.0.1:8081';
   await page.keyboard.press('Escape'); await page.waitForTimeout(600);
   ok(!(await V('Als Nächstes').isVisible()) && await B('Das Wichtigste: nichts offen').isVisible(), 'Escape schliesst, Radmitte ist leer');
   await B('Das Wichtigste: nichts offen').click(); await page.waitForTimeout(700);
-  await B('Alle Ämtli ansehen').click(); await page.waitForTimeout(1500);
+  await B(/^(Alle Ämtli ansehen|Dazu heute .* ansehen)$/).click(); await page.waitForTimeout(1500);
   ok(new URL(page.url()).pathname === '/tasks', '«Alle Ämtli ansehen» führt zur Liste');
 
   // Liste: ohne wichtige Ämtli startet sie bei Prio 2, jede Stufe zeigt nur ihre Ämtli

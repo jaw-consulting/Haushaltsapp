@@ -29,6 +29,7 @@ export function ImportantSheet({
   onComplete,
   today,
   open,
+  otherToday = 0,
   next,
   done,
   members,
@@ -45,6 +46,8 @@ export function ImportantSheet({
   today: string;
   /** Prio 1, heute fällig oder überfällig */
   open: Task[];
+  /** Nutzertest R2 D1: wie viele eigene Ämtli heute noch in Prio 2 und 3 offen sind */
+  otherToday?: number;
   /** Prio 1, später diese Woche */
   next: Task[];
   /** Prio 1, heute schon erledigt */
@@ -123,7 +126,11 @@ export function ImportantSheet({
             </ScrollView>
           ) : null}
           <View style={{ padding: Spacing.three, paddingTop: Spacing.two }}>
-            <Button title={tr('Alle Ämtli ansehen')} variant="secondary" onPress={onAll} />
+            <Button
+              title={otherToday > 0 ? tr('Dazu heute {0} in Prio 2 und 3: ansehen', otherToday) : tr('Alle Ämtli ansehen')}
+              variant="secondary"
+              onPress={onAll}
+            />
           </View>
         </Animated.View>
         <TaskToast actions={actions} />
