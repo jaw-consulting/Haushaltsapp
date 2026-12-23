@@ -67,7 +67,6 @@ export default function Start() {
   // Breite aus dem Layout (stimmt auch bei Zoom und schmalen Spalten), vorher grob aus dem Fenster
   const [boxWidth, setBoxWidth] = useState(0);
   // Auch an der Höhe messen: Rad, Level und Hinweis passen ohne Scrollen über den Plus-Knopf
-  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(250, height * 0.42));
   const { household, members, me } = useHousehold();
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
   const has = (k: string) => !!household?.enabled_modules.includes(k as never);
@@ -216,6 +215,10 @@ export default function Start() {
   // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
   const myTurn = single || !me ? undefined : mine.find((t) => t.assignment === 'rotate' && t.assignee_id === me.id && t.due_on && t.due_on <= addDays(today, 7));
 
+  // Nutzertest R2: mit Hinweisen über dem Rad wird das Rad kleiner, damit die Level-Karte über dem Plus bleibt
+  const notices = [first, proposal && me && !proposal.approved_by.includes(me.id), myTurn].filter(Boolean).length;
+  const wheelSize = Math.min(boxWidth || width - 2 * PageInset, 360, Math.max(220, height * 0.42 - notices * 64));
+
   return (
     <View style={{ flex: 1 }}>
       <TabScreen
@@ -269,6 +272,17 @@ export default function Start() {
           {proposal && me && !proposal.approved_by.includes(me.id) ? (
             <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
           ) : null}
+          {myTurn ? (
+            <Notice
+              emoji="🔁"
+              text={
+                myTurn.due_on! <= today
+                  ? tr('Du bist dran: {0} (heute)', myTurn.title)
+                  : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
+              }
+              onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
+            />
+          ) : null}
           {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
           <TodayDepositCard />
           <View onLayout={(e) => setBoxWidth(Math.floor(e.nativeEvent.layout.width))} style={{ alignItems: 'center' }}>
@@ -304,17 +318,6 @@ export default function Start() {
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
           {me ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
-          {myTurn ? (
-            <Notice
-              emoji="🔁"
-              text={
-                myTurn.due_on! <= today
-                  ? tr('Du bist dran: {0} (heute)', myTurn.title)
-                  : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
-              }
-              onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
-            />
-          ) : null}
           {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
         </View>
       </TabScreen>
