@@ -245,7 +245,8 @@ export default function Start() {
   const wheelSize = Math.min(
     boxWidth || width - 2 * PageInset,
     360,
-    Math.max(230, Math.min(height * 0.42, showLevel ? roomWithLevel : height - 240 - noticesH)),
+    // ohne Level-Karte: Rad endet über dem Plus (Nutzertest D12), notfalls bis 200 klein
+    showLevel ? Math.min(height * 0.42, roomWithLevel) : Math.max(200, Math.min(height * 0.42, height - 255 - noticesH)),
   );
 
   return (
