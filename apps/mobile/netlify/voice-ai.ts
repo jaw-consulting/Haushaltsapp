@@ -39,19 +39,6 @@ export const SCHEMA = obj({
   question: text,
 });
 
-/**
- * Für die günstige KI: je Aktion eine eigene Liste. Im Live-Test (2026-12-23) griff sie bei der gemischten Liste oft zur
- * falschen Aktion («verschieb …» wurde zu delete_task).
- */
-export const SCHEMA_LISTS = obj({ ...Object.fromEntries(TYPES.map((t) => [t, { type: 'array', items: obj(FIELDS[t]) }])), say: text, question: text });
-export const SYSTEM_LISTS = '\n\nAntwortform: Für jede Aktion gibt es eine Liste mit ihrem Namen. Trag jede gewünschte Aktion in ihre Liste ein, alle anderen Listen bleiben leer.';
-
-/** Listen je Aktion zurück in eine gemeinsame Liste */
-export function fromLists(raw: Record<string, unknown>): { actions: unknown[]; say: unknown; question: unknown } {
-  const actions = TYPES.flatMap((type) => (Array.isArray(raw[type]) ? (raw[type] as object[]).map((a) => ({ ...a, type })) : []));
-  return { actions, say: raw.say, question: raw.question };
-}
-
 export const SYSTEM = `Du steuerst eine Schweizer Haushalt-App per Sprache. Du bekommst, was jemand gesagt hat, und die Listen des Haushalts. Du gibst zurück, was die App tun soll.
 
 Das Gesagte kommt aus einer Spracherkennung. Sie macht Hörfehler, lässt Satzzeichen weg und kennt Mundart schlecht: «Ämtli» wird oft zu «Emptli», «Amtli» oder «Emily», Namen und Ämtli werden ähnlich klingend geschrieben. Vergleiche mit den Listen und nimm, was gemeint ist. Füllwörter, Abbrüche und Selbstkorrekturen («am Montag, nein, am Dienstag») gehören nicht in den Titel; es gilt das zuletzt Gesagte.
@@ -117,4 +104,18 @@ export function parseRequest(body: unknown): (VoiceRequest & { household: string
   };
   const p = b.previous as Record<string, unknown> | null | undefined;
   return { text: said, household, context, previous: p ? { text: s(p.text, MAX_TEXT), done: strings(p.done, 25), question: s(p.question, 300) } : null };
+}
+
+/**
+ * Für die günstige KI: Schema als Text statt erzwungen. Im Live-Test (2026-12-23) griff sie mit dem erzwungenen Schema oft
+ * zur falschen Aktion («verschieb …» wurde zu delete_task). `cleanResult` prüft die Antwort so oder so.
+ */
+export const SYSTEM_LIGHT = `${SYSTEM}
+
+Antworte nur mit einem JSON-Objekt nach diesem Schema, ohne weiteren Text:
+${JSON.stringify(SCHEMA)}`;
+
+/** JSON aus einer freien Antwort holen, auch mit Text oder Code-Zaun darum */
+export function parseJson(text: string): unknown {
+  return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
 }

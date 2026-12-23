@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { calendar, fromLists, parseRequest, SCHEMA } from '../../../netlify/voice-ai';
+import { calendar, parseJson, parseRequest, SCHEMA } from '../../../netlify/voice-ai';
 import { joinSpeech } from '../speech-text';
 import { cleanResult, needsConfirm, validDate } from './clean';
 import { splitSentences, understandLocal } from './local';
@@ -172,7 +172,8 @@ it('legt ohne KI keine langen Erzählungen als Ämtli an', () => {
   expect(r.say).toContain('kurzen Sätzen');
 });
 
-it('setzt die Listen der günstigen KI wieder zu Aktionen zusammen', () => {
-  const r = cleanResult(fromLists({ create_task: [], complete_task: [{ task: 't1', who: null }], add_shopping: [{ items: ['Brot'] }], say: '', question: '' }), ctx);
-  expect(r.actions).toEqual([{ type: 'complete_task', task: 't1', who: null }, { type: 'add_shopping', items: ['Brot'] }]);
+it('liest JSON auch aus einer freien Antwort', () => {
+  const json = '{"actions":[{"type":"add_shopping","items":["Brot"]}],"say":"","question":""}';
+  for (const text of [json, '```json\n' + json + '\n```']) expect(cleanResult(parseJson(text), ctx).actions).toEqual([{ type: 'add_shopping', items: ['Brot'] }]);
+  expect(() => parseJson('Das kann ich nicht.')).toThrow();
 });
