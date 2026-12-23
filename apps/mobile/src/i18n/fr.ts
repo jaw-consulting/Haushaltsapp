@@ -1361,6 +1361,7 @@ export const fr: Record<string, string> = {
  "Jetzt für alle offen.": "Maintenant ouvert à tous.",
  "Jetzt bei {0}.": "Maintenant chez {0}.",
  "{0} ist bis {1} weg. Du übernimmst: {2}.": "{0} est absent·e jusqu’au {1}. Tu reprends : {2}.",
+ "Das sind etwa {0} pro Monat.": "Cela fait environ {0} par mois.",
  "Fixkosten": "Frais fixes",
  "Fahrzeug": "Véhicule",
  "Autokosten": "Frais de voiture",

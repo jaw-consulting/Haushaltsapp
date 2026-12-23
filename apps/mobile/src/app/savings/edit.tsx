@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react';
 import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
-import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { Button, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
-import { parseMoney } from '@/lib/projects';
+import { formatMoney, parseMoney } from '@/lib/projects';
 import { supabase, GOAL_COLUMNS, type SavingsGoal } from '@/lib/supabase';
-import { addDays, dueLabel, isoDate } from '@/lib/tasks';
+import { addDays, daysBetween, dueLabel, isoDate } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 import { goBack } from '@/lib/nav';
 
@@ -49,6 +49,8 @@ export default function EditGoal() {
     goBack();
   }
 
+  // Nutzertest R2 E18: mit Datum gleich sehen, was das pro Monat heisst
+  const months = date ? Math.max(1, Math.round(daysBetween(today, date) / 30.44)) : 0;
   const presets = [addDays(today, 90), addDays(today, 182), addDays(today, 365)];
   return (
     <Screen>
@@ -67,6 +69,7 @@ export default function EditGoal() {
         value={date ?? 'none'}
         onChange={(k) => setDate(k === 'none' ? null : k)}
       />
+      {amount && months ? <Hint>{tr('Das sind etwa {0} pro Monat.', formatMoney(Math.ceil(amount / months), 'CHF'))}</Hint> : null}
       <ErrorText>{error}</ErrorText>
       <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim() || !amount} />
     </Screen>

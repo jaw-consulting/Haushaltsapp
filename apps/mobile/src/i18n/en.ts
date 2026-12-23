@@ -1361,6 +1361,7 @@ export const en: Record<string, string> = {
  "Jetzt für alle offen.": "Now open to everyone.",
  "Jetzt bei {0}.": "Now with {0}.",
  "{0} ist bis {1} weg. Du übernimmst: {2}.": "{0} is away until {1}. You take over: {2}.",
+ "Das sind etwa {0} pro Monat.": "That is about {0} per month.",
  "Fixkosten": "Fixed costs",
  "Fahrzeug": "Vehicle",
  "Autokosten": "Car costs",

@@ -42,6 +42,13 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   ok(/XP aus: Ämtli \d+/.test(await body()), 'E22: «XP aus: Ämtli …»');
   ok(/Ziel 50 % \(\d+ Tage? weg\)/.test(await body()), 'E21: Ziel mit «… Tage weg» bei Ben');
 
+  // E18: Sparziel mit Datum zeigt die Monatsrate
+  await anna.goto(APP + '/savings/edit'); await anna.waitForTimeout(2000);
+  await anna.getByLabel('Wofür spart ihr?').fill('Sommerferien');
+  await anna.getByLabel('Zielbetrag in CHF').fill('3000');
+  await anna.getByRole('button', { name: 'In einem Jahr' }).locator('visible=true').click(); await anna.waitForTimeout(300);
+  ok(/Das sind etwa CHF 250(\.00)? pro Monat\./.test(await body()), 'E18: «etwa CHF 250 pro Monat»');
+
   ok(errors.length === 0, 'Keine JS-Fehler ' + errors.join(' | '));
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');
