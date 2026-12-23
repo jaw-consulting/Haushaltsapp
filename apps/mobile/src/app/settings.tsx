@@ -8,6 +8,7 @@ import { ListGroup, ListRow , Button, Card, ErrorText, Hint, Screen, ToggleRow }
 import { MODULES } from '@/lib/modules';
 import { isInstalled } from '@/lib/pwa';
 import { getThemePref, setThemePref, subscribeThemePref, type ThemePref } from '@/lib/theme-pref';
+import { aiChoice, setAiChoice, useUltra } from '@/lib/ultra';
 import { useHousehold } from '@/providers/household';
 
 import { ThemedText } from '@/components/themed-text';
@@ -34,6 +35,8 @@ export default function Settings() {
   const [error, setError] = useState<string | null>(null);
   const { household, members, isAdmin } = useHousehold();
   const plus = usePlus();
+  const ultra = useUltra(household?.id);
+  const [voiceAi, setVoiceAi] = useState(() => aiChoice() === true);
   const themePref = useSyncExternalStore(subscribeThemePref, getThemePref, getThemePref);
 
   function tour() {
@@ -100,6 +103,19 @@ export default function Settings() {
         />
       </ListGroup>
 
+      {ultra.active ? (
+        <Card>
+          <ToggleRow
+            label={tr('Sprachbefehle mit KI')}
+            description={tr('Dein Satz, eure Namen und Listen gehen dafür an Anthropic (USA)')}
+            value={voiceAi}
+            onChange={(v) => {
+              setVoiceAi(v);
+              setAiChoice(v);
+            }}
+          />
+        </Card>
+      ) : null}
 
       <SectionLabel>{tr('Mitteilungen')}</SectionLabel>
       <Card>
