@@ -268,6 +268,9 @@ export default function Start() {
         }
       >
         <View style={{ gap: 20 }}>
+
+          {/* Nutzertest R2: Hinweise (Danke, Aufteilung, Einzahlung) über dem Rad, damit der Plus-Knopf sie nie verdeckt */}
+          <View style={{ gap: 20 }} onLayout={(e) => setNoticesH(Math.round(e.nativeEvent.layout.height))}>
           {emptyHousehold ? (
             <Card>
               <ThemedText style={{ fontWeight: 700 }}>{tr('Noch keine Ämtli')}</ThemedText>
@@ -275,9 +278,6 @@ export default function Start() {
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
-
-          {/* Nutzertest R2: Hinweise (Danke, Aufteilung, Einzahlung) über dem Rad, damit der Plus-Knopf sie nie verdeckt */}
-          <View style={{ gap: 20 }} onLayout={(e) => setNoticesH(Math.round(e.nativeEvent.layout.height))}>
           {first ? (
             <Notice
               emoji="👏"
