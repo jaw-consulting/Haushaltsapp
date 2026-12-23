@@ -1286,6 +1286,7 @@ export const en: Record<string, string> = {
  "Nicht ich": "Not me",
  "Radkasten": "Wheel arch",
  "Weitere Vorschläge": "More suggestions",
+ "Anders aufteilen": "Split differently",
  "Ämtli verteilen": "Assign chores",
  "Willkommen! Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Welcome! Tap who takes each chore. Whatever stays open is done by whoever has time.",
  "Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Tap who takes each chore. Whatever stays open is done by whoever has time.",
