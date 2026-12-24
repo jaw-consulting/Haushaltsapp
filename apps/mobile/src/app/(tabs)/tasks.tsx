@@ -14,6 +14,7 @@ import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
+import { WeekPlanRow } from '@/components/week-plan-row';
 import { tr } from '@/i18n';
 import { priorityOf, type Priority } from '@/lib/priority';
 import { TASK_COLUMNS, type Task } from '@/lib/supabase';
@@ -205,6 +206,7 @@ export default function TasksTab() {
             />
           </ListGroup>
         ) : null}
+        <WeekPlanRow />
           </>
         )}
       </TabScreen>
