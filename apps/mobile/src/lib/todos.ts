@@ -55,6 +55,14 @@ export function groupTodos(rows: Todo[], meId: string | null | undefined, now: D
   return { requests, open, doneForMe, done };
 }
 
+/** Nutzertest R13 E47 (spec G6): Gefallen, die jemand für mich erledigt hat und die ich auf dem Start noch nicht gesehen habe. */
+export function favorsDoneForMe(rows: Todo[], meId: string | null | undefined, seenUntil: string | null): Todo[] {
+  if (!meId) return [];
+  return rows
+    .filter((t) => t.member_id === meId && !!t.done_at && !!t.done_by && t.done_by !== meId && (!seenUntil || t.done_at > seenUntil))
+    .sort((a, b) => b.done_at!.localeCompare(a.done_at!));
+}
+
 /** Eingabe in einzelne To-dos: jede Zeile eines. Kommas trennen nicht, sie gehören oft zum Gedanken. */
 export function splitTodos(text: string): string[] {
   return text

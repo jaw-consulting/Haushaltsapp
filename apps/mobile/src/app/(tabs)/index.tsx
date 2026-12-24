@@ -33,7 +33,7 @@ import { forPerson, inWeekList } from '@/lib/today';
 import { fixedPerMonth } from '@/lib/kasse';
 import { formatMoney } from '@/lib/projects';
 import { formatDayShort } from '@/lib/format';
-import { openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
+import { favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -129,6 +129,11 @@ export default function Start() {
   const todos = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.is('done_at', null));
   const todoOpen = todoCount(todos.rows, me?.id);
   const favors = openRequests(todos.rows, me?.id);
+  // R13 E47: erledigte Gefallen der letzten zwei Tage, bis ich sie auf dem Start angetippt habe
+  const [since] = useState(() => new Date(Date.now() - 2 * 86400000).toISOString());
+  const todosDone = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.not('done_by', 'is', null).gte('done_at', since), [since]);
+  const [favorSeen, setFavorSeen] = useState<string | null>(() => readFavorSeen());
+  const favorsDone = favorsDoneForMe(todosDone.rows, me?.id, favorSeen);
   const thanks = useThanks();
   const levels = useLevels();
   const actions = useComplete(() => {
@@ -333,6 +338,27 @@ export default function Start() {
               onPress={() => router.navigate('/todo')}
             />
           ) : null}
+          {favorsDone.length > 0 ? (
+            <Notice
+              emoji="🎉"
+              text={
+                favorsDone.length === 1
+                  ? tr('{0} hat deinen Gefallen erledigt: {1}', members.find((m) => m.id === favorsDone[0].done_by)?.display_name ?? tr('Jemand'), favorsDone[0].title)
+                  : tr('{0} Gefallen wurden für dich erledigt', favorsDone.length)
+              }
+              action={favorsDone.length === 1 ? tr('Danke') : undefined}
+              onPress={() => {
+                const latest = favorsDone[0].done_at!;
+                writeFavorSeen(latest);
+                setFavorSeen(latest);
+                if (favorsDone.length === 1) {
+                  router.push({ pathname: '/thanks', params: { to: favorsDone[0].done_by!, title: tr('Einen Gefallen') } });
+                } else {
+                  router.navigate('/todo');
+                }
+              }}
+            />
+          ) : null}
           {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
           {proposal && me && !proposal.approved_by.includes(me.id) ? (
             <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
@@ -483,6 +509,22 @@ function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; 
 }
 
 /** Schmale Hinweiszeile statt Aktionskarte. */
+const FAVOR_SEEN = 'todo:favor-done-seen';
+function readFavorSeen(): string | null {
+  try {
+    return (globalThis as { localStorage?: Storage }).localStorage?.getItem(FAVOR_SEEN) ?? null;
+  } catch {
+    return null;
+  }
+}
+function writeFavorSeen(v: string) {
+  try {
+    (globalThis as { localStorage?: Storage }).localStorage?.setItem(FAVOR_SEEN, v);
+  } catch {
+    // nicht speicherbar: Hinweis kommt beim nächsten Start wieder
+  }
+}
+
 function Notice({ emoji, text, action, onPress }: { emoji: string; text: string; action?: string; onPress: () => void }) {
   const theme = useTheme();
   return (
