@@ -80,6 +80,11 @@ export function favorMessage(event: 'asked' | 'accepted' | 'declined' | 'done', 
   return { title: `✅ ${name} hat es erledigt`, body: `«${title}»`, data };
 }
 
+/** spec 29: Erinnerung an ein eigenes To-do (oder an einen zugesagten Gefallen). */
+export function todoReminderMessage(title: string, forName: string | null): PushMessage {
+  return { title: forName ? `⏰ Gefallen für ${forName}` : '⏰ Erinnerung', body: `«${title}»`, data: { url: '/todo' } };
+}
+
 export type WeekRow = { display_name: string; done: number; actual_share: number | null; expected_share: number | null };
 
 /** A4: Sonntagabend "Eure Woche". Alphabetisch, ohne Rangliste. */

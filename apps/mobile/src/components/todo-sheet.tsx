@@ -7,9 +7,22 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Field, Hint, ListRow } from '@/components/ui';
 import { PageInset, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { formatDayShort } from '@/lib/format';
 import { tr } from '@/i18n';
 import type { Member } from '@/lib/supabase';
-import { favorHint, hasFavor, TODO_MAX, type Todo } from '@/lib/todos';
+import { Chips } from '@/components/controls';
+import {
+  choiceOfDue,
+  choiceOfRemind,
+  dueFromChoice,
+  favorHint,
+  hasFavor,
+  remindFromChoice,
+  TODO_MAX,
+  type DueChoice,
+  type RemindChoice,
+  type Todo,
+} from '@/lib/todos';
 
 /** Karte zu einem To-do (spec 26): Text ändern, jemanden um einen Gefallen bitten, löschen. */
 export function TodoSheet({
@@ -20,6 +33,7 @@ export function TodoSheet({
   colorOf,
   onClose,
   onRename,
+  onPlan,
   onAsk,
   onWithdraw,
   onDecline,
@@ -33,6 +47,8 @@ export function TodoSheet({
   colorOf: (id: string) => string;
   onClose: () => void;
   onRename: (title: string) => void;
+  /** spec 29: Datum und Erinnerung setzen (null = ohne) */
+  onPlan: (dueOn: string | null, remindAt: string | null) => void;
   onAsk: (memberId: string) => void;
   onWithdraw: () => void;
   onDecline: () => void;
@@ -47,6 +63,13 @@ export function TodoSheet({
   const changed = title.trim() !== todo.title && !!title.trim();
   const status = favorHint(todo, nameOf, meId);
   const save = () => (changed ? onRename(title.trim()) : onClose());
+  const due = todo.due_on ?? null;
+  const remind: RemindChoice = choiceOfRemind(due, todo.remind_at) ?? 'morning';
+  const pickDue = (c: DueChoice) => {
+    const next = dueFromChoice(c);
+    // Erinnerung bleibt dabei, wandert mit dem Datum mit
+    onPlan(next, next && todo.remind_at ? remindFromChoice(next, remind) : null);
+  };
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
@@ -70,6 +93,38 @@ export function TodoSheet({
             )}
             {changed && editable ? <Button title={tr('Speichern')} onPress={save} /> : null}
             {mine && status ? <Hint>{status}</Hint> : null}
+
+            {editable && !changed ? (
+              <View style={{ gap: Spacing.two }}>
+                <ThemedText style={{ fontWeight: 700, marginTop: Spacing.one }}>{tr('Bis wann?')}</ThemedText>
+                <Chips<DueChoice>
+                  options={[
+                    { key: 'none', label: tr('Ohne') },
+                    { key: 'today', label: tr('Heute') },
+                    { key: 'tomorrow', label: tr('Morgen') },
+                    { key: 'weekend', label: tr('Wochenende') },
+                    { key: 'nextweek', label: tr('Nächste Woche') },
+                  ]}
+                  value={choiceOfDue(due)}
+                  onChange={pickDue}
+                />
+                {due && !choiceOfDue(due) ? <Hint>{formatDayShort(due)}</Hint> : null}
+                {due ? (
+                  <>
+                    <ThemedText style={{ fontWeight: 700 }}>{tr('Erinnern?')}</ThemedText>
+                    <Chips<RemindChoice>
+                      options={[
+                        { key: 'none', label: tr('Nein') },
+                        { key: 'evening', label: tr('Am Vorabend, 19 Uhr') },
+                        { key: 'morning', label: tr('Am Tag, 8 Uhr') },
+                      ]}
+                      value={todo.remind_at ? choiceOfRemind(due, todo.remind_at) : 'none'}
+                      onChange={(c) => onPlan(due, remindFromChoice(due, c))}
+                    />
+                  </>
+                ) : null}
+              </View>
+            ) : null}
 
             {editable && !changed && helpers.length > 0 ? (
               <View style={{ gap: Spacing.one }}>

@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { formatDayShort } from './format';
 
 /** spec 26: privates To-do, wahlweise mit einer Bitte um einen Gefallen an eine andere Person. */
 export type Todo = {
@@ -10,8 +11,12 @@ export type Todo = {
   favor_to: string | null;
   favor_status: 'asked' | 'accepted' | 'declined' | null;
   created_at: string;
+  /** spec 29: bis wann (freiwillig) */
+  due_on?: string | null;
+  /** spec 29: wann die Erinnerung kommt (freiwillig) */
+  remind_at?: string | null;
 };
-export const TODO_COLUMNS = 'id, member_id, title, done_at, done_by, favor_to, favor_status, created_at';
+export const TODO_COLUMNS = 'id, member_id, title, done_at, done_by, favor_to, favor_status, created_at, due_on, remind_at';
 export const TODO_MAX = 200;
 
 const DAY = 86_400_000;
@@ -47,7 +52,8 @@ export function groupTodos(rows: Todo[], meId: string | null | undefined, now: D
   const weekAgo = new Date(now.getTime() - 7 * DAY).getTime();
   const recent = (t: Todo) => new Date(t.done_at!).getTime() >= weekAgo;
   const requests = openRequests(rows, meId);
-  const open = rows.filter((t) => !t.done_at && !requests.includes(t)).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  // spec 29: mit Datum zuerst, das nächste zuoberst; ohne Datum das Neueste zuoberst
+  const open = rows.filter((t) => !t.done_at && !requests.includes(t)).sort(compareOpen);
   const finished = rows.filter((t) => t.done_at).sort((a, b) => b.done_at!.localeCompare(a.done_at!));
   const doneForMe = finished.filter((t) => t.member_id === meId && !!t.done_by && t.done_by !== meId && recent(t));
   // Gefallen für andere verschwinden nach einer Woche von selbst: löschen kann sie nur, wem das To-do gehört
@@ -80,4 +86,62 @@ export function favorHint(t: Todo, nameOf: (id: string | null) => string, meId?:
   if (t.favor_status === 'asked') return tr('{0} ist gefragt', who);
   if (t.favor_status === 'accepted') return t.done_at ? null : tr('{0} übernimmt das für dich', who);
   return t.done_at ? null : tr('{0} kann gerade nicht', who);
+}
+
+// spec 29: To-do mit Datum und Erinnerung
+
+function compareOpen(a: Todo, b: Todo): number {
+  if (a.due_on && b.due_on) return a.due_on.localeCompare(b.due_on) || b.created_at.localeCompare(a.created_at);
+  if (a.due_on) return -1;
+  if (b.due_on) return 1;
+  return b.created_at.localeCompare(a.created_at);
+}
+
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const plusDays = (iso: string, n: number) => {
+  const d = new Date(`${iso}T12:00:00`);
+  d.setDate(d.getDate() + n);
+  return isoDay(d);
+};
+
+export type DueChoice = 'none' | 'today' | 'tomorrow' | 'weekend' | 'nextweek';
+/** Schnellwahl «Bis wann?» in ein Datum. Wochenende = nächster Samstag, nächste Woche = nächster Montag. */
+export function dueFromChoice(choice: DueChoice, now: Date = new Date()): string | null {
+  const today = isoDay(now);
+  const wd = now.getDay(); // 0 = Sonntag
+  if (choice === 'today') return today;
+  if (choice === 'tomorrow') return plusDays(today, 1);
+  if (choice === 'weekend') return plusDays(today, wd === 6 ? 1 : 6 - wd);
+  if (choice === 'nextweek') return plusDays(today, ((8 - wd) % 7) || 7);
+  return null;
+}
+export function choiceOfDue(due: string | null | undefined, now: Date = new Date()): DueChoice | null {
+  if (!due) return 'none';
+  const all: DueChoice[] = ['today', 'tomorrow', 'weekend', 'nextweek'];
+  return all.find((c) => dueFromChoice(c, now) === due) ?? null;
+}
+
+export type RemindChoice = 'none' | 'morning' | 'evening';
+/** Erinnerung: am Tag um 8 Uhr oder am Abend vorher um 19 Uhr (Ortszeit des Geräts). */
+export function remindFromChoice(due: string | null, choice: RemindChoice): string | null {
+  if (!due || choice === 'none') return null;
+  const d = choice === 'morning' ? new Date(`${due}T08:00:00`) : new Date(`${plusDays(due, -1)}T19:00:00`);
+  return d.toISOString();
+}
+export function choiceOfRemind(due: string | null | undefined, remindAt: string | null | undefined): RemindChoice | null {
+  if (!remindAt) return 'none';
+  if (!due) return null;
+  if (remindFromChoice(due, 'morning') === new Date(remindAt).toISOString()) return 'morning';
+  if (remindFromChoice(due, 'evening') === new Date(remindAt).toISOString()) return 'evening';
+  return null;
+}
+
+/** Kurzer Text zum Datum: «Heute», «Morgen», «Überfällig», sonst Wochentag und Datum. */
+export function dueLabel(due: string | null | undefined, now: Date = new Date()): { text: string; late: boolean } | null {
+  if (!due) return null;
+  const today = isoDay(now);
+  if (due < today) return { text: tr('Überfällig'), late: true };
+  if (due === today) return { text: tr('Heute'), late: false };
+  if (due === plusDays(today, 1)) return { text: tr('Morgen'), late: false };
+  return { text: formatDayShort(due), late: false };
 }

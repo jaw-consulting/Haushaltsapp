@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
-import { dailyMessage, favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
+import { dailyMessage, favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, todoReminderMessage, weeklyMessage, type PushMessage } from './messages.ts';
 
 const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
 
@@ -158,6 +158,32 @@ async function favors(): Promise<Outgoing[]> {
   return out;
 }
 
+// spec 29: To-do-Erinnerungen. An die Person, der das To-do gehört; hat jemand den Gefallen zugesagt, auch an diese.
+async function reminders(now: Date): Promise<Outgoing[]> {
+  type Person = { display_name: string; user_id: string | null } | null;
+  const { data, error } = await supabase
+    .from('todos')
+    .select('id, title, favor_status, owner:members!todos_member_id_fkey(display_name, user_id), helper:members!todos_favor_to_fkey(display_name, user_id)')
+    .is('reminded_at', null)
+    .is('done_at', null)
+    .lte('remind_at', now.toISOString())
+    // verpasste Erinnerungen von früher nicht nachträglich verschicken
+    .gte('remind_at', new Date(now.getTime() - 86_400_000).toISOString())
+    .limit(500);
+  if (error) return [];
+  const rows = (data ?? []) as unknown as { id: string; title: string; favor_status: string | null; owner: Person; helper: Person }[];
+  const tokens = await tokensFor(rows.flatMap((r) => [r.owner?.user_id, r.helper?.user_id]).filter((x): x is string => !!x));
+  const out: Outgoing[] = [];
+  for (const r of rows) {
+    if (r.owner?.user_id) out.push(...toOutgoing(tokens.get(r.owner.user_id) ?? [], todoReminderMessage(r.title, null)));
+    if (r.favor_status === 'accepted' && r.helper?.user_id && r.owner) {
+      out.push(...toOutgoing(tokens.get(r.helper.user_id) ?? [], todoReminderMessage(r.title, r.owner.display_name)));
+    }
+  }
+  if (rows.length) await supabase.from('todos').update({ reminded_at: now.toISOString() }).in('id', rows.map((r) => r.id));
+  return out;
+}
+
 async function milestones(): Promise<Outgoing[]> {
   const { data } = await supabase
     .from('savings_milestones')
@@ -260,7 +286,7 @@ Deno.serve(async (req) => {
     return new Response('Nicht erlaubt', { status: 401 });
   }
   const now = new Date();
-  const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
+  const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await reminders(now)), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
   const sent = await send(messages);
   return Response.json({ queued: messages.length, sent });
 });
