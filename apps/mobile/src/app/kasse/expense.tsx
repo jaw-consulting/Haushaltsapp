@@ -10,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { friendlyError } from '@/lib/errors';
-import { CASH_CATEGORIES, categoryInfo, money2, previewShares, SPLIT_MODES, type CashCategory, type SplitMode, inKasse } from '@/lib/kasse';
+import { CASH_CATEGORIES, categoryInfo, money2, percentsFromPlan, previewShares, SPLIT_MODES, type CashCategory, type SplitMode, inKasse } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { canScanReceipts, scanReceipt } from '@/lib/receipt-scan';
 import { supabase, CASH_PLAN_COLUMNS, HOUSEHOLD_EXPENSE_COLUMNS, type CashPlan, type ExpenseShare, type HouseholdExpense } from '@/lib/supabase';
@@ -128,6 +128,8 @@ export default function ExpenseScreen() {
 
   const amount = parseMoney(amountText);
   const ordered = adults.filter((m) => forWhom.includes(m.id));
+  const planSplit = percentsFromPlan(plans.rows, ordered.map((m) => m.id));
+  const planSplitActive = !!planSplit && mode === 'percent' && Object.entries(planSplit).every(([k, v]) => values[k] === String(v));
   const split = ordered.map((m) => ({
     member_id: m.id,
     value: mode === 'equal' ? 1 : (parseMoney(values[m.id] ?? '') ?? (values[m.id] === '0' ? 0 : NaN)),
@@ -253,6 +255,17 @@ export default function ExpenseScreen() {
           ) : (
             <Button title={tr('Anders aufteilen')} variant="ghost" onPress={() => setSplitOpen(true)} />
           )}
+          {/* R14 E56: ein Tipp für die übliche Aufteilung, wie bei der monatlichen Einzahlung */}
+          {planSplit && !planSplitActive ? (
+            <Button
+              title={tr('Wie die Einzahlung: {0}', ordered.filter((m) => planSplit[m.id] !== undefined).map((m) => `${m.display_name} ${planSplit[m.id]} %`).join(' · '))}
+              variant="secondary"
+              onPress={() => {
+                setMode('percent');
+                setValues(Object.fromEntries(Object.entries(planSplit).map(([k, v]) => [k, String(v)])));
+              }}
+            />
+          ) : null}
           {mode !== 'equal'
             ? ordered.map((m) => (
                 <Field
