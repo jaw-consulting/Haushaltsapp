@@ -10,7 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
-import { CATEGORY_META, repeatLabel } from '@/lib/tasks';
+import { balancedStarts, CATEGORY_META, repeatLabel } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /**
@@ -38,10 +38,10 @@ export default function Assign() {
     setError(null);
     setBusy(true);
     const list = toRotate;
-    let i = 0;
+    // Wer gerade dran ist, bleibt dran; die übrigen so, dass alle pro Woche ähnlich viel haben (R13 E54)
+    const starts = balancedStarts(all.rows.filter((t) => t.assignment === 'rotate' || list.includes(t)), adults);
     const jobs = list.map((t) => {
-      // Wer gerade dran ist, bleibt dran; offene Ämtli beginnen reihum bei einer anderen Person
-      const current = t.assignment === 'rotate' && t.assignee_id && adults.includes(t.assignee_id) ? t.assignee_id : adults[i++ % adults.length];
+      const current = starts[t.id] ?? adults[0];
       return supabase.from('tasks').update({ assignment: 'rotate', rotation_ids: adults, assignee_id: current }).eq('id', t.id);
     });
     const results = await Promise.all(jobs);

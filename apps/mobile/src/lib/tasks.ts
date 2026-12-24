@@ -165,3 +165,69 @@ export function rescueDays(due: string | null, today: string, doneAt: string | n
   const late = daysBetween(due, today);
   return late >= RESCUE_AFTER_DAYS ? late : 0;
 }
+
+type LoadTask = { repeat_unit: string; repeat_every: number; repeat_weekdays?: number[] | null; effort: string };
+
+/** Ungefähre Last pro Woche: wie oft fällig mal Aufwand (R13 E54, gleichmässig verteilen). */
+export function weeklyLoad(t: LoadTask): number {
+  const every = Math.max(1, t.repeat_every || 1);
+  const times =
+    t.repeat_unit === 'day' ? 7 / every
+    : t.repeat_unit === 'week' ? (t.repeat_weekdays?.length || 1) / every
+    : t.repeat_unit === 'month' ? 0.25 / every
+    : t.repeat_unit === 'year' ? 0.02 / every
+    : 0.1;
+  return times * (EFFORTS.find((e) => e.key === t.effort)?.points ?? 1);
+}
+
+/** Wie oft ein Ämtli in der ersten Woche dran ist (mindestens einmal). */
+function firstWeekCount(t: LoadTask): number {
+  const every = Math.max(1, t.repeat_every || 1);
+  if (t.repeat_unit === 'day') return Math.ceil(7 / every);
+  if (t.repeat_unit === 'week' && every === 1) return t.repeat_weekdays?.length || 1;
+  return 1;
+}
+
+/**
+ * R13 E54: Startperson für «der Reihe nach» so wählen, dass in der ersten Woche alle ähnlich viel haben.
+ * Rechnet wie die Datenbank: jedes Mal ist die nächste Person in der Reihe dran. Tägliche Ämtli verteilen sich
+ * so von selbst; die seltenen kommen dorthin, wo noch Platz ist. Wer schon dran ist, bleibt dran.
+ */
+export function balancedStarts<T extends LoadTask & { id: string; assignment: string; assignee_id: string | null }>(
+  tasks: T[],
+  people: string[],
+): Record<string, string> {
+  const n = people.length;
+  const load = new Array<number>(n).fill(0);
+  const out: Record<string, string> = {};
+  const add = (t: T, start: number, into: number[]) => {
+    const w = EFFORTS.find((e) => e.key === t.effort)?.points ?? 1;
+    for (let j = 0; j < firstWeekCount(t); j++) into[(start + j) % n] += w;
+  };
+  const free: T[] = [];
+  for (const t of tasks) {
+    const pos = t.assignee_id ? people.indexOf(t.assignee_id) : -1;
+    if (t.assignment === 'rotate' && pos >= 0) {
+      out[t.id] = people[pos];
+      add(t, pos, load);
+    } else free.push(t);
+  }
+  // Häufige zuerst (verteilen sich selbst), dann die seltenen und schweren in die Lücken
+  free.sort((a, b) => weeklyLoad(b) - weeklyLoad(a) || a.id.localeCompare(b.id));
+  for (const t of free) {
+    let best = 0;
+    let bestScore = Infinity;
+    for (let s = 0; s < n; s++) {
+      const trial = [...load];
+      add(t, s, trial);
+      const score = Math.max(...trial) * 1000 + trial.reduce((a, x) => a + x * x, 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = s;
+      }
+    }
+    out[t.id] = people[best];
+    add(t, best, load);
+  }
+  return out;
+}

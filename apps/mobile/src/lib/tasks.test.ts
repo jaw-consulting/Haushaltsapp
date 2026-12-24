@@ -143,3 +143,18 @@ describe('rescueDays (S4)', () => {
     expect(rescueDays(null, '2026-12-04')).toBe(0);
   });
 });
+
+describe('R13 E54b erste Woche ausgeglichen', () => {
+  it('WG mit 3: Wochen-Ämtli nicht alle bei einer Person', async () => {
+    const { balancedStarts } = await import('./tasks');
+    const t = (id: string, repeat_unit: string, every = 1, effort = 'm') =>
+      ({ id, assignment: 'open', assignee_id: null, repeat_unit, repeat_every: every, repeat_weekdays: null, effort }) as never;
+    const tasks = [t('geschirr', 'day', 1, 's'), t('kueche', 'day', 1, 's'), t('wc', 'week'), t('dusche', 'week'), t('boeden', 'week'), t('kuehlschrank', 'week', 2), t('kehricht', 'week'), t('saugen', 'week'), t('fenster', 'week', 2)];
+    const people = ['a', 'b', 'c'];
+    const starts = balancedStarts(tasks, people);
+    const weekly: Record<string, number> = { a: 0, b: 0, c: 0 };
+    for (const x of tasks as { id: string; repeat_unit: string }[]) if (x.repeat_unit === 'week') weekly[starts[x.id]]++;
+    const v = Object.values(weekly);
+    expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(1);
+  });
+});
