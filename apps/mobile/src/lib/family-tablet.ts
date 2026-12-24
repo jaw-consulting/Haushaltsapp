@@ -1,5 +1,5 @@
 /**
- * Familientablet (spec 29): ein Gerät für alle. Beim Öffnen fragt die App «Wer bist du?» und öffnet das Profil dieser Person.
+ * Familientablet (spec 30): ein Gerät für alle. Beim Öffnen fragt die App «Wer bist du?» und öffnet das Profil dieser Person.
  * Hier liegt nur der Zustand auf diesem Gerät: an/aus, gemerkte Anmeldungen und PIN der Erwachsenen, wer gerade dran ist.
  * Die PIN schützt vor neugierigen Blicken in der Familie. Sie ist kein Ersatz für die Bildschirmsperre des Tablets.
  */

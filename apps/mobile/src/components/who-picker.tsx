@@ -23,7 +23,7 @@ import { useHousehold } from '@/providers/household';
 
 type Step = 'pin' | 'gate' | 'password' | 'new-pin' | 'no-login';
 
-/** Familientablet (spec 29): erster Bildschirm. Antippen öffnet das Profil; Erwachsene sind durch PIN oder Eltern-Prüfung geschützt. */
+/** Familientablet (spec 30): erster Bildschirm. Antippen öffnet das Profil; Erwachsene sind durch PIN oder Eltern-Prüfung geschützt. */
 export function WhoPicker() {
   const theme = useTheme();
   const { session } = useAuth();

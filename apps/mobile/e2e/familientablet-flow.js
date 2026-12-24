@@ -1,4 +1,4 @@
-// spec 29: Familientablet. «Wer bist du?», PIN, Wechsel zwischen zwei Konten und Kind, Abmelden, Pause.
+// spec 30: Familientablet. «Wer bist du?», PIN, Wechsel zwischen zwei Konten und Kind, Abmelden, Pause.
 // Ablauf: node e2e/serve.js dist & node e2e/familientablet-flow.js   (SHOTS=<Ordner> speichert Bilder)
 const { chromium } = require('playwright');
 const { seed, loggedInPage, passGate } = require('./mock');

@@ -46,7 +46,7 @@ export default function TabsLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [householdId]);
 
-  // spec 29: keine persönlichen Mitteilungen auf dem gemeinsamen Tablet, ausser jemand schaltet sie in den Einstellungen ein
+  // spec 30: keine persönlichen Mitteilungen auf dem gemeinsamen Tablet, ausser jemand schaltet sie in den Einstellungen ein
   const family = useFamily().active;
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
   useEffect(() => {

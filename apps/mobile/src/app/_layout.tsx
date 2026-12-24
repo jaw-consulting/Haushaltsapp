@@ -88,7 +88,7 @@ function RootStack() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
-  // spec 29: Familientablet fragt zuerst «Wer bist du?»
+  // spec 30: Familientablet fragt zuerst «Wer bist du?»
   const family = useFamily();
   const asking = ready && !!session && !consent.needed && family.locked;
   const touched = useFamilyIdle(family.active && !family.locked);

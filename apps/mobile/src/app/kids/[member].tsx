@@ -120,7 +120,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
     if (petKind) preloadSounds([petKind]);
   }, [petKind]);
 
-  // spec 29: Auf dem Familientablet wechselt das Kind selbst zurück zu «Wer bist du?». Die Eltern-Profile sind dort geschützt.
+  // spec 30: Auf dem Familientablet wechselt das Kind selbst zurück zu «Wer bist du?». Die Eltern-Profile sind dort geschützt.
   const family = useFamily();
   function leave() {
     stopAudio();

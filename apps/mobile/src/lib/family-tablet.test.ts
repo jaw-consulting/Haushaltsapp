@@ -10,7 +10,7 @@ import { checkPin, currentPerson, familyMode, forgetLogin, otherLogins, personKe
 
 const login = { access: 'a', refresh: 'r', expiresAt: 1 };
 
-describe('Familientablet (spec 29)', () => {
+describe('Familientablet (spec 30)', () => {
   beforeEach(() => {
     mem.clear();
     setCurrentPerson(null);
