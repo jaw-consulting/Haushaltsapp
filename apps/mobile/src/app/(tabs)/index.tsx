@@ -329,7 +329,7 @@ export default function Start() {
             ) : null}
             {todayEvents.length > 0 ? (
               <Notice
-                emoji="📅"
+                emoji="🗓️"
                 text={tr('Heute: {0}', todayEvents.map((e) => eventLine(e, (id) => members.find((m) => m.id === id)?.display_name)).join(' · '))}
                 onPress={() => router.push('/kalender')}
               />

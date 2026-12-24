@@ -112,7 +112,7 @@ export function weekPlanHtml(householdName: string, days: PlanDay[]): string {
       const shown = d.items.slice(0, MAX_PER_DAY);
       const more = d.items.length - shown.length;
       return `<td><div class="day">${esc(names[isoWeekday(d.date) - 1])} <span>${shortDate(d.date)}</span></div>
-${d.events.map((e) => `<div class="event">📅 ${esc(e)}</div>`).join('\n')}
+${d.events.map((e) => `<div class="event">🗓️ ${esc(e)}</div>`).join('\n')}
 ${d.away.length ? `<div class="away">✈ ${esc(tr('Weg: {0}', d.away.join(', ')))}</div>` : ''}
 ${shown.map((it) => `<div class="item"><span class="box"></span><div><b>${esc(it.title).replace(/\//g, '/<wbr>')}</b><br><small>${esc(it.who)}</small></div></div>`).join('\n')}
 ${more > 0 ? `<div class="more">${esc(tr('und {0} weitere', more))}</div>` : ''}

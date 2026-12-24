@@ -57,7 +57,7 @@ export default function Kalender() {
             {evs.map((e) => (
               <ListRow
                 key={e.id}
-                emoji="📅"
+                emoji="🗓️"
                 title={e.title}
                 hint={[timeLabel(e.starts_at) || tr('Ganzer Tag'), whoLabel(e, nameOf)].join(' · ')}
                 onPress={() => router.push({ pathname: '/event', params: { id: e.id } })}
