@@ -105,12 +105,24 @@ function makeHandler(db) {
     if (p === '/auth/v1/user') return me ? json(200, session(me).user) : json(401, {});
     // Auftrag 23: Konto löschen (Edge Function)
     if (p === '/functions/v1/delete-account') { db.deletedAccounts = [...(db.deletedAccounts || []), me && me.id]; return json(200, { ok: true }); }
+    // Web-Verkauf: nachgebautes Stripe. Bezahlseite = sofort zurück in die App, die «Meldung von Stripe» setzt das Abo.
+    if (p === '/functions/v1/abo-start') {
+      if (db.subscription) return json(409, { error: 'Euer Haushalt hat schon ein Abo.' });
+      db.checkouts = [...(db.checkouts || []), body];
+      setTimeout(() => {
+        db.subscription = { product: 'ultra', billing: body.billing, status: 'active', period_end: new Date(Date.now() + 30 * 86400e3).toISOString(), cancel_at_period_end: false, payer: member.display_name, mine: true };
+        db.households[0].ultra_until = db.subscription.period_end;
+      }, 2000);
+      return json(200, { url: 'http://127.0.0.1:8081/abo?kauf=ok' });
+    }
+    if (p === '/functions/v1/abo-verwalten') return json(200, { url: 'http://127.0.0.1:8081/abo?verwaltet=1' });
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
     const single = (req.headers()['accept'] || '').includes('pgrst.object');
     const out = (rows) => (single ? (rows.length ? json(200, rows[0]) : json(406, { code: 'PGRST116' })) : json(200, rows));
     if (p.startsWith('/rest/v1/rpc/')) {
       const fn = p.split('/').pop();
       db.rpcCalls.push(fn);
+      if (fn === 'subscription_state') return json(200, db.subscription ?? null);
       if (fn === 'complete_task_once' || fn === 'complete_task') {
         const task = db.tasks.find((x) => x.id === body.p_task_id);
         const c = { id: 'c' + (db.completions.length + 10), household_id: task.household_id, task_id: task.id, member_id: body.p_member_id ?? member.id, recorded_by: member.id, points: { s: 1, m: 2, l: 3 }[task.effort], completed_at: now() };

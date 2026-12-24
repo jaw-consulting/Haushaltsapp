@@ -41,7 +41,9 @@ export type Household = {
   profile: HouseholdProfile | null;
   created_at: string;
   plus_until: string;
-  plus_source: 'trial' | 'store' | 'gift';
+  plus_source: 'trial' | 'store' | 'gift' | 'web';
+  /** spec 27: Ultra schliesst Plus ein */
+  ultra_until?: string | null;
 };
 
 export type Member = {

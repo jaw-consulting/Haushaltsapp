@@ -8,7 +8,7 @@ import { useHousehold } from '@/providers/household';
 
 export function usePlus() {
   const { household } = useHousehold();
-  const state = plusState(household?.plus_until, household?.plus_source);
+  const state = plusState(household?.plus_until, household?.plus_source, undefined, household?.ultra_until);
   /** Führt aus, wenn Plus aktiv ist, sonst zeigt es die Plus-Seite. */
   const withPlus = (action: () => void) => () => (state.active ? action() : router.push('/plus'));
   return { ...state, withPlus };

@@ -2,6 +2,9 @@
 // Aufruf alle 15 Minuten über pg_cron (siehe Migration ..._web_push.sql) mit Header
 // "Authorization: Bearer <CRON_SECRET>". Läuft mit der Service-Rolle und umgeht RLS bewusst.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+
+import { runCancelRequest } from '../_shared/abo.ts';
+import { stripeFromEnv } from '../_shared/stripe.ts';
 import webpush from 'npm:web-push@3.6.7';
 
 import { dailyMessage, favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, weeklyMessage, type PushMessage } from './messages.ts';
@@ -254,12 +257,34 @@ async function weekly(now: Date): Promise<Outgoing[]> {
   return out;
 }
 
+// Web-Abo: Kündigungsaufträge aus der Datenbank bei Stripe ausführen (Haushalt oder zahlende Person gelöscht)
+async function cancelOrphanedSubscriptions(): Promise<void> {
+  const stripe = stripeFromEnv();
+  if (!stripe) return;
+  const { data, error } = await supabase
+    .from('household_subscriptions')
+    .select('id, stripe_subscription_id, cancel_request')
+    .not('cancel_request', 'is', null)
+    .is('cancel_done_at', null)
+    .limit(50);
+  if (error) return;
+  for (const r of data ?? []) {
+    try {
+      await runCancelRequest(stripe, r.stripe_subscription_id, r.cancel_request);
+      await supabase.from('household_subscriptions').update({ cancel_done_at: new Date().toISOString() }).eq('id', r.id);
+    } catch (e) {
+      console.error('Abo kündigen', r.id, (e as Error).message);
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   const secret = (await loadConfig()).cron_secret;
   if (!secret || req.headers.get('Authorization') !== `Bearer ${secret}`) {
     return new Response('Nicht erlaubt', { status: 401 });
   }
   const now = new Date();
+  await cancelOrphanedSubscriptions();
   const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await milestones()), ...(await daily(now)), ...(await weekly(now))];
   const sent = await send(messages);
   return Response.json({ queued: messages.length, sent });

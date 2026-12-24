@@ -17,7 +17,17 @@ export const PLUS_FEATURES = [
 
 export type PlusState = { active: boolean; trial: boolean; daysLeft: number };
 
-export function plusState(plusUntil: string | null | undefined, source: string | null | undefined, now: Date = new Date()): PlusState {
+export function plusState(
+  plusUntil: string | null | undefined,
+  source: string | null | undefined,
+  now: Date = new Date(),
+  ultraUntil?: string | null,
+): PlusState {
+  // Web-Verkauf: Ultra schliesst Plus ein (wie has_plus in der Datenbank)
+  const ultraMs = ultraUntil ? new Date(ultraUntil).getTime() - now.getTime() : 0;
+  if (ultraMs > 0 && (!plusUntil || new Date(plusUntil).getTime() - now.getTime() < ultraMs)) {
+    return { active: true, trial: false, daysLeft: Math.ceil(ultraMs / 86_400_000) };
+  }
   if (!plusUntil) return { active: false, trial: false, daysLeft: 0 };
   const ms = new Date(plusUntil).getTime() - now.getTime();
   const daysLeft = Math.max(0, Math.ceil(ms / 86_400_000));

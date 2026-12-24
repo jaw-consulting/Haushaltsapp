@@ -180,6 +180,7 @@ function RootStack() {
         <Stack.Screen name="modules" options={{ title: tr('Funktionen') }} />
         <Stack.Screen name="member/[id]" options={{ title: tr('Mitglied') }} />
         <Stack.Screen name="plus" options={{ title: tr('Haushalt Plus'), presentation: 'modal' }} />
+        <Stack.Screen name="abo" options={{ title: tr('Abo') }} />
         <Stack.Screen name="export" options={{ title: tr('Daten exportieren') }} />
         <Stack.Screen name="language" options={{ title: tr('Sprache') }} />
         <Stack.Screen name="install" options={{ title: tr('Als App installieren') }} />
