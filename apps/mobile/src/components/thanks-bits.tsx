@@ -28,7 +28,8 @@ export function ThanksLine({ thanks, onChanged }: { thanks: ReturnType<typeof us
   const [dayAgo] = useState(() => new Date(Date.now() - 86400e3).toISOString());
   const [hidden, setHidden] = useState<string | null>(null);
   const returned = thanks.rows.find((t) => t.rejected_at && t.member_id === me?.id && t.rejected_at > dayAgo);
-  const fresh = thanks.rows.filter((t) => !t.rejected_at && t.created_at > dayAgo && t.id !== hidden);
+  // D18: den eigenen Dank kennt man schon, er gehört nicht auf den eigenen Start
+  const fresh = thanks.rows.filter((t) => !t.rejected_at && t.created_at > dayAgo && t.id !== hidden && t.member_id !== me?.id);
   const t = fresh.find((x) => x.to_member_id === me?.id) ?? fresh[0];
 
   async function reject(id: string) {
