@@ -127,7 +127,7 @@ export default function TodoScreen() {
   // spec 29: Datum und Erinnerung; die Karte bleibt offen, damit man beides nacheinander wählen kann
   async function plan(t: Todo, due_on: string | null, remind_at: string | null) {
     const ok = await run(supabase.from('todos').update({ due_on, remind_at }).eq('id', t.id));
-    if (ok && remind_at && new Date(remind_at).getTime() > Date.now()) setToast({ message: tr('Erinnerung kommt als Mitteilung') });
+    if (ok && remind_at && new Date(remind_at).getTime() > Date.now()) setToast({ message: tr('Erinnerung gespeichert') });
   }
 
   async function remove(t: Todo) {
