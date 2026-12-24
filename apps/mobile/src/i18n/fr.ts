@@ -1231,6 +1231,7 @@ export const fr: Record<string, string> = {
  "{0} offen": "{0} à faire",
  "{0} hat heute schon 1 erledigt.": "{0} en a déjà fait 1 aujourd’hui.",
  "{0} hat heute schon {1} erledigt.": "{0} en a déjà fait {1} aujourd’hui.",
+ "{0} weitere": "{0} autres",
  "Ämtli fair verteilen, alle sehen, wer was macht": "Répartir les tâches équitablement, chacun voit qui fait quoi",
  "Einkauf und Ausgaben gemeinsam im Griff": "Courses et dépenses sous contrôle, ensemble",
  "Danke sagen und Sterne sammeln, auch für Kinder": "Dire merci et gagner des étoiles, aussi pour les enfants",
