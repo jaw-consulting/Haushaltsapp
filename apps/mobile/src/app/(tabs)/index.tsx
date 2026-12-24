@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Children, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { tr } from '@/i18n';
 
@@ -314,106 +314,109 @@ export default function Start() {
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
-          {/* D18: höchstens eine Danke-Karte; der eigene erledigte Gefallen geht vor */}
-          {first && favorsDone.length === 0 ? (
-            <Notice
-              emoji="👏"
-              text={
-                first.count === 1
-                  ? tr('{0} hat heute schon 1 erledigt.', first.member!.display_name)
-                  : tr('{0} hat heute schon {1} erledigt.', first.member!.display_name, first.count)
-              }
-              action={tr('Danke')}
-              onPress={() =>
-                router.push({
-                  pathname: '/thanks',
-                  params: {
-                    to: first.member!.id,
-                    completion: first.latest,
-                    title: doneTitles.rows.find((t) => t.id === first.task)?.title ?? '',
-                  },
-                })
-              }
-            />
-          ) : null}
-          {dueTodos.length > 0 ? (
-            <Notice
-              emoji="📝"
-              text={dueTodos.length === 1 ? tr('Heute fällig: {0}', dueTodos[0].title) : tr('{0} To-dos sind heute fällig', dueTodos.length)}
-              onPress={() => router.navigate('/todo')}
-            />
-          ) : null}
-          {favors.length > 0 ? (
-            <Notice
-              emoji="🙏"
-              text={
-                favors.length === 1
-                  ? tr('{0} bittet dich um einen Gefallen: {1}', members.find((m) => m.id === favors[0].member_id)?.display_name ?? tr('Jemand'), favors[0].title)
-                  : tr('{0} Bitten um einen Gefallen warten auf dich', favors.length)
-              }
-              onPress={() => router.navigate('/todo')}
-            />
-          ) : null}
-          {todayEvents.length > 0 ? (
-            <Notice
-              emoji="📅"
-              text={tr('Heute: {0}', todayEvents.map((e) => eventLine(e, (id) => members.find((m) => m.id === id)?.display_name)).join(' · '))}
-              onPress={() => router.push('/kalender')}
-            />
-          ) : null}
-          {favorsDone.length > 0 ? (
-            <Notice
-              emoji="🎉"
-              text={
-                favorsDone.length === 1
-                  ? tr('{0} hat deinen Gefallen erledigt: {1}', members.find((m) => m.id === favorsDone[0].done_by)?.display_name ?? tr('Jemand'), favorsDone[0].title)
-                  : tr('{0} Gefallen wurden für dich erledigt', favorsDone.length)
-              }
-              action={favorsDone.length === 1 ? tr('Danke') : undefined}
-              onPress={() => {
-                const latest = favorsDone[0].done_at!;
-                writeFavorSeen(latest);
-                setFavorSeen(latest);
-                if (favorsDone.length === 1) {
-                  router.push({ pathname: '/thanks', params: { to: favorsDone[0].done_by!, title: tr('Einen Gefallen'), todo: favorsDone[0].id } });
-                } else {
-                  router.navigate('/todo');
+          {/* D23: alle Hinweise in einer Karte, Heutiges zuerst, ab vier eingeklappt */}
+          <NoticeGroup max={height < 700 ? 2 : 3}>
+            {dueTodos.length > 0 ? (
+              <Notice
+                emoji="📝"
+                text={dueTodos.length === 1 ? tr('Heute fällig: {0}', dueTodos[0].title) : tr('{0} To-dos sind heute fällig', dueTodos.length)}
+                onPress={() => router.navigate('/todo')}
+              />
+            ) : null}
+            {todayEvents.length > 0 ? (
+              <Notice
+                emoji="📅"
+                text={tr('Heute: {0}', todayEvents.map((e) => eventLine(e, (id) => members.find((m) => m.id === id)?.display_name)).join(' · '))}
+                onPress={() => router.push('/kalender')}
+              />
+            ) : null}
+            {myTurn ? (
+              <Notice
+                emoji="🔁"
+                text={
+                  myTurn.due_on! <= today
+                    ? tr('Du bist dran: {0} (heute)', myTurn.title)
+                    : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
                 }
-              }}
-            />
-          ) : null}
+                onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
+              />
+            ) : null}
+            {favors.length > 0 ? (
+              <Notice
+                emoji="🙏"
+                text={
+                  favors.length === 1
+                    ? tr('{0} bittet dich um einen Gefallen: {1}', members.find((m) => m.id === favors[0].member_id)?.display_name ?? tr('Jemand'), favors[0].title)
+                    : tr('{0} Bitten um einen Gefallen warten auf dich', favors.length)
+                }
+                onPress={() => router.navigate('/todo')}
+              />
+            ) : null}
+            {away.map((a) => (
+              <Notice
+                key={a.id}
+                emoji="✈️"
+                text={
+                  // Nutzertest R2 E23: alle Erwachsenen weg, dann übernimmt niemand
+                  meAway && a.starts_on <= today
+                    ? tr('Du und {0} seid weg. Die Ämtli warten, bis ihr zurück seid.', a.member!.display_name)
+                    : a.starts_on > today
+                    ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
+                    : a.mineNow.length > 0
+                      ? tr('{0} ist bis {1} weg. Du übernimmst: {2}.', a.member!.display_name, formatDayShort(a.ends_on), a.mineNow.join(', '))
+                      : tr('{0} ist bis {1} weg.', a.member!.display_name, formatDayShort(a.ends_on))
+                }
+                onPress={() => router.push('/absence')}
+              />
+            ))}
+            {proposal && me && !proposal.approved_by.includes(me.id) ? (
+              <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
+            ) : null}
+            {favorsDone.length > 0 ? (
+              <Notice
+                emoji="🎉"
+                text={
+                  favorsDone.length === 1
+                    ? tr('{0} hat deinen Gefallen erledigt: {1}', members.find((m) => m.id === favorsDone[0].done_by)?.display_name ?? tr('Jemand'), favorsDone[0].title)
+                    : tr('{0} Gefallen wurden für dich erledigt', favorsDone.length)
+                }
+                action={favorsDone.length === 1 ? tr('Danke') : undefined}
+                onPress={() => {
+                  const latest = favorsDone[0].done_at!;
+                  writeFavorSeen(latest);
+                  setFavorSeen(latest);
+                  if (favorsDone.length === 1) {
+                    router.push({ pathname: '/thanks', params: { to: favorsDone[0].done_by!, title: tr('Einen Gefallen'), todo: favorsDone[0].id } });
+                  } else {
+                    router.navigate('/todo');
+                  }
+                }}
+              />
+            ) : null}
+            {/* D18: höchstens eine Danke-Karte; der eigene erledigte Gefallen geht vor */}
+            {first && favorsDone.length === 0 ? (
+              <Notice
+                emoji="👏"
+                text={
+                  first.count === 1
+                    ? tr('{0} hat heute schon 1 erledigt.', first.member!.display_name)
+                    : tr('{0} hat heute schon {1} erledigt.', first.member!.display_name, first.count)
+                }
+                action={tr('Danke')}
+                onPress={() =>
+                  router.push({
+                    pathname: '/thanks',
+                    params: {
+                      to: first.member!.id,
+                      completion: first.latest,
+                      title: doneTitles.rows.find((t) => t.id === first.task)?.title ?? '',
+                    },
+                  })
+                }
+              />
+            ) : null}
+          </NoticeGroup>
           {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
-          {proposal && me && !proposal.approved_by.includes(me.id) ? (
-            <Notice emoji="⚖️" text={tr('Neue Aufteilung vorgeschlagen: ansehen')} onPress={() => router.push('/shares')} />
-          ) : null}
-          {away.map((a) => (
-            <Notice
-              key={a.id}
-              emoji="✈️"
-              text={
-                // Nutzertest R2 E23: alle Erwachsenen weg, dann übernimmt niemand
-                meAway && a.starts_on <= today
-                  ? tr('Du und {0} seid weg. Die Ämtli warten, bis ihr zurück seid.', a.member!.display_name)
-                  : a.starts_on > today
-                  ? tr('{0} ist ab morgen bis {1} weg. Die Ämtli werden verteilt.', a.member!.display_name, formatDayShort(a.ends_on))
-                  : a.mineNow.length > 0
-                    ? tr('{0} ist bis {1} weg. Du übernimmst: {2}.', a.member!.display_name, formatDayShort(a.ends_on), a.mineNow.join(', '))
-                    : tr('{0} ist bis {1} weg.', a.member!.display_name, formatDayShort(a.ends_on))
-              }
-              onPress={() => router.push('/absence')}
-            />
-          ))}
-          {myTurn ? (
-            <Notice
-              emoji="🔁"
-              text={
-                myTurn.due_on! <= today
-                  ? tr('Du bist dran: {0} (heute)', myTurn.title)
-                  : tr('Du bist dran: {0} (bis {1})', myTurn.title, formatDayShort(myTurn.due_on!))
-              }
-              onPress={() => router.push({ pathname: '/task/[id]', params: { id: myTurn.id } })}
-            />
-          ) : null}
           {/* Monatliche Einzahlung in die Haushaltskasse ist eine Aufgabe von heute: nur wenn fällig */}
           <TodayDepositCard />
           </View>
@@ -548,14 +551,37 @@ function writeFavorSeen(v: string) {
   }
 }
 
+/** D23: Hinweise als Zeilen einer einzigen Karte. Mehr als drei: der Rest hinter «N weitere». */
+function NoticeGroup({ children, max }: { children: ReactNode; max: number }) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(false);
+  const items = Children.toArray(children);
+  if (items.length === 0) return null;
+  const MAX = max;
+  const cut = items.length > MAX + 1 && !open;
+  const shown = cut ? items.slice(0, MAX) : items;
+  const line = { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border };
+  return (
+    <View style={[styles.group, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      {shown.map((el, i) => (
+        <View key={i} style={i > 0 ? line : undefined}>
+          {el}
+        </View>
+      ))}
+      {cut ? (
+        <Pressable onPress={() => setOpen(true)} accessibilityRole="button" style={[styles.notice, line]}>
+          <ThemedText style={{ flex: 1, color: theme.accent, fontWeight: 700 }}>{tr('{0} weitere', items.length - MAX)}</ThemedText>
+          <Icon name="chevronDown" size={18} color={theme.accent} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
 function Notice({ emoji, text, action, onPress }: { emoji: string; text: string; action?: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={[styles.notice, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
-    >
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.notice, { opacity: pressed ? 0.6 : 1 }]}>
       <ThemedText>{emoji}</ThemedText>
       <ThemedText style={{ flex: 1 }} numberOfLines={3}>
         {text}
@@ -573,13 +599,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  group: { borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.control, overflow: 'hidden' },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.control,
     paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
     minHeight: TouchTarget,
   },
   centerValue: { fontSize: 34, lineHeight: 40, fontWeight: 800, letterSpacing: -0.8, textAlign: 'center' },

@@ -1231,6 +1231,7 @@ export const en: Record<string, string> = {
  "{0} offen": "{0} open",
  "{0} hat heute schon 1 erledigt.": "{0} has already done 1 today.",
  "{0} hat heute schon {1} erledigt.": "{0} has already done {1} today.",
+ "{0} weitere": "{0} others",
  "Ämtli fair verteilen, alle sehen, wer was macht": "Share chores fairly, everyone sees who does what",
  "Einkauf und Ausgaben gemeinsam im Griff": "Shopping and expenses handled together",
  "Danke sagen und Sterne sammeln, auch für Kinder": "Say thanks and collect stars, kids too",
