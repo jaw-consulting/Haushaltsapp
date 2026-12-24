@@ -20,6 +20,7 @@ import { Icon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { WhoPicker } from '@/components/who-picker';
 import { Colors } from '@/constants/theme';
+import { useAppUpdate } from '@/hooks/use-app-update';
 import { useFamily, useFamilyIdle } from '@/hooks/use-family';
 import { useShortcuts } from '@/hooks/use-shortcuts';
 import { setCurrentPerson } from '@/lib/family-tablet';
@@ -92,6 +93,7 @@ function RootStack() {
   const family = useFamily();
   const asking = ready && !!session && !consent.needed && family.locked;
   const touched = useFamilyIdle(family.active && !family.locked);
+  useAppUpdate(asking);
   const meId = me?.id;
   useEffect(() => {
     // Solange nicht gefragt wird, gilt die angemeldete Person (sonst käme die Frage mitten in der Einrichtung)

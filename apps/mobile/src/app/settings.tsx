@@ -9,6 +9,7 @@ import { ListGroup, ListRow , Button, Card, ErrorText, Hint, Screen, ToggleRow }
 import { useFamily, useHasPin } from '@/hooks/use-family';
 import { rememberSession } from '@/lib/family-login';
 import { setFamilyMode, setPin } from '@/lib/family-tablet';
+import { appStand } from '@/lib/app-update';
 import { MODULES } from '@/lib/modules';
 import { isInstalled } from '@/lib/pwa';
 import { getThemePref, setThemePref, subscribeThemePref, type ThemePref } from '@/lib/theme-pref';
@@ -18,6 +19,7 @@ import { useHousehold } from '@/providers/household';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { friendlyError } from '@/lib/errors';
+import { formatDateTime } from '@/lib/format';
 import { registerForPush, type PushResult } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { startTutorial } from '@/lib/tutorial';
@@ -32,6 +34,7 @@ const NEXT_THEME: Record<ThemePref, ThemePref> = { auto: 'light', light: 'dark',
 /** spec 17 V7: Einstellungen bündeln Erinnerungen, Abwesenheit, Funktionen, Sprache, Design, Konto, Export, Plus. */
 /** A3: Morgen-Push mit Zeit pro Person, Wochenrückblick am Sonntagabend. D8: Nutzungsstatistik abschaltbar. */
 export default function Settings() {
+  const stand = appStand();
   const { session } = useAuth();
   const userId = session?.user.id;
   const [profile, setProfile] = useState<Profile>(DEFAULT);
@@ -244,6 +247,7 @@ export default function Settings() {
         ) : null}
         <ListRow icon="trash" tone="danger" title={tr('Konto löschen')} onPress={() => router.push('/delete-account')} />
       </ListGroup>
+      {stand ? <Hint>{tr('Version {0}, Stand {1}', stand.version, formatDateTime(stand.date))}</Hint> : null}
     </Screen>
   );
 }

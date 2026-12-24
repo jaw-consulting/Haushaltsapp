@@ -2,7 +2,7 @@
   "expo": {
     "name": "Diheime",
     "slug": "haushaltsapp",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "haushaltsapp",
@@ -92,6 +92,9 @@
     },
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/714001cd-f058-462c-a72d-c4e34758035f"
     }
   }
 }
