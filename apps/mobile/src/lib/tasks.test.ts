@@ -144,17 +144,17 @@ describe('rescueDays (S4)', () => {
   });
 });
 
-describe('R13 E54 gleichmässig verteilen', () => {
-  it('jede Person bekommt ähnlich viel pro Woche', async () => {
-    const { balancedStarts, weeklyLoad } = await import('./tasks');
-    const t = (id: string, repeat_unit: string, effort = 's') =>
-      ({ id, assignment: 'open', assignee_id: null, repeat_unit, repeat_every: 1, repeat_weekdays: null, effort }) as never;
-    const tasks = [t('wc', 'week', 'm'), t('bad', 'week', 'm'), t('kueche', 'week', 'm'), t('abfall', 'week'), t('staub', 'week'), t('geschirr', 'day'), t('boden', 'week', 'l'), t('pflanzen', 'week')];
-    const starts = balancedStarts(tasks, ['e', 'd', 'n', 'l']);
-    const load: Record<string, number> = {};
-    for (const x of tasks as { id: string }[]) load[starts[x.id]] = (load[starts[x.id]] ?? 0) + weeklyLoad(x as never);
-    const v = Object.values(load);
-    expect(Object.keys(load).length).toBe(4);
-    expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(3);
+describe('R13 E54b erste Woche ausgeglichen', () => {
+  it('WG mit 3: Wochen-Ämtli nicht alle bei einer Person', async () => {
+    const { balancedStarts } = await import('./tasks');
+    const t = (id: string, repeat_unit: string, every = 1, effort = 'm') =>
+      ({ id, assignment: 'open', assignee_id: null, repeat_unit, repeat_every: every, repeat_weekdays: null, effort }) as never;
+    const tasks = [t('geschirr', 'day', 1, 's'), t('kueche', 'day', 1, 's'), t('wc', 'week'), t('dusche', 'week'), t('boeden', 'week'), t('kuehlschrank', 'week', 2), t('kehricht', 'week'), t('saugen', 'week'), t('fenster', 'week', 2)];
+    const people = ['a', 'b', 'c'];
+    const starts = balancedStarts(tasks, people);
+    const weekly: Record<string, number> = { a: 0, b: 0, c: 0 };
+    for (const x of tasks as { id: string; repeat_unit: string }[]) if (x.repeat_unit === 'week') weekly[starts[x.id]]++;
+    const v = Object.values(weekly);
+    expect(Math.max(...v) - Math.min(...v)).toBeLessThanOrEqual(1);
   });
 });
