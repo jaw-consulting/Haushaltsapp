@@ -16,7 +16,7 @@ import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { favorHint, groupTodos, hasFavor, splitTodos, TODO_COLUMNS, type Todo } from '@/lib/todos';
+import { favorHint, groupTodos, hasFavor, readThankedFavors, splitTodos, TODO_COLUMNS, type Todo } from '@/lib/todos';
 import { useHousehold } from '@/providers/household';
 
 /**
@@ -65,6 +65,9 @@ export default function TodoScreen() {
     t.id in local ? { ...t, done_at: local[t.id] ? (t.done_at ?? new Date().toISOString()) : null, done_by: local[t.id] ? (t.done_by ?? me?.id ?? null) : null } : t,
   );
   const { requests, open, doneForMe, done } = groupTodos(rows, me?.id);
+  // R13 E49: schon verdankte Gefallen zeigen «Gedankt ✓» statt eines zweiten Danke
+  const [thanked, setThanked] = useState<string[]>(() => readThankedFavors());
+  useFocusEffect(useCallback(() => setThanked(readThankedFavors()), []));
   const current = rows.find((t) => t.id === sheetId) ?? null;
 
   /** Führt eine Änderung aus, lädt neu und meldet Fehler. Gibt zurück, ob es geklappt hat. */
@@ -229,14 +232,22 @@ export default function TodoScreen() {
                   leading={<Avatar name={nameOf(t.done_by)} color={colorOf(t.done_by)} size={40} />}
                   title={t.title}
                   hint={tr('{0} hat das für dich gemacht.', nameOf(t.done_by))}
-                  // D16: sichtbarer Knopf statt grauem «Danke sagen?»
+                  // D16: sichtbarer Knopf statt grauem «Danke sagen?»; R13 E49: nach dem Danken «Gedankt ✓»
                   right={
-                    <View style={[styles.pill, { backgroundColor: theme.accent, borderColor: theme.accent }]}>
-                      <ThemedText style={[styles.pillText, { color: theme.onAccent }]}>{tr('Danke')}</ThemedText>
-                    </View>
+                    thanked.includes(t.id) ? (
+                      <ThemedText style={[styles.pillText, { color: theme.textSecondary }]}>{tr('Gedankt ✓')}</ThemedText>
+                    ) : (
+                      <View style={[styles.pill, { backgroundColor: theme.accent, borderColor: theme.accent }]}>
+                        <ThemedText style={[styles.pillText, { color: theme.onAccent }]}>{tr('Danke')}</ThemedText>
+                      </View>
+                    )
                   }
                   // Danke steht auf der Danke-Wand für alle, das To-do ist privat: darum ohne seinen Text
-                  onPress={() => router.push({ pathname: '/thanks', params: { to: t.done_by!, title: tr('Einen Gefallen') } })}
+                  onPress={
+                    thanked.includes(t.id)
+                      ? undefined
+                      : () => router.push({ pathname: '/thanks', params: { to: t.done_by!, title: tr('Einen Gefallen'), todo: t.id } })
+                  }
                 />
               ))}
             </ListGroup>
