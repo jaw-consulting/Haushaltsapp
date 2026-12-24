@@ -306,7 +306,8 @@ export default function Start() {
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
-          {first ? (
+          {/* D18: höchstens eine Danke-Karte; der eigene erledigte Gefallen geht vor */}
+          {first && favorsDone.length === 0 ? (
             <Notice
               emoji="👏"
               text={
