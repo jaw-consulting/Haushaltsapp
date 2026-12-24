@@ -18,6 +18,7 @@ import {
   type Phase,
   type Shape,
 } from './bauplaner';
+import { planIssues } from './planner';
 import { paintLiters, planFrom, templateByKey, vanSurface } from './project-templates';
 
 const phase = (id: string, starts: string | null, ends: string | null, position = 0, done: string | null = null): Phase => ({
@@ -156,6 +157,20 @@ describe('Eingaben mit Punkt und Apostroph', () => {
     expect([bed.w, bed.d]).toEqual([90, 200]);
     expect(t.checks).not.toContain('permit');
     expect(templateByKey('roomreno')!.checks).not.toContain('asbestos');
+  });
+  it('R14 E57: Geschwisterzimmer mit Etagenbett, alles im Raum', () => {
+    const t = templateByKey('siblingsroom')!;
+    const plan = planFrom(t, t.space);
+    const bunk = plan.items.find((i) => i.k === 'bunkbed')!;
+    expect(bunk.h).toBeGreaterThan(150);
+    expect(plan.items.filter((i) => i.k === 'table')).toHaveLength(2);
+    expect(planIssues(plan).filter((x) => x.level !== 'hint')).toEqual([]);
+    for (const i of plan.items) {
+      expect(i.x).toBeGreaterThanOrEqual(0);
+      expect(i.y).toBeGreaterThanOrEqual(0);
+      expect(i.x + ((i.r ?? 0) % 180 ? i.d : i.w)).toBeLessThanOrEqual(t.space.w);
+      expect(i.y + ((i.r ?? 0) % 180 ? i.w : i.d)).toBeLessThanOrEqual(t.space.d);
+    }
   });
   it('R9 E33: Camper bekommt Material aus den Massen', () => {
     // 330 × 170 × 180: Wände 18 m² + Dach 5.6 m², 10 % Verschnitt

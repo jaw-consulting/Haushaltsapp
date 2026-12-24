@@ -88,7 +88,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
   ok(db.tasks.some((t) => t.title === 'Gas nur geprüft' && t.project_id === pr.id), 'Hinweis als Aufgabe übernommen');
   await shot('10-wichtig');
 
-  for (const [cat, tpl, name, img] of [['house', 'attic', 'Estrich nutzen', 'haus'], ['garden', 'terrace', 'Terrasse bauen', 'garten'], ['garden', 'gardenplan', 'Garten neu gestalten', 'gartenplan']]) {
+  for (const [cat, tpl, name, img] of [['house', 'attic', 'Estrich nutzen', 'haus'], ['garden', 'terrace', 'Terrasse bauen', 'garten'], ['garden', 'gardenplan', 'Garten neu gestalten', 'gartenplan'], ['house', 'siblingsroom', 'Geschwisterzimmer einrichten', 'geschwister']]) {
     await page.goto(`${APP}/project/new?category=${cat}&template=${tpl}`); await B('Projekt starten').waitFor(); await page.waitForTimeout(300);
     await B('Projekt starten').click(); await page.getByLabel('Zeichenfläche').waitFor(); await page.waitForTimeout(500);
     ok(db.projects.some((p) => p.title === name && p.category === cat) && await V('Alles passt.').isVisible(), `${name}: angelegt, alles passt`);
