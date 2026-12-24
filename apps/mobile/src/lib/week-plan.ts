@@ -10,7 +10,7 @@ import type { Task } from './supabase';
 export type PlanTask = Pick<
   Task,
   'id' | 'title' | 'assignment' | 'assignee_id' | 'repeat_unit' | 'repeat_every' | 'repeat_weekdays' | 'season_months' | 'due_on' | 'archived_at' | 'module'
->;
+> & { done_at?: string | null };
 export type PlanMember = { id: string; display_name: string };
 export type PlanAbsence = { member_id: string; starts_on: string; ends_on: string };
 export type PlanDay = { date: string; items: { title: string; who: string }[]; away: string[] };
@@ -30,6 +30,8 @@ function monthOf(iso: string): number {
 /** An welchen Tagen der Woche (ab `start`, 7 Tage) ist das Ämtli fällig? Überfälliges zählt für `today`. */
 export function occurrencesInWeek(t: PlanTask, start: string, today: string): string[] {
   if (!t.due_on || t.archived_at) return [];
+  // R13 E50: Einmaliges, das schon erledigt ist (z. B. ein Danke für «Einen Gefallen»), gehört nicht in den Plan
+  if (t.repeat_unit === 'none' && t.done_at) return [];
   const end = addDays(start, 6);
   const out = new Set<string>();
   const first = t.due_on < today && today >= start && today <= end ? today : t.due_on;
@@ -100,7 +102,7 @@ export function weekPlanHtml(householdName: string, days: PlanDay[]): string {
       const more = d.items.length - shown.length;
       return `<td><div class="day">${esc(names[isoWeekday(d.date) - 1])} <span>${shortDate(d.date)}</span></div>
 ${d.away.length ? `<div class="away">✈ ${esc(tr('Weg: {0}', d.away.join(', ')))}</div>` : ''}
-${shown.map((it) => `<div class="item"><span class="box"></span><div><b>${esc(it.title)}</b><br><small>${esc(it.who)}</small></div></div>`).join('\n')}
+${shown.map((it) => `<div class="item"><span class="box"></span><div><b>${esc(it.title).replace(/\//g, '/<wbr>')}</b><br><small>${esc(it.who)}</small></div></div>`).join('\n')}
 ${more > 0 ? `<div class="more">${esc(tr('und {0} weitere', more))}</div>` : ''}
 ${d.items.length === 0 ? `<div class="free">${esc(tr('Frei'))}</div>` : ''}</td>`;
     })
@@ -115,6 +117,7 @@ td { vertical-align: top; border: 1px solid #c9c6bd; padding: 6px; }
 .day span { font-weight: 400; color: #6b6960; }
 .away { font-size: 11px; color: #6b6960; margin-bottom: 4px; }
 .item { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; margin-bottom: 6px; break-inside: avoid; }
+.item > div { min-width: 0; overflow-wrap: anywhere; }
 .item small { color: #6b6960; }
 .box { flex: 0 0 auto; width: 12px; height: 12px; border: 1.5px solid #1d1d1b; border-radius: 3px; margin-top: 1px; }
 .free, .more { font-size: 11px; color: #6b6960; }

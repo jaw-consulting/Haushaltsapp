@@ -87,7 +87,7 @@ export default function Assign() {
       </Hint>
       {toRotate.length > 0 ? (
         <Card>
-          <ThemedText type="smallBold">{tr('Alle der Reihe nach')}</ThemedText>
+          {/* D19: kein Titel, der gleich lautet wie der Knopf: sonst tippt man auf den Titel und nichts passiert */}
           <Hint>{tr('{0} Ämtli wechseln danach reihum unter allen {1}. Wer dran ist, sieht es auf der Startseite.', toRotate.length, adults.length)}</Hint>
           <Button title={tr('Alle der Reihe nach')} onPress={rotateAll} />
         </Card>
