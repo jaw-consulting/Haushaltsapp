@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { favorHint, groupTodos, openRequests, splitTodos, todoCount, type Todo } from './todos';
+import { favorHint, favorsDoneForMe, groupTodos, openRequests, splitTodos, todoCount, type Todo } from './todos';
 
 const NOW = new Date('2026-12-23T12:00:00Z');
 const t = (id: string, o: Partial<Todo> = {}): Todo => ({
@@ -44,5 +44,20 @@ describe('To-do-Liste (spec 26)', () => {
     expect(favorHint(rows[2], name, 'me')).toBe('Ben ist gefragt');
     expect(favorHint(rows[5], name, 'me')).toBe('Gefallen für Ben');
     expect(favorHint(t('x', { favor_status: 'accepted' }), name, 'me')).toBeNull(); // Person ausgetreten
+  });
+});
+
+describe('favorsDoneForMe (R13 E47)', () => {
+  const base = { title: 'Paket abholen', favor_status: 'accepted', created_at: '2026-12-24T08:00:00Z' } as const;
+  const rows = [
+    { ...base, id: 'a', member_id: 'me', done_by: 'elif', favor_to: 'elif', done_at: '2026-12-24T10:00:00Z' },
+    { ...base, id: 'b', member_id: 'me', done_by: 'me', favor_to: null, done_at: '2026-12-24T11:00:00Z' },
+    { ...base, id: 'c', member_id: 'elif', done_by: 'me', favor_to: 'me', done_at: '2026-12-24T12:00:00Z' },
+  ] as unknown as Todo[];
+  it('zeigt nur Gefallen, die andere für mich erledigt haben', () => {
+    expect(favorsDoneForMe(rows, 'me', null).map((t) => t.id)).toEqual(['a']);
+  });
+  it('verschwindet, sobald gesehen', () => {
+    expect(favorsDoneForMe(rows, 'me', '2026-12-24T10:00:00Z')).toEqual([]);
   });
 });

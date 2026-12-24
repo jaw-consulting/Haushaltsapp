@@ -19,6 +19,8 @@ import { goBack } from '@/lib/nav';
 
 /** Schnellwahl, bevor man tippt: kleine Dinge, die sonst niemand sieht. */
 const QUICK = [tr('Bett gemacht'), tr('Znüni vorbereitet'), tr('Geschirr abgewaschen'), tr('Kinder ins Bett gebracht'), tr('Einkauf erledigt')];
+// Nutzertest R13 E48: ohne Kinder (WG, Paar) keine Familien-Vorschläge
+const QUICK_NO_KIDS = [tr('Geschirr abgewaschen'), tr('Einkauf erledigt'), tr('Bad geputzt'), tr('Abfall rausgebracht'), tr('Gekocht')];
 const STAR_QUICK = [tr('Zimmer ohne Aufforderung aufgeräumt'), tr('Beim Kochen geholfen'), tr('Lieb mit Geschwistern gespielt')];
 
 /**
@@ -40,7 +42,8 @@ export default function ThanksScreen() {
   const hide = useCallback(() => setToast(null), []);
 
   const person = members.find((m) => m.id === to);
-  const kid = !!person && !person.user_id;
+  const kid = !!person && !person.user_id && !person.is_adult;
+  const hasKids = members.some((m) => !m.user_id && !m.is_adult);
   const bonus = !!params.completion;
 
   // Nutzertest R2 E11: statt allgemeiner Vorschläge, was die Person in den letzten Tagen wirklich erledigt hat
@@ -246,7 +249,7 @@ export default function ThanksScreen() {
                     ))}
                   </ListGroup>
                 ) : null}
-                <ListGroup title={tr('Oft gedankt')}>{(kid ? STAR_QUICK : QUICK).map((t) => freeRow(t))}</ListGroup>
+                <ListGroup title={tr('Oft gedankt')}>{(kid ? STAR_QUICK : hasKids ? QUICK : QUICK_NO_KIDS).map((t) => freeRow(t))}</ListGroup>
               </>
             )}
           </>
