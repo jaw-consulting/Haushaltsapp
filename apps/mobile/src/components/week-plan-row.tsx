@@ -1,13 +1,12 @@
 import { useState } from 'react';
 
 import { ListGroup, ListRow } from '@/components/ui';
-import { useLive } from '@/hooks/use-live';
+import { useWeek } from '@/hooks/use-week';
 import { tr } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
 import { sharePdf } from '@/lib/share-file';
-import { TASK_COLUMNS, type Task } from '@/lib/supabase';
-import { addDays, isoDate } from '@/lib/tasks';
-import { weekPlan, weekPlanHtml, type PlanAbsence } from '@/lib/week-plan';
+import { isoDate } from '@/lib/tasks';
+import { weekPlan, weekPlanHtml } from '@/lib/week-plan';
 import { useHousehold } from '@/providers/household';
 
 /** Nutzertest R13 Idee 3: Wochenplan als Seite zum Ausdrucken (Kühlschrank), für alle ohne Handy. */
@@ -17,13 +16,7 @@ export function WeekPlanRow() {
   const [error, setError] = useState<string | null>(null);
   // ab heute: vergangene Tage nützen am Kühlschrank nichts
   const [start] = useState(() => isoDate(new Date()));
-  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.is('archived_at', null).eq('module', 'chores'));
-  const absences = useLive<PlanAbsence>(
-    'absences',
-    'member_id, starts_on, ends_on',
-    (q) => q.gte('ends_on', start).lte('starts_on', addDays(start, 6)),
-    [start],
-  );
+  const { tasks, absences, events } = useWeek(start);
   if (!household || tasks.rows.length === 0) return null;
 
   const print = async () => {
@@ -31,7 +24,7 @@ export function WeekPlanRow() {
     setBusy(true);
     setError(null);
     try {
-      const days = weekPlan(tasks.rows, members, absences.rows, start, isoDate(new Date()));
+      const days = weekPlan(tasks.rows, members, absences.rows, start, isoDate(new Date()), events.rows);
       await sharePdf(`${tr('Wochenplan')} ${household.name}.pdf`, weekPlanHtml(household.name, days));
     } catch (e) {
       setError(friendlyError(e));

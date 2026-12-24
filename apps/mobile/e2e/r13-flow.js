@@ -48,6 +48,20 @@ const APP = 'http://127.0.0.1:8081';
   const t = await body();
   ok(!/Kinder ins Bett gebracht|Znüni/.test(t) && /Bad geputzt/.test(t), 'E48: ohne Kinder passende Vorschläge');
 
+  // E53: «Alle der Reihe nach» speichert alles auf einmal, «Fertig» wartet
+  db.tasks.filter((t) => t.module === 'chores' || !t.module).slice(0, 6).forEach((t) => Object.assign(t, { assignment: 'open', assignee_id: null, archived_at: null, done_at: null }));
+  // R14 E55: Familie bekommt «Abwechselnd unter den Erwachsenen»
+  db.households[0].household_type = 'family';
+  await go('/assign');
+  ok((await page.getByRole('button', { name: 'Abwechselnd unter den Erwachsenen' }).count()) === 1, 'E55: Familie hat einen Knopf fürs Abwechseln');
+  db.households[0].household_type = 'shared';
+  await go('/assign');
+  await page.getByRole('button', { name: 'Alle der Reihe nach' }).click();
+  await page.waitForTimeout(2500);
+  const left = db.tasks.filter((t) => (t.module === 'chores' || !t.module) && !t.archived_at && !t.done_at && t.assignment === 'open');
+  ok(left.length === 0, `E53: kein Ämtli bleibt ohne Person (${left.length})`);
+  ok(/Ämtli wechseln jetzt der Reihe nach/.test(await body()) && !(await page.getByRole('button', { name: 'Alle der Reihe nach' }).count()), 'E53: Bestätigung, Knopf weg');
+
   ok(errors.length === 0, `keine Seitenfehler ${errors.join(' | ')}`);
   await browser.close();
   console.log(failed ? `${failed} FEHLER` : 'ALLES OK');

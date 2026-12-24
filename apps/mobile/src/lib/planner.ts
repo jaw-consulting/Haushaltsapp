@@ -56,7 +56,7 @@ export function categoryOf(key: string | null | undefined) {
 
 // --- Katalog -----------------------------------------------------------------
 
-type Look = 'box' | 'bed' | 'sofa' | 'table' | 'shelf' | 'cabinet' | 'kitchen' | 'tree' | 'hedge' | 'house' | 'pergola' | 'basin' | 'planter' | 'person' | 'chair' | 'bike' | 'fire' | 'fence';
+type Look = 'box' | 'bed' | 'bunk' | 'sofa' | 'table' | 'shelf' | 'cabinet' | 'kitchen' | 'tree' | 'hedge' | 'house' | 'pergola' | 'basin' | 'planter' | 'person' | 'chair' | 'bike' | 'fire' | 'fence';
 export type Kind = {
   k: string;
   label: string;
@@ -97,6 +97,8 @@ export const KINDS: Kind[] = [
   { k: 'slidedoor', label: tr('Schiebetür'), cats: ['car'], w: 120, d: 4, h: 170, tone: 'glass', look: 'box', opening: true },
   // Haus
   { k: 'bed', label: tr('Bett'), cats: ['house'], w: 160, d: 205, h: 50, tone: 'fabric', look: 'bed' },
+  // R14 E57: Geschwisterzimmer
+  { k: 'bunkbed', label: tr('Etagenbett'), cats: ['house'], w: 100, d: 205, h: 165, tone: 'wood', look: 'bunk' },
   { k: 'sofa', label: tr('Sofa'), cats: ['house'], w: 210, d: 90, h: 80, tone: 'fabric', look: 'sofa' },
   { k: 'table', label: tr('Tisch'), cats: ['house', 'garden'], w: 160, d: 85, h: 75, tone: 'wood', look: 'table', build: 'table' },
   { k: 'chair', label: tr('Stuhl'), cats: ['house', 'garden'], w: 45, d: 45, h: 85, tone: 'wood', look: 'chair' },
@@ -441,6 +443,24 @@ export function partsOf(i: Item): Part[] {
         const span = (long ? w : d) / n;
         // Nutzertest D14: Kissen weich gezeichnet, damit man es im Plan als Kissen erkennt
         parts.push({ ...(long ? P(j * span + 5, 5, h, span - 10, pl, 7, 'white') : P(5, j * span + 5, h, pl, span - 10, 7, 'white')), soft: true });
+      }
+      break;
+    }
+    case 'bunk': {
+      // R14 E57: zwei Liegeflächen übereinander, vier Pfosten, Kissen am Kopfende
+      const post = Math.min(6, w / 10, d / 10);
+      const long = d >= w;
+      const pl = Math.min(40, (long ? d : w) * 0.2);
+      const top = Math.max(30, Math.round(h * 0.6));
+      parts = [
+        P(0, 0, 0, post, post, h, 'wood'),
+        P(w - post, 0, 0, post, post, h, 'wood'),
+        P(0, d - post, 0, post, post, h, 'wood'),
+        P(w - post, d - post, 0, post, post, h, 'wood'),
+      ];
+      for (const z of [10, top]) {
+        parts.push(P(1, 1, z, w - 2, d - 2, 8, 'wood'), P(2, 2, z + 8, w - 4, d - 4, 12, 'fabric'));
+        parts.push({ ...(long ? P(6, 6, z + 20, w - 12, pl, 7, 'white') : P(6, 6, z + 20, pl, d - 12, 7, 'white')), soft: true });
       }
       break;
     }

@@ -33,6 +33,7 @@ import { forPerson, inWeekList } from '@/lib/today';
 import { fixedPerMonth } from '@/lib/kasse';
 import { formatMoney } from '@/lib/projects';
 import { formatDayShort } from '@/lib/format';
+import { EVENT_COLUMNS, eventLine, eventsOn, type HouseEvent } from '@/lib/events';
 import { hasFavor, favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
 import { useHousehold } from '@/providers/household';
 
@@ -137,6 +138,10 @@ export default function Start() {
   const todosDone = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.not('done_by', 'is', null).gte('done_at', since), [since]);
   const [favorSeen, setFavorSeen] = useState<string | null>(() => readFavorSeen());
   const favorsDone = favorsDoneForMe(todosDone.rows, me?.id, favorSeen);
+  // spec 28 W3: Termine von heute
+  const todayIso = isoDate(new Date());
+  const eventsToday = useLive<HouseEvent>('events', EVENT_COLUMNS, (q) => q.eq('starts_on', todayIso), [todayIso]);
+  const todayEvents = eventsOn(eventsToday.rows, todayIso);
   const thanks = useThanks();
   const levels = useLevels();
   const actions = useComplete(() => {
@@ -347,6 +352,13 @@ export default function Start() {
                   : tr('{0} Bitten um einen Gefallen warten auf dich', favors.length)
               }
               onPress={() => router.navigate('/todo')}
+            />
+          ) : null}
+          {todayEvents.length > 0 ? (
+            <Notice
+              emoji="📅"
+              text={tr('Heute: {0}', todayEvents.map((e) => eventLine(e, (id) => members.find((m) => m.id === id)?.display_name)).join(' · '))}
+              onPress={() => router.push('/kalender')}
             />
           ) : null}
           {favorsDone.length > 0 ? (

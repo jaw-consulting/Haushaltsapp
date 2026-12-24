@@ -206,6 +206,9 @@ export default function TasksTab() {
             />
           </ListGroup>
         ) : null}
+        <ListGroup>
+          <ListRow icon="today" tint="planning" title={tr('Woche')} hint={tr('Termine, wer weg ist und die Ämtli')} onPress={() => router.push('/kalender')} />
+        </ListGroup>
         <WeekPlanRow />
           </>
         )}

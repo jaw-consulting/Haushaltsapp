@@ -208,7 +208,9 @@ function TopLabel({ item: i, above, X, Y, px }: { item: Item; above: Item[]; X: 
   // Liegt etwas darüber (Tisch auf der Terrasse), rutscht die Schrift an den Rand oder fällt weg
   const spots = [i.y + i.d / 2, i.y + i.d - (fs * 1.6) / px, i.y + (fs * 1.6) / px];
   const reach = (Math.max(fs * 1.4, 6) / px) * 0.9;
-  const free = spots.find((y) => !above.some((o) => o.x < i.x + i.w / 2 + (w * 0.3) / px && o.x + o.w > i.x + i.w / 2 - (w * 0.3) / px && o.y < y + reach && o.y + o.d > y - reach));
+  // D22: dünne Streifen an der Wand (Fenster, Tür) verdecken keinen Namen
+  const covering = above.filter((o) => Math.min(o.w, o.d) * px >= 8);
+  const free = spots.find((y) => !covering.some((o) => o.x < i.x + i.w / 2 + (w * 0.3) / px && o.x + o.w > i.x + i.w / 2 - (w * 0.3) / px && o.y < y + reach && o.y + o.d > y - reach));
   if (!show || free === undefined) return null;
   const cy = Y(free);
   const font = { fontFamily: FontFamily[700], fontWeight: '700' as const, fill: '#1C1B19', textAnchor: 'middle' as const };
