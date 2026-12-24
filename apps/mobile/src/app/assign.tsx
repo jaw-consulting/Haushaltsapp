@@ -31,19 +31,23 @@ export default function Assign() {
   const toRotate = wg && adults.length > 1 ? all.rows.filter((t) => t.assignment === 'open' || missing(t)) : [];
   const [rotated, setRotated] = useState<number | null>(null);
 
+  // R13 E53: alles auf einmal speichern; solange es läuft, ist «Fertig» gesperrt
+  const [busy, setBusy] = useState(false);
   async function rotateAll() {
+    if (busy) return;
     setError(null);
+    setBusy(true);
     const list = toRotate;
     let i = 0;
-    for (const t of list) {
+    const jobs = list.map((t) => {
       // Wer gerade dran ist, bleibt dran; offene Ämtli beginnen reihum bei einer anderen Person
       const current = t.assignment === 'rotate' && t.assignee_id && adults.includes(t.assignee_id) ? t.assignee_id : adults[i++ % adults.length];
-      const { error: e } = await supabase
-        .from('tasks')
-        .update({ assignment: 'rotate', rotation_ids: adults, assignee_id: current })
-        .eq('id', t.id);
-      if (e) return setError(friendlyError(e));
-    }
+      return supabase.from('tasks').update({ assignment: 'rotate', rotation_ids: adults, assignee_id: current }).eq('id', t.id);
+    });
+    const results = await Promise.all(jobs);
+    setBusy(false);
+    const failed = results.find((r) => r.error);
+    if (failed?.error) return setError(friendlyError(failed.error));
     setRotated(list.length);
     setSeen([]);
   }
@@ -85,11 +89,11 @@ export default function Assign() {
           ? tr('Willkommen! Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.')
           : tr('Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.')}
       </Hint>
-      {toRotate.length > 0 ? (
+      {toRotate.length > 0 && rotated === null ? (
         <Card>
           {/* D19: kein Titel, der gleich lautet wie der Knopf: sonst tippt man auf den Titel und nichts passiert */}
           <Hint>{tr('{0} Ämtli wechseln danach reihum unter allen {1}. Wer dran ist, sieht es auf der Startseite.', toRotate.length, adults.length)}</Hint>
-          <Button title={tr('Alle der Reihe nach')} onPress={rotateAll} />
+          <Button title={tr('Alle der Reihe nach')} onPress={rotateAll} loading={busy} disabled={busy} />
         </Card>
       ) : null}
       {rotated !== null ? <Hint>{tr('Erledigt: {0} Ämtli wechseln jetzt der Reihe nach.', rotated)}</Hint> : null}
@@ -113,7 +117,7 @@ export default function Assign() {
         </Card>
       ))}
       <ErrorText>{error}</ErrorText>
-      <Button title={tr('Fertig')} onPress={done} />
+      <Button title={tr('Fertig')} onPress={done} disabled={busy} />
     </Screen>
   );
 }

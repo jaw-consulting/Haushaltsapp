@@ -11,7 +11,7 @@ import type { Task } from './supabase';
 export type PlanTask = Pick<
   Task,
   'id' | 'title' | 'assignment' | 'assignee_id' | 'repeat_unit' | 'repeat_every' | 'repeat_weekdays' | 'season_months' | 'due_on' | 'archived_at' | 'module'
-> & { done_at?: string | null };
+> & { done_at?: string | null; rotation_ids?: string[] | null; stand_in_for?: string | null };
 export type PlanMember = { id: string; display_name: string };
 export type PlanAbsence = { member_id: string; starts_on: string; ends_on: string };
 export type PlanDay = { date: string; items: { title: string; who: string }[]; away: string[]; events: string[] };
@@ -66,8 +66,16 @@ export function weekPlan(
   events: HouseEvent[] = [],
 ): PlanDay[] {
   const name = (id: string | null) => members.find((m) => m.id === id)?.display_name ?? '';
-  const who = (t: PlanTask) =>
-    t.assignment === 'all' ? tr('Alle') : t.assignee_id ? name(t.assignee_id) : tr('Wer Zeit hat');
+  // R13 E52: «der Reihe nach» vorausrechnen wie die Datenbank beim Abhaken (nächste Person in rotation_ids)
+  const who = (t: PlanTask, k: number) => {
+    if (t.assignment === 'all') return tr('Alle');
+    const ring = t.rotation_ids ?? [];
+    if (t.assignment === 'rotate' && k > 0 && ring.length > 1) {
+      const pos = Math.max(0, ring.indexOf(t.stand_in_for ?? t.assignee_id ?? ''));
+      return name(ring[(pos + k) % ring.length]) || tr('Wer Zeit hat');
+    }
+    return t.assignee_id ? name(t.assignee_id) : tr('Wer Zeit hat');
+  };
   const days: PlanDay[] = Array.from({ length: 7 }, (_, i) => {
     const date = addDays(start, i);
     return {
@@ -79,10 +87,10 @@ export function weekPlan(
   });
   for (const t of tasks) {
     if (t.module && t.module !== 'chores') continue;
-    for (const d of occurrencesInWeek(t, start, today)) {
+    occurrencesInWeek(t, start, today).forEach((d, k) => {
       const day = days[daysBetween(start, d)];
-      if (day) day.items.push({ title: t.title, who: who(t) });
-    }
+      if (day) day.items.push({ title: t.title, who: who(t, k) });
+    });
   }
   for (const d of days) d.items.sort((a, b) => a.who.localeCompare(b.who) || a.title.localeCompare(b.title));
   return days;

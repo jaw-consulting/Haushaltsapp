@@ -48,4 +48,12 @@ describe('weekPlan', () => {
     expect(occurrencesInWeek(t, '2026-12-21', '2026-12-21')).toEqual([]);
     expect(occurrencesInWeek({ ...t, done_at: null }, '2026-12-21', '2026-12-21')).toEqual(['2026-12-24']);
   });
+
+  it('R13 E52: der Reihe nach wechselt die Person von Tag zu Tag', () => {
+    const t = { id: 'r', title: 'Geschirrspüler', assignment: 'rotate', assignee_id: 'b', rotation_ids: ['a', 'b', 'c'], stand_in_for: null, repeat_unit: 'day', repeat_every: 1, repeat_weekdays: null, season_months: null, due_on: '2026-12-21', archived_at: null, module: 'chores' } as unknown as PlanTask;
+    const members = [{ id: 'a', display_name: 'Elif' }, { id: 'b', display_name: 'Dario' }, { id: 'c', display_name: 'Noé' }];
+    const days = weekPlan([t], members, [], '2026-12-21', '2026-12-21');
+    expect(days.map((d) => d.items[0]?.who)).toEqual(['Dario', 'Noé', 'Elif', 'Dario', 'Noé', 'Elif', 'Dario']);
+  });
 });
+
