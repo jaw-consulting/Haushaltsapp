@@ -141,6 +141,8 @@ function RootStack() {
         <Stack.Screen name="log-done" options={{ title: tr('Erledigt eintragen'), presentation: 'modal' }} />
         <Stack.Screen name="thanks" options={{ title: tr('Danke sagen'), presentation: 'modal' }} />
         <Stack.Screen name="week" options={{ title: tr('Eure Woche') }} />
+        <Stack.Screen name="kalender" options={{ title: tr('Woche') }} />
+        <Stack.Screen name="event" options={{ title: tr('Termin'), presentation: 'modal' }} />
         <Stack.Screen name="shares" options={{ title: tr('Aufteilung') }} />
         <Stack.Screen name="absence" options={{ title: tr('Abwesenheit') }} />
         <Stack.Screen name="settings" options={{ title: tr('Einstellungen') }} />

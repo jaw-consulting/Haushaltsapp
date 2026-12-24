@@ -48,6 +48,7 @@ function seed() {
     ],
     thanks: [],
     todos: [],
+    events: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, checked_at: null, checked_by: null, created_at: now() })),
     shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], reward_riddles: [], savings_goals: [], profiles: [],
     team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [], absences: [],

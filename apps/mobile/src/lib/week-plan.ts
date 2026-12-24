@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
 import { addDays, daysBetween } from './tasks';
+import { eventLine, eventsOn, type HouseEvent } from './events';
 import type { Task } from './supabase';
 
 /**
@@ -13,7 +14,7 @@ export type PlanTask = Pick<
 > & { done_at?: string | null; rotation_ids?: string[] | null; stand_in_for?: string | null };
 export type PlanMember = { id: string; display_name: string };
 export type PlanAbsence = { member_id: string; starts_on: string; ends_on: string };
-export type PlanDay = { date: string; items: { title: string; who: string }[]; away: string[] };
+export type PlanDay = { date: string; items: { title: string; who: string }[]; away: string[]; events: string[] };
 
 const MAX_PER_DAY = 14;
 
@@ -62,6 +63,7 @@ export function weekPlan(
   absences: PlanAbsence[],
   start: string,
   today: string,
+  events: HouseEvent[] = [],
 ): PlanDay[] {
   const name = (id: string | null) => members.find((m) => m.id === id)?.display_name ?? '';
   // R13 E52: «der Reihe nach» vorausrechnen wie die Datenbank beim Abhaken (nächste Person in rotation_ids)
@@ -80,6 +82,7 @@ export function weekPlan(
       date,
       items: [],
       away: absences.filter((a) => a.starts_on <= date && a.ends_on >= date).map((a) => name(a.member_id)).filter(Boolean),
+      events: eventsOn(events, date).map((e) => eventLine(e, (id) => members.find((m) => m.id === id)?.display_name)),
     };
   });
   for (const t of tasks) {
@@ -109,10 +112,11 @@ export function weekPlanHtml(householdName: string, days: PlanDay[]): string {
       const shown = d.items.slice(0, MAX_PER_DAY);
       const more = d.items.length - shown.length;
       return `<td><div class="day">${esc(names[isoWeekday(d.date) - 1])} <span>${shortDate(d.date)}</span></div>
+${d.events.map((e) => `<div class="event">📅 ${esc(e)}</div>`).join('\n')}
 ${d.away.length ? `<div class="away">✈ ${esc(tr('Weg: {0}', d.away.join(', ')))}</div>` : ''}
 ${shown.map((it) => `<div class="item"><span class="box"></span><div><b>${esc(it.title).replace(/\//g, '/<wbr>')}</b><br><small>${esc(it.who)}</small></div></div>`).join('\n')}
 ${more > 0 ? `<div class="more">${esc(tr('und {0} weitere', more))}</div>` : ''}
-${d.items.length === 0 ? `<div class="free">${esc(tr('Frei'))}</div>` : ''}</td>`;
+${d.items.length === 0 && d.events.length === 0 ? `<div class="free">${esc(tr('Frei'))}</div>` : ''}</td>`;
     })
     .join('\n');
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(tr('Wochenplan'))}</title><style>
@@ -123,6 +127,7 @@ table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 td { vertical-align: top; border: 1px solid #c9c6bd; padding: 6px; }
 .day { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
 .day span { font-weight: 400; color: #6b6960; }
+.event { font-size: 12px; font-weight: 700; background: #f1efe8; border-radius: 4px; padding: 3px 5px; margin-bottom: 4px; }
 .away { font-size: 11px; color: #6b6960; margin-bottom: 4px; }
 .item { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; margin-bottom: 6px; break-inside: avoid; }
 .item > div { min-width: 0; overflow-wrap: anywhere; }
