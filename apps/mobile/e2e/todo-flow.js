@@ -70,6 +70,7 @@ const APP = 'http://127.0.0.1:8081';
   await go(ben, '/todo');
   await B(ben, 'Mache ich').click(); await ben.waitForTimeout(800);
   ok(await V(ben, 'Gefallen für Anna').isVisible(), 'Zugesagt: steht auf Bens Liste');
+  await shot(ben, '8-gefallen-fuer-andere');
   await go(anna, '/');
   ok(await B(anna, 'To-do: 2 offen, nur für dich').isVisible(), 'Übernommenes zählt bei Anna nicht mehr');
   await shot(anna, '1-start');
@@ -77,7 +78,7 @@ const APP = 'http://127.0.0.1:8081';
   await go(anna, '/todo');
   ok(todo('Paket zur Post bringen').done_by === 'm-ben' && await V(anna, 'Für dich erledigt').isVisible(), 'Anna sieht: für dich erledigt');
   await shot(anna, '7-fuer-dich-erledigt');
-  await B(anna, /Danke sagen\?/).click(); await anna.waitForTimeout(1200);
+  await B(anna, /hat das für dich gemacht/).click(); await anna.waitForTimeout(1200);
   ok(new URL(anna.url()).pathname === '/thanks' && !decodeURIComponent(anna.url()).includes('Paket'), 'Danke sagen, ohne den privaten Text');
 
   // Ändern, löschen, zurückholen
