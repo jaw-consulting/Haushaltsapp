@@ -27,6 +27,19 @@ const APP = 'http://127.0.0.1:8081';
   await go('/');
   ok(!/hat deinen Gefallen erledigt/.test(await body()), 'E47: nach dem Antippen weg');
 
+  db.todos.push({ id: 'td2', household_id: HH, member_id: 'm-anna', title: 'Velo flicken', done_at: at, done_by: 'm-ben', favor_to: 'm-ben', favor_status: 'accepted', created_at: at });
+  // E49: jeder Gefallen eigenes Danke, danach «Gedankt ✓»
+  for (const title of ['Paket abholen', 'Velo flicken']) {
+    await go('/todo');
+    await page.getByText(title, { exact: true }).click();
+    await page.waitForTimeout(2000);
+    await page.getByRole('button', { name: 'Danke senden' }).last().click();
+    await page.waitForTimeout(3000);
+  }
+  ok(db.thanks.filter((t) => /^(Einen Gefallen|Noch einen Gefallen)$/.test(t.title)).length === 2, 'E49: zwei Gefallen, zwei Danke');
+  await go('/todo');
+  ok(((await body()).match(/Gedankt ✓/g) || []).length === 2, 'E49: danach «Gedankt ✓» statt Danke');
+
   // E48: Haushalt mit Kind Lia zeigt Familien-Vorschläge, ohne Kinder nicht
   await go('/thanks?to=m-ben');
   ok(/Kinder ins Bett gebracht/.test(await body()), 'E48: Familie sieht Kinder-Vorschlag');

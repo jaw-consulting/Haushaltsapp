@@ -13,6 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { searchLibrary, type LibraryTemplate } from '@/lib/library';
 import { supabase } from '@/lib/supabase';
+import { favorThanksTitle, markFavorThanked } from '@/lib/todos';
 import { CATEGORY_META, type Category, type Effort } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 import { goBack } from '@/lib/nav';
@@ -28,7 +29,7 @@ const STAR_QUICK = [tr('Zimmer ohne Aufforderung aufgeräumt'), tr('Beim Kochen 
  * Kind gewählt: Stern schenken mit Grund. Mit ?completion=…: Danke für schon Abgehaktes (Bonus).
  */
 export default function ThanksScreen() {
-  const params = useLocalSearchParams<{ to?: string; completion?: string; title?: string }>();
+  const params = useLocalSearchParams<{ to?: string; completion?: string; title?: string; todo?: string }>();
   const theme = useTheme();
   const elevation = useElevation();
   const { household, members, me } = useHousehold();
@@ -91,6 +92,22 @@ export default function ThanksScreen() {
     if (!household || !person || busy) return false;
     const forCompletion = completionId ?? params.completion ?? null;
     setBusy(true);
+    // R13 E49: zweiter Gefallen am selben Tag darf nicht als doppeltes Danke gelten
+    if (params.todo && !kid && title === params.title && me) {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+      const { data: today } = await supabase
+        .from('thanks')
+        .select('title')
+        .eq('member_id', me.id)
+        .eq('to_member_id', person.id)
+        .is('rejected_at', null)
+        .gte('created_at', startOfDay.toISOString());
+      title = favorThanksTitle(
+        [tr('Einen Gefallen'), tr('Noch einen Gefallen'), tr('Gefallen Nr. {0}')],
+        (today ?? []).map((r) => (r as { title: string | null }).title ?? ''),
+      );
+    }
     const { data, error } = kid
       ? await supabase.rpc('gift_star', { p_kid_id: person.id, p_reason: title })
       : await supabase.rpc('send_thanks', {
@@ -109,13 +126,14 @@ export default function ThanksScreen() {
     }
     tick();
     if (completionId) setRecent((r) => r.filter((x) => x.id !== completionId));
+    if (params.todo) markFavorThanked(params.todo);
     setQ('');
     setNote('');
     setToast({
       message: kid ? tr('Stern für {0} verschenkt', person.display_name) : tr('Danke an {0} gesendet', person.display_name),
       id: kid ? undefined : (data as string),
     });
-    if (bonus) setTimeout(() => goBack(), 1800);
+    if (bonus || params.todo) setTimeout(() => goBack(), 1800);
     return true;
   }
 

@@ -145,3 +145,41 @@ export function dueLabel(due: string | null | undefined, now: Date = new Date())
   if (due === plusDays(today, 1)) return { text: tr('Morgen'), late: false };
   return { text: formatDayShort(due), late: false };
 }
+
+// R13 E49: jeder erledigte Gefallen bekommt sein eigenes Danke. Gemerkt wird auf dem Gerät, welche schon verdankt sind.
+const FAVOR_THANKED = 'todo:favor-thanked';
+
+/**
+ * Danke-Titel für einen Gefallen, ohne den privaten Text. Die Datenbank nimmt pro Person und Titel nur ein Danke am Tag,
+ * darum bekommt der zweite Gefallen am selben Tag einen anderen Titel.
+ */
+export function favorThanksTitle(names: [string, string, string], takenToday: string[]): string {
+  const taken = new Set(takenToday.map((t) => t.toLowerCase()));
+  const [first, second, numbered] = names;
+  if (!taken.has(first.toLowerCase())) return first;
+  if (!taken.has(second.toLowerCase())) return second;
+  for (let n = 3; n < 100; n++) {
+    const t = numbered.replace('{0}', String(n));
+    if (!taken.has(t.toLowerCase())) return t;
+  }
+  return numbered.replace('{0}', String(Date.now() % 1000));
+}
+
+export function readThankedFavors(): string[] {
+  try {
+    const raw = (globalThis as { localStorage?: Storage }).localStorage?.getItem(FAVOR_THANKED);
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markFavorThanked(id: string): void {
+  try {
+    const list = [id, ...readThankedFavors().filter((x) => x !== id)].slice(0, 100);
+    (globalThis as { localStorage?: Storage }).localStorage?.setItem(FAVOR_THANKED, JSON.stringify(list));
+  } catch {
+    // nicht speicherbar: Danke-Knopf bleibt sichtbar, ein zweites Danke lehnt die Datenbank ab
+  }
+}
