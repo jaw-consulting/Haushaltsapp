@@ -135,6 +135,9 @@ export default function TodoScreen() {
     });
   }
 
+  const own = open.filter((t) => t.member_id === me?.id);
+  const forOthers = open.filter((t) => t.member_id !== me?.id);
+
   const row = (t: Todo) => {
     const mine = t.member_id === me?.id;
     const hint = favorHint(t, nameOf, me?.id);
@@ -157,8 +160,11 @@ export default function TodoScreen() {
             onPress={() => setSheetId(t.id)}
             accessibilityRole="button"
             accessibilityLabel={tr('Um Gefallen bitten: {0}', t.title)}
-            style={({ pressed }) => [styles.side, { opacity: pressed ? 0.6 : 1 }]}>
-            <Icon name="plane" size={20} color={theme.accent} />
+            style={({ pressed }) => [styles.sideWide, { opacity: pressed ? 0.6 : 1 }]}>
+            {/* D15: Wort statt Papierflieger, der wirkte wie «teilen» */}
+            <View style={[styles.pill, { borderColor: theme.accent }]}>
+              <ThemedText style={[styles.pillText, { color: theme.accent }]}>{tr('Bitten')}</ThemedText>
+            </View>
           </Pressable>
         ) : null}
       </View>
@@ -222,7 +228,13 @@ export default function TodoScreen() {
                   key={t.id}
                   leading={<Avatar name={nameOf(t.done_by)} color={colorOf(t.done_by)} size={40} />}
                   title={t.title}
-                  hint={tr('{0} hat das für dich gemacht. Danke sagen?', nameOf(t.done_by))}
+                  hint={tr('{0} hat das für dich gemacht.', nameOf(t.done_by))}
+                  // D16: sichtbarer Knopf statt grauem «Danke sagen?»
+                  right={
+                    <View style={[styles.pill, { backgroundColor: theme.accent, borderColor: theme.accent }]}>
+                      <ThemedText style={[styles.pillText, { color: theme.onAccent }]}>{tr('Danke')}</ThemedText>
+                    </View>
+                  }
                   // Danke steht auf der Danke-Wand für alle, das To-do ist privat: darum ohne seinen Text
                   onPress={() => router.push({ pathname: '/thanks', params: { to: t.done_by!, title: tr('Einen Gefallen') } })}
                 />
@@ -230,12 +242,20 @@ export default function TodoScreen() {
             </ListGroup>
           ) : null}
 
-          {open.length > 0 ? (
+          {forOthers.length > 0 ? (
             <View style={{ gap: Spacing.two }}>
-              <SectionTitle>{tr('Offen ({0})', open.length)}</SectionTitle>
-              <ListGroup>{open.map(row)}</ListGroup>
+              {/* D17: übernommene Gefallen getrennt von den eigenen To-dos */}
+              <SectionTitle>{tr('Gefallen für andere')}</SectionTitle>
+              <ListGroup>{forOthers.map(row)}</ListGroup>
             </View>
-          ) : list.loading || requests.length > 0 ? null : (
+          ) : null}
+
+          {own.length > 0 ? (
+            <View style={{ gap: Spacing.two }}>
+              <SectionTitle>{tr('Offen ({0})', own.length)}</SectionTitle>
+              <ListGroup>{own.map(row)}</ListGroup>
+            </View>
+          ) : forOthers.length > 0 ? null : list.loading || requests.length > 0 ? null : (
             <EmptyState
               tint="planning"
               icon="todo"
@@ -296,5 +316,8 @@ const styles = StyleSheet.create({
   addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },
   itemText: { flex: 1, justifyContent: 'center', minHeight: 52, paddingVertical: Spacing.two, paddingHorizontal: Spacing.one },
+  sideWide: { minWidth: TouchTarget, minHeight: TouchTarget, marginRight: Spacing.two, alignItems: 'center', justifyContent: 'center' },
+  pill: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  pillText: { fontSize: 14, lineHeight: 20, fontWeight: 700 },
   side: { width: TouchTarget, minHeight: TouchTarget, marginRight: Spacing.two, alignItems: 'center', justifyContent: 'center' },
 });
