@@ -121,12 +121,31 @@ export function choiceOfDue(due: string | null | undefined, now: Date = new Date
   return all.find((c) => dueFromChoice(c, now) === due) ?? null;
 }
 
-export type RemindChoice = 'none' | 'morning' | 'evening';
-/** Erinnerung: am Tag um 8 Uhr oder am Abend vorher um 19 Uhr (Ortszeit des Geräts). */
-export function remindFromChoice(due: string | null, choice: RemindChoice): string | null {
+export type RemindChoice = 'none' | 'soon' | 'morning' | 'evening';
+/**
+ * Erinnerung: am Tag um 8 Uhr, am Abend vorher um 19 Uhr oder (R15 E58) in einer Stunde, auf 5 Minuten gerundet.
+ * Ortszeit des Geräts.
+ */
+export function remindFromChoice(due: string | null, choice: RemindChoice, now: Date = new Date()): string | null {
   if (!due || choice === 'none') return null;
+  if (choice === 'soon') {
+    const d = new Date(now.getTime() + 3_600_000);
+    d.setSeconds(0, 0);
+    d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5);
+    return d.toISOString();
+  }
   const d = choice === 'morning' ? new Date(`${due}T08:00:00`) : new Date(`${plusDays(due, -1)}T19:00:00`);
   return d.toISOString();
+}
+/** R15 E58: nur Zeiten anbieten, die noch kommen. «In 1 Stunde» gibt es, solange das To-do heute oder morgen fällig ist. */
+export function remindChoices(due: string | null, now: Date = new Date()): RemindChoice[] {
+  if (!due) return [];
+  const future = (c: RemindChoice) => new Date(remindFromChoice(due, c, now)!).getTime() > now.getTime();
+  const out: RemindChoice[] = ['none'];
+  if (future('evening')) out.push('evening');
+  if (future('morning')) out.push('morning');
+  if (due <= plusDays(isoDay(now), 1)) out.push('soon');
+  return out;
 }
 export function choiceOfRemind(due: string | null | undefined, remindAt: string | null | undefined): RemindChoice | null {
   if (!remindAt) return 'none';
@@ -134,6 +153,19 @@ export function choiceOfRemind(due: string | null | undefined, remindAt: string 
   if (remindFromChoice(due, 'morning') === new Date(remindAt).toISOString()) return 'morning';
   if (remindFromChoice(due, 'evening') === new Date(remindAt).toISOString()) return 'evening';
   return null;
+}
+/** Text zu einer Erinnerung, die keiner Schnellwahl entspricht, z. B. «In 1 Stunde» von vorhin. */
+export function remindText(remindAt: string, now: Date = new Date()): string {
+  const d = new Date(remindAt);
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return d.getTime() > now.getTime() ? tr('Erinnerung um {0}', time) : tr('Erinnerung um {0} ist vorbei', time);
+}
+/** Neues Datum: die Erinnerung wandert mit. Liegt sie dann in der Vergangenheit, die nächste noch mögliche Zeit nehmen. */
+export function movedRemind(due: string | null, keep: RemindChoice, now: Date = new Date()): string | null {
+  if (!due) return null;
+  const options = remindChoices(due, now);
+  const pick = options.includes(keep) ? keep : (['evening', 'morning', 'soon'] as RemindChoice[]).find((c) => options.includes(c));
+  return pick ? remindFromChoice(due, pick, now) : null;
 }
 
 /** Kurzer Text zum Datum: «Heute», «Morgen», «Überfällig», sonst Wochentag und Datum. */

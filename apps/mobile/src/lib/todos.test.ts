@@ -85,6 +85,21 @@ describe('spec 29 To-do mit Datum', () => {
     expect(choiceOfRemind('2026-12-24', new Date('2026-12-23T19:00:00').toISOString())).toBe('evening');
     expect(choiceOfRemind('2026-12-24', null)).toBe('none');
   });
+  it('R15 E58: abends um 23 Uhr keine vergangenen Zeiten, dafür «In 1 Stunde»', async () => {
+    const { remindChoices, remindFromChoice, movedRemind, remindText } = await import('./todos');
+    const late = new Date('2026-12-24T23:02:00');
+    expect(remindChoices('2026-12-24', late)).toEqual(['none', 'soon']);
+    expect(remindFromChoice('2026-12-24', 'soon', late)).toBe(new Date('2026-12-25T00:05:00').toISOString());
+    // morgen fällig: Vorabend ist vorbei, 8 Uhr kommt noch
+    expect(remindChoices('2026-12-25', late)).toEqual(['none', 'morning', 'soon']);
+    // nächste Woche: beide Zeiten, kein «In 1 Stunde»
+    expect(remindChoices('2026-12-30', late)).toEqual(['none', 'evening', 'morning']);
+    // Datum auf heute verschoben: aus «8 Uhr» wird «In 1 Stunde» statt einer Zeit in der Vergangenheit
+    expect(movedRemind('2026-12-24', 'morning', late)).toBe(new Date('2026-12-25T00:05:00').toISOString());
+    expect(movedRemind('2026-12-25', 'morning', late)).toBe(new Date('2026-12-25T08:00:00').toISOString());
+    expect(remindText(new Date('2026-12-25T00:05:00').toISOString(), late)).toBe('Erinnerung um 00:05');
+    expect(remindText(new Date('2026-12-24T22:00:00').toISOString(), late)).toBe('Erinnerung um 22:00 ist vorbei');
+  });
   it('Datum-Text und Reihenfolge', async () => {
     const { dueLabel, groupTodos } = await import('./todos');
     expect(dueLabel('2026-12-22', now)).toEqual({ text: 'Überfällig', late: true });
