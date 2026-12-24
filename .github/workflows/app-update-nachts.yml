@@ -1,0 +1,29 @@
+name: App-Update nachts
+
+# Zieht den Zweig app-live auf main nach, wenn sich an der App etwas geändert hat.
+# Der Push startet bei Expo .eas/workflows/app-aktualisieren.yml und damit das Update der installierten Apps.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: app-update-nachts
+
+jobs:
+  nachziehen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: |
+          if git rev-parse -q --verify origin/app-live >/dev/null &&
+             git diff --quiet origin/app-live HEAD -- apps/mobile/src apps/mobile/assets apps/mobile/app.json apps/mobile/package-lock.json; then
+            echo "Nichts Neues für die App."
+            exit 0
+          fi
+          git push origin HEAD:refs/heads/app-live

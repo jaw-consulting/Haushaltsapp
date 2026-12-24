@@ -42,5 +42,5 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Selbst-Aktualisierung (spec 31)
 
-- Installierte Android-Apps (Profil und Kanal `preview`) holen neue Stände selbst. Veröffentlicht wird mit dem EAS-Workflow `.eas/workflows/app-aktualisieren.yml` (im Hauptordner des Repos), immer nur aus `main`.
+- Installierte Android-Apps (Profil und Kanal `preview`) holen neue Stände selbst. Veröffentlicht wird mit dem EAS-Workflow `.eas/workflows/app-aktualisieren.yml` (im Hauptordner des Repos), immer nur aus `main`: jede Nacht automatisch, wenn sich etwas geändert hat (Zweig `app-live`, nie von Hand ändern).
 - Ändert sich ein nativer Teil (Paket mit `android/`, `plugins` oder `android` in `app.json`), schlägt `native-parts.test.ts` fehl: dann `version` in `app.json` erhöhen, Schnappschuss erneuern und eine neue APK bauen.

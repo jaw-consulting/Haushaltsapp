@@ -3,8 +3,12 @@ name: App aktualisieren
 # Schickt den neusten Stand an die installierten Android-Apps (Kanal preview), ohne neue APK.
 # Änderungen an nativen Teilen brauchen eine höhere "version" in app.json und eine neue APK.
 # Liegt im Hauptordner, weil Expo Workflows dort sucht; die App selbst ist in apps/mobile.
+# Startet, wenn die GitHub-Action app-update-nachts.yml den Zweig app-live nachzieht (höchstens einmal pro Nacht),
+# damit die 60 Gratis-Minuten pro Monat reichen. Eilt es: diesen Workflow von Hand auf main starten.
 on:
   workflow_dispatch: {}
+  push:
+    branches: [app-live]
 
 concurrency:
   group: app-aktualisieren
@@ -14,6 +18,8 @@ jobs:
   update:
     name: Update veröffentlichen
     runs_on: linux-medium
+    # Standard wäre Node 18, Expo 58 braucht mindestens 22
+    image: sdk-58
     environment: preview
     env:
       EXPO_PUBLIC_SUPABASE_URL: https://ajelcfpvdfxxnmgujgwh.supabase.co
