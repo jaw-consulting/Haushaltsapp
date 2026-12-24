@@ -62,6 +62,42 @@ describe('favorsDoneForMe (R13 E47)', () => {
   });
 });
 
+describe('spec 29 To-do mit Datum', () => {
+  // Mittwoch, 23.12.2026, 10 Uhr
+  const now = new Date('2026-12-23T10:00:00');
+  it('Schnellwahl Datum', async () => {
+    const { dueFromChoice, choiceOfDue } = await import('./todos');
+    expect(dueFromChoice('today', now)).toBe('2026-12-23');
+    expect(dueFromChoice('tomorrow', now)).toBe('2026-12-24');
+    expect(dueFromChoice('weekend', now)).toBe('2026-12-26');
+    expect(dueFromChoice('nextweek', now)).toBe('2026-12-28');
+    expect(dueFromChoice('weekend', new Date('2026-12-26T10:00:00'))).toBe('2026-12-27');
+    expect(dueFromChoice('nextweek', new Date('2026-12-28T10:00:00'))).toBe('2027-01-04');
+    expect(choiceOfDue('2026-12-26', now)).toBe('weekend');
+    expect(choiceOfDue(null, now)).toBe('none');
+    expect(choiceOfDue('2027-02-01', now)).toBeNull();
+  });
+  it('Erinnerung morgens oder am Vorabend', async () => {
+    const { remindFromChoice, choiceOfRemind } = await import('./todos');
+    expect(remindFromChoice(null, 'morning')).toBeNull();
+    expect(remindFromChoice('2026-12-24', 'morning')).toBe(new Date('2026-12-24T08:00:00').toISOString());
+    expect(remindFromChoice('2026-12-24', 'evening')).toBe(new Date('2026-12-23T19:00:00').toISOString());
+    expect(choiceOfRemind('2026-12-24', new Date('2026-12-23T19:00:00').toISOString())).toBe('evening');
+    expect(choiceOfRemind('2026-12-24', null)).toBe('none');
+  });
+  it('Datum-Text und Reihenfolge', async () => {
+    const { dueLabel, groupTodos } = await import('./todos');
+    expect(dueLabel('2026-12-22', now)).toEqual({ text: 'Überfällig', late: true });
+    expect(dueLabel('2026-12-23', now)?.text).toBe('Heute');
+    expect(dueLabel('2026-12-24', now)?.text).toBe('Morgen');
+    expect(dueLabel('2026-12-28', now)?.text).toMatch(/^Mo 28\.12\.2026/);
+    const t = (id: string, due: string | null, created: string) =>
+      ({ id, member_id: 'm', title: id, done_at: null, done_by: null, favor_to: null, favor_status: null, created_at: created, due_on: due });
+    const { open } = groupTodos([t('a', null, '2026-12-23'), t('b', '2026-12-30', '2026-12-01'), t('c', '2026-12-24', '2026-12-02'), t('d', null, '2026-12-22')], 'm', now);
+    expect(open.map((x) => x.id)).toEqual(['c', 'b', 'a', 'd']);
+  });
+});
+
 describe('R13 E49 Danke pro Gefallen', () => {
   it('zweiter Gefallen am selben Tag bekommt einen eigenen Titel, ohne privaten Text', async () => {
     const { favorThanksTitle } = await import('./todos');
