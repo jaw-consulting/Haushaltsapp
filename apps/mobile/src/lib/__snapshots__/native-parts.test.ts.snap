@@ -1,0 +1,118 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`native Teile gehören zur App-Version 1.1.0 1`] = `
+{
+  "android": {
+    "adaptiveIcon": {
+      "backgroundColor": "#1563BA",
+      "backgroundImage": "./assets/images/android-icon-background.png",
+      "foregroundImage": "./assets/images/android-icon-foreground.png",
+      "monochromeImage": "./assets/images/android-icon-monochrome.png",
+    },
+    "package": "ch.jawconsulting.haushaltsapp",
+    "predictiveBackGestureEnabled": false,
+  },
+  "packages": [
+    "@expo/dom-webview@58.0.2",
+    "@expo/log-box@58.0.15",
+    "@expo/ui@58.1.0",
+    "expo-application@58.1.2",
+    "expo-asset@58.0.21",
+    "expo-audio@58.0.12",
+    "expo-clipboard@58.0.4",
+    "expo-constants@58.0.16",
+    "expo-device@58.0.5",
+    "expo-document-picker@58.0.5",
+    "expo-eas-client@58.0.2",
+    "expo-file-system@58.0.16",
+    "expo-font@58.0.12",
+    "expo-haptics@58.0.8",
+    "expo-image-loader@58.0.3",
+    "expo-image-picker@58.0.10",
+    "expo-image@58.0.19",
+    "expo-json-utils@58.0.1",
+    "expo-keep-awake@58.0.4",
+    "expo-linking@58.0.17",
+    "expo-manifests@58.0.1",
+    "expo-modules-autolinking@58.1.0",
+    "expo-modules-core@58.2.1",
+    "expo-notifications@58.1.11",
+    "expo-print@58.0.9",
+    "expo-quick-actions@6.0.2",
+    "expo-router@58.0.34",
+    "expo-sharing@58.0.24",
+    "expo-splash-screen@58.0.15",
+    "expo-sqlite@58.0.18",
+    "expo-status-bar@58.0.5",
+    "expo-structured-headers@58.0.1",
+    "expo-system-ui@58.0.7",
+    "expo-text-extractor@2.0.0",
+    "expo-updates-interface@58.0.1",
+    "expo-updates@58.0.25",
+    "expo-web-browser@58.1.0",
+    "expo-widgets@58.0.31",
+    "expo@58.1.1",
+    "react-native-gesture-handler@3.3.0",
+    "react-native-reanimated@4.7.1",
+    "react-native-safe-area-context@5.11.1",
+    "react-native-screens@4.30.1",
+    "react-native-svg@15.16.0",
+    "react-native-worklets@0.13.0",
+  ],
+  "plugins": [
+    "expo-router",
+    [
+      "expo-splash-screen",
+      {
+        "backgroundColor": "#1563BA",
+        "image": "./assets/images/splash-icon.png",
+        "imageWidth": 120,
+      },
+    ],
+    "expo-sqlite",
+    "expo-notifications",
+    [
+      "expo-audio",
+      {
+        "enableBackgroundPlayback": false,
+        "microphonePermission": false,
+        "recordAudioAndroid": false,
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        "cameraPermission": "Die Kamera wird gebraucht, um Rechnungen und Offerten zu fotografieren.",
+        "photosPermission": "Fotos werden gebraucht, um Belege an Projekte anzuhängen.",
+      },
+    ],
+    [
+      "expo-widgets",
+      {
+        "enableAndroid": true,
+        "groupIdentifier": "group.ch.jawconsulting.haushaltsapp",
+        "widgets": [
+          {
+            "android": {
+              "minHeight": 110,
+              "minWidth": 180,
+              "resizeMode": "both",
+              "targetCellHeight": 2,
+              "targetCellWidth": 3,
+            },
+            "description": "Was heute im Haushalt ansteht",
+            "displayName": "Heute",
+            "ios": {
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium",
+              ],
+            },
+            "name": "Heute",
+          },
+        ],
+      },
+    ],
+  ],
+}
+`;

@@ -1,0 +1,24 @@
+name: App aktualisieren
+
+# Schickt den neusten Stand an die installierten Android-Apps (Kanal preview), ohne neue APK.
+# Änderungen an nativen Teilen brauchen eine höhere "version" in app.json und eine neue APK.
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: app-aktualisieren
+  cancel_in_progress: true
+
+jobs:
+  update:
+    name: Update veröffentlichen
+    type: update
+    environment: preview
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://ajelcfpvdfxxnmgujgwh.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_u8cCxUJfdkGRUcYFBgNS2w_6QdRm9mG
+      EXPO_PUBLIC_WEB_URL: https://haushaltsapp-jaw.netlify.app
+    params:
+      channel: preview
+      platform: android
+      message: Neuster Stand von main
