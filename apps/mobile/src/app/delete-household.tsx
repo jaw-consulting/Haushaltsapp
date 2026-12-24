@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 
+import { useAbo } from '@/lib/abo';
 import { Button, Card, ErrorText, Field, Hint, Screen, Title } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
@@ -11,6 +12,7 @@ import { useHousehold } from '@/providers/household';
 /** S2: Haushalt löschen, nur Admin, doppelt bestätigt (Name eintippen und nochmals bestätigen). */
 export default function DeleteHousehold() {
   const { household, isAdmin, refresh } = useHousehold();
+  const abo = useAbo(household?.id);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export default function DeleteHousehold() {
       <Card>
         <Hint>{tr('Alle Ämtli, der Verlauf, Projekte, Sparziele und Belege werden für alle Mitglieder gelöscht. Das lässt sich nicht rückgängig machen.')}</Hint>
         <Hint>{tr('Tipp: Exportiere vorher, was du behalten möchtest.')}</Hint>
+        {abo.abo ? <Hint>{tr('Euer Abo endet damit sofort, es folgt keine weitere Zahlung.')}</Hint> : null}
       </Card>
       <Field label={tr('Zum Bestätigen «{0}» eintippen', household.name)} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} />
       <ErrorText>{error}</ErrorText>

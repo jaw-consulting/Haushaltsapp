@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { tr } from '@/i18n';
 
@@ -6,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint, Screen, Title } from '@/components/ui';
 import { PLUS_FEATURES, PLUS_PRICE, SCAN_FEATURE, SCAN_FEATURE_WEB } from '@/lib/plus';
 import { canScanReceipts } from '@/lib/receipt-scan';
+import { WEB_SALES } from '@/lib/abo';
 import { ULTRA_PRICE, useUltra } from '@/lib/ultra';
 import { useHousehold } from '@/providers/household';
 
@@ -43,8 +45,14 @@ export default function Plus() {
         <ThemedText>{ULTRA_PRICE.monthly}</ThemedText>
         <ThemedText>{tr('oder {0}', ULTRA_PRICE.yearly)}</ThemedText>
       </Card>
-      <Button title={tr('Abschliessen über {0}', store)} disabled onPress={() => {}} />
-      <Hint>{tr('Das Abo kann man abschliessen, sobald die App im Store ist.')}</Hint>
+      {WEB_SALES && Platform.OS === 'web' ? (
+        <Button title={ultra.active ? tr('Abo ansehen') : tr('Ultra abonnieren')} onPress={() => router.push('/abo')} />
+      ) : (
+        <>
+          <Button title={tr('Abschliessen über {0}', store)} disabled onPress={() => {}} />
+          <Hint>{tr('Das Abo kann man abschliessen, sobald die App im Store ist.')}</Hint>
+        </>
+      )}
     </Screen>
   );
 }

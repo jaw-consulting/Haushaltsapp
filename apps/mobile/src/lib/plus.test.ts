@@ -15,4 +15,9 @@ describe('Haushalt Plus', () => {
     expect(isPlusError({ message: 'Dafür braucht ihr Haushalt Plus.', hint: 'plus_required' })).toBe(true);
     expect(isPlusError({ message: 'anderes' })).toBe(false);
   });
+  it('Ultra schliesst Plus ein', () => {
+    const now = new Date('2027-08-01T00:00:00Z');
+    expect(plusState('2027-06-30T00:00:00Z', 'trial', now).active).toBe(false);
+    expect(plusState('2027-06-30T00:00:00Z', 'trial', now, '2027-08-31T00:00:00Z')).toEqual({ active: true, trial: false, daysLeft: 30 });
+  });
 });

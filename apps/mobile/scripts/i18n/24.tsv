@@ -76,3 +76,28 @@ Wer Zeit hat	Qui a le temps	Whoever has time
 Gedankt ✓	Remercié ✓	Thanked ✓
 Noch einen Gefallen	Encore un service	Another favour
 Gefallen Nr. {0}	Service n° {0}	Favour no. {0}
+Abo	Abonnement	Subscription
+Kein Abo abgeschlossen, es wurde nichts abgebucht.	Aucun abonnement souscrit, rien n’a été débité.	No subscription taken out, nothing was charged.
+Deine Zahlung wird bestätigt. Das dauert meist nur einen Moment.	Ton paiement est en cours de confirmation. Cela ne prend généralement qu’un instant.	Your payment is being confirmed. This usually only takes a moment.
+Ultra ist aktiv. Tippe auf das Mikrofon und sag, was ansteht.	Ultra est actif. Touche le micro et dis ce qu’il y a à faire.	Ultra is active. Tap the microphone and say what needs doing.
+Gekündigt. Ultra läuft noch bis {0}.	Résilié. Ultra reste actif jusqu’au {0}.	Cancelled. Ultra stays active until {0}.
+Die letzte Zahlung hat nicht geklappt. Bitte prüfe dein Zahlungsmittel bis {0}.	Le dernier paiement a échoué. Vérifie ton moyen de paiement d’ici le {0}.	The last payment failed. Please check your payment method by {0}.
+Nächste Zahlung am {0}	Prochain paiement le {0}	Next payment on {0}
+Du bezahlst das Abo.	Tu paies l’abonnement.	You pay for the subscription.
+{0} bezahlt das Abo.	{0} paie l’abonnement.	{0} pays for the subscription.
+Ein ehemaliges Mitglied	Un ancien membre	A former member
+Abo verwalten	Gérer l’abonnement	Manage subscription
+CHF 7.90 pro Monat, verlängert sich automatisch. Jederzeit auf das Ende der Laufzeit kündbar.	CHF 7.90 par mois, renouvelé automatiquement. Résiliable à tout moment pour la fin de la période.	CHF 7.90 per month, renews automatically. Cancel any time, effective at the end of the period.
+CHF 79 pro Jahr, verlängert sich automatisch. Jederzeit auf das Ende der Laufzeit kündbar.	CHF 79 par an, renouvelé automatiquement. Résiliable à tout moment pour la fin de la période.	CHF 79 per year, renews automatically. Cancel any time, effective at the end of the period.
+Kostenpflichtig abonnieren	S’abonner (payant)	Subscribe (paid)
+Den Kauf schalten wir bald frei.	L’achat sera bientôt disponible.	Purchasing will be available soon.
+Das Abo schliesst eine erwachsene Person mit Konto ab.	L’abonnement est souscrit par un adulte avec un compte.	The subscription is taken out by an adult with an account.
+Bezahlt wird auf einer sicheren Seite von Stripe, mit TWINT oder Karte. Ein Abo gilt für alle im Haushalt.	Le paiement se fait sur une page sécurisée de Stripe, par TWINT ou carte. Un abonnement vaut pour tout le ménage.	Payment happens on a secure Stripe page, with TWINT or card. One subscription covers the whole household.
+Euer Abo endet damit sofort, es folgt keine weitere Zahlung.	Votre abonnement prend fin immédiatement, aucun autre paiement ne suivra.	Your subscription ends immediately, no further payment will follow.
+Abo ansehen	Voir l’abonnement	View subscription
+Ultra abonnieren	S’abonner à Ultra	Subscribe to Ultra
+Der Kauf ist noch nicht verfügbar.	L’achat n’est pas encore disponible.	Purchasing is not available yet.
+Euer Haushalt hat schon ein Abo.	Votre ménage a déjà un abonnement.	Your household already has a subscription.
+Das Abo verwaltet die Person, die bezahlt.	L’abonnement est géré par la personne qui paie.	The subscription is managed by the person who pays.
+Bitte melde dich nochmals an.	Merci de te reconnecter.	Please sign in again.
+Das hat nicht geklappt. Bitte später nochmals versuchen.	Cela n’a pas marché. Réessaie plus tard.	That didn’t work. Please try again later.
