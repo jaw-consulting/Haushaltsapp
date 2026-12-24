@@ -1,7 +1,7 @@
 // spec 27: Sprachbefehle. Spracherkennung und KI sind nachgebaut, die Ausführung läuft gegen die Supabase-Nachbildung.
 // Ablauf: node e2e/serve.js dist & node e2e/voice-flow.js   (SHOTS=ordner legt Bilder ab)
 const { chromium, devices } = require('playwright');
-const { seed, loggedInPage } = require('./mock');
+const { tok, seed, loggedInPage } = require('./mock');
 
 const SHOTS = process.env.SHOTS;
 let failed = 0;
@@ -89,7 +89,7 @@ function fakeSpeech() {
   ok(db.shopping_items.filter((i) => i.title === 'Milch').length === 1 && db.shopping_items.some((i) => i.title === 'Rüebli'), 'Einkauf ergänzt, Milch nicht doppelt');
   ok(db.completions[0].task_id === 't5' && db.completions[0].member_id === 'm-anna', 'Bad abgehakt');
   const sent = JSON.stringify(requests[0].body);
-  ok(requests[0].auth === 'Bearer tok-u-anna' && !sent.includes('m-anna') && !sent.includes('test.ch'), 'Schickt Anmeldung, aber keine Ids oder E-Mail an die KI');
+  ok(requests[0].auth === 'Bearer ' + tok({ id: 'u-anna' }) && !sent.includes('m-anna') && !sent.includes('test.ch'), 'Schickt Anmeldung, aber keine Ids oder E-Mail an die KI');
 
   // Korrektur bezieht sich auf das eben Gesagte
   ai((ctx) => ({ actions: [{ type: 'update_task', task: key(ctx, 'Kühlschrank putzen'), title: '', who: ['m1'], in_turn: false, due: null, repeat: null, priority: null }] }));

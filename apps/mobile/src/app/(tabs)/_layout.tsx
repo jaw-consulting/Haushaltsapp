@@ -10,6 +10,7 @@ import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { useWide } from '@/components/ui';
 import { Spacing, TouchTarget } from '@/constants/theme';
+import { useFamily } from '@/hooks/use-family';
 import { useOutboxSync } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { plusHandler } from '@/lib/plus-button';
@@ -45,11 +46,13 @@ export default function TabsLayout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [householdId]);
 
+  // spec 29: keine persönlichen Mitteilungen auf dem gemeinsamen Tablet, ausser jemand schaltet sie in den Einstellungen ein
+  const family = useFamily().active;
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
   useEffect(() => {
     // Im Browser nur still erneuern, wenn schon erlaubt (die Erlaubnis braucht einen Tipp in den Einstellungen)
-    if (userId && (Platform.OS !== 'web' || webPushGranted())) registerForPush(userId).catch(() => {});
-  }, [userId]);
+    if (userId && !family && (Platform.OS !== 'web' || webPushGranted())) registerForPush(userId).catch(() => {});
+  }, [userId, family]);
 
   // Tipp auf eine Mitteilung öffnet den passenden Bildschirm (z. B. das angestupste Ämtli)
   useEffect(() => {

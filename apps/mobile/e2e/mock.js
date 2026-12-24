@@ -4,6 +4,10 @@ const now = () => new Date().toISOString();
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return iso(d); };
 
+// Form eines JWT, weil setSession das Token liest
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const tok = (u) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, exp: 4102444800 })}.${Buffer.from('sig').toString('base64url')}`;
+
 function seed() {
   const HH = 'hh-1';
   const A = { id: 'u-anna', email: 'anna@test.ch', password: 'geheim123' };
@@ -98,10 +102,11 @@ function makeHandler(db) {
     let body = {}; try { body = req.postData() ? JSON.parse(req.postData()) : {}; } catch { body = {}; }
     const json = (status, data) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(data) });
     if (method === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
-    const me = db.users.find((u) => (req.headers()['authorization'] || '') === 'Bearer tok-' + u.id);
+    const me = db.users.find((u) => (req.headers()['authorization'] || '') === 'Bearer ' + tok(u));
     const member = me && db.members.find((m) => m.user_id === me.id);
-    const session = (u) => ({ access_token: 'tok-' + u.id, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r-' + u.id, user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: {}, user_metadata: {}, created_at: now() } });
+    const session = (u) => ({ access_token: tok(u), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r-' + u.id, user: { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: {}, user_metadata: {}, created_at: now() } });
     if (p === '/auth/v1/settings') return json(200, { external: { email: true } });
+    if (p === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token') { const u = db.users.find((x) => 'r-' + x.id === body.refresh_token); return u && !(db.revoked || []).includes(u.id) ? json(200, session(u)) : json(400, { code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' }); }
     if (p === '/auth/v1/token') { const u = db.users.find((x) => x.email === body.email && x.password === body.password); return u ? json(200, session(u)) : json(400, { msg: 'Invalid login credentials' }); }
     if (p === '/auth/v1/user') return me ? json(200, session(me).user) : json(401, {});
     // Auftrag 23: Konto löschen (Edge Function)
@@ -346,4 +351,4 @@ async function passGate(page) {
   await page.waitForTimeout(1200);
 }
 
-module.exports = { PARENT_ANSWERS, passGate, seed, makeHandler, loggedInPage, SB };
+module.exports = { tok, PARENT_ANSWERS, passGate, seed, makeHandler, loggedInPage, SB };
