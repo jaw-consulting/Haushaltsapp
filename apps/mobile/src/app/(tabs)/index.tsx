@@ -311,7 +311,8 @@ export default function Start() {
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
-          {first ? (
+          {/* D18: höchstens eine Danke-Karte; der eigene erledigte Gefallen geht vor */}
+          {first && favorsDone.length === 0 ? (
             <Notice
               emoji="👏"
               text={
@@ -364,7 +365,7 @@ export default function Start() {
                 writeFavorSeen(latest);
                 setFavorSeen(latest);
                 if (favorsDone.length === 1) {
-                  router.push({ pathname: '/thanks', params: { to: favorsDone[0].done_by!, title: tr('Einen Gefallen') } });
+                  router.push({ pathname: '/thanks', params: { to: favorsDone[0].done_by!, title: tr('Einen Gefallen'), todo: favorsDone[0].id } });
                 } else {
                   router.navigate('/todo');
                 }

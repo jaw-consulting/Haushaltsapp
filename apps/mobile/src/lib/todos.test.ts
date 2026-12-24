@@ -61,3 +61,13 @@ describe('favorsDoneForMe (R13 E47)', () => {
     expect(favorsDoneForMe(rows, 'me', '2026-12-24T10:00:00Z')).toEqual([]);
   });
 });
+
+describe('R13 E49 Danke pro Gefallen', () => {
+  it('zweiter Gefallen am selben Tag bekommt einen eigenen Titel, ohne privaten Text', async () => {
+    const { favorThanksTitle } = await import('./todos');
+    const names: [string, string, string] = ['Einen Gefallen', 'Noch einen Gefallen', 'Gefallen Nr. {0}'];
+    expect(favorThanksTitle(names, [])).toBe('Einen Gefallen');
+    expect(favorThanksTitle(names, ['einen gefallen'])).toBe('Noch einen Gefallen');
+    expect(favorThanksTitle(names, ['Einen Gefallen', 'Noch einen Gefallen'])).toBe('Gefallen Nr. 3');
+  });
+});
