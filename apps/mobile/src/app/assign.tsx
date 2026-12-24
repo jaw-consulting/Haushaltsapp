@@ -10,7 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { supabase, TASK_COLUMNS, type Task } from '@/lib/supabase';
-import { CATEGORY_META, repeatLabel } from '@/lib/tasks';
+import { balancedStarts, CATEGORY_META, repeatLabel } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 
 /**
@@ -28,7 +28,8 @@ export default function Assign() {
   const wg = household?.household_type === 'shared';
   const adults = members.filter((m) => m.user_id).map((m) => m.id);
   const missing = (t: Task) => t.assignment === 'rotate' && adults.some((id) => !(t.rotation_ids ?? []).includes(id));
-  const toRotate = wg && adults.length > 1 ? all.rows.filter((t) => t.assignment === 'open' || missing(t)) : [];
+  // R14 E55: auch in Familien mit einem Tipp abwechselnd unter den Erwachsenen (nur offene Ämtli, bestehende Reihen bleiben)
+  const toRotate = adults.length > 1 ? all.rows.filter((t) => t.assignment === 'open' || (wg && missing(t))) : [];
   const [rotated, setRotated] = useState<number | null>(null);
 
   // R13 E53: alles auf einmal speichern; solange es läuft, ist «Fertig» gesperrt
@@ -38,10 +39,10 @@ export default function Assign() {
     setError(null);
     setBusy(true);
     const list = toRotate;
-    let i = 0;
+    // Wer gerade dran ist, bleibt dran; die übrigen so, dass alle pro Woche ähnlich viel haben (R13 E54)
+    const starts = balancedStarts(all.rows.filter((t) => t.assignment === 'rotate' || list.includes(t)), adults);
     const jobs = list.map((t) => {
-      // Wer gerade dran ist, bleibt dran; offene Ämtli beginnen reihum bei einer anderen Person
-      const current = t.assignment === 'rotate' && t.assignee_id && adults.includes(t.assignee_id) ? t.assignee_id : adults[i++ % adults.length];
+      const current = starts[t.id] ?? adults[0];
       return supabase.from('tasks').update({ assignment: 'rotate', rotation_ids: adults, assignee_id: current }).eq('id', t.id);
     });
     const results = await Promise.all(jobs);
@@ -92,8 +93,12 @@ export default function Assign() {
       {toRotate.length > 0 && rotated === null ? (
         <Card>
           {/* D19: kein Titel, der gleich lautet wie der Knopf: sonst tippt man auf den Titel und nichts passiert */}
-          <Hint>{tr('{0} Ämtli wechseln danach reihum unter allen {1}. Wer dran ist, sieht es auf der Startseite.', toRotate.length, adults.length)}</Hint>
-          <Button title={tr('Alle der Reihe nach')} onPress={rotateAll} loading={busy} disabled={busy} />
+          <Hint>
+            {wg
+              ? tr('{0} Ämtli wechseln danach reihum unter allen {1}. Wer dran ist, sieht es auf der Startseite.', toRotate.length, adults.length)
+              : tr('{0} offene Ämtli wechseln danach unter den {1} Erwachsenen ab. Wer dran ist, sieht es auf der Startseite.', toRotate.length, adults.length)}
+          </Hint>
+          <Button title={wg ? tr('Alle der Reihe nach') : tr('Abwechselnd unter den Erwachsenen')} onPress={rotateAll} loading={busy} disabled={busy} />
         </Card>
       ) : null}
       {rotated !== null ? <Hint>{tr('Erledigt: {0} Ämtli wechseln jetzt der Reihe nach.', rotated)}</Hint> : null}

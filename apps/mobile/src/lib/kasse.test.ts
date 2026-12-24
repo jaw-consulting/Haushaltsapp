@@ -258,3 +258,13 @@ describe('inKasse (E30b)', () => {
     expect(inKasse({ user_id: null })).toBe(false);
   });
 });
+
+describe('R14 E56 Aufteilung wie die Einzahlung', () => {
+  it('60/40 aus den Einzahlungen, gleich = nichts', async () => {
+    const { percentsFromPlan } = await import('./kasse');
+    expect(percentsFromPlan([{ member_id: 'n', amount: 1200 }, { member_id: 'p', amount: '800' }], ['n', 'p'])).toEqual({ n: 60, p: 40 });
+    expect(percentsFromPlan([{ member_id: 'n', amount: 1 }, { member_id: 'p', amount: 2 }], ['n', 'p'])).toEqual({ n: 33, p: 67 });
+    expect(percentsFromPlan([{ member_id: 'n', amount: 500 }, { member_id: 'p', amount: 500 }], ['n', 'p'])).toBeNull();
+    expect(percentsFromPlan([], ['n', 'p'])).toBeNull();
+  });
+});

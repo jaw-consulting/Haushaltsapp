@@ -82,6 +82,11 @@ const APP = 'http://127.0.0.1:8081';
   await page.getByRole('button', { name: 'Betrag erfassen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok((await page.getByLabel('Wofür?').inputValue()) === 'Einkauf', 'Ausgabe ist mit «Einkauf» vorausgefüllt');
 
+  // R14 E56: ein Tipp für die übliche Aufteilung wie die Einzahlung (60/40)
+  await page.getByLabel('Betrag in CHF').fill('100');
+  await V('Wie die Einzahlung: Anna 60 % · Ben 40 %').click();
+  ok(await V('Anna: CHF 60.00 · Ben: CHF 40.00').isVisible(), 'E56: Aufteilung wie die Einzahlung');
+
   await browser.close();
   console.log(failed ? `${failed} Prüfungen fehlgeschlagen` : 'Alle Prüfungen bestanden');
   process.exit(failed ? 1 : 0);

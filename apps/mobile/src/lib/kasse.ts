@@ -414,3 +414,21 @@ export function recentIncoming<T extends { to_member: string; settled_on: string
   const limit = from.toISOString().slice(0, 10);
   return list.filter((s) => s.to_member === me && s.settled_on >= limit);
 }
+
+/**
+ * R14 E56: Aufteilung wie die monatliche Einzahlung (z. B. 60/40 nach Lohn), in ganzen Prozent mit Summe 100.
+ * Nur wenn die Einzahlungen der gewählten Personen ungleich sind, sonst reicht «gleich».
+ */
+export function percentsFromPlan(plans: { member_id: string; amount: number | string }[], who: string[]): Record<string, number> | null {
+  const rows = who.map((id) => ({ id, a: Number(plans.find((p) => p.member_id === id)?.amount ?? 0) }));
+  const total = rows.reduce((s, r) => s + r.a, 0);
+  if (rows.length < 2 || total <= 0 || rows.every((r) => r.a === rows[0].a)) return null;
+  const out: Record<string, number> = {};
+  let sum = 0;
+  rows.forEach((r, i) => {
+    const p = i === rows.length - 1 ? 100 - sum : Math.round((r.a / total) * 100);
+    out[r.id] = p;
+    sum += p;
+  });
+  return out;
+}

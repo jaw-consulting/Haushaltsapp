@@ -12,7 +12,7 @@ import {
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Platform, Pressable } from 'react-native';
+import { Platform, Pressable, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { tr } from '@/i18n';
 
@@ -51,6 +51,8 @@ const NO_HOME = ['(tabs)', 'setup', 'consent', 'kids/[member]', 'join/[token]'];
 function HomeButton() {
   const dark = useColorScheme() === 'dark';
   const c = Colors[dark ? 'dark' : 'light'];
+  // D21: auf schmalen Handys stiess «Startseite» an den mittigen Titel: dort nur Pfeil und Haus
+  const compact = useWindowDimensions().width < 420;
   return (
     <Pressable
       onPress={() => router.replace('/')}
@@ -59,7 +61,11 @@ function HomeButton() {
       hitSlop={8}
       style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: Platform.OS === 'web' ? 12 : 0, minHeight: 44 }}>
       <Icon name="back" size={20} color={c.accent} strokeWidth={2.4} />
-      <ThemedText style={{ color: c.accent, fontWeight: 700, fontSize: 17 }}>{tr('Startseite')}</ThemedText>
+      {compact ? (
+        <Icon name="home" size={22} color={c.accent} strokeWidth={2.2} />
+      ) : (
+        <ThemedText style={{ color: c.accent, fontWeight: 700, fontSize: 17 }}>{tr('Startseite')}</ThemedText>
+      )}
     </Pressable>
   );
 }
