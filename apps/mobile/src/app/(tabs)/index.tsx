@@ -34,7 +34,7 @@ import { fixedPerMonth } from '@/lib/kasse';
 import { formatMoney } from '@/lib/projects';
 import { formatDayShort } from '@/lib/format';
 import { EVENT_COLUMNS, eventLine, eventsOn, type HouseEvent } from '@/lib/events';
-import { favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
+import { hasFavor, favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -130,6 +130,9 @@ export default function Start() {
   const todos = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.is('done_at', null));
   const todoOpen = todoCount(todos.rows, me?.id);
   const favors = openRequests(todos.rows, me?.id);
+  // spec 29: eigene To-dos, die heute fällig oder überfällig sind
+  const todayIsoTodo = isoDate(new Date());
+  const dueTodos = todos.rows.filter((t) => t.member_id === me?.id && !!t.due_on && t.due_on <= todayIsoTodo && !hasFavor(t));
   // R13 E47: erledigte Gefallen der letzten zwei Tage, bis ich sie auf dem Start angetippt habe
   const [since] = useState(() => new Date(Date.now() - 2 * 86400000).toISOString());
   const todosDone = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.not('done_by', 'is', null).gte('done_at', since), [since]);
@@ -331,6 +334,13 @@ export default function Start() {
                   },
                 })
               }
+            />
+          ) : null}
+          {dueTodos.length > 0 ? (
+            <Notice
+              emoji="📝"
+              text={dueTodos.length === 1 ? tr('Heute fällig: {0}', dueTodos[0].title) : tr('{0} To-dos sind heute fällig', dueTodos.length)}
+              onPress={() => router.navigate('/todo')}
             />
           ) : null}
           {favors.length > 0 ? (

@@ -16,7 +16,7 @@ import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { favorHint, groupTodos, hasFavor, readThankedFavors, splitTodos, TODO_COLUMNS, type Todo } from '@/lib/todos';
+import { dueLabel, favorHint, groupTodos, hasFavor, readThankedFavors, splitTodos, TODO_COLUMNS, type Todo } from '@/lib/todos';
 import { useHousehold } from '@/providers/household';
 
 /**
@@ -124,6 +124,12 @@ export default function TodoScreen() {
     await run(supabase.from('todos').update({ title }).eq('id', t.id));
   }
 
+  // spec 29: Datum und Erinnerung; die Karte bleibt offen, damit man beides nacheinander wählen kann
+  async function plan(t: Todo, due_on: string | null, remind_at: string | null) {
+    const ok = await run(supabase.from('todos').update({ due_on, remind_at }).eq('id', t.id));
+    if (ok && remind_at && new Date(remind_at).getTime() > Date.now()) setToast({ message: tr('Erinnerung gespeichert') });
+  }
+
   async function remove(t: Todo) {
     setSheetId(null);
     const ok = await run(supabase.from('todos').delete().eq('id', t.id));
@@ -143,7 +149,9 @@ export default function TodoScreen() {
 
   const row = (t: Todo) => {
     const mine = t.member_id === me?.id;
-    const hint = favorHint(t, nameOf, me?.id);
+    const due = t.done_at ? null : dueLabel(t.due_on);
+    const favor = favorHint(t, nameOf, me?.id);
+    const hint = [due ? (t.remind_at ? `⏰ ${due.text}` : due.text) : null, favor].filter(Boolean).join(' · ');
     const person = mine ? (hasFavor(t) ? t.favor_to : null) : t.member_id;
     const canAsk = mine && !t.done_at && !hasFavor(t) && helpers.length > 0;
     return (
@@ -151,7 +159,15 @@ export default function TodoScreen() {
         <CheckCircle checked={!!t.done_at} onPress={() => setDone(t, !t.done_at)} label={tr('{0} erledigt', t.title)} />
         <Pressable onPress={() => setSheetId(t.id)} style={styles.itemText} accessibilityRole="button" accessibilityLabel={hint ? `${t.title}, ${hint}` : t.title}>
           <ThemedText style={t.done_at ? { textDecorationLine: 'line-through', opacity: 0.6 } : { fontWeight: 600 }}>{t.title}</ThemedText>
-          {hint ? <Hint>{hint}</Hint> : null}
+          {hint ? (
+            due?.late ? (
+              <ThemedText type="small" style={{ color: theme.danger }}>
+                {hint}
+              </ThemedText>
+            ) : (
+              <Hint>{hint}</Hint>
+            )
+          ) : null}
         </Pressable>
         {person ? (
           <View style={styles.side}>
@@ -311,6 +327,7 @@ export default function TodoScreen() {
           colorOf={colorOf}
           onClose={() => setSheetId(null)}
           onRename={(title) => rename(current, title)}
+          onPlan={(due, remind) => plan(current, due, remind)}
           onAsk={(id) => ask(current, id)}
           onWithdraw={() => withdraw(current)}
           onDecline={() => answer(current, false)}
