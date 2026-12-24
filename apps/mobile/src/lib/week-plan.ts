@@ -10,7 +10,7 @@ import type { Task } from './supabase';
 export type PlanTask = Pick<
   Task,
   'id' | 'title' | 'assignment' | 'assignee_id' | 'repeat_unit' | 'repeat_every' | 'repeat_weekdays' | 'season_months' | 'due_on' | 'archived_at' | 'module'
->;
+> & { done_at?: string | null };
 export type PlanMember = { id: string; display_name: string };
 export type PlanAbsence = { member_id: string; starts_on: string; ends_on: string };
 export type PlanDay = { date: string; items: { title: string; who: string }[]; away: string[] };
@@ -30,6 +30,8 @@ function monthOf(iso: string): number {
 /** An welchen Tagen der Woche (ab `start`, 7 Tage) ist das Ämtli fällig? Überfälliges zählt für `today`. */
 export function occurrencesInWeek(t: PlanTask, start: string, today: string): string[] {
   if (!t.due_on || t.archived_at) return [];
+  // R13 E50: Einmaliges, das schon erledigt ist (z. B. ein Danke für «Einen Gefallen»), gehört nicht in den Plan
+  if (t.repeat_unit === 'none' && t.done_at) return [];
   const end = addDays(start, 6);
   const out = new Set<string>();
   const first = t.due_on < today && today >= start && today <= end ? today : t.due_on;

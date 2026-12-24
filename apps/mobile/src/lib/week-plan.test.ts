@@ -42,4 +42,10 @@ describe('weekPlan', () => {
     expect(html).toContain('Familie &lt;Test&gt;');
     expect(html).toContain('Weg: Ben');
   });
+
+  it('R13 E50: erledigtes Einmaliges (Danke) steht nicht im Plan', () => {
+    const t = { id: 'x', title: 'Einen Gefallen', assignment: 'person', assignee_id: 'a', repeat_unit: 'none', repeat_every: 1, repeat_weekdays: null, season_months: null, due_on: '2026-12-24', archived_at: null, module: 'chores', done_at: '2026-12-24T10:00:00Z' } as unknown as Parameters<typeof occurrencesInWeek>[0];
+    expect(occurrencesInWeek(t, '2026-12-21', '2026-12-21')).toEqual([]);
+    expect(occurrencesInWeek({ ...t, done_at: null }, '2026-12-21', '2026-12-21')).toEqual(['2026-12-24']);
+  });
 });
