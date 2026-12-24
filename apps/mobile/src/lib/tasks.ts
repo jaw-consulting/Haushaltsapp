@@ -180,28 +180,54 @@ export function weeklyLoad(t: LoadTask): number {
   return times * (EFFORTS.find((e) => e.key === t.effort)?.points ?? 1);
 }
 
+/** Wie oft ein Ämtli in der ersten Woche dran ist (mindestens einmal). */
+function firstWeekCount(t: LoadTask): number {
+  const every = Math.max(1, t.repeat_every || 1);
+  if (t.repeat_unit === 'day') return Math.ceil(7 / every);
+  if (t.repeat_unit === 'week' && every === 1) return t.repeat_weekdays?.length || 1;
+  return 1;
+}
+
 /**
- * R13 E54: Startperson für «der Reihe nach» so wählen, dass alle pro Woche ähnlich viel haben.
- * Wer schon dran ist, bleibt dran; die übrigen Ämtli gehen, schwerste zuerst, an die Person mit der kleinsten Last.
+ * R13 E54: Startperson für «der Reihe nach» so wählen, dass in der ersten Woche alle ähnlich viel haben.
+ * Rechnet wie die Datenbank: jedes Mal ist die nächste Person in der Reihe dran. Tägliche Ämtli verteilen sich
+ * so von selbst; die seltenen kommen dorthin, wo noch Platz ist. Wer schon dran ist, bleibt dran.
  */
 export function balancedStarts<T extends LoadTask & { id: string; assignment: string; assignee_id: string | null }>(
   tasks: T[],
   people: string[],
 ): Record<string, string> {
-  const load = new Map(people.map((p) => [p, 0]));
+  const n = people.length;
+  const load = new Array<number>(n).fill(0);
   const out: Record<string, string> = {};
+  const add = (t: T, start: number, into: number[]) => {
+    const w = EFFORTS.find((e) => e.key === t.effort)?.points ?? 1;
+    for (let j = 0; j < firstWeekCount(t); j++) into[(start + j) % n] += w;
+  };
   const free: T[] = [];
   for (const t of tasks) {
-    if (t.assignment === 'rotate' && t.assignee_id && load.has(t.assignee_id)) {
-      out[t.id] = t.assignee_id;
-      load.set(t.assignee_id, load.get(t.assignee_id)! + weeklyLoad(t));
+    const pos = t.assignee_id ? people.indexOf(t.assignee_id) : -1;
+    if (t.assignment === 'rotate' && pos >= 0) {
+      out[t.id] = people[pos];
+      add(t, pos, load);
     } else free.push(t);
   }
+  // Häufige zuerst (verteilen sich selbst), dann die seltenen und schweren in die Lücken
   free.sort((a, b) => weeklyLoad(b) - weeklyLoad(a) || a.id.localeCompare(b.id));
   for (const t of free) {
-    const who = people.reduce((best, p) => (load.get(p)! < load.get(best)! ? p : best), people[0]);
-    out[t.id] = who;
-    load.set(who, load.get(who)! + weeklyLoad(t));
+    let best = 0;
+    let bestScore = Infinity;
+    for (let s = 0; s < n; s++) {
+      const trial = [...load];
+      add(t, s, trial);
+      const score = Math.max(...trial) * 1000 + trial.reduce((a, x) => a + x * x, 0);
+      if (score < bestScore) {
+        bestScore = score;
+        best = s;
+      }
+    }
+    out[t.id] = people[best];
+    add(t, best, load);
   }
   return out;
 }
