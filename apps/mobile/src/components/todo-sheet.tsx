@@ -17,6 +17,9 @@ import {
   dueFromChoice,
   favorHint,
   hasFavor,
+  movedRemind,
+  remindChoices,
+  remindText,
   remindFromChoice,
   TODO_MAX,
   type DueChoice,
@@ -67,9 +70,16 @@ export function TodoSheet({
   const remind: RemindChoice = choiceOfRemind(due, todo.remind_at) ?? 'morning';
   const pickDue = (c: DueChoice) => {
     const next = dueFromChoice(c);
-    // Erinnerung bleibt dabei, wandert mit dem Datum mit
-    onPlan(next, next && todo.remind_at ? remindFromChoice(next, remind) : null);
+    // Erinnerung bleibt dabei, wandert mit dem Datum mit (R15 E58: nie in die Vergangenheit)
+    onPlan(next, next && todo.remind_at ? movedRemind(next, remind) : null);
   };
+  const remindLabels: Record<RemindChoice, string> = {
+    none: tr('Nein'),
+    evening: tr('Am Vorabend, 19 Uhr'),
+    morning: tr('Am Tag, 8 Uhr'),
+    soon: tr('In 1 Stunde'),
+  };
+  const remindNow = todo.remind_at ? choiceOfRemind(due, todo.remind_at) : 'none';
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
@@ -113,14 +123,11 @@ export function TodoSheet({
                   <>
                     <ThemedText style={{ fontWeight: 700 }}>{tr('Erinnern?')}</ThemedText>
                     <Chips<RemindChoice>
-                      options={[
-                        { key: 'none', label: tr('Nein') },
-                        { key: 'evening', label: tr('Am Vorabend, 19 Uhr') },
-                        { key: 'morning', label: tr('Am Tag, 8 Uhr') },
-                      ]}
-                      value={todo.remind_at ? choiceOfRemind(due, todo.remind_at) : 'none'}
+                      options={remindChoices(due).map((key) => ({ key, label: remindLabels[key] }))}
+                      value={remindNow}
                       onChange={(c) => onPlan(due, remindFromChoice(due, c))}
                     />
+                    {todo.remind_at && !remindNow ? <Hint>{remindText(todo.remind_at)}</Hint> : null}
                   </>
                 ) : null}
               </View>
