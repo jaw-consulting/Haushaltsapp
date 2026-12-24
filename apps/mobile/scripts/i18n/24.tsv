@@ -73,3 +73,23 @@ Wochenplan	Planning de la semaine	Weekly plan
 Wochenplan drucken	Imprimer le planning de la semaine	Print weekly plan
 Für den Kühlschrank, mit Kästchen zum Abhaken	Pour le frigo, avec des cases à cocher	For the fridge, with boxes to tick
 Wer Zeit hat	Qui a le temps	Whoever has time
+Heute: {0}	Aujourd’hui : {0}	Today: {0}
+Termine, wer weg ist und die Ämtli	Rendez-vous, absences et tâches	Appointments, who’s away and chores
+Termin	Rendez-vous	Appointment
+Termin nicht gefunden.	Rendez-vous introuvable.	Appointment not found.
+z. B. Zahnarzt, Elternabend, Training	p. ex. dentiste, réunion de parents, entraînement	e.g. dentist, parents’ evening, training
+Übermorgen	Après-demain	Day after tomorrow
++1 Woche	+1 semaine	+1 week
+Zeit (freiwillig)	Heure (facultatif)	Time (optional)
+z. B. 14:30, leer = ganzer Tag	p. ex. 14:30, vide = toute la journée	e.g. 14:30, empty = all day
+Bitte die Zeit so eingeben: 14:30	Saisis l’heure ainsi : 14:30	Please enter the time like this: 14:30
+Nur die Gewählten	Seulement les personnes choisies	Only the people selected
+Niemand gewählt: gilt für alle	Personne choisi : vaut pour tous	Nobody selected: applies to everyone
+Termin eintragen	Ajouter un rendez-vous	Add appointment
+Termin löschen	Supprimer le rendez-vous	Delete appointment
+Nächste 7 Tage	7 prochains jours	Next 7 days
+Ganzer Tag	Toute la journée	All day
+Weg: {0}	Absent : {0}	Away: {0}
+und {0} weitere	et {0} autres	and {0} more
+1 Ämtli	1 tâche	1 chore
+Nichts geplant	Rien de prévu	Nothing planned
