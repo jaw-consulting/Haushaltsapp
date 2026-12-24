@@ -3,8 +3,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Platform, View } from 'react-native';
 import { getLangPref, LANGS, tr } from '@/i18n';
 
+import { ChoosePin } from '@/components/who-picker';
 import { usePlus } from '@/components/plus-bits';
 import { ListGroup, ListRow , Button, Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/ui';
+import { useFamily, useHasPin } from '@/hooks/use-family';
+import { rememberSession } from '@/lib/family-login';
+import { setFamilyMode, setPin } from '@/lib/family-tablet';
 import { MODULES } from '@/lib/modules';
 import { isInstalled } from '@/lib/pwa';
 import { getThemePref, setThemePref, subscribeThemePref, type ThemePref } from '@/lib/theme-pref';
@@ -34,6 +38,9 @@ export default function Settings() {
   const [push, setPush] = useState<PushResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { household, members, isAdmin } = useHousehold();
+  const family = useFamily();
+  const hasPin = useHasPin(userId);
+  const [pinOpen, setPinOpen] = useState(false);
   const plus = usePlus();
   const ultra = useUltra(household?.id);
   const [voiceAi, setVoiceAi] = useState(() => aiChoice() === true);
@@ -102,6 +109,33 @@ export default function Settings() {
           onPress={() => router.push('/plus')}
         />
       </ListGroup>
+
+      {members.length > 1 ? (
+        <Card>
+          <ToggleRow
+            label={tr('Familientablet')}
+            description={tr('Dieses Gerät fragt beim Öffnen «Wer bist du?» und zeigt dann das Profil dieser Person.')}
+            value={family.active}
+            onChange={(v) => {
+              setPinOpen(false);
+              setFamilyMode(v);
+              if (v && session) rememberSession(session);
+            }}
+          />
+          {family.active && userId ? (
+            pinOpen ? (
+              <ChoosePin
+                onChosen={(pin) => {
+                  setPin(userId, pin);
+                  setPinOpen(false);
+                }}
+              />
+            ) : (
+              <Button title={hasPin ? tr('Meine PIN ändern') : tr('PIN für mein Profil wählen')} variant="secondary" onPress={() => setPinOpen(true)} />
+            )
+          ) : null}
+        </Card>
+      ) : null}
 
       {ultra.active ? (
         <Card>
@@ -203,7 +237,7 @@ export default function Settings() {
 
       <ListGroup title={tr('Konto')}>
         <ListRow icon="download" title={tr('Daten exportieren')} onPress={() => router.push('/export')} />
-        <ListRow icon="logout" title={tr('Abmelden')} onPress={() => supabase.auth.signOut()} />
+        <ListRow icon="logout" title={tr('Abmelden')} onPress={() => supabase.auth.signOut(family.active ? { scope: 'local' } : undefined)} />
         <ListRow icon="logout" tone="danger" title={tr('Haushalt verlassen')} onPress={() => router.push('/leave')} />
         {isAdmin ? (
           <ListRow icon="trash" tone="danger" title={tr('Haushalt löschen')} onPress={() => router.push('/delete-household')} />

@@ -3,7 +3,7 @@
     "name": "Diheime",
     "slug": "haushaltsapp",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "haushaltsapp",
     "userInterfaceStyle": "automatic",

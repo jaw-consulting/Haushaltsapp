@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 
 import { signInFromUrl } from '@/lib/auth-links';
 import { clearCache } from '@/lib/cache';
+import { familyEnabled, rememberSession, switchTo } from '@/lib/family-login';
+import { forgetLogin, otherLogins, setCurrentPerson } from '@/lib/family-tablet';
 import { supabase } from '@/lib/supabase';
 
 type AuthState = { session: Session | null; loading: boolean };
@@ -14,9 +16,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ session: null, loading: true });
 
   useEffect(() => {
+    let last: string | null = null;
     supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }));
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') clearCache();
+      if (event === 'SIGNED_OUT') {
+        clearCache();
+        // Familientablet: Abgemeldet ist nur diese Person, die anderen bleiben zur Auswahl
+        setCurrentPerson(null);
+        if (last) forgetLogin(last);
+        const others = familyEnabled() ? otherLogins(last) : [];
+        // Nicht im Rückruf selbst: supabase-js hält hier noch seine Sperre
+        if (others.length) setTimeout(async () => { for (const id of others) if ((await switchTo(id).catch(() => null)) === 'ok') return; }, 0);
+      }
+      if (session && familyEnabled()) rememberSession(session);
+      last = session?.user.id ?? null;
       setState({ session, loading: false });
     });
     return () => data.subscription.unsubscribe();

@@ -19,10 +19,12 @@ import { LevelHome, useLevels } from '@/components/level-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Hint, TabScreen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
+import { personKey, setCurrentPerson } from '@/lib/family-tablet';
 import { MODULES, toggleModule } from '@/lib/modules';
 import { byDue, DAYS } from '@/components/upcoming';
 import { PageInset, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
+import { useFamily } from '@/hooks/use-family';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import type { Task } from '@/lib/supabase';
@@ -71,6 +73,7 @@ export default function Start() {
   const [boxWidth, setBoxWidth] = useState(0);
   // Auch an der Höhe messen: Rad, Level und Hinweis passen ohne Scrollen über den Plus-Knopf
   const { household, members, me } = useHousehold();
+  const family = useFamily().active;
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
   const has = (k: string) => !!household?.enabled_modules.includes(k as never);
   const { proposal } = useOpenProposal();
@@ -292,6 +295,7 @@ export default function Start() {
         subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}
         right={
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+            {family ? <RoundButton icon="users" label={tr('Profil wechseln')} onPress={() => setCurrentPerson(null)} /> : null}
             <Highlight target="help" style={{ borderRadius: TouchTarget }}>
               <RoundButton
                 icon="help"
@@ -535,14 +539,14 @@ function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; 
 const FAVOR_SEEN = 'todo:favor-done-seen';
 function readFavorSeen(): string | null {
   try {
-    return (globalThis as { localStorage?: Storage }).localStorage?.getItem(FAVOR_SEEN) ?? null;
+    return (globalThis as { localStorage?: Storage }).localStorage?.getItem(personKey(FAVOR_SEEN)) ?? null;
   } catch {
     return null;
   }
 }
 function writeFavorSeen(v: string) {
   try {
-    (globalThis as { localStorage?: Storage }).localStorage?.setItem(FAVOR_SEEN, v);
+    (globalThis as { localStorage?: Storage }).localStorage?.setItem(personKey(FAVOR_SEEN), v);
   } catch {
     // nicht speicherbar: Hinweis kommt beim nächsten Start wieder
   }

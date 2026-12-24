@@ -17,10 +17,12 @@ import { ThemedText } from '@/components/themed-text';
 import { Hint, useWide } from '@/components/ui';
 import { areaColor, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useFamily } from '@/hooks/use-family';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { sceneFor } from '@/lib/chore-scene';
 import { friendlyError } from '@/lib/errors';
+import { setCurrentPerson } from '@/lib/family-tablet';
 import { hasVoice, playSound, preloadSounds, speak, stopAudio } from '@/lib/kid-audio';
 import { lockToKid, unlockKid } from '@/lib/kid-lock';
 import { setSoundOn, soundOn } from '@/lib/kid-sound-pref';
@@ -118,11 +120,16 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
     if (petKind) preloadSounds([petKind]);
   }, [petKind]);
 
+  // spec 30: Auf dem Familientablet wechselt das Kind selbst zurück zu «Wer bist du?». Die Eltern-Profile sind dort geschützt.
+  const family = useFamily();
   function leave() {
     stopAudio();
+    if (family.active) return setCurrentPerson(null);
     unlockKid();
     router.replace('/kids');
   }
+
+  const exitLabel = family.active ? tr('Profil wechseln') : tr('Kinder-Modus verlassen (nur für Eltern)');
 
   async function pick(p: Pet) {
     setError(null);
@@ -259,12 +266,12 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
           <ParentGate onPass={leave} onCancel={() => setGate(false)} />
         ) : (
           <Pressable
-            onPress={() => setGate(true)}
+            onPress={() => (family.active ? leave() : setGate(true))}
             accessibilityRole="button"
-            accessibilityLabel={tr('Kinder-Modus verlassen (nur für Eltern)')}
+            accessibilityLabel={exitLabel}
             style={[styles.exit, { borderColor: theme.border }]}>
             <ThemedText type="small" themeColor="textSecondary">
-              {tr('Kinder-Modus verlassen (nur für Eltern)')}
+              {exitLabel}
             </ThemedText>
           </Pressable>
         )}
