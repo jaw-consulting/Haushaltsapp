@@ -200,6 +200,36 @@ export const TEMPLATES: ProjectTemplate[] = [
     ],
   },
   {
+    // R14 E57 (Familie Graf): zwei Kinder in einem Zimmer
+    key: 'siblingsroom',
+    category: 'house',
+    title: tr('Geschwisterzimmer einrichten'),
+    hint: tr('Etagenbett, zwei Pulte, je ein eigener Platz'),
+    space: room(380, 320),
+    layout: (s) => [
+      makeItem('bunkbed', { x: 0, y: 30, w: 100, d: 205 }),
+      makeItem('table', { x: s.w - 120, y: 0, w: 120, d: 60 }),
+      makeItem('chair', { x: s.w - 80, y: 65 }),
+      makeItem('table', { x: s.w - 60, y: 130, w: 60, d: 120 }),
+      makeItem('chair', { x: s.w - 110, y: 170 }),
+      makeItem('shelf', { x: min(120, s.w - 240), y: 0, w: 80, d: 35, h: 160 }),
+      makeItem('closet', { x: 110, y: s.d - 60, w: 120 }),
+      makeItem('window', { x: Math.round(s.w / 2) - 60, y: 0 }),
+      makeItem('door', { x: s.w - 100, y: s.d - 6 }),
+    ],
+    checks: ['rent', 'power'],
+    materials: paintMaterials,
+    phases: [
+      { title: tr('Planen'), days: 3, tasks: [tr('Mit beiden Kindern Farbe und Ecken aussuchen'), tr('Wer schläft oben? Ab etwa 6 Jahren')] },
+      { title: tr('Streichen'), days: 2, tasks: [tr('Zimmer leeren und abdecken'), tr('Wände zweimal streichen')] },
+      {
+        title: tr('Einrichten'),
+        days: 2,
+        tasks: [tr('Etagenbett mit Absturzsicherung aufbauen und an der Wand befestigen'), tr('Regal und Schrank an der Wand befestigen (Kippschutz)')],
+      },
+    ],
+  },
+  {
     key: 'bathroom',
     category: 'house',
     title: tr('Bad umbauen'),
