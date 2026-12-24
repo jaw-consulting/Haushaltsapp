@@ -165,3 +165,43 @@ export function rescueDays(due: string | null, today: string, doneAt: string | n
   const late = daysBetween(due, today);
   return late >= RESCUE_AFTER_DAYS ? late : 0;
 }
+
+type LoadTask = { repeat_unit: string; repeat_every: number; repeat_weekdays?: number[] | null; effort: string };
+
+/** Ungefähre Last pro Woche: wie oft fällig mal Aufwand (R13 E54, gleichmässig verteilen). */
+export function weeklyLoad(t: LoadTask): number {
+  const every = Math.max(1, t.repeat_every || 1);
+  const times =
+    t.repeat_unit === 'day' ? 7 / every
+    : t.repeat_unit === 'week' ? (t.repeat_weekdays?.length || 1) / every
+    : t.repeat_unit === 'month' ? 0.25 / every
+    : t.repeat_unit === 'year' ? 0.02 / every
+    : 0.1;
+  return times * (EFFORTS.find((e) => e.key === t.effort)?.points ?? 1);
+}
+
+/**
+ * R13 E54: Startperson für «der Reihe nach» so wählen, dass alle pro Woche ähnlich viel haben.
+ * Wer schon dran ist, bleibt dran; die übrigen Ämtli gehen, schwerste zuerst, an die Person mit der kleinsten Last.
+ */
+export function balancedStarts<T extends LoadTask & { id: string; assignment: string; assignee_id: string | null }>(
+  tasks: T[],
+  people: string[],
+): Record<string, string> {
+  const load = new Map(people.map((p) => [p, 0]));
+  const out: Record<string, string> = {};
+  const free: T[] = [];
+  for (const t of tasks) {
+    if (t.assignment === 'rotate' && t.assignee_id && load.has(t.assignee_id)) {
+      out[t.id] = t.assignee_id;
+      load.set(t.assignee_id, load.get(t.assignee_id)! + weeklyLoad(t));
+    } else free.push(t);
+  }
+  free.sort((a, b) => weeklyLoad(b) - weeklyLoad(a) || a.id.localeCompare(b.id));
+  for (const t of free) {
+    const who = people.reduce((best, p) => (load.get(p)! < load.get(best)! ? p : best), people[0]);
+    out[t.id] = who;
+    load.set(who, load.get(who)! + weeklyLoad(t));
+  }
+  return out;
+}
