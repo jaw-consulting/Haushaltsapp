@@ -39,6 +39,7 @@ export default function Plus() {
       <Card>
         <ThemedText type="smallBold">{tr('Haushalt Ultra')}</ThemedText>
         <ThemedText>{tr('Alles aus Plus, dazu die App mit der Stimme steuern: Ämtli, Einkauf und mehr. Die KI versteht auch lange Sätze.')}</ThemedText>
+        <ThemedText>{tr('Im Bauplaner entwirft die KI Möbel und mehr in 3D, mit Teileliste und Bauanleitung.')}</ThemedText>
         {ultra.active ? <Hint>{tr('Ultra ist für euren Haushalt aktiv. Noch {0} Sprachbefehle diesen Monat.', ultra.left)}</Hint> : null}
         <ThemedText>{ULTRA_PRICE.monthly}</ThemedText>
         <ThemedText>{tr('oder {0}', ULTRA_PRICE.yearly)}</ThemedText>

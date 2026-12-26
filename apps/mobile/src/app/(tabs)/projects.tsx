@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { Chips, SectionTitle } from '@/components/controls';
+import { BuildEntry } from '@/components/build-bits';
 import { Icon } from '@/components/icons';
 import { ProjectCategoryTile } from '@/components/planner-bits';
 import { PlusNotice } from '@/components/plus-bits';
@@ -57,6 +58,7 @@ export default function Projects() {
           );
         })}
       </View>
+      <BuildEntry />
       {projects.rows.length > 0 ? (
         <>
           <SectionTitle>{tr('Alle Projekte')}</SectionTitle>
