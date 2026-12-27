@@ -3,7 +3,7 @@ import { PlanColors } from '../../constants/theme';
 import { tr } from '../../i18n';
 import { shade, type Pt } from '../planner';
 import type { Build } from './model';
-import { boundsOf, buildCuts, buildSize, drawOrder, faceLight, pairsOf, projectAt, solidOf, viewDir } from './solid';
+import { boundsOf, buildCuts, buildSize, edgePath, faceLight, projectAt, sceneOf, solidOf, visibleFaces } from './solid';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const cutSize = (c: { mm: number[]; round: boolean }) => (c.round ? c.mm[0] + ' mm, ⌀ ' + c.mm[1] + ' mm' : `${c.mm.join(' × ')} mm`);
@@ -20,7 +20,6 @@ export function buildSvg(m: Build, step = Infinity): string {
   const solids = parts.map((p) => solidOf(p));
   const { lo, hi } = boundsOf(m.parts.map((p) => solidOf(p)));
   const pr = projectAt(cam, [0, 0]);
-  const eye = viewDir(cam);
   const all = [lo[0], hi[0]].flatMap((x) => [lo[1], hi[1]].flatMap((y) => [lo[2], hi[2]].map((z) => pr([x, y, z]))));
   const xs = all.map((p) => p[0]);
   const ys = all.map((p) => p[1]);
@@ -28,14 +27,12 @@ export function buildSvg(m: Build, step = Infinity): string {
   const [w, h] = [Math.max(...xs) - x0, Math.max(...ys) - y0];
   const lw = Math.max(w, h) / 500;
   const poly = (l: Pt[], fill: string, stroke: string) => `<polygon points="${l.map((p) => p.map((v) => v.toFixed(2)).join(',')).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${lw}" stroke-linejoin="round"/>`;
-  const body = drawOrder(solids, pairsOf(solids), cam).flatMap((k) =>
-    solids[k].faces.flatMap((f) => {
-      if (f.n[0] * eye[0] + f.n[1] * eye[1] + f.n[2] * eye[2] <= 1e-6) return [];
-      const base = PlanColors.light[parts[k].tone];
-      const fill = shade(base, faceLight(f.n));
-      return [poly(f.idx.map((i) => pr(solids[k].verts[i])), fill, f.smooth ? fill : shade(base, -0.3))];
-    }),
-  );
+  const body = visibleFaces(sceneOf(solids), cam).map(({ part, face }) => {
+    const base = PlanColors.light[parts[part].tone];
+    const fill = shade(base, faceLight(face.n));
+    const path = edgePath(face, pr);
+    return poly(face.pts.map(pr), fill, path === null ? shade(base, -0.3) : fill) + (path ? `<path d="${path}" stroke="${shade(base, -0.3)}" stroke-width="${lw}" stroke-linecap="round"/>` : '');
+  });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0 - lw} ${y0 - lw} ${w + 2 * lw} ${h + 2 * lw}">${body.join('')}</svg>`;
 }
 

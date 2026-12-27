@@ -9,7 +9,7 @@ import { Chips, SectionTitle, Segment, Toast } from '@/components/controls';
 import { DEFAULT_CAMERA, PlanSheet } from '@/components/plan-view';
 import { RoundButton } from '@/components/planner-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Hint, ListGroup, ListRow, Loading, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Hint, ListGroup, ListRow, Loading, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
@@ -309,7 +309,8 @@ function Viewer({ title, model, projectId, footer, screen }: { title: string; mo
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <Stack.Screen options={{ title }} />
+        <Stack.Screen options={{ title: tr('KI-Entwurf') }} />
+        <Title>{title}</Title>
         {body}
       </Screen>
       <Toast message={message} onHide={() => setMessage(null)} />

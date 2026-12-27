@@ -99,44 +99,123 @@ export function projectAt(cam: Camera, mid: Pt): (v: V3) => Pt {
   };
 }
 
-export type Pair = { a: number; b: number; n: V3 };
-/** Trennende Ebenen aller Paare. Hängt nicht von der Blickrichtung ab, darum beim Drehen nur einmal nötig. */
-export function pairsOf(solids: Solid[]): Pair[] {
-  const out: Pair[] = [];
-  for (let a = 0; a < solids.length; a++) for (let b = a + 1; b < solids.length; b++) out.push({ a, b, n: separation(solids[a], solids[b]).n });
+/** Stück eines Teils im Bild. edge[i] = Kante von Punkt i zum nächsten ist eine echte Kante, keine Schnittlinie. */
+export type PieceFace = { pts: V3[]; edge: boolean[]; n: V3; smooth?: boolean };
+export type Piece = { part: number; faces: PieceFace[] };
+/** Baum aus trennenden Ebenen: lo liegt gegen die Normale, hi in ihre Richtung */
+export type Scene = { pieces: Piece[] } | { n: V3; lo: Scene; hi: Scene };
+
+const TOUCH = 0.05; // so weit dürfen Teile ineinanderstecken, ohne dass sie zerschnitten werden
+
+function cutPiece(p: Piece, n: V3, t: number, keepHigh: boolean): Piece {
+  const side = (v: V3) => (keepHigh ? dot(v, n) - t : t - dot(v, n));
+  const faces = p.faces.flatMap((f): PieceFace[] => {
+    const pts: V3[] = [];
+    const edge: boolean[] = [];
+    f.pts.forEach((a, i) => {
+      const b = f.pts[(i + 1) % f.pts.length];
+      const [da, db] = [side(a), side(b)];
+      if (da >= 0) {
+        pts.push(a);
+        edge.push(f.edge[i]);
+      }
+      if ((da > 0 && db < 0) || (da < 0 && db > 0)) {
+        const k = da / (da - db);
+        pts.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
+        // Austritt: ab hier läuft die Schnittlinie. Eintritt: der Rest der alten Kante.
+        edge.push(da < 0 && f.edge[i]);
+      } else if (da >= 0 && da < 1e-9 && db < 0) edge[edge.length - 1] = false;
+    });
+    return pts.length >= 3 ? [{ ...f, pts, edge }] : [];
+  });
+  return { part: p.part, faces };
+}
+
+/**
+ * Ordnet die Körper für jede Blickrichtung gleichzeitig. Mit einer Reihenfolge allein geht das nicht immer: Drei Teile
+ * können sich im Kreis verdecken (Latte vor Pfosten vor Träger vor Latte). Dann wird ein Teil unsichtbar zerschnitten.
+ */
+export function sceneOf(solids: Solid[]): Scene {
+  const normals: V3[] = [];
+  for (const s of solids)
+    for (const n of s.normals.length > 8 ? s.edges : s.normals) if (!normals.some((m) => Math.abs(dot(m, n)) > 0.99999)) normals.push(n);
+  const split = (pieces: Piece[], depth: number): Scene => {
+    if (pieces.length < 2 || depth > 60) return { pieces };
+    let best: { n: V3; t: number; cost: number } | null = null;
+    const range = (p: Piece, n: V3) => {
+      let [lo, hi] = [Infinity, -Infinity];
+      for (const f of p.faces)
+        for (const v of f.pts) {
+          const k = dot(v, n);
+          if (k < lo) lo = k;
+          if (k > hi) hi = k;
+        }
+      return [lo, hi];
+    };
+    for (const n of normals) {
+      const r = pieces.map((p) => range(p, n));
+      for (const t of new Set(r.flat())) {
+        let [below, above, cut] = [0, 0, 0];
+        for (const [lo, hi] of r)
+          if (hi <= t + TOUCH && lo < t - 1e-6) below++;
+          else if (lo >= t - TOUCH) above++;
+          else if (hi <= t + TOUCH) below++;
+          else cut++;
+        if (!(below && above) && !(cut && below + above)) continue;
+        const cost = cut * 1000 + Math.abs(below - above);
+        if (!best || cost < best.cost) best = { n, t, cost };
+      }
+    }
+    // Was übrig bleibt, steckt ineinander: das Kleine zuerst, damit das Grosse es verdeckt
+    if (!best) return { pieces: [...pieces].sort((a, b) => spread(a) - spread(b)) };
+    const { n, t } = best;
+    const [lo, hi]: [Piece[], Piece[]] = [[], []];
+    for (const p of pieces) {
+      const [a, b] = range(p, n);
+      if (b <= t + TOUCH && a < t - 1e-6) lo.push(p);
+      else if (a >= t - TOUCH) hi.push(p);
+      else if (b <= t + TOUCH) lo.push(p);
+      else {
+        lo.push(cutPiece(p, n, t, false));
+        hi.push(cutPiece(p, n, t, true));
+      }
+    }
+    return { n, lo: split(lo, depth + 1), hi: split(hi, depth + 1) };
+  };
+  return split(
+    solids.map((s, part) => ({ part, faces: s.faces.map((f) => ({ pts: f.idx.map((i) => s.verts[i]), edge: f.idx.map(() => !f.smooth), n: f.n, smooth: f.smooth })) })),
+    0,
+  );
+}
+
+function spread(p: Piece): number {
+  const v = p.faces.flatMap((f) => f.pts);
+  return [0, 1, 2].reduce((k, i) => k * (Math.max(...v.map((q) => q[i])) - Math.min(...v.map((q) => q[i])) + 0.01), 1);
+}
+
+export type DrawFace = { part: number; face: PieceFace };
+/** Sichtbare Flächen von hinten nach vorne */
+export function visibleFaces(scene: Scene, cam: Camera): DrawFace[] {
+  const eye = viewDir(cam);
+  const out: DrawFace[] = [];
+  const walk = (s: Scene) => {
+    if ('pieces' in s) {
+      for (const p of s.pieces) for (const face of p.faces) if (dot(face.n, eye) > 1e-6) out.push({ part: p.part, face });
+      return;
+    }
+    const near = dot(s.n, eye) > 0;
+    walk(near ? s.lo : s.hi);
+    walk(near ? s.hi : s.lo);
+  };
+  walk(scene);
   return out;
 }
 
-/** Reihenfolge von hinten nach vorne (exakt für Körper, die sich nicht schneiden). */
-export function drawOrder(solids: Solid[], pairs: Pair[], cam: Camera): number[] {
-  const eye = viewDir(cam);
-  const pr = projectAt(cam, [0, 0]);
-  const box = solids.map((s) => {
-    const p = s.verts.map(pr);
-    const xs = p.map((q) => q[0]);
-    const ys = p.map((q) => q[1]);
-    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  });
-  const depth = solids.map((s) => dot(s.mid, eye));
-  const behind: number[][] = solids.map(() => []);
-  for (const { a, b, n } of pairs) {
-    const [A, B] = [box[a], box[b]];
-    if (A[1] <= B[0] + 0.01 || B[1] <= A[0] + 0.01 || A[3] <= B[2] + 0.01 || B[3] <= A[2] + 0.01) continue;
-    const s = dot(n, eye);
-    if (s > 1e-6) behind[b].push(a);
-    else if (s < -1e-6) behind[a].push(b);
-  }
-  const out: number[] = [];
-  const state = new Uint8Array(solids.length);
-  const visit = (k: number) => {
-    if (state[k]) return; // in Arbeit = Kreis: diese Kante ignorieren
-    state[k] = 1;
-    behind[k].sort((x, y) => depth[x] - depth[y]).forEach(visit);
-    state[k] = 2;
-    out.push(k);
-  };
-  [...solids.keys()].sort((x, y) => depth[x] - depth[y]).forEach(visit);
-  return out;
+/** Echte Kanten einer Fläche als SVG-Pfad; null = keine Schnittlinie, der Rand der Fläche genügt */
+export function edgePath(f: PieceFace, pr: (v: V3) => Pt): string | null {
+  if (f.edge.every(Boolean)) return null;
+  const s = (v: V3) => pr(v).map((c) => c.toFixed(2)).join(' ');
+  return f.pts.map((p, i) => (f.edge[i] ? `M${s(p)}L${s(f.pts[(i + 1) % f.pts.length])}` : '')).join('');
 }
 
 export type Bounds = { lo: V3; hi: V3 };
