@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`native Teile gehören zur App-Version 1.1.0 1`] = `
+exports[`native Teile gehören zur App-Version 1.2.0 1`] = `
 {
   "android": {
     "adaptiveIcon": {
@@ -11,6 +11,38 @@ exports[`native Teile gehören zur App-Version 1.1.0 1`] = `
     },
     "package": "ch.jawconsulting.haushaltsapp",
     "predictiveBackGestureEnabled": false,
+  },
+  "modules": {
+    "modules/home-widgets/android/build.gradle": "04acd9ea8e2d",
+    "modules/home-widgets/android/src/main/AndroidManifest.xml": "2a6375f2a2a0",
+    "modules/home-widgets/android/src/main/java/ch/jawconsulting/homewidgets/HomeWidgetsModule.kt": "4010abe9548d",
+    "modules/home-widgets/android/src/main/java/ch/jawconsulting/homewidgets/WidgetStore.kt": "f1991850db88",
+    "modules/home-widgets/android/src/main/java/ch/jawconsulting/homewidgets/Widgets.kt": "cb65f6827026",
+    "modules/home-widgets/android/src/main/res/drawable/hw_card.xml": "0f2e68cd8f37",
+    "modules/home-widgets/android/src/main/res/drawable/hw_dot.xml": "c5ac8ec5c39f",
+    "modules/home-widgets/android/src/main/res/drawable/hw_ic_cart.xml": "ec2857a8bb19",
+    "modules/home-widgets/android/src/main/res/drawable/hw_ic_event.xml": "00ddaa52e0b9",
+    "modules/home-widgets/android/src/main/res/drawable/hw_ic_plus.xml": "958519c4a715",
+    "modules/home-widgets/android/src/main/res/drawable/hw_ic_task.xml": "a7418740d672",
+    "modules/home-widgets/android/src/main/res/drawable/hw_ic_todo.xml": "624fb8781c20",
+    "modules/home-widgets/android/src/main/res/drawable/hw_plus_bg.xml": "b3f88cc690fa",
+    "modules/home-widgets/android/src/main/res/drawable/hw_tile.xml": "81f3f6fcc580",
+    "modules/home-widgets/android/src/main/res/layout/hw_list.xml": "282bef42b6c5",
+    "modules/home-widgets/android/src/main/res/layout/hw_quick.xml": "359ad7180165",
+    "modules/home-widgets/android/src/main/res/layout/hw_row.xml": "71189862e29c",
+    "modules/home-widgets/android/src/main/res/layout/hw_shopping_preview.xml": "ce1ced0d569a",
+    "modules/home-widgets/android/src/main/res/layout/hw_todo_preview.xml": "e158b54ff513",
+    "modules/home-widgets/android/src/main/res/values-en/hw_strings.xml": "5a07b5270e56",
+    "modules/home-widgets/android/src/main/res/values-fr/hw_strings.xml": "1ea30cbaa37f",
+    "modules/home-widgets/android/src/main/res/values-night/hw_colors.xml": "83e007e8ac31",
+    "modules/home-widgets/android/src/main/res/values-v31/hw_dimens.xml": "9e3583711b3c",
+    "modules/home-widgets/android/src/main/res/values/hw_colors.xml": "58118e0ab594",
+    "modules/home-widgets/android/src/main/res/values/hw_dimens.xml": "3e6c789ce0fe",
+    "modules/home-widgets/android/src/main/res/values/hw_strings.xml": "c05744a14161",
+    "modules/home-widgets/android/src/main/res/xml/hw_quick_info.xml": "498ba810d3d4",
+    "modules/home-widgets/android/src/main/res/xml/hw_shopping_info.xml": "f3afc16be346",
+    "modules/home-widgets/android/src/main/res/xml/hw_todo_info.xml": "aa5c4c59dde7",
+    "modules/home-widgets/expo-module.config.json": "9cc7f824231f",
   },
   "packages": [
     "@expo/dom-webview@58.0.2",

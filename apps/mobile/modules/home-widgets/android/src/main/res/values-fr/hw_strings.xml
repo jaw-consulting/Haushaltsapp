@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="hw_shopping_name">Liste de courses</string>
+  <string name="hw_shopping_info">Voir ce qui manque et ajouter tout de suite avec le plus</string>
+  <string name="hw_shopping_add">Ajouter aux courses</string>
+  <string name="hw_shopping_empty">Tout est acheté</string>
+  <string name="hw_todo_name">À faire</string>
+  <string name="hw_todo_info">Tes choses à faire et un plus pour en ajouter</string>
+  <string name="hw_todo_add">Nouvelle chose à faire</string>
+  <string name="hw_todo_empty">Rien en tête</string>
+  <string name="hw_quick_name">Ajout rapide</string>
+  <string name="hw_quick_info">Courses, à faire, tâche ou rendez-vous en un geste</string>
+  <string name="hw_q_shopping">Courses</string>
+  <string name="hw_q_todo">À faire</string>
+  <string name="hw_q_task">Tâche</string>
+  <string name="hw_q_event">Agenda</string>
+  <string name="hw_open_app">Ouvre l’app une fois, ta liste apparaîtra ici</string>
+  <string name="hw_more">+%1$d autres</string>
+  <string name="hw_stand">État %1$s</string>
+  <string name="hw_s1">Lait</string>
+  <string name="hw_s2">Pain</string>
+  <string name="hw_s3">Pommes</string>
+  <string name="hw_t1">Appeler le dentiste</string>
+  <string name="hw_t2">Porter le colis à la poste</string>
+</resources>

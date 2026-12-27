@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="hw_shopping_name">Einkaufsliste</string>
+  <string name="hw_shopping_info">Sehen, was fehlt, und mit Plus gleich etwas eintragen</string>
+  <string name="hw_shopping_add">Auf die Einkaufsliste</string>
+  <string name="hw_shopping_empty">Alles eingekauft</string>
+  <string name="hw_todo_name">To-do</string>
+  <string name="hw_todo_info">Deine offenen To-dos und ein Plus für neue</string>
+  <string name="hw_todo_add">Neues To-do</string>
+  <string name="hw_todo_empty">Kopf frei</string>
+  <string name="hw_quick_name">Schnell eintragen</string>
+  <string name="hw_quick_info">Einkauf, To-do, Ämtli oder Termin mit einem Tipp</string>
+  <string name="hw_q_shopping">Einkauf</string>
+  <string name="hw_q_todo">To-do</string>
+  <string name="hw_q_task">Ämtli</string>
+  <string name="hw_q_event">Termin</string>
+  <string name="hw_open_app">App einmal öffnen, dann steht hier deine Liste</string>
+  <string name="hw_more">+%1$d weitere</string>
+  <string name="hw_stand">Stand %1$s</string>
+  <string name="hw_s1">Milch</string>
+  <string name="hw_s2">Brot</string>
+  <string name="hw_s3">Äpfel</string>
+  <string name="hw_t1">Zahnarzt anrufen</string>
+  <string name="hw_t2">Paket zur Post bringen</string>
+</resources>

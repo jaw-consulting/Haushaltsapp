@@ -1,0 +1,22 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <receiver android:name="ch.jawconsulting.homewidgets.ShoppingWidget" android:exported="true" android:label="@string/hw_shopping_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/hw_shopping_info" />
+    </receiver>
+    <receiver android:name="ch.jawconsulting.homewidgets.TodoWidget" android:exported="true" android:label="@string/hw_todo_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/hw_todo_info" />
+    </receiver>
+    <receiver android:name="ch.jawconsulting.homewidgets.QuickWidget" android:exported="true" android:label="@string/hw_quick_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/hw_quick_info" />
+    </receiver>
+  </application>
+</manifest>
