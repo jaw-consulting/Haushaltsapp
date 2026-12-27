@@ -17,7 +17,7 @@ import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
-import { splitNew } from '@/lib/shopping';
+import { splitItems, splitNew } from '@/lib/shopping';
 import { useHousehold } from '@/providers/household';
 
 export default function Shopping() {
@@ -80,11 +80,7 @@ export default function Shopping() {
   }
 
   async function add() {
-    const titles = text
-      .split(/[,\n]/)
-      .map((t) => t.trim())
-      .filter(Boolean)
-      .slice(0, 30);
+    const titles = splitItems(text);
     if (!household || titles.length === 0) return;
     if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
     setText('');

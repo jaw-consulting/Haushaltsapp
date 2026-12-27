@@ -22,6 +22,7 @@ import { WhoPicker } from '@/components/who-picker';
 import { Colors } from '@/constants/theme';
 import { useAppUpdate } from '@/hooks/use-app-update';
 import { useFamily, useFamilyIdle } from '@/hooks/use-family';
+import { useHomeWidgets } from '@/hooks/use-home-widgets';
 import { useShortcuts } from '@/hooks/use-shortcuts';
 import { setCurrentPerson } from '@/lib/family-tablet';
 import { isKidPath, lockedKid, subscribeKidLock, unlockKid } from '@/lib/kid-lock';
@@ -99,6 +100,7 @@ function RootStack() {
     // Solange nicht gefragt wird, gilt die angemeldete Person (sonst käme die Frage mitten in der Einrichtung)
     if (ready && meId && !family.active) setCurrentPerson(meId);
   }, [ready, meId, family.active]);
+  useHomeWidgets(ready, !!session, family.active);
   useShortcuts(ready && !asking && !!session && !!household);
 
   // K2: Kinder-Modus gesperrt? Dann führt jeder andere Weg (Zurück, Link, Neuladen) zurück zum Kind.
@@ -120,10 +122,12 @@ function RootStack() {
       shown.current = personId;
       if (!adult) return;
       unlockKid();
+      // spec 33: vom Widget gekommen und erst danach gewählt, wer da ist
+      if (pathname === '/eintragen') return;
       if (router.canDismiss()) router.dismissAll();
       router.replace('/');
     }
-  }, [ready, asking, personId, adult]);
+  }, [ready, asking, personId, adult, pathname]);
   if (!ready) return null;
   if (asking) return <WhoPicker />;
 
@@ -196,6 +200,8 @@ function RootStack() {
           <Stack.Screen name="project/material" options={{ title: tr('Material'), presentation: 'modal' }} />
           <Stack.Screen name="project/drawing" options={{ title: tr('Plan') }} />
           <Stack.Screen name="shortcuts" options={{ title: tr('Kurzbefehle') }} />
+          <Stack.Screen name="widgets" options={{ title: tr('Widgets') }} />
+          <Stack.Screen name="eintragen" options={{ title: tr('Eintragen') }} />
           <Stack.Screen name="quick-add" options={{ title: tr('Schnell erfassen'), presentation: 'modal' }} />
           <Stack.Screen name="kids/index" options={{ title: tr('Kinder-Modus') }} />
           <Stack.Screen name="kids/[member]" options={{ headerShown: false }} />

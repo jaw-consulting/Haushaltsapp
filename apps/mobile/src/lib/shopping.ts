@@ -26,3 +26,12 @@ export function splitNew(titles: string[], open: { title: string }[]): { add: st
   }
   return { add, dup };
 }
+
+/** Eingabe in einzelne Produkte: Komma oder neue Zeile trennt, höchstens 30 auf einmal. */
+export function splitItems(text: string): string[] {
+  return text
+    .split(/[,\n]/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 30);
+}

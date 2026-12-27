@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="hw_card">#FFFFFF</color>
+  <color name="hw_text">#1C1B19</color>
+  <color name="hw_soft">#5F5B53</color>
+  <color name="hw_accent">#1563BA</color>
+  <color name="hw_on_accent">#FFFFFF</color>
+  <color name="hw_tint">#DCEAFB</color>
+</resources>

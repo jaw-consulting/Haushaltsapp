@@ -10,6 +10,7 @@ import { useFamily, useHasPin } from '@/hooks/use-family';
 import { rememberSession } from '@/lib/family-login';
 import { setFamilyMode, setPin } from '@/lib/family-tablet';
 import { appStand } from '@/lib/app-update';
+import { hasHomeWidgets } from '@/lib/home-widgets';
 import { MODULES } from '@/lib/modules';
 import { isInstalled } from '@/lib/pwa';
 import { getThemePref, setThemePref, subscribeThemePref, type ThemePref } from '@/lib/theme-pref';
@@ -219,6 +220,9 @@ export default function Settings() {
             hint={tr('Home-Bildschirm, Vollbild')}
             onPress={() => router.push('/install')}
           />
+        ) : null}
+        {hasHomeWidgets() ? (
+          <ListRow icon="grid" title={tr('Widgets')} hint={tr('Einkauf und To-do auf dem Startbildschirm')} onPress={() => router.push('/widgets')} />
         ) : null}
         {/* Kurzbefehle gibt es nur in der installierten App, nicht im Browser */}
         {Platform.OS === 'web' ? null : (

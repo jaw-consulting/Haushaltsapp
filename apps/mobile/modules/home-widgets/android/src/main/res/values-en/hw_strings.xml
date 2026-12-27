@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="hw_shopping_name">Shopping list</string>
+  <string name="hw_shopping_info">See what is missing and add items with the plus</string>
+  <string name="hw_shopping_add">Add to shopping list</string>
+  <string name="hw_shopping_empty">All bought</string>
+  <string name="hw_todo_name">To-do</string>
+  <string name="hw_todo_info">Your open to-dos and a plus for new ones</string>
+  <string name="hw_todo_add">New to-do</string>
+  <string name="hw_todo_empty">Mind clear</string>
+  <string name="hw_quick_name">Quick add</string>
+  <string name="hw_quick_info">Shopping, to-do, chore or event in one tap</string>
+  <string name="hw_q_shopping">Shopping</string>
+  <string name="hw_q_todo">To-do</string>
+  <string name="hw_q_task">Chore</string>
+  <string name="hw_q_event">Event</string>
+  <string name="hw_open_app">Open the app once and your list appears here</string>
+  <string name="hw_more">+%1$d more</string>
+  <string name="hw_stand">As of %1$s</string>
+  <string name="hw_s1">Milk</string>
+  <string name="hw_s2">Bread</string>
+  <string name="hw_s3">Apples</string>
+  <string name="hw_t1">Call the dentist</string>
+  <string name="hw_t2">Take parcel to the post office</string>
+</resources>
