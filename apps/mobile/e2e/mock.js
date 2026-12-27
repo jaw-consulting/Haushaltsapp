@@ -308,6 +308,8 @@ function makeHandler(db) {
       }
       // spec 27: Ultra (db.ultra nicht gesetzt = Datenbank kennt Ultra noch nicht)
       if (fn === 'ultra_state') return db.ultra ? json(200, db.ultra) : json(404, { code: 'PGRST202', message: 'Could not find the function' });
+      // spec 32: KI-Entwurf (db.build nicht gesetzt = Datenbank kennt ihn noch nicht)
+      if (fn === 'build_state') return db.build ? json(200, db.build) : json(404, { code: 'PGRST202', message: 'Could not find the function' });
       if (fn === 'survey_due' || fn === 'balance_alert') return json(200, false);
       return json(200, single ? null : []);
     }

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { SectionTitle } from '@/components/controls';
+import { BuildEntry } from '@/components/build-bits';
 import { Icon } from '@/components/icons';
 import { Plan3D } from '@/components/plan-view';
 import { ProjectCategoryTile } from '@/components/planner-bits';
@@ -42,6 +43,7 @@ export default function ProjectArea() {
         </>
       ) : null}
       <SectionTitle>{tr('Was möchtest du bauen?')}</SectionTitle>
+      <BuildEntry category={cat.key} />
       <Hint>{tr('Jeder Start bringt einen Plan, Phasen und Aufgaben mit. Alles lässt sich ändern.')}</Hint>
       <View style={styles.grid}>
         {templatesFor(cat.key).map((t) => (
