@@ -13,7 +13,7 @@
   <string name="hw_q_shopping">Courses</string>
   <string name="hw_q_todo">À faire</string>
   <string name="hw_q_task">Tâche</string>
-  <string name="hw_q_event">Rendez-vous</string>
+  <string name="hw_q_event">Agenda</string>
   <string name="hw_open_app">Ouvre l’app une fois, ta liste apparaîtra ici</string>
   <string name="hw_more">+%1$d autres</string>
   <string name="hw_stand">État %1$s</string>

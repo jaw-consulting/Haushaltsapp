@@ -64,7 +64,7 @@ internal object WidgetRenderer {
     val shopping = kind == "shopping"
     val views = RemoteViews(context.packageName, R.layout.hw_list)
     val content = WidgetStore.get(context, kind)
-    val title = context.getString(if (shopping) R.string.hw_shopping_name else R.string.hw_todo_name)
+    val title = context.getString(if (shopping) R.string.hw_q_shopping else R.string.hw_q_todo)
 
     views.setTextViewText(R.id.hw_title, title)
     views.setImageViewResource(R.id.hw_icon, if (shopping) R.drawable.hw_ic_cart else R.drawable.hw_ic_todo)

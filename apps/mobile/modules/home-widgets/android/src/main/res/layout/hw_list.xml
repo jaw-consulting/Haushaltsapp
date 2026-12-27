@@ -33,7 +33,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="@string/hw_shopping_name"
+        android:text="@string/hw_q_shopping"
         android:textColor="@color/hw_text"
         android:textSize="16sp"
         android:textStyle="bold" />
