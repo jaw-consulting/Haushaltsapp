@@ -1,14 +1,14 @@
 /** 3D-Ansicht eines KI-Entwurfs (spec 32): drehen, auseinanderziehen, Teile antippen, Bauschritte zeigen. */
 import { useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
-import Svg, { G, Polygon } from 'react-native-svg';
+import Svg, { G, Path, Polygon } from 'react-native-svg';
 
 import { DEFAULT_CAMERA, usePlanColors } from '@/components/plan-view';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Build } from '@/lib/build/model';
-import { boundsOf, drawOrder, explodeShift, faceLight, inFace, pairsOf, projectAt, solidOf, viewDir, type Solid } from '@/lib/build/solid';
+import { boundsOf, edgePath, explodeShift, faceLight, inFace, projectAt, sceneOf, solidOf, visibleFaces } from '@/lib/build/solid';
 import { shade, type Camera, type Pt } from '@/lib/planner';
 
 const noScroll = Platform.OS === 'web' ? ({ touchAction: 'none', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle) : null;
@@ -53,13 +53,11 @@ export function Build3D({
   const base = useMemo(() => boundsOf(parts.map((p) => solidOf(p))), [parts]);
   const full = useMemo(() => boundsOf(parts.map((p) => solidOf(p, explodeShift(p, base, explode)))), [parts, base, explode]);
   const shown = useMemo(() => parts.flatMap((p, i) => (step && p.step > step ? [] : [i])), [parts, step]);
-  const solids = useMemo<Solid[]>(() => shown.map((i) => solidOf(parts[i], explodeShift(parts[i], base, explode))), [parts, shown, base, explode]);
-  const pairs = useMemo(() => pairsOf(solids), [solids]);
-  const order = useMemo(() => drawOrder(solids, pairs, camera), [solids, pairs, camera]);
+  const scene = useMemo(() => sceneOf(shown.map((i) => solidOf(parts[i], explodeShift(parts[i], base, explode)))), [parts, shown, base, explode]);
+  const faces = useMemo(() => visibleFaces(scene, camera), [scene, camera]);
 
   const mid: Pt = [(full.lo[0] + full.hi[0]) / 2, (full.lo[1] + full.hi[1]) / 2];
   const pr = projectAt(camera, mid);
-  const eye = viewDir(camera);
   // Ausschnitt: beim Drehen immer gleich gross, im Standbild so gross wie möglich
   const view = useMemo(() => {
     const { lo, hi } = full;
@@ -92,11 +90,7 @@ export function Build3D({
   function pick(x: number, y: number) {
     // preserveAspectRatio «meet»: Bild ist in der Mitte
     const p: Pt = [vb.x + vb.w / 2 + (x - boxW / 2) * unit, vb.y + vb.h / 2 + (y - height / 2) * unit];
-    for (const k of [...order].reverse()) {
-      const s = solids[k];
-      const front = s.faces.filter((f) => f.n[0] * eye[0] + f.n[1] * eye[1] + f.n[2] * eye[2] > 1e-6);
-      if (front.some((f) => inFace(p, f.idx.map((i) => pr(s.verts[i]))))) return onPick?.(shown[k]);
-    }
+    for (const { part, face } of [...faces].reverse()) if (inFace(p, face.pts.map(pr))) return onPick?.(shown[part]);
     onPick?.(null);
   }
 
@@ -105,19 +99,17 @@ export function Build3D({
       {boxW ? (
         <Svg width={boxW} height={height} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet">
           <Polygon points={pts(ground)} fill={mix(c.floor, c.sheet, 0.4)} />
-          {order.map((k) => {
-            const s = solids[k];
-            const p = parts[shown[k]];
-            const lit = selected.includes(shown[k]);
-            const old = step ? p.step < step : false;
-            const color = old ? mix(c[p.tone], c.sheet, 0.55) : c[p.tone];
+          {faces.map(({ part, face }, i) => {
+            const p = parts[shown[part]];
+            const lit = selected.includes(shown[part]);
+            const color = step && p.step < step ? mix(c[p.tone], c.sheet, 0.55) : c[p.tone];
+            const fill = shade(lit ? mix(color, theme.accent, 0.45) : color, faceLight(face.n));
+            const edge = { stroke: lit ? theme.accent : shade(color, -0.3), strokeWidth: lit ? line * 2 : line };
+            const path = edgePath(face, pr);
             return (
-              <G key={shown[k]} opacity={p.tone === 'glass' ? 0.5 : 1}>
-                {s.faces.map((f, i) => {
-                  if (f.n[0] * eye[0] + f.n[1] * eye[1] + f.n[2] * eye[2] <= 1e-6) return null;
-                  const fill = shade(lit ? mix(color, theme.accent, 0.45) : color, faceLight(f.n));
-                  return <Polygon key={i} points={pts(f.idx.map((v) => pr(s.verts[v])))} fill={fill} stroke={f.smooth ? fill : lit ? theme.accent : shade(color, -0.3)} strokeWidth={lit && !f.smooth ? line * 2 : line} strokeLinejoin="round" />;
-                })}
+              <G key={i} opacity={p.tone === 'glass' ? 0.5 : 1}>
+                <Polygon points={pts(face.pts.map(pr))} fill={fill} {...(path === null ? edge : { stroke: fill, strokeWidth: line })} strokeLinejoin="round" />
+                {path ? <Path d={path} {...edge} strokeLinecap="round" /> : null}
               </G>
             );
           })}

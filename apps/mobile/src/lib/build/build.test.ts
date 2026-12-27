@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addVersion, cleanBuild, currentBuild, jobExpired, MAX_VERSIONS, nameFromAsk, newJob, readBuild, writeBuild, type BuildDoc, type BuildPart } from './model';
+import kiAntworten from './ki-antworten.json';
 import { sampleBuild } from './sample';
-import { buildCuts, buildSize, buildStl, drawOrder, looseParts, pairsOf, separation, solidOf } from './solid';
+import { buildCuts, buildSize, buildStl, inFace, looseParts, projectAt, sceneOf, separation, solidOf, viewDir, visibleFaces, type Solid, type V3 } from './solid';
 
 const part = (over: Partial<BuildPart> = {}): BuildPart => ({
   name: 'Brett', material: 'Fichte', tone: 'wood', shape: 'box', axis: 'z', x: 0, y: 0, z: 0, w: 10, d: 10, h: 10, tilt_axis: 'x', tilt: 0, step: 1, ...over,
@@ -68,11 +69,46 @@ describe('Geometrie', () => {
     expect(separation(a, solidOf(part({ x: 12.2, z: 12.2, tilt_axis: 'y', tilt: 45 }))).gap).toBeGreaterThan(0);
     expect(looseParts(of([part(), part({ x: 10 }), part({ x: 30 })]))).toEqual([2]);
   });
-  it('zeichnet von hinten nach vorne', () => {
-    const cam = { az: 0, el: 0.5 };
-    const s = [part({ y: 20 }), part({ y: 0 }), part({ y: 10, z: 10, tilt: 0 })].map((p) => solidOf(p));
-    expect(drawOrder(s, pairsOf(s), cam)).toEqual([1, 2, 0]);
-    expect(drawOrder(s, pairsOf(s), { az: Math.PI, el: 0.5 })[2]).toBe(1);
+  // Zuoberst gezeichnet = was ein Sehstrahl zuerst trifft. Modelle: echte KI-Antworten vom Live-Test am 2026-12-27.
+  const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const hit = (s: Solid, from: V3, eye: V3, min = 0.3) => {
+    // Strecke entlang des Strahls, die im Körper liegt; Rückgabe: Stelle, die dem Auge am nächsten ist
+    let [near, far] = [Infinity, -Infinity];
+    for (const f of s.faces) {
+      const k = dot(f.n, eye);
+      const d = dot(f.n, s.verts[f.idx[0]]) - dot(f.n, from);
+      if (Math.abs(k) < 1e-9) {
+        if (d < 0) return null;
+      } else if (k > 0) near = Math.min(near, d / k);
+      else far = Math.max(far, d / k);
+    }
+    return near - far > min ? near : null;
+  };
+  it.each(Object.entries(kiAntworten))('zeichnet richtig verdeckt: %s', (_name, parts) => {
+    const solids = (parts as BuildPart[]).map((p) => solidOf(p));
+    const scene = sceneOf(solids);
+    let [checked, wrong] = [0, 0];
+    for (const cam of [{ az: 0.6, el: 0.5 }, { az: 2.4, el: 0.2 }, { az: 4.1, el: 1.1 }]) {
+      const pr = projectAt(cam, [0, 0]);
+      const eye = viewDir(cam);
+      const [ca, sa] = [Math.cos(cam.az), Math.sin(cam.az)];
+      const faces = visibleFaces(scene, cam).map((f) => ({ part: f.part, poly: f.face.pts.map(pr) })).reverse();
+      for (let x = -150; x <= 250; x += 5.3)
+        for (let y = -250; y <= 200; y += 5.7) {
+          const drawn = faces.find((f) => inFace([x, y], f.poly))?.part;
+          // Punkt im Raum, der auf (x, y) abgebildet wird
+          const [Y, z] = [y * Math.sin(cam.el), -y * Math.cos(cam.el)];
+          const from: V3 = [x * ca + Y * sa, -x * sa + Y * ca, z];
+          const near = solids.map((s) => hit(s, from, eye) ?? -Infinity);
+          const max = Math.max(...near);
+          if (max === -Infinity || drawn === undefined) continue;
+          checked++;
+          // Gleichauf liegende Flächen (bündig oder leicht überlappend) zählen beide als richtig
+          if ((hit(solids[drawn], from, eye, -0.1) ?? -Infinity) < max - 0.4) wrong++;
+        }
+    }
+    expect(checked).toBeGreaterThan(500);
+    expect(wrong).toBe(0);
   });
 });
 
