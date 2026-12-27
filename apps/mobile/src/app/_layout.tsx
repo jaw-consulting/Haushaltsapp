@@ -190,6 +190,7 @@ function RootStack() {
           <Stack.Screen name="project/area" options={{ title: tr('Bauplaner') }} />
           <Stack.Screen name="project/new" options={{ title: tr('Neues Projekt') }} />
           <Stack.Screen name="project/plan" options={{ title: tr('Plan') }} />
+          <Stack.Screen name="project/build" options={{ title: tr('KI-Entwurf') }} />
           <Stack.Screen name="project/edit" options={{ title: tr('Projekt'), presentation: 'modal' }} />
           <Stack.Screen name="project/expense" options={{ title: tr('Kosten'), presentation: 'modal' }} />
           <Stack.Screen name="project/phase" options={{ title: tr('Phase'), presentation: 'modal' }} />

@@ -1,0 +1,85 @@
+KI-Entwurf	Projet IA	AI design
+Im Bauplaner entwirft die KI Möbel und mehr in 3D, mit Teileliste und Bauanleitung.	Dans le planificateur, l’IA conçoit des meubles et plus encore en 3D, avec liste des pièces et instructions.	In the project planner, the AI designs furniture and more in 3D, with a parts list and building instructions.
+Ein Schuhregal aus Holz, 80 cm breit, 30 cm tief, mit 4 Tablaren.	Une étagère à chaussures en bois, 80 cm de large, 30 cm de profondeur, avec 4 tablettes.	A wooden shoe rack, 80 cm wide, 30 cm deep, with 4 shelves.
+Ein Hochbeet aus Lärche, 160 cm lang, 80 cm breit und 80 cm hoch, mit breitem Rand zum Absitzen.	Un bac surélevé en mélèze, 160 cm de long, 80 cm de large et 80 cm de haut, avec un large rebord pour s’asseoir.	A raised bed in larch, 160 cm long, 80 cm wide and 80 cm high, with a wide edge to sit on.
+Ein Heckauszug für den Camper, 100 cm breit, 90 cm tief, 30 cm hoch, mit zwei Schubladen.	Un module coulissant pour le coffre du van, 100 cm de large, 90 cm de profondeur, 30 cm de haut, avec deux tiroirs.	A rear pull-out unit for the camper, 100 cm wide, 90 cm deep, 30 cm high, with two drawers.
+Eine Gartenbank mit schräger Rückenlehne, 140 cm breit.	Un banc de jardin avec dossier incliné, 140 cm de large.	A garden bench with a sloping backrest, 140 cm wide.
+Mit KI entwerfen	Concevoir avec l’IA	Design with AI
+Beschreibe, was du bauen willst. Je genauer die Masse, desto besser passt es.	Décris ce que tu veux construire. Plus les mesures sont précises, mieux ça s’ajuste.	Describe what you want to build. The more exact the measurements, the better the fit.
+Wofür ist es?	C’est pour quoi?	What is it for?
+z. B. ein Regal für vier Harassen, 60 cm breit, passt unter die Treppe	p. ex. une étagère pour quatre harasses, 60 cm de large, sous l’escalier	e.g. a shelf for four crates, 60 cm wide, fits under the stairs
+In 3D bauen	Construire en 3D	Build in 3D
+Du beschreibst ein Objekt mit Massen oder schickst ein Foto. Die KI baut es in 3D, mit Teileliste und Bauanleitung.	Tu décris un objet avec ses mesures ou tu envoies une photo. L’IA le construit en 3D, avec liste des pièces et instructions.	You describe an object with measurements or send a photo. The AI builds it in 3D, with a parts list and building instructions.
+Beispiel zum Ausprobieren	Exemple à essayer	Example to try out
+Teil von Haushalt Ultra	Inclus dans Ménage Ultra	Part of Household Ultra
+Abo ansehen	Voir l’abonnement	View subscription
+Dieser Entwurf lässt sich gerade nicht öffnen. Prüfe die Verbindung und versuche es nochmals.	Impossible d’ouvrir ce projet pour le moment. Vérifie la connexion et réessaie.	This design can’t be opened right now. Check your connection and try again.
+Die KI baut um …	L’IA modifie …	The AI is making changes …
+Die KI baut dein Objekt …	L’IA construit ton objet …	The AI is building your object …
+Das kann ein paar Minuten dauern. Du kannst die App schliessen, der Entwurf wartet hier auf dich.	Cela peut prendre quelques minutes. Tu peux fermer l’app, le projet t’attendra ici.	This can take a few minutes. You can close the app, the design will be waiting for you here.
+Was soll anders sein?	Que faut-il changer?	What should be different?
+z. B. 20 cm breiter und ein Tablar mehr	p. ex. 20 cm plus large et une tablette de plus	e.g. 20 cm wider and one more shelf
+Ändern lassen	Faire modifier	Make the change
+Versionen	Versions	Versions
+Wird angezeigt	Affichée	Showing now
+Zurück zu dieser Version	Revenir à cette version	Back to this version
+Entwurf löschen	Supprimer le projet	Delete design
+Entwurf löschen?	Supprimer le projet?	Delete design?
+Alle Versionen gehen verloren.	Toutes les versions seront perdues.	All versions will be lost.
+3D-Ansicht, ziehen zum Drehen, antippen für Masse	Vue 3D, glisser pour tourner, toucher pour les mesures	3D view, drag to rotate, tap for measurements
+Modell	Modèle	Model
+Teile	Pièces	Parts
+Auseinander	Éclater	Pull apart
+Breite × Tiefe × Höhe. Ziehen dreht das Modell, ein Tipp auf ein Teil zeigt seine Masse.	Largeur × profondeur × hauteur. Glisse pour tourner le modèle, touche une pièce pour voir ses mesures.	Width × depth × height. Drag to rotate the model, tap a part to see its measurements.
+Bitte prüfen: {0} berührt den Rest nicht.	À vérifier: {0} ne touche pas le reste.	Please check: {0} is not touching the rest.
+Schritt {0} von {1}	Étape {0} sur {1}	Step {0} of {1}
+Schritt zurück	Étape précédente	Previous step
+Nächster Schritt	Étape suivante	Next step
+Stück	pièces	pieces
+{0} neu in der Materialliste	{0} ajoutés à la liste du matériel	{0} added to the materials list
+Entwurf	Projet	Design
+Antippen zeigt das Teil im Modell. Vor dem Zuschnitt kurz nachmessen.	Touche une ligne pour voir la pièce dans le modèle. Vérifie les mesures avant la découpe.	Tap a line to see the part in the model. Double-check measurements before cutting.
+Dazu brauchst du	Il te faut aussi	You will also need
+Werkzeug	Outils	Tools
+Bauanleitung drucken oder als PDF	Imprimer les instructions ou PDF	Print instructions or save as PDF
+Datei für den 3D-Druck	Fichier pour l’impression 3D	File for 3D printing
+Echte Grösse	Taille réelle	Full size
+Modell 1:5	Maquette 1:5	Model 1:5
+Modell 1:10	Maquette 1:10	Model 1:10
+STL-Datei speichern	Enregistrer le fichier STL	Save STL file
+Beschreibe es, und es steht in 3D da	Décris-le et vois-le en 3D	Describe it and see it in 3D
+Beschreibe es, und es steht in 3D da. Mit Abo Ultra.	Décris-le et vois-le en 3D. Avec l’abonnement Ultra.	Describe it and see it in 3D. With the Ultra plan.
+KI-Entwurf {0} öffnen	Ouvrir le projet IA {0}	Open AI design {0}
+Die KI baut gerade …	L’IA construit …	The AI is building …
+KI-Entwurf · {0} Teile	Projet IA · {0} pièces	AI design · {0} parts
+Foto ist dabei	Photo jointe	Photo attached
+Noch {0} Entwürfe oder Änderungen diesen Monat.	Encore {0} projets ou modifications ce mois-ci.	{0} designs or changes left this month.
+Die KI-Entwürfe für diesen Monat sind aufgebraucht. Am 1. geht es weiter.	Les projets IA de ce mois sont épuisés. Ça reprend le 1er.	You’ve used all AI designs for this month. More on the 1st.
+Dein Text und dein Foto gehen an die KI Claude von Anthropic in den USA und werden dort höchstens 30 Tage gespeichert.	Ton texte et ta photo sont envoyés à l’IA Claude d’Anthropic aux États-Unis et y sont conservés 30 jours au maximum.	Your text and photo are sent to the AI Claude by Anthropic in the USA and stored there for up to 30 days.
+Der KI-Entwurf gehört zum Abo Ultra.	Le projet IA fait partie de l’abonnement Ultra.	AI design is part of the Ultra plan.
+Das kann die KI nicht entwerfen. Beschreibe es anders.	L’IA ne peut pas concevoir cela. Décris-le autrement.	The AI can’t design this. Try describing it differently.
+Daraus konnte die KI nichts bauen. Beschreibe das Objekt und seine Masse genauer.	L’IA n’a rien pu construire avec ça. Décris l’objet et ses mesures plus précisément.	The AI couldn’t build anything from this. Describe the object and its measurements in more detail.
+Das hat nicht geklappt. Versuche es nochmals.	Ça n’a pas marché. Réessaie.	That didn’t work. Please try again.
+Masse	Mesures	Measurements
+Bauanleitung	Instructions de montage	Building instructions
+Lärche, 18 mm	Mélèze, 18 mm	Larch, 18 mm
+Dachplatte rechts	Panneau de toit droit	Right roof panel
+Dachplatte links	Panneau de toit gauche	Left roof panel
+Vogelhaus mit Satteldach	Maison à oiseaux avec toit à deux pans	Bird house with gable roof
+Bodenplatte	Fond	Base
+Seitenwand	Paroi latérale	Side wall
+Leiste vorne	Tasseau avant	Front strip
+Giebel	Pignon	Gable
+Sitzstange	Perchoir	Perch
+Rundholz, 12 mm	Tourillon, 12 mm	Dowel, 12 mm
+Alle Bretter zuschneiden und die Kanten schleifen.	Découper toutes les planches et poncer les bords.	Cut all the boards and sand the edges.
+Seitenwände, Rückwand und die Leiste vorne auf die Bodenplatte schrauben.	Visser les parois latérales, la paroi arrière et le tasseau avant sur le fond.	Screw the side walls, back wall and front strip onto the base.
+Die beiden Giebel bündig auf die Wände setzen und verschrauben.	Poser les deux pignons à fleur sur les parois et les visser.	Place both gables flush on the walls and screw them down.
+Die Dachplatten auf die Giebel legen, oben zusammenstossen lassen und anschrauben.	Poser les panneaux de toit sur les pignons, les joindre au faîte et les visser.	Lay the roof panels on the gables, butt them together at the ridge and screw them down.
+Ein Loch mit 12 mm bohren und die Sitzstange einleimen.	Percer un trou de 12 mm et coller le perchoir.	Drill a 12 mm hole and glue in the perch.
+24 Holzschrauben 4 × 40 mm, rostfrei	24 vis à bois 4 × 40 mm, inox	24 wood screws 4 × 40 mm, stainless
+Wasserfester Holzleim	Colle à bois résistante à l’eau	Waterproof wood glue
+Säge	Scie	Saw
+Akkuschrauber	Visseuse sans fil	Cordless drill
+Schleifpapier	Papier de verre	Sandpaper
+Aussen nur ungiftige Lasur verwenden und innen roh lassen.	À l’extérieur, n’utiliser qu’une lasure non toxique et laisser l’intérieur brut.	Use only non-toxic stain on the outside and leave the inside untreated.

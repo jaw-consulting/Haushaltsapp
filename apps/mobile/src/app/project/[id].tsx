@@ -9,6 +9,7 @@ import { DrawingCanvas } from '@/components/drawing-canvas';
 import { Plan3D } from '@/components/plan-view';
 import { CheckCard, ProjectCategoryTile } from '@/components/planner-bits';
 import { Chips, SectionTitle, Toast } from '@/components/controls';
+import { BuildCard, BuildEntry } from '@/components/build-bits';
 import { Icon } from '@/components/icons';
 import { BudgetBar, useProjectSummaries } from '@/components/project-bits';
 import { usePlus } from '@/components/plus-bits';
@@ -42,6 +43,7 @@ import {
   type WorkLog,
 } from '@/lib/bauplaner';
 import { friendlyError } from '@/lib/errors';
+import { readBuild } from '@/lib/build/model';
 import { categoryOf, defaultSpace, readPlan, writePlan, type ProjectCategory } from '@/lib/planner';
 import { templateByKey, type Check } from '@/lib/project-templates';
 import { formatDate, formatDayShort } from '@/lib/format';
@@ -463,6 +465,8 @@ function PlanHero({
   if (loading) return null;
   const drawing = drawings.find((d) => readPlan(d.shapes));
   const plan = drawing ? readPlan(drawing.shapes) : null;
+  const built = drawing ? undefined : drawings.find((d) => readBuild(d.shapes));
+  if (built) return <BuildCard drawing={built} height={220} />;
   if (!drawing || !plan)
     return (
       <Card>
@@ -589,8 +593,15 @@ function PlansSection({
         <Button title={tr('Neue Skizze')} icon="plus" variant="secondary" onPress={newSketch} disabled={busy} />
       </View>
       <ErrorText>{error}</ErrorText>
+      <BuildEntry projectId={projectId} category={category} />
       <View style={styles.thumbGrid}>
         {drawings.map((d) => {
+          if (readBuild(d.shapes))
+            return (
+              <View key={d.id} style={styles.thumb}>
+                <BuildCard drawing={d} height={130} />
+              </View>
+            );
           const a = attachments.find((x) => x.id === d.attachment_id);
           const plan = readPlan(d.shapes);
           return (
