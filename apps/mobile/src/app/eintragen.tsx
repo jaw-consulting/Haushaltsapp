@@ -175,7 +175,7 @@ export default function QuickEntry() {
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', borderRadius: 18, borderWidth: 1, paddingLeft: Spacing.three, paddingRight: 6, minHeight: 60 },
-  input: { flex: 1, minWidth: 0, width: '100%', fontSize: 18, paddingVertical: 12, minHeight: TouchTarget },
+  input: { flex: 1, minWidth: 0, width: '100%', fontSize: 18, lineHeight: 26, paddingVertical: 12, minHeight: TouchTarget },
   add: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingLeft: Spacing.three, minHeight: 52 },
   undo: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center' },

@@ -72,37 +72,36 @@ internal object WidgetRenderer {
     views.setOnClickPendingIntent(R.id.hw_add, open(context, if (shopping) "eintragen?was=einkauf" else "eintragen?was=todo"))
     views.setOnClickPendingIntent(R.id.hw_root, open(context, if (shopping) "shopping" else "todo"))
 
+    // Ganz klein gezogen bleibt nur die Kopfzeile mit dem Plus
+    val space = ((heightDp - FRAME - HEADER - FOOTER) / ROW).coerceIn(0, MAX_ROWS)
     views.removeAllViews(R.id.hw_rows)
     val items = content?.items.orEmpty()
     val total = maxOf(content?.total ?: 0, items.size)
     if (items.isEmpty()) {
       val empty = context.getString(if (shopping) R.string.hw_shopping_empty else R.string.hw_todo_empty)
       views.setTextViewText(R.id.hw_message, content?.message ?: if (content == null) context.getString(R.string.hw_open_app) else empty)
-      views.setViewVisibility(R.id.hw_message, View.VISIBLE)
+      views.setViewVisibility(R.id.hw_message, if (space > 0) View.VISIBLE else View.GONE)
       views.setViewVisibility(R.id.hw_rows, View.GONE)
-      views.setViewVisibility(R.id.hw_count, View.GONE)
+      views.setTextViewText(R.id.hw_count, "")
     } else {
-      val space = ((heightDp - FRAME - HEADER - FOOTER) / ROW).coerceIn(1, MAX_ROWS)
-      val shown = items.take(space)
-      for (item in shown) {
+      for (item in items.take(space)) {
         val row = RemoteViews(context.packageName, R.layout.hw_row)
         row.setTextViewText(R.id.hw_row_text, item)
         views.addView(R.id.hw_rows, row)
       }
       views.setTextViewText(R.id.hw_count, total.toString())
-      views.setViewVisibility(R.id.hw_count, View.VISIBLE)
       views.setViewVisibility(R.id.hw_message, View.GONE)
       views.setViewVisibility(R.id.hw_rows, View.VISIBLE)
     }
 
     // Fusszeile: was nicht Platz hat und wie alt der Inhalt ist
-    val hidden = if (items.isEmpty()) 0 else total - minOf(items.size, ((heightDp - FRAME - HEADER - FOOTER) / ROW).coerceIn(1, MAX_ROWS))
+    val hidden = if (items.isEmpty()) 0 else total - minOf(items.size, space)
     val footer = listOfNotNull(
       if (hidden > 0) context.getString(R.string.hw_more, hidden) else null,
       content?.stand?.let { context.getString(R.string.hw_stand, it) }
     ).joinToString(" · ")
     views.setTextViewText(R.id.hw_footer, footer)
-    views.setViewVisibility(R.id.hw_footer, if (footer.isEmpty()) View.GONE else View.VISIBLE)
+    views.setViewVisibility(R.id.hw_footer, if (footer.isEmpty() || space == 0) View.GONE else View.VISIBLE)
     return views
   }
 
