@@ -123,6 +123,8 @@ export type ShoppingItem = {
   claimed_by: string | null;
   /** Laden, nach dem die Liste geordnet wird, z. B. Migros */
   store: string | null;
+  /** W1: erwarteter Liefertag bei Online-Einkäufen, erscheint in «Woche» */
+  delivery_on?: string | null;
   checked_at: string | null;
   checked_by: string | null;
   created_at: string;

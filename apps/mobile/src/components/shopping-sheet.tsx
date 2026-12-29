@@ -7,10 +7,11 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, ErrorText, Field, Hint } from '@/components/ui';
 import { PageInset, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { itemEdit, ITEM_LINK_MAX, ITEM_NOTE_MAX, ITEM_STORE_MAX, ITEM_TITLE_MAX, sameStore, shopLink, type ItemEdit } from '@/lib/shopping';
+import { deliveryDays, deliveryLabel, itemEdit, ITEM_LINK_MAX, ITEM_NOTE_MAX, ITEM_STORE_MAX, ITEM_TITLE_MAX, sameStore, shopLink, type ItemEdit } from '@/lib/shopping';
 import { pickImage, takePhoto, type PickedFile } from '@/lib/upload';
 import { tr } from '@/i18n';
 import type { ShoppingItem } from '@/lib/supabase';
+import { isoDate } from '@/lib/tasks';
 
 /** undefined = Foto unverändert, null = entfernen, sonst das neue Bild */
 export type PhotoChange = PickedFile | null | undefined;
@@ -51,9 +52,14 @@ export function ShoppingSheet({
   const [online, setOnline] = useState(item.online);
   const [linkText, setLinkText] = useState(item.link ?? '');
   const [storeText, setStoreText] = useState(item.store ?? '');
+  // W1: Liefertag bei Online-Einkäufen
+  const [delivery, setDelivery] = useState<string | null>(item.delivery_on ?? null);
+  const today = isoDate(new Date());
+  const days = deliveryDays(today);
+  if (delivery && !days.includes(delivery)) days.unshift(delivery);
   const link = shopLink(linkText);
   const store = sameStore(storeText, stores);
-  const input = link === undefined ? null : { title, note, online, link, store };
+  const input = link === undefined ? null : { title, note, online, link, store, delivery_on: delivery };
   const edit = input && itemEdit(item, input, photo !== undefined);
   const mine = !!me && item.claimed_by === me;
   const hasPhoto = photo === undefined ? !!item.photo_path : !!photo;
@@ -173,6 +179,18 @@ export function ShoppingSheet({
                 />
                 {link === undefined ? <Hint>{tr('Das ist noch kein ganzer Link. Am besten im Shop kopieren und hier einfügen.')}</Hint> : null}
                 {link ? <Button title={tr('Im Shop öffnen')} variant="secondary" onPress={() => Linking.openURL(link)} /> : null}
+              </>
+            ) : null}
+            {online ? (
+              <>
+                <ThemedText type="smallBold">{tr('Wann kommt es?')}</ThemedText>
+                <Chips
+                  scroll
+                  options={[{ key: '', label: tr('Weiss nicht') }, ...days.map((d) => ({ key: d, label: deliveryLabel(d, today) }))]}
+                  value={delivery ?? ''}
+                  onChange={(d) => setDelivery(d || null)}
+                />
+                {delivery ? <Hint>{tr('Steht in «Woche», damit alle wissen, dass ein Paket kommt.')}</Hint> : null}
               </>
             ) : null}
             <Button title={tr('Löschen')} variant="danger" icon="trash" onPress={() => run(onDelete)} disabled={busy} />

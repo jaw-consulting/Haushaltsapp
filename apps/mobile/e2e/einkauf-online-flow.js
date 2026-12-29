@@ -9,7 +9,7 @@ const APP = 'http://127.0.0.1:8081';
 (async () => {
   const browser = await chromium.launch();
   const db = seed();
-  const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'], colorScheme: process.env.DARK ? 'dark' : 'light' });
+  const page = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'], timezoneId: 'Europe/Zurich', colorScheme: process.env.DARK ? 'dark' : 'light' });
   page.setDefaultTimeout(10_000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -55,12 +55,28 @@ const APP = 'http://127.0.0.1:8081';
   await V('Kissen').click(); await B('Im Laden').click(); await B('Speichern').click(); await closed();
   ok(item('Kissen').online === false && !(await V('Kissen').isVisible()), 'In den Laden verschoben');
 
+  // W1: Liefertag
+  await V('Kopfhörer').click(); await B('Speichern').waitFor();
+  ok(await V('Wann kommt es?').isVisible(), 'W1: Online-Karte fragt nach dem Liefertag');
+  await B('morgen').click(); await shot('7b-liefertag');
+  await B('Speichern').click(); await closed();
+  const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
+  ok(item('Kopfhörer').delivery_on === tomorrow, 'W1: Liefertag gespeichert ' + item('Kopfhörer').delivery_on + ' ' + tomorrow);
+
   // Bestellen
   await page.getByRole('checkbox', { name: 'Kopfhörer' }).locator('visible=true').first().click(); await page.waitForTimeout(900);
   ok(await V('Bestellt (1)').isVisible(), 'Abgehakt heisst hier «Bestellt»');
-  ok(await V('📦 bestellt von Anna').isVisible(), 'Steht dabei, wer bestellt hat');
+  ok(await V('📦 bestellt von Anna · kommt morgen').isVisible(), 'Steht dabei, wer bestellt hat und wann es kommt');
   ok(await V('Kopfhörer').evaluate((e) => !getComputedStyle(e).textDecorationLine.includes('line-through')), 'Bestelltes ist nicht durchgestrichen');
   await shot('8-bestellt');
+  await B('Bestelltes entfernen').click(); await page.waitForTimeout(900);
+  ok(!!item('Kopfhörer') && await page.getByText('bleibt bis zum Liefertag').locator('visible=true').first().isVisible(), 'W1: Unterwegs bleibt bis zum Liefertag');
+  await page.goto(APP + '/kalender'); await V('Paket kommt').waitFor().catch(() => {});
+  ok(await V('Kopfhörer').isVisible() && await V('Paket kommt').isVisible(), 'W1: «Woche» zeigt das Paket');
+  await shot('9-woche-paket');
+  await page.goto(APP + '/shopping'); await V('Milch').waitFor(); await B('Online').click();
+  await V('Kopfhörer').click(); await B('Speichern').waitFor(); await B('Weiss nicht').click(); await B('Speichern').click(); await closed();
+  ok(item('Kopfhörer').delivery_on === null, 'W1: Liefertag lässt sich entfernen');
   const before = db.shopping_items.length;
   await B('Bestelltes entfernen').click(); await page.waitForTimeout(900);
   ok(!item('Kopfhörer') && db.shopping_items.length === before - 1, '«Bestelltes entfernen» lässt den Laden in Ruhe');
