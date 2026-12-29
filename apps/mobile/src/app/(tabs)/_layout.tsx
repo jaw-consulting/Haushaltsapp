@@ -8,6 +8,7 @@ import { tr } from '@/i18n';
 
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
+import { LocalReminders } from '@/components/local-reminders';
 import { useWide } from '@/components/ui';
 import { Spacing, TouchTarget } from '@/constants/theme';
 import { useFamily } from '@/hooks/use-family';
@@ -15,6 +16,7 @@ import { useOutboxSync } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { plusHandler } from '@/lib/plus-button';
 import { registerForPush, webPushGranted } from '@/lib/push';
+import { syncReminderLang } from '@/lib/reminder-settings';
 import { useAuth } from '@/providers/auth';
 import { useHousehold } from '@/providers/household';
 import { resumeAfterCamera } from '@/lib/expense-draft';
@@ -48,10 +50,12 @@ export default function TabsLayout() {
 
   // spec 30: keine persönlichen Mitteilungen auf dem gemeinsamen Tablet, ausser jemand schaltet sie in den Einstellungen ein
   const family = useFamily().active;
+  const [local, setLocal] = useState(false);
   // Erinnerungen sind Kern der App (A3): beim ersten Öffnen nach Erlaubnis fragen
   useEffect(() => {
     // Im Browser nur still erneuern, wenn schon erlaubt (die Erlaubnis braucht einen Tipp in den Einstellungen)
-    if (userId && !family && (Platform.OS !== 'web' || webPushGranted())) registerForPush(userId).catch(() => {});
+    if (userId && !family && (Platform.OS !== 'web' || webPushGranted())) registerForPush(userId).then((r) => setLocal(r === 'local'), () => {});
+    if (userId) syncReminderLang(userId).catch(() => {});
   }, [userId, family]);
 
   // Tipp auf eine Mitteilung öffnet den passenden Bildschirm (z. B. das angestupste Ämtli)
@@ -93,6 +97,7 @@ export default function TabsLayout() {
         <TabTrigger name="projects" href="/projects" />
         <TabTrigger name="savings" href="/savings" />
       </TabList>
+      {userId && local && !family ? <LocalReminders userId={userId} /> : null}
       <View style={{ flex: 1 }}>
         <TabSlot style={{ flex: 1 }} />
         <TutorialCard bottom={plusBottom + 72} wide={wide} />

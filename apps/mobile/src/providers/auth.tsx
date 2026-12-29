@@ -7,6 +7,7 @@ import { signInFromUrl } from '@/lib/auth-links';
 import { clearCache } from '@/lib/cache';
 import { familyEnabled, rememberSession, switchTo } from '@/lib/family-login';
 import { forgetLogin, otherLogins, setCurrentPerson } from '@/lib/family-tablet';
+import { setLocalReminders } from '@/lib/local-reminders';
 import { supabase } from '@/lib/supabase';
 
 type AuthState = { session: Session | null; loading: boolean };
@@ -21,6 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         clearCache();
+        setLocalReminders([]); // keine Erinnerungen für jemanden, der abgemeldet ist
         // Familientablet: Abgemeldet ist nur diese Person, die anderen bleiben zur Auswahl
         setCurrentPerson(null);
         if (last) forgetLogin(last);

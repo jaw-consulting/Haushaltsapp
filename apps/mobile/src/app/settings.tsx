@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform } from 'react-native';
 import { getLangPref, LANGS, tr } from '@/i18n';
 
 import { ChoosePin } from '@/components/who-picker';
@@ -22,25 +22,23 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { friendlyError } from '@/lib/errors';
 import { formatDateTime } from '@/lib/format';
-import { registerForPush, type PushResult } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { startTutorial } from '@/lib/tutorial';
 import { useAuth } from '@/providers/auth';
 
-type Profile = { reminder_time: string; daily_push: boolean; weekly_push: boolean; analytics_consent: boolean | null };
-const DEFAULT: Profile = { reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: null };
+type Profile = { analytics_consent: boolean | null };
+const DEFAULT: Profile = { analytics_consent: null };
 
 const THEME_LABEL: Record<ThemePref, string> = { auto: tr('Wie das Gerät'), light: tr('Hell'), dark: tr('Dunkel') };
 const NEXT_THEME: Record<ThemePref, ThemePref> = { auto: 'light', light: 'dark', dark: 'auto' };
 
 /** spec 17 V7: Einstellungen bündeln Erinnerungen, Abwesenheit, Funktionen, Sprache, Design, Konto, Export, Plus. */
-/** A3: Morgen-Push mit Zeit pro Person, Wochenrückblick am Sonntagabend. D8: Nutzungsstatistik abschaltbar. */
+/** D8: Nutzungsstatistik abschaltbar. Erinnerungen haben eine eigene Seite (spec 36). */
 export default function Settings() {
   const stand = appStand();
   const { session } = useAuth();
   const userId = session?.user.id;
   const [profile, setProfile] = useState<Profile>(DEFAULT);
-  const [push, setPush] = useState<PushResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { household, members, me, isAdmin } = useHousehold();
   const colorOf = usePersonColor(members);
@@ -63,7 +61,7 @@ export default function Settings() {
     if (!userId) return;
     supabase
       .from('profiles')
-      .select('reminder_time, daily_push, weekly_push, analytics_consent')
+      .select('analytics_consent')
       .eq('user_id', userId)
       .maybeSingle()
       .then(({ data }) => data && setProfile(data as Profile));
@@ -75,12 +73,6 @@ export default function Settings() {
     setProfile(next);
     const { error } = await supabase.from('profiles').upsert({ user_id: userId, ...next });
     setError(error ? friendlyError(error) : null);
-  }
-
-  function shiftTime(minutes: number) {
-    const [h, m] = profile.reminder_time.split(':').map(Number);
-    const total = (h * 60 + m + minutes + 24 * 60) % (24 * 60);
-    save({ reminder_time: `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00` });
   }
 
   return (
@@ -158,51 +150,9 @@ export default function Settings() {
         </Card>
       ) : null}
 
-      <SectionLabel>{tr('Mitteilungen')}</SectionLabel>
-      <Card>
-        <ToggleRow
-          label={tr('Morgen-Erinnerung')}
-          description={tr('Eine Mitteilung mit deinen Ämtli des Tages')}
-          value={profile.daily_push}
-          onChange={(v) => save({ daily_push: v })}
-        />
-        {profile.daily_push ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
-            <Button title={tr('−30 Min')} variant="secondary" onPress={() => shiftTime(-30)} />
-            <ThemedText style={{ flex: 1, textAlign: 'center', fontSize: 22 }}>{profile.reminder_time.slice(0, 5)}</ThemedText>
-            <Button title={tr('+30 Min')} variant="secondary" onPress={() => shiftTime(30)} />
-          </View>
-        ) : null}
-        <ToggleRow
-          label={tr('Wochenrückblick')}
-          description={tr('Sonntagabend: Was ihr diese Woche geschafft habt')}
-          value={profile.weekly_push}
-          onChange={(v) => save({ weekly_push: v })}
-        />
-      </Card>
-      <Hint>{tr('Überfällige Ämtli erinnern wir einmal nach 24 Stunden. Anstupsen kommt immer neutral von der App.')}</Hint>
-      <ListGroup>
-        <ListRow
-          icon="bell"
-          title={tr('Mitteilungen auf diesem Gerät erlauben')}
-          onPress={async () => {
-            if (userId) setPush(await registerForPush(userId));
-          }}
-        />
+      <ListGroup title={tr('Mitteilungen')}>
+        <ListRow icon="bell" tint="kitchen" title={tr('Erinnerungen')} hint={tr('Ton, Zeiten und Einkauf')} onPress={() => router.push('/reminders')} />
       </ListGroup>
-      {push ? (
-        <Hint>
-          {
-            {
-              ok: tr('Mitteilungen sind eingerichtet.'),
-              denied: tr('Mitteilungen sind in den Systemeinstellungen ausgeschaltet.'),
-              unsupported: tr('Mitteilungen gehen nur auf einem echten Handy.'),
-              'not-configured': tr('Mitteilungen sind in dieser Test-Version noch nicht verfügbar.'),
-              'install-first': tr('Auf dem iPhone zuerst die App installieren: Teilen › Zum Home-Bildschirm. Dann die App vom Startbildschirm öffnen und hier nochmals tippen.'),
-            }[push]
-          }
-        </Hint>
-      ) : null}
       <ListGroup title={tr('Darstellung')}>
         {me ? (
           <ListRow

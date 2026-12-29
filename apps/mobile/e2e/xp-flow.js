@@ -26,10 +26,14 @@ const APP = 'http://127.0.0.1:8081';
   await go(anna, '/tasks');
   await anna.getByRole('checkbox', { name: 'Holz heizen erledigt' }).locator('visible=true').first().click();
   await anna.waitForTimeout(1200);
-  const tog = B(anna, 'Zusammen gemacht');
-  ok(await tog.isVisible(), 'Toast bietet «Zusammen gemacht» an');
+  // Runde 20 E65: auch das Kind (Lia) ist bei einem normalen Ämtli als Mithelferin wählbar
+  const tog = B(anna, 'Mit Ben');
+  ok((await tog.isVisible()) && (await B(anna, 'Mit Lia').isVisible()), 'Toast bietet «Mit Ben» und «Mit Lia» an');
   if (await tog.isVisible()) { await tog.click(); await anna.waitForTimeout(1000); }
   ok(db.rpcCalls.includes('share_completion'), 'Zusammen gemacht gespeichert');
+  const lia = B(anna, 'Mit Lia');
+  if (await lia.isVisible()) { await lia.click(); await anna.waitForTimeout(1000); }
+  ok(db.completions.some((x) => x.together_of && x.member_id === 'm-lia'), 'E65: Lia bekommt als Mithelferin ihre Gutschrift');
 
   // Wischen nach links: Löschen-Knopf, kein Abhaken
   await anna.waitForTimeout(5500);
