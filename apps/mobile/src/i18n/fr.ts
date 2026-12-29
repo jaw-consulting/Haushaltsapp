@@ -2496,6 +2496,8 @@ export const fr: Record<string, string> = {
  "{0} holt es": "{0} s’en charge",
  "{0} bestellt es": "{0} le commande",
  "Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.": "Astuce : « {0}: lait, pain » les classe directement dans le bon magasin.",
+ "Ich gehe hin": "J’y vais",
+ "Baumarkt": "Magasin de bricolage",
  "Mehrere": "Plusieurs",
  "Wen betrifft es? Tippe mindestens zwei Personen an.": "Qui est concerné ? Touche au moins deux personnes.",
  "Gemeinsam: {0}. Wer gerade Zeit hat, macht es und hakt für alle ab.": "Ensemble : {0}. Qui a le temps le fait et coche pour tout le monde.",

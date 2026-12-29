@@ -143,15 +143,15 @@ export function pastStore(past: PastItem[], title: string): string | null {
 }
 
 /** Läden zur Auswahl (W3): schon benutzte zuerst, danach übliche Läden im Land des Geräts. */
-export function storeOptions(used: (string | null | undefined)[], timeZone: string, pharmacy = 'Apotheke'): string[] {
+export function storeOptions(used: (string | null | undefined)[], timeZone: string, others = ['Apotheke', 'Baumarkt']): string[] {
   const usual =
     timeZone === 'Europe/Vienna'
       ? ['Spar', 'Billa', 'Hofer', 'Lidl', 'dm']
       : timeZone === 'Europe/Berlin'
         ? ['Rewe', 'Edeka', 'Aldi', 'Lidl', 'dm']
-        : ['Migros', 'Coop', 'Denner', 'Aldi', 'Lidl'];
+        : ['Migros', 'Coop', 'Denner', 'Aldi', 'Lidl', 'Volg', 'Landi', 'Jumbo'];
   const seen = new Set<string>();
-  return [...used, ...usual, pharmacy].filter((s): s is string => !!s && !seen.has(s.toLowerCase()) && !!seen.add(s.toLowerCase()));
+  return [...used, ...usual, ...others].filter((s): s is string => !!s && !seen.has(s.toLowerCase()) && !!seen.add(s.toLowerCase()));
 }
 
 /** «migros » -> «Migros», damit nicht zwei Gruppen entstehen. Leer = null. */
@@ -160,11 +160,12 @@ export function sameStore(text: string, options: string[]): string | null {
   return options.find((o) => o.toLowerCase() === t.toLowerCase()) ?? (t || null);
 }
 
-/** «Migros: Milch, Brot» -> Laden Migros. Nur bekannte Läden, sonst bleibt der Text, wie er ist. */
+/** «Migros: Milch, Brot» -> Laden Migros. Auch unbekannte Namen (E64), aber nichts mit Ziffern («10:30»). */
 export function splitStore(text: string, options: string[]): { store: string | null; text: string } {
   const m = text.match(/^\s*([^:,\n]{1,40}):\s*(\S[\s\S]*)$/);
-  const store = m && options.find((o) => o.toLowerCase() === m[1].trim().toLowerCase());
-  return m && store ? { store, text: m[2] } : { store: null, text };
+  if (!m) return { store: null, text };
+  const store = sameStore(m[1], options);
+  return store && (options.includes(store) || !/\d/.test(store)) ? { store, text: m[2] } : { store: null, text };
 }
 
 /** Nach Laden geordnet (alphabetisch), ohne Laden zuletzt. Eine einzige Gruppe mit store null = noch nirgends ein Laden. */
@@ -177,4 +178,12 @@ export function groupByStore<T extends { store?: string | null }>(items: T[]): {
     else groups.set(key, { store: i.store || null, items: [i] });
   }
   return [...groups.values()].sort((a, b) => (a.store === null ? 1 : b.store === null ? -1 : a.store.localeCompare(b.store, 'de')));
+}
+
+/** «Ich gehe hin» (W10): welche Artikel eines Ladens ich übernehme. Was andere schon holen, bleibt bei ihnen. Alles schon meins = zurücknehmen. */
+export function groupClaim<T extends { claimed_by: string | null }>(items: T[], me: string): { items: T[]; claimed_by: string | null } | null {
+  const free = items.filter((i) => !i.claimed_by);
+  if (free.length) return { items: free, claimed_by: me };
+  const mine = items.filter((i) => i.claimed_by === me);
+  return mine.length ? { items: mine, claimed_by: null } : null;
 }
