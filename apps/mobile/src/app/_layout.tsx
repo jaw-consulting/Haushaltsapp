@@ -2,13 +2,14 @@
 import '@/lib/storage';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import {
-  Figtree_400Regular,
-  Figtree_500Medium,
-  Figtree_600SemiBold,
-  Figtree_700Bold,
-  Figtree_800ExtraBold,
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  Nunito_900Black,
   useFonts,
-} from '@expo-google-fonts/figtree';
+} from '@expo-google-fonts/nunito';
+import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -40,12 +41,12 @@ const navTheme = (dark: boolean) => {
   return {
     ...base,
     colors: { ...base.colors, primary: c.accent, background: c.background, card: c.background, border: c.border, text: c.text },
-    // spec 20 (D3): Kopfleisten ebenfalls in Figtree
+    // spec 20 (D3): Kopfleisten ebenfalls in Nunito
     fonts: {
-      regular: { fontFamily: 'Figtree_500Medium', fontWeight: '500' as const },
-      medium: { fontFamily: 'Figtree_600SemiBold', fontWeight: '600' as const },
-      bold: { fontFamily: 'Figtree_700Bold', fontWeight: '700' as const },
-      heavy: { fontFamily: 'Figtree_800ExtraBold', fontWeight: '800' as const },
+      regular: { fontFamily: 'Nunito_600SemiBold', fontWeight: '600' as const },
+      medium: { fontFamily: 'Nunito_700Bold', fontWeight: '700' as const },
+      bold: { fontFamily: 'Nunito_800ExtraBold', fontWeight: '800' as const },
+      heavy: { fontFamily: 'Nunito_900Black', fontWeight: '900' as const },
     },
   };
 };
@@ -79,9 +80,9 @@ function RootStack() {
   const { session, loading: authLoading } = useAuth();
   const { household, me, loading: hhLoading } = useHousehold();
   const consent = useConsent();
-  // spec 20 (D3): Figtree laden, bevor die App erscheint (bei Fehler weiter mit Systemschrift)
-  const [fontsLoaded, fontError] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Figtree_800ExtraBold });
-  // Im Browser nicht auf die Schrift warten: Text erscheint sofort in der Ersatzschrift und wechselt dann zu Figtree.
+  // spec 20 (D3): Nunito und Fredoka laden, bevor die App erscheint (bei Fehler weiter mit Systemschrift)
+  const [fontsLoaded, fontError] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black, Fredoka_600SemiBold });
+  // Im Browser nicht auf die Schrift warten: Text erscheint sofort in der Ersatzschrift und wechselt dann zu Nunito.
   // Spart beim ersten Öffnen auf langsamem Netz rund eine Sekunde leeren Bildschirm.
   const fontsReady = Platform.OS === 'web' || fontsLoaded || !!fontError;
   const ready = fontsReady && !authLoading && (!session || (!hhLoading && !consent.loading));
@@ -149,7 +150,7 @@ function RootStack() {
           // spec 20 (D10): ruhige Kopfleiste ohne Trennlinie, Titel mittig wie auf dem Handy üblich
           headerShadowVisible: false,
           headerTitleAlign: 'center',
-          headerTitleStyle: { fontFamily: 'Figtree_700Bold', fontWeight: '700', fontSize: 17 },
+          headerTitleStyle: { fontFamily: 'Nunito_800ExtraBold', fontWeight: '800', fontSize: 17 },
           // Direkt geöffnet (Link, Neuladen im Browser): kein Zurück vorhanden, darum zur Startseite
           headerLeft:
             hasHousehold && setUp && !NO_HOME.includes(route.name) && !navigation.canGoBack()

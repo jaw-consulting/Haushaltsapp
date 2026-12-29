@@ -31,7 +31,7 @@ import type { Task } from '@/lib/supabase';
 import { priorityOf } from '@/lib/priority';
 import { supabase, TASK_COLUMNS } from '@/lib/supabase';
 import { addDays, isoDate } from '@/lib/tasks';
-import { forPerson, inWeekList } from '@/lib/today';
+import { forPerson, inWeekList, sharedIds } from '@/lib/today';
 import { fixedPerMonth } from '@/lib/kasse';
 import { formatMoney } from '@/lib/projects';
 import { formatDayShort } from '@/lib/format';
@@ -54,10 +54,11 @@ const MONTHS = [
   tr('Dezember'),
 ];
 
-function greeting(d: Date) {
+/** Richtung A (Jamal 2026-12-29): locker «Hey», auch für DE/AT verständlich; das Zeichen zeigt die Tageszeit. */
+function greeting(d: Date, name?: string) {
   const h = d.getHours();
-  // Nutzertest R2 E9/E29: nach Mitternacht weder «Guten Morgen» noch «Guten Abend»
-  return h < 4 ? tr('Hallo') : h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
+  const sign = h < 5 || h >= 21 ? '🌙' : h < 11 ? '☀️' : h < 17 ? '👋' : '🌇';
+  return `${name ? tr('Hey {0}!', name) : tr('Hey!')} ${sign}`;
 }
 
 /**
@@ -109,7 +110,7 @@ export default function Start() {
     [dayStart],
   );
   const doneTaskIds = [...new Set(doneToday.rows.map((c) => c.task_id))];
-  const doneTitles = useLive<Pick<Task, 'id' | 'title' | 'category' | 'repeat_unit' | 'repeat_every' | 'priority'>>('tasks', 'id, title, category, repeat_unit, repeat_every, priority', (q) => q.in('id', doneTaskIds), [doneTaskIds.join()]);
+  const doneTitles = useLive<Pick<Task, 'id' | 'title' | 'category' | 'repeat_unit' | 'repeat_every' | 'priority' | 'assignment' | 'rotation_ids'>>('tasks', 'id, title, category, repeat_unit, repeat_every, priority, assignment, rotation_ids', (q) => q.in('id', doneTaskIds), [doneTaskIds.join()]);
   const kidClaims = useLive<{ id: string }>('kid_claims', 'id', (q) => q.is('confirmed_at', null).is('rejected_at', null));
   // Nutzertest R12 E46: gelöste Rätsel warten aufs Einlösen der Belohnung
   const riddlesSolved = useLive<{ reward_id: string }>('reward_riddles', 'reward_id');
@@ -258,6 +259,13 @@ export default function Start() {
   ];
 
   const first = single ? undefined : others[0];
+  // spec 35: hat jemand unser gemeinsames Ämtli erledigt, steht das mit Titel da, bis ich gedankt habe
+  const sharedDone = single
+    ? undefined
+    : doneToday.rows
+        .filter((c) => c.member_id && c.member_id !== me?.id && !thanks.rows.some((x) => x.completion_id === c.id && x.member_id === me?.id))
+        .map((c) => ({ ...c, task: doneTitles.rows.find((t) => t.id === c.task_id), member: members.find((m) => m.id === c.member_id) }))
+        .find((c) => c.member && c.task?.assignment === 'all' && !!me && sharedIds(c.task, members).includes(me.id));
   // Nutzertest R2 E2: bei «Der Reihe nach» sieht die Person, dass sie jetzt dran ist (auch wenn es erst später fällig ist)
   const meAway = absences.rows.some((a) => a.member_id === me?.id && a.starts_on <= today);
   const away = single
@@ -291,7 +299,7 @@ export default function Start() {
   return (
     <View style={{ flex: 1 }}>
       <TabScreen
-        title={me ? `${greeting(now)}, ${me.display_name}` : greeting(now)}
+        title={greeting(now, me?.display_name)}
         subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}
         right={
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
@@ -398,7 +406,16 @@ export default function Start() {
               />
             ) : null}
             {/* D18: höchstens eine Danke-Karte; der eigene erledigte Gefallen geht vor */}
-            {first && favorsDone.length === 0 ? (
+            {sharedDone && favorsDone.length === 0 ? (
+              <Notice
+                emoji="✅"
+                text={tr('{0} hat «{1}» erledigt.', sharedDone.member!.display_name, sharedDone.task!.title)}
+                action={tr('Danke')}
+                onPress={() =>
+                  router.push({ pathname: '/thanks', params: { to: sharedDone.member!.id, completion: sharedDone.id, title: sharedDone.task!.title } })
+                }
+              />
+            ) : first && favorsDone.length === 0 ? (
               <Notice
                 emoji="👏"
                 text={

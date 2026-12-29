@@ -40,7 +40,7 @@ const SHOTS = process.env.SHOTS;
   await pin('1234'); await pin('9999');
   ok(await V('Die zwei PINs sind verschieden. Bitte nochmals.').isVisible(), 'Zwei verschiedene PINs werden bemerkt');
   await pin('1234'); await pin('1234'); await wait(1500);
-  ok(at() === '/' && await page.getByText(/, Anna$/).locator('visible=true').first().isVisible(), 'Anna landet auf ihrer Startseite');
+  ok(at() === '/' && await page.getByText(/Hey Anna!/).locator('visible=true').first().isVisible(), 'Anna landet auf ihrer Startseite');
   await shot('3-profil');
 
   // Ben: einmal Passwort, falsches Konto wird abgelehnt
@@ -53,7 +53,7 @@ const SHOTS = process.env.SHOTS;
   ok(await V(/E-Mail oder Passwort stimmt nicht/).isVisible(), 'Falsches Passwort wird gemeldet');
   await login('ben@test.ch', 'benpasswort');
   await B('Ohne PIN').click(); await wait(2500);
-  ok(await page.getByText(/, Ben$/).locator('visible=true').first().isVisible(), 'Ben ist in seinem Profil');
+  ok(await page.getByText(/Hey Ben!/).locator('visible=true').first().isVisible(), 'Ben ist in seinem Profil');
   await page.getByRole('button', { name: /^To-do/ }).first().click(); await wait(1500);
   ok(await V('Bens Geheimnis').isVisible() && !(await page.getByText('Geschenk für Ben kaufen').count()), 'Ben sieht nur seine privaten To-dos');
 
@@ -73,14 +73,14 @@ const SHOTS = process.env.SHOTS;
   ok(at() === '/kids/m-lia' && await V('Hallo Lia!').isVisible(), 'Lia landet im Kindermodus');
   await shot('4-kind');
   await page.goBack().catch(() => {}); await wait(1500);
-  ok(!(await page.getByText(/, Anna$/).locator('visible=true').count()), 'Zurück-Geste führt nicht in Annas Profil');
+  ok(!(await page.getByText(/Hey Anna!/).locator('visible=true').count()), 'Zurück-Geste führt nicht in Annas Profil');
   if (await page.getByText('Wer bist du?').count() === 0) await B('Profil wechseln').click();
   await asks();
   // Ben hat keine PIN: Eltern-Prüfung hält Kinder draussen
   await B('Ich bin Ben').click(); await wait(300);
   ok(await V('Nur für Eltern').isVisible(), 'Ohne PIN kommt für Erwachsene die Eltern-Prüfung');
   await passGate(page); await wait(2000);
-  ok(at() === '/' && await page.getByText(/, Ben$/).locator('visible=true').first().isVisible(), 'Danach ist Ben drin, nicht im Kindermodus');
+  ok(at() === '/' && await page.getByText(/Hey Ben!/).locator('visible=true').first().isVisible(), 'Danach ist Ben drin, nicht im Kindermodus');
 
   await page.goto(APP + '/'); await asks();
   // Abmelden betrifft nur Ben
@@ -98,7 +98,7 @@ const SHOTS = process.env.SHOTS;
   await B('Ich bin Ben').click(); await wait(300); await passGate(page); await wait(800);
   ok(await V('Bitte melde dich auf diesem Tablet neu an.').isVisible(), 'Ungültige Anmeldung führt zum Passwort');
   await B('Zurück').click(); await B('Ich bin Anna').click(); await wait(300); await pin('1234'); await wait(2000);
-  ok(await page.getByText(/, Anna$/).locator('visible=true').first().isVisible(), 'Annas Anmeldung bleibt davon unberührt');
+  ok(await page.getByText(/Hey Anna!/).locator('visible=true').first().isVisible(), 'Annas Anmeldung bleibt davon unberührt');
 
   // Pause: nach 10 Minuten ohne Berührung fragt die App wieder
   await page.clock.install();

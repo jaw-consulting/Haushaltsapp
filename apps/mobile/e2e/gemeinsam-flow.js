@@ -1,0 +1,87 @@
+// spec 35: Ämtli für mehrere Personen. Anna erstellt für sich und Ben, Ben hakt ab, Anna sieht es und dankt.
+// Ablauf: node e2e/serve.js dist & node e2e/gemeinsam-flow.js   (SHOTS=ordner legt Bilder ab)
+const { chromium, devices } = require('playwright');
+const { seed, loggedInPage } = require('./mock');
+
+const SHOTS = process.env.SHOTS;
+let failed = 0;
+const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); if (!cond) failed++; };
+const APP = 'http://127.0.0.1:8081';
+
+(async () => {
+  if (SHOTS) require('fs').mkdirSync(SHOTS, { recursive: true });
+  const browser = await chromium.launch();
+  const db = seed();
+  const phone = devices['iPhone 13'];
+  const anna = await loggedInPage(browser, db, db.users[0], phone);
+  const ben = await loggedInPage(browser, db, db.users[1], phone);
+  const errors = [];
+  for (const p of [anna, ben]) p.on('pageerror', (e) => errors.push(e.message));
+  const B = (p, name, o) => p.getByRole('button', { name, ...o }).locator('visible=true').first();
+  const V = (p, t, o) => p.getByText(t, o).locator('visible=true').first();
+  const sees = (l) => l.waitFor({ timeout: 4000 }).then(() => true, () => false);
+  const go = async (p, r) => { await p.goto(APP + r); await p.waitForTimeout(1800); };
+  const shot = (p, n) => (SHOTS ? p.screenshot({ path: `${SHOTS}/${n}.png` }) : null);
+
+  await go(anna, '/task/edit');
+  await anna.getByRole('textbox', { name: 'Was?' }).fill('Abfall raustragen');
+  await B(anna, /^Priorität 1/).click();
+  await B(anna, 'Ich', { exact: true }).click(); await B(anna, 'Ben', { exact: true }).click();
+  ok(await sees(V(anna, 'Zuständig: Ben')), 'Ohne «Mehrere» ist immer eine Person zuständig');
+  await B(anna, '👥 Mehrere').click();
+  ok(await sees(V(anna, /Gemeinsam: du, Ben\. Wer gerade Zeit hat/)), '«Mehrere» wählt die Erwachsenen vor');
+  await B(anna, 'Ben', { exact: true }).click();
+  ok(await sees(V(anna, /Tippe mindestens zwei Personen an/)) && (await B(anna, 'Speichern').isDisabled()), 'Eine Person reicht bei «Mehrere» nicht');
+  await B(anna, 'Ben', { exact: true }).click(); await anna.waitForTimeout(300);
+  await shot(anna, '1-mehrere');
+  await B(anna, 'Speichern').click(); await anna.waitForTimeout(1200);
+  const t = db.tasks.find((x) => x.title === 'Abfall raustragen');
+  ok(t && t.assignment === 'all' && t.rotation_ids.join() === 'm-anna,m-ben' && t.priority === 1, 'Gespeichert für Anna und Ben, Prio 1');
+  Object.assign(t, { stand_in_for: null, swap_offered_by: null, project_id: null, season_months: null });
+
+  for (const [p, n] of [[anna, 'Anna'], [ben, 'Ben']]) {
+    await go(p, '/tasks'); await B(p, 'Ich', { exact: true }).click(); await B(p, /^Priorität 1/).click();
+    ok(await sees(V(p, 'Abfall raustragen')), `${n} sieht es unter «Ich»`);
+  }
+  await shot(ben, '2-bei-ben');
+  await B(ben, 'Lia', { exact: true }).click(); await ben.waitForTimeout(400);
+  ok(!(await V(ben, 'Abfall raustragen').isVisible()), 'Bei Lia steht es nicht');
+  await B(ben, 'Ich', { exact: true }).click();
+  await ben.getByRole('checkbox', { name: 'Abfall raustragen erledigt' }).locator('visible=true').click();
+  ok(await sees(V(ben, /^Erledigt von dir, \d\d:\d\d$/)), 'Ben hakt ab: «Erledigt von dir»');
+  const gone = await ben.getByRole('checkbox', { name: 'Abfall raustragen erledigt' }).locator('visible=true').first().waitFor({ state: 'hidden', timeout: 3000 }).then(() => true, () => false);
+  if (!gone) await shot(ben, 'debug-ben');
+  ok(gone, 'Bei Ben nicht mehr offen');
+
+  await go(anna, '/');
+  ok(await sees(V(anna, 'Ben hat «Abfall raustragen» erledigt.')), 'Annas Start meldet es');
+  await shot(anna, '3-start');
+  await go(anna, '/tasks'); await B(anna, 'Ich', { exact: true }).click(); await B(anna, /^Priorität 1/).click();
+  ok(await sees(V(anna, /^Erledigt von Ben, \d\d:\d\d$/)), 'Anna sieht «Erledigt von Ben» unter «Ich»');
+  ok(!(await anna.getByRole('checkbox', { name: 'Abfall raustragen erledigt' }).locator('visible=true').count()), 'Bei Anna nicht mehr offen');
+  await V(anna, 'Heute erledigt').evaluate((e) => e.scrollIntoView({ block: 'center' })); await anna.waitForTimeout(400);
+  await shot(anna, '4-erledigt-von');
+  await B(anna, 'Danke sagen für Abfall raustragen').click(); await anna.waitForTimeout(1200);
+  await shot(anna, '5-danke');
+  await anna.getByRole('button', { name: /Danke/ }).locator('visible=true').last().click(); await anna.waitForTimeout(1500);
+  const c = db.completions.find((x) => x.task_id === t.id);
+  ok(db.thanks.some((x) => x.completion_id === c.id && x.to_member_id === 'm-ben'), 'Danke geht an Ben');
+  await go(anna, '/tasks');
+  ok(await sees(V(anna, '💚 Gedankt')), 'Danach steht «Gedankt»');
+  await go(anna, `/task/${t.id}`);
+  ok((await sees(V(anna, 'Anna & Ben'))) && (await sees(V(anna, /^Erledigt von Ben/))), 'Detail zeigt beide Namen und wer es war');
+
+  // «Person ändern» -> Mehrere, und das Kind ist auch dabei
+  await go(anna, '/task/t4');
+  await B(anna, 'Person ändern').click(); await B(anna, '👥 Mehrere').click(); await anna.waitForTimeout(1500);
+  await B(anna, 'Lia', { exact: true }).click();
+  ok(await sees(V(anna, /Gemeinsam: du, Ben, Lia/)), 'Aus dem Detail direkt mehrere wählen');
+  await B(anna, 'Speichern').click(); await anna.waitForTimeout(1200);
+  ok(db.tasks.find((x) => x.id === 't4').rotation_ids.join() === 'm-anna,m-ben,m-lia', 'Alle drei gespeichert');
+  await go(anna, '/kids/m-lia');
+  ok(await sees(V(anna, 'Staubsaugen')), 'Lia sieht das gemeinsame Ämtli im Kindermodus');
+  ok(errors.length === 0, `keine Seitenfehler${errors.length ? ': ' + errors.join(' | ') : ''}`);
+  await browser.close();
+  console.log(failed ? `${failed} Fehler` : 'Alles gut');
+  process.exit(failed ? 1 : 0);
+})();

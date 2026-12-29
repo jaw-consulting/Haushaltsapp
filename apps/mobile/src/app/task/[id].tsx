@@ -14,6 +14,8 @@ import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { priorityLabel, priorityOf } from '@/lib/priority';
 import { supabase, TASK_COLUMNS, type Comment, type Completion, type Task, type Thanks } from '@/lib/supabase';
+import { sharedNames } from '@/lib/today';
+import { DoneNote } from '@/components/done-today';
 import { addDays, categoryLabel, dueLabel, EFFORTS, isoDate, repeatLabel, rescueDays } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 import { formatDateTime } from '@/lib/format';
@@ -57,9 +59,7 @@ export default function TaskDetail() {
     t.assignment === 'rotate'
       ? tr('Der Reihe nach: {0}. Jetzt ist {1} dran.', turnNames, who ?? '?')
       : t.assignment === 'all'
-      ? t.rotation_ids.length > 0
-        ? tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(', '))
-        : tr('Gemeinsam: alle. Wer abhakt, bekommt die XP.')
+      ? tr('Gemeinsam: Wer gerade Zeit hat, macht es und hakt für alle ab.')
       : t.assignee_id
         ? tr('Zuständig: {0}', who ?? '?')
         : tr('Offen: wer Zeit hat, nimmt es.');
@@ -76,6 +76,11 @@ export default function TaskDetail() {
 
   // Nutzertest R2 D5: «Person ändern» zeigt nur die Personenwahl statt des ganzen Formulars
   async function reassign(to: string) {
+    // spec 35: mehrere Personen wählt man im Formular
+    if (to === 'multi') {
+      setPicking(false);
+      return router.push({ pathname: '/task/edit', params: { id: t.id, multi: '1' } });
+    }
     setError(null);
     const keepTurn = t.assignment === 'rotate' && t.rotation_ids.includes(to);
     const patch =
@@ -92,12 +97,13 @@ export default function TaskDetail() {
   }
   const pickOptions = [
     ...members.map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name })),
+    ...(members.length > 1 ? [{ key: 'multi', label: `👥 ${members.length === 2 ? tr('Beide') : tr('Mehrere')}` }] : []),
     { key: 'open', label: tr('offen') },
   ];
   const picker = picking ? (
     <Card>
       <ThemedText type="smallBold">{tr('Wer macht es?')}</ThemedText>
-      <Chips options={pickOptions} value={t.assignee_id ?? 'open'} onChange={reassign} />
+      <Chips options={pickOptions} value={t.assignment === 'all' ? 'multi' : (t.assignee_id ?? 'open')} onChange={reassign} />
       <Button title={tr('Abbrechen')} variant="ghost" onPress={() => setPicking(false)} />
     </Card>
   ) : null;
@@ -154,9 +160,7 @@ export default function TaskDetail() {
           icon="users"
           title={
             t.assignment === 'all'
-              ? t.rotation_ids.length > 0
-                ? t.rotation_ids.map((r) => memberName(members, r) ?? '?').join(' & ')
-                : tr('Alle')
+              ? sharedNames(t, members)
               : who
                 ? standIn
                   ? tr('{0} (für {1})', who, standIn)
@@ -172,6 +176,12 @@ export default function TaskDetail() {
           hint={tr('{0} · Aufwand {1}', categoryLabel(t.category), EFFORTS.find((e) => e.key === t.effort)?.label.toLowerCase())}
         />
       </ListGroup>
+
+      {history.rows[0] && (t.done_at || isoDate(new Date(history.rows[0].completed_at)) === today) ? (
+        <ListGroup>
+          <DoneNote completion={history.rows[0]} title={t.title} thanks={thanks.rows} />
+        </ListGroup>
+      ) : null}
 
       {late > 0 ? (
         <Card>

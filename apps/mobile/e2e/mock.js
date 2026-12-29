@@ -63,10 +63,18 @@ function seed() {
   };
 }
 
+// PostgREST or=(spalte.eq.wert,spalte.cs.{wert}), so wie ihn die Kinderansicht braucht
+const orTest = (expr) => {
+  const parts = expr.replace(/^\(|\)$/g, '').split(',').map((x) => x.match(/^(\w+)\.(eq|cs)\.\{?([^}]*)\}?$/));
+  if (parts.some((x) => !x)) return () => true; // andere Formen (z. B. ilike, and) wie bisher nicht filtern
+  return (r) => parts.some(([, k, op, v]) => (op === 'cs' ? (r[k] || []).includes(v) : String(r[k]) === v));
+};
+
 function filterRows(rows, url) {
   let out = rows.slice();
   for (const [k, v] of url.searchParams) {
     if (['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'].includes(k)) continue;
+    if (k === 'or') { out = out.filter(orTest(v)); continue; }
     const m = v.match(/^(not\.)?(eq|is|lte|gte|lt|gt|in|neq)\.(.*)$/);
     if (!m) continue;
     const [, not, op, raw] = m;

@@ -33,7 +33,7 @@ export default function SignIn() {
       {farewell ? <Hint>{tr('Dein Konto ist gelöscht. Danke fürs Ausprobieren!')}</Hint> : null}
       <View style={{ gap: Spacing.three, paddingTop: Spacing.four }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 56, height: 56, borderRadius: Radius.card, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 56, height: 56, borderRadius: Radius.card, backgroundColor: theme.accentFill, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="home" size={30} color={theme.onAccent} strokeWidth={2.2} />
           </View>
           <ThemedText style={{ fontSize: 28, lineHeight: 34, fontWeight: 800, letterSpacing: -0.5, color: theme.accent }}>{APP_NAME}</ThemedText>

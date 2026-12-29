@@ -206,7 +206,7 @@ export function Button({
   icon?: IconName;
 }) {
   const theme = useTheme();
-  const bg = variant === 'primary' ? theme.accent : variant === 'secondary' ? theme.backgroundElement : 'transparent';
+  const bg = variant === 'primary' ? theme.accentFill : variant === 'secondary' ? theme.backgroundElement : 'transparent';
   const fg = variant === 'primary' ? theme.onAccent : variant === 'danger' ? theme.danger : variant === 'ghost' ? theme.accent : theme.text;
   return (
     <Pressable
@@ -354,7 +354,7 @@ export function ToggleRow({
         // Im Browser nur ein Bild des Schalters: ein echtes Eingabefeld in der Zeile wäre für Vorleseprogramme doppelt
         <View
           aria-hidden
-          style={[styles.webSwitch, { backgroundColor: value ? theme.accent : theme.backgroundSelected, opacity: disabled ? 0.5 : 1 }]}>
+          style={[styles.webSwitch, { backgroundColor: value ? theme.accentFill : theme.backgroundSelected, opacity: disabled ? 0.5 : 1 }]}>
           <View style={[styles.webKnob, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
         </View>
       ) : (
@@ -364,7 +364,7 @@ export function ToggleRow({
           disabled={disabled}
           accessibilityElementsHidden
           importantForAccessibility="no"
-          trackColor={{ true: theme.accent, false: theme.backgroundSelected }}
+          trackColor={{ true: theme.accentFill, false: theme.backgroundSelected }}
         />
       )}
     </Pressable>

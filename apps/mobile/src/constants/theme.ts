@@ -12,48 +12,57 @@ import { Platform } from 'react-native';
  * Aprikose nur für Belohnung. Werte: claude/design/designsystem.md. Alte Namen (accent, backgroundElement …) bleiben,
  * damit alle Bildschirme automatisch das neue Design bekommen.
  */
+type Tint = { bg: string; fg: string };
+
 export const Colors = {
+  // 2026-12-29 Jamal: «wie ein CRM, zu kalt». Richtung A «Sonnig»: Creme, Koralle, warme Grautöne (claude/design/waermer/).
+  // accent = Terrakotta-Koralle für Text, Symbole und Ränder (Kontrast ≥ 4.5 auf Creme); accentFill = helle Koralle für
+  // Knöpfe und Flächen, darauf onAccent (dunkel, Kontrast 6.5).
   light: {
-    text: '#1C1B19',
-    background: '#F7F4EE',
+    text: '#3B2F2A',
+    background: '#FFF7EE',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#EFEBE3',
-    textSecondary: '#5F5B53',
-    textMuted: '#8C877D',
-    border: '#E6E1D7',
-    accent: '#1563BA',
-    accentSoft: '#DCEAFB',
-    onAccent: '#FFFFFF',
-    hero: '#1563BA',
-    heroBorder: '#1563BA',
+    backgroundSelected: '#F7EADC',
+    textSecondary: '#6E6058',
+    textMuted: '#8F8075',
+    border: '#F0E2D3',
+    accent: '#B23E22',
+    accentSoft: '#FFE3D8',
+    accentFill: '#FF7A59',
+    onAccent: '#2A1A12',
+    sunny: '#FF7A59',
+    hero: '#B23E22',
+    heroBorder: '#B23E22',
     onHero: '#FFFFFF',
-    onHeroSoft: 'rgba(255,255,255,0.86)',
+    onHeroSoft: 'rgba(255,255,255,0.88)',
     joy: '#E8873A',
-    joySoft: '#FCE9D6',
+    joySoft: '#FFEBC7',
     onJoySoft: '#6B4A22',
-    overdue: '#B4531A',
+    overdue: '#9A5B2E',
     warning: '#9A5200',
     warningSoft: '#FFF0DB',
-    danger: '#C23B2E',
+    danger: '#B8322A',
     tabBar: '#FFFFFF',
     segmentOn: '#FFFFFF',
-    toast: '#1C1B19',
-    onToast: '#F7F4EE',
-    toastAction: '#8CC2FF',
+    toast: '#3B2F2A',
+    onToast: '#FFF7EE',
+    toastAction: '#FFB49C',
   },
   dark: {
-    text: '#F1EFEA',
-    background: '#111418',
-    backgroundElement: '#1A1E24',
-    backgroundSelected: '#252B33',
-    textSecondary: '#A9A69E',
-    textMuted: '#6F6B64',
-    border: '#2C333D',
-    accent: '#6AAEF5',
-    accentSoft: '#1C3A5A',
-    onAccent: '#071A2E',
-    hero: '#16314F',
-    heroBorder: '#24507F',
+    text: '#F6EEE8',
+    background: '#1B1613',
+    backgroundElement: '#26201C',
+    backgroundSelected: '#332A24',
+    textSecondary: '#BFB1A6',
+    textMuted: '#857669',
+    border: '#3A302A',
+    accent: '#FF9A7A',
+    accentSoft: '#4A2A20',
+    accentFill: '#FF9A7A',
+    onAccent: '#2A1A12',
+    sunny: '#FF8A68',
+    hero: '#4A2A20',
+    heroBorder: '#6A3A2A',
     onHero: '#FFFFFF',
     onHeroSoft: 'rgba(255,255,255,0.82)',
     joy: '#F5A65B',
@@ -63,16 +72,30 @@ export const Colors = {
     warning: '#F0A443',
     warningSoft: '#3A2A14',
     danger: '#F26D66',
-    tabBar: '#171B20',
-    segmentOn: '#38404A',
-    toast: '#F1EFEA',
-    onToast: '#1C1B19',
-    toastAction: '#1563BA',
+    tabBar: '#221C18',
+    segmentOn: '#403630',
+    toast: '#F6EEE8',
+    onToast: '#3B2F2A',
+    toastAction: '#B23E22',
   },
 } as const;
 
+/** Auswahlrad (Richtung A): jeder Bereich sein eigenes Pastell, Symbol in der passenden dunklen Farbe. */
+export const WheelTints: Record<string, { light: Tint; dark: Tint }> = {
+  tasks: { light: { bg: '#C9EEDB', fg: '#1E6B4A' }, dark: { bg: '#1F3A2E', fg: '#7FD3AC' } },
+  todo: { light: { bg: '#FFD6E4', fg: '#9C2F57' }, dark: { bg: '#3E2230', fg: '#F29BBB' } },
+  shopping: { light: { bg: '#FFD9C7', fg: '#A3401E' }, dark: { bg: '#43271C', fg: '#FFAD8C' } },
+  savings: { light: { bg: '#FFF0B8', fg: '#7A5A00' }, dark: { bg: '#3B3216', fg: '#F2CF6B' } },
+  projects: { light: { bg: '#E5DBFF', fg: '#5A3FB0' }, dark: { bg: '#2E2745', fg: '#B9A6F5' } },
+  kids: { light: { bg: '#D3ECFF', fg: '#245F94' }, dark: { bg: '#1E3042', fg: '#8EC5F2' } },
+  car: { light: { bg: '#DDE6F3', fg: '#3A5A8C' }, dark: { bg: '#232D3B', fg: '#93B1E0' } },
+};
+export function wheelTint(key: string, dark: boolean): Tint {
+  const t = WheelTints[key] ?? WheelTints.tasks;
+  return dark ? t.dark : t.light;
+}
+
 /** Bereichsfarben: Fläche (bg) und Symbol (fg) je Kategorie, hell und dunkel (D2). */
-type Tint = { bg: string; fg: string };
 const T = (lbg: string, lfg: string, dfg: string) => ({ light: { bg: lbg, fg: lfg }, dark: { bg: dfg + '2E', fg: dfg } });
 export const AreaColors: Record<string, { light: Tint; dark: Tint }> = {
   kitchen: T('#FDE7D3', '#B45A12', '#F2A867'),
@@ -100,8 +123,9 @@ export function areaColor(category: string | null | undefined, dark: boolean): T
 /** Personenfarben in Beitrittsreihenfolge (D2). */
 export const PersonColors = {
   // Seit Ozeanblau als Marke: Blau ans Ende, damit Person 2 nicht wie ein Knopf aussieht
-  light: ['#12694F', '#D9574A', '#8E4FC4', '#C98512', '#1E8A9A', '#2F6FD0'],
-  dark: ['#3FAF88', '#E27A6F', '#A877D6', '#D9A040', '#3FA9B8', '#5B8EE0'],
+  // Richtung A: warme, freundliche Töne, gut unterscheidbar
+  light: ['#D9603E', '#2E8A64', '#7A5BD6', '#B7790F', '#2A7FA8', '#C2456E'],
+  dark: ['#FF9A7A', '#6CC6A0', '#A898F0', '#F2C14E', '#6FB8E0', '#F08FAD'],
 } as const;
 
 /** Bauplaner (spec 23): Materialfarben der gezeichneten Objekte. Flächen werden in planner.shade() heller oder dunkler. */
@@ -117,17 +141,18 @@ export const PlanColors = {
 } as const;
 
 /** Radien: nur diese Werte (spec 20). */
-export const Radius = { tag: 8, tile: 12, control: 16, card: 20, hero: 24, full: 999 } as const;
+export const Radius = { tag: 8, tile: 14, control: 18, card: 24, hero: 28, full: 999 } as const;
 
-/** Schrift Figtree je Gewicht (auf allen Plattformen geladen, siehe app/_layout.tsx). */
+/** Richtung A «Sonnig»: Nunito (rund, freundlich) je Gewicht, Titel in Fredoka. Geladen in app/_layout.tsx. */
 export const FontFamily: Record<number, string> = {
-  400: 'Figtree_400Regular',
-  500: 'Figtree_500Medium',
-  600: 'Figtree_600SemiBold',
-  700: 'Figtree_700Bold',
-  800: 'Figtree_800ExtraBold',
-  900: 'Figtree_800ExtraBold',
+  400: 'Nunito_400Regular',
+  500: 'Nunito_600SemiBold',
+  600: 'Nunito_700Bold',
+  700: 'Nunito_800ExtraBold',
+  800: 'Nunito_800ExtraBold',
+  900: 'Nunito_900Black',
 };
+export const HeadFamily = 'Fredoka_600SemiBold';
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 

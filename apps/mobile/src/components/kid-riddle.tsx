@@ -151,7 +151,7 @@ export function RiddleView({
               style={({ pressed }) => [
                 styles.option,
                 {
-                  backgroundColor: good ? theme.accent : theme.backgroundElement,
+                  backgroundColor: good ? theme.accentFill : theme.backgroundElement,
                   borderColor: good ? theme.accent : theme.border,
                   opacity: bad ? 0.35 : 1,
                   transform: [{ scale: pressed ? 0.96 : 1 }],

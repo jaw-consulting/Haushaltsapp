@@ -213,7 +213,7 @@ export default function TodoScreen() {
                 disabled={!text.trim()}
                 accessibilityRole="button"
                 accessibilityLabel={tr('Auf die Liste')}
-                style={[styles.addButton, { backgroundColor: theme.accent, opacity: text.trim() ? 1 : 0.4 }]}>
+                style={[styles.addButton, { backgroundColor: theme.accentFill, opacity: text.trim() ? 1 : 0.4 }]}>
                 <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
               </Pressable>
             </View>
@@ -253,7 +253,7 @@ export default function TodoScreen() {
                     thanked.includes(t.id) ? (
                       <ThemedText style={[styles.pillText, { color: theme.textSecondary }]}>{tr('Gedankt ✓')}</ThemedText>
                     ) : (
-                      <View style={[styles.pill, { backgroundColor: theme.accent, borderColor: theme.accent }]}>
+                      <View style={[styles.pill, { backgroundColor: theme.accentFill, borderColor: theme.accent }]}>
                         <ThemedText style={[styles.pillText, { color: theme.onAccent }]}>{tr('Danke')}</ThemedText>
                       </View>
                     )

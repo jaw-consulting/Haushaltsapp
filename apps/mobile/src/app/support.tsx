@@ -184,7 +184,7 @@ export default function Support() {
                 style={[
                   styles.bubble,
                   m.from === 'me'
-                    ? { backgroundColor: theme.accent, borderBottomRightRadius: 4 }
+                    ? { backgroundColor: theme.accentFill, borderBottomRightRadius: 4 }
                     : { backgroundColor: theme.backgroundElement, borderBottomLeftRadius: 4 },
                 ]}>
                 <ThemedText style={m.from === 'me' ? { color: theme.onAccent } : null}>{m.text}</ThemedText>
@@ -224,7 +224,7 @@ export default function Support() {
             disabled={!input.trim()}
             accessibilityRole="button"
             accessibilityLabel={tr('Senden')}
-            style={[styles.send, { backgroundColor: theme.accent, opacity: input.trim() ? 1 : 0.4 }]}>
+            style={[styles.send, { backgroundColor: theme.accentFill, opacity: input.trim() ? 1 : 0.4 }]}>
             <Icon name="send" size={22} color={theme.onAccent} />
           </Pressable>
         </View>

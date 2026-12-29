@@ -15,7 +15,7 @@ export function PriorityBadge({ priority, size = 22 }: { priority: Priority; siz
   const theme = useTheme();
   const look =
     priority === 1
-      ? { bg: theme.accent, border: theme.accent, fg: theme.onAccent }
+      ? { bg: theme.accentFill, border: theme.accentFill, fg: theme.onAccent }
       : priority === 2
         ? { bg: theme.accentSoft, border: theme.accentSoft, fg: theme.accent }
         : { bg: 'transparent', border: theme.border, fg: theme.textSecondary };

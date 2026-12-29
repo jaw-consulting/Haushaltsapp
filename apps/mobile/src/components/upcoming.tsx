@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
@@ -118,8 +118,11 @@ export function UpcomingList({
   onComplete,
   onDelete,
   onEdit,
+  afterToday,
 }: {
   rows: Task[];
+  /** spec 35: «Heute erledigt» gleich unter den offenen von heute */
+  afterToday?: ReactNode;
   /** In keiner Priorität ist heute noch etwas offen: feiern statt nur «nichts offen» */
   allDone: boolean;
   today: string;
@@ -155,6 +158,7 @@ export function UpcomingList({
       ) : (
         <Hint>{tr('Hier ist heute nichts offen.')}</Hint>
       )}
+      {afterToday}
       <SectionHead title={tr('Diese Woche')} />
       {lists.days.length === 0 ? (
         <Hint>{tr('Für den Rest der Woche ist nichts geplant.')}</Hint>

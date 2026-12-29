@@ -70,7 +70,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
   const theme = useTheme();
   const wide = useWide();
   const { claims, rewards, stars, solved, reload } = data;
-  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', kid.id).is('done_at', null).is('archived_at', null), [kid.id]);
+  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.or(`assignee_id.eq.${kid.id},rotation_ids.cs.{${kid.id}}`).is('done_at', null).is('archived_at', null), [kid.id]);
   const [picked, setPicked] = useState<Pet | null>(null); // gerade gewählt, Datenbank zieht nach
   const [age, setAge] = useState<AgeBand | null>(null); // gerade gewählt
   const [picking, setPicking] = useState(false);
@@ -311,7 +311,7 @@ function PetCorner({ pet, wear, scale, paused }: { pet: Pet; wear: WearKey | nul
       accessibilityRole="button"
       accessibilityLabel={tr('{0} streicheln', pet.name)}
       style={[styles.meadow, { backgroundColor: theme.accentSoft }]}>
-      <View style={[styles.ground, { backgroundColor: theme.accent }]} />
+      <View style={[styles.ground, { backgroundColor: theme.accentFill }]} />
       <LivePet pet={pet} wear={wear} size={210 * scale} action={action} asleep={asleep && !paused} />
       {love ? <Burst key={taps} emojis={['❤️', '💛']} count={8} spread={120} delay={ACT_MS.hop / 6} /> : null}
     </Pressable>

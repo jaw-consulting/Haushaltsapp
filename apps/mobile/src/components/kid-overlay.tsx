@@ -147,7 +147,7 @@ function Ask({
           disabled={busy}
           accessibilityRole="button"
           accessibilityLabel={tr('{0} ist fertig', title)}
-          style={({ pressed }) => [styles.yes, { backgroundColor: theme.accent, opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+          style={({ pressed }) => [styles.yes, { backgroundColor: theme.accentFill, opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
           <ThemedText style={{ fontSize: 52, lineHeight: 60, fontWeight: 800, color: theme.onAccent }}>✓</ThemedText>
           <ThemedText style={{ fontSize: 22, lineHeight: 28, fontWeight: 800, color: theme.onAccent }}>{tr('Fertig!')}</ThemedText>
         </Pressable>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   dailyMessage,
+  remindsAnyOf,
   favorMessage,
   isDue,
   localParts,
@@ -80,5 +81,22 @@ describe('Zeitplan', () => {
     expect(isDue(7 * 60 + 45, t, '2026-12-04', '2026-12-04')).toBe(false);
     expect(isDue(7 * 60 + 45, t, '2026-12-03', '2026-12-04')).toBe(true);
     expect(isDue(11 * 60, t, null, '2026-12-04')).toBe(false);
+  });
+});
+
+describe('remindsAnyOf (spec 35)', () => {
+  const papi = [{ id: 'p', household_id: 'h', share_weight: 1 }];
+  const kid = [{ id: 'j', household_id: 'h', share_weight: 0 }];
+  const t = (assignment: string, assignee_id: string | null, rotation_ids: string[]) => ({ household_id: 'h', assignment, assignee_id, rotation_ids });
+  it('gemeinsam: nur die gewählten Personen, ohne Liste alle Erwachsenen', () => {
+    expect(remindsAnyOf(t('all', null, ['p', 'm']), papi)).toBe(true);
+    expect(remindsAnyOf(t('all', null, ['m', 'j']), papi)).toBe(false);
+    expect(remindsAnyOf(t('all', null, []), papi)).toBe(true);
+    expect(remindsAnyOf(t('all', null, []), kid)).toBe(false);
+  });
+  it('eine Person und fremde Haushalte', () => {
+    expect(remindsAnyOf(t('person', 'p', []), papi)).toBe(true);
+    expect(remindsAnyOf(t('person', 'm', []), papi)).toBe(false);
+    expect(remindsAnyOf({ ...t('all', null, []), household_id: 'x' }, papi)).toBe(false);
   });
 });

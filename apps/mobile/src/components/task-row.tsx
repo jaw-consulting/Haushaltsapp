@@ -15,6 +15,7 @@ import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { priorityOf } from '@/lib/priority';
 import type { Member, Task } from '@/lib/supabase';
+import { sharedNames } from '@/lib/today';
 import { categoryLabel, dueLabel, dueShort, dueState, isoDate, repeatLabel } from '@/lib/tasks';
 
 export function memberName(members: Member[], id: string | null): string | null {
@@ -86,9 +87,7 @@ export function TaskRow({
   const parts = [
     showAssignee
       ? task.assignment === 'all'
-        ? task.rotation_ids.length > 0
-          ? task.rotation_ids.map((r) => memberName(members, r) ?? '?').join(' & ')
-          : tr('Alle')
+        ? sharedNames(task, members)
         : who
           ? standIn
             ? tr('{0} für {1}', who, standIn)
@@ -128,7 +127,7 @@ export function TaskRow({
       }}
       onClosed={() => setRevealed(false)}
       left={
-        <View {...hidden} style={[styles.swipeAction, { backgroundColor: theme.accent, opacity: revealed ? 1 : 0 }]}>
+        <View {...hidden} style={[styles.swipeAction, { backgroundColor: theme.accentFill, opacity: revealed ? 1 : 0 }]}>
           <Icon name="check" size={22} color={theme.onAccent} strokeWidth={3} />
           <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>{tr('Erledigt')}</ThemedText>
         </View>
@@ -145,7 +144,7 @@ export function TaskRow({
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={tr('{0} bearbeiten', task.title)}
-                style={[styles.rightAction, { backgroundColor: theme.accent }]}>
+                style={[styles.rightAction, { backgroundColor: theme.accentFill }]}>
                 <Icon name="edit" size={20} color={theme.onAccent} />
                 <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
                   {tr('Bearbeiten')}

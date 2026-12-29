@@ -2,6 +2,7 @@ import { tr } from '../i18n';
 import { addDays, daysBetween } from './tasks';
 import { eventLine, eventsOn, type HouseEvent } from './events';
 import type { Task } from './supabase';
+import { sharedNames } from './today';
 
 /**
  * Nutzertest R13 Idee 3: Wochenplan zum Ausdrucken (Kühlschrank), für Kinder und Grosseltern ohne Handy.
@@ -12,7 +13,7 @@ export type PlanTask = Pick<
   Task,
   'id' | 'title' | 'assignment' | 'assignee_id' | 'repeat_unit' | 'repeat_every' | 'repeat_weekdays' | 'season_months' | 'due_on' | 'archived_at' | 'module'
 > & { done_at?: string | null; rotation_ids?: string[] | null; stand_in_for?: string | null };
-export type PlanMember = { id: string; display_name: string };
+export type PlanMember = { id: string; display_name: string; share_weight?: number };
 export type PlanAbsence = { member_id: string; starts_on: string; ends_on: string };
 export type PlanDay = { date: string; items: { title: string; who: string }[]; away: string[]; events: string[] };
 
@@ -68,7 +69,7 @@ export function weekPlan(
   const name = (id: string | null) => members.find((m) => m.id === id)?.display_name ?? '';
   // R13 E52: «der Reihe nach» vorausrechnen wie die Datenbank beim Abhaken (nächste Person in rotation_ids)
   const who = (t: PlanTask, k: number) => {
-    if (t.assignment === 'all') return tr('Alle');
+    if (t.assignment === 'all') return sharedNames(t, members);
     const ring = t.rotation_ids ?? [];
     if (t.assignment === 'rotate' && k > 0 && ring.length > 1) {
       const pos = Math.max(0, ring.indexOf(t.stand_in_for ?? t.assignee_id ?? ''));
