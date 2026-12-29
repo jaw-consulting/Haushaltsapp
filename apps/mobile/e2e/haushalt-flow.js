@@ -51,7 +51,12 @@ const APP = 'http://127.0.0.1:8081';
   db.project_phases.push({ id: 'ph1', household_id: 'hh-1', project_id: 'pr1', title: 'Ausmessen', position: 0, starts_on: d(-3), ends_on: d(1), done_at: null });
   db.tasks.push({ ...db.tasks[0], id: 'pt1', module: 'renovation', project_id: 'pr1', phase_id: 'ph1', title: 'Wand ausmessen', repeat_unit: 'none', assignee_id: 'm-anna', due_on: d(1) });
   await page.goto(APP + '/project/pr1'); await page.waitForTimeout(2500);
-  ok(await V('Zeitachse').isVisible() && (await page.getByRole('button', { name: /^Phase Ausmessen/ }).count()) > 0, 'Projekt zeigt Zeitachse mit Phase');
+  ok((await page.getByRole('tab').locator('visible=true').allInnerTexts()).join() === 'Plan,Aufgaben,Kosten', 'Projekt hat drei Reiter');
+  ok(await V('Es geht los!').isVisible() && await V('Als Nächstes').isVisible() && await V('Wand ausmessen').isVisible(), 'Plan zeigt die nächste Aufgabe');
+  const tab = (n) => page.getByRole('tab', { name: n, exact: true }).locator('visible=true').click();
+  const more = (n) => page.getByRole('button', { name: new RegExp('^' + n) }).locator('visible=true').first().click();
+  await tab('Aufgaben'); await page.waitForTimeout(600);
+  ok(await V('Zeitplan').isVisible() && (await page.getByRole('button', { name: /^Phase Ausmessen/ }).count()) > 0, 'Projekt zeigt Zeitachse mit Phase');
   await page.getByRole('button', { name: 'Phase', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(1200);
   await V('Material besorgen').click();
   await V('3 Tage').click();
@@ -60,11 +65,12 @@ const APP = 'http://127.0.0.1:8081';
   ok(ph2 && ph2.starts_on === d(2) && ph2.ends_on === d(4) && ph2.position === 1, 'Neue Phase schliesst an die letzte an (3 Tage)');
   await page.screenshot({ path: '/tmp/h5-uebersicht.png' });
 
-  await V('Aufgaben').click(); await page.waitForTimeout(600);
   ok(await V('Wand ausmessen').isVisible() && await V('Material besorgen').isVisible(), 'Aufgaben nach Phasen gruppiert');
 
   // Skizze mit Massen
-  await V('Pläne').click(); await page.waitForTimeout(600);
+  await tab('Plan'); await more('Pläne und Entwürfe'); await page.waitForTimeout(600);
+  ok(await V('Neue Skizze').isVisible() && (await page.getByRole('tab').locator('visible=true').count()) === 0, 'Pläne sind eine eigene Seite');
+  await page.waitForTimeout(600);
   await V('Neue Skizze').click(); await page.waitForTimeout(2000);
   const canvas = page.getByLabel('Zeichenfläche').locator('visible=true').first();
   const box = await canvas.boundingBox();
@@ -101,19 +107,33 @@ const APP = 'http://127.0.0.1:8081';
   await page.screenshot({ path: '/tmp/h5-material.png' });
 
   // Arbeitszeit
-  await V('Zeit').click(); await page.waitForTimeout(600);
+  await tab('Plan'); await more('Arbeitszeit'); await page.waitForTimeout(600);
   await page.getByLabel('Andere Dauer').locator('visible=true').fill('1:30');
   await V('1 h 30 min eintragen').click(); await page.waitForTimeout(1200);
   ok(db.work_logs.length === 1 && db.work_logs[0].minutes === 90, 'Arbeitszeit 1:30 als 90 Minuten erfasst');
 
   // Feed
-  await V('Feed').click(); await page.waitForTimeout(600);
+  await page.goBack(); await page.waitForTimeout(800);
+  await more('Fotos und Neuigkeiten'); await page.waitForTimeout(600);
   await page.getByLabel('Was gibt es Neues?').locator('visible=true').fill('Latten sind gekauft');
   await V('Teilen').click(); await page.waitForTimeout(1200);
   ok(db.project_posts.length === 1 && db.project_posts[0].kind === 'update', 'Beitrag im Projekt-Feed');
   await V('Vorher').click();
   ok(await V('Für Vorher und Nachher braucht es ein Foto.').isVisible(), 'Vorher/Nachher verlangt ein Foto');
   await page.screenshot({ path: '/tmp/h5-feed.png' });
+  await page.goBack(); await page.waitForTimeout(800);
+
+  // spec 33: alles abgehakt, Projekt fertig feiern, wieder öffnen, löschen
+  for (const t of db.tasks.filter((x) => x.project_id === 'pr1')) t.done_at = new Date().toISOString();
+  await page.goto(APP + '/project/pr1'); await V('Alles abgehakt!').waitFor();
+  await V('Projekt ist fertig 🎉').click(); await V('Geschafft! 🎉').waitFor();
+  ok(db.projects.find((x) => x.id === 'pr1').status === 'done', 'Projekt fertig gemeldet');
+  await V('Doch noch nicht fertig').click(); await V('Alles abgehakt!').waitFor();
+  ok(db.projects.find((x) => x.id === 'pr1').status === 'in_progress', 'Projekt wieder geöffnet');
+  await V('Bearbeiten').click(); await V('Projekt löschen').waitFor();
+  page.once('dialog', (x) => x.accept());
+  await V('Projekt löschen').click(); await page.waitForTimeout(1200);
+  ok(!db.projects.some((x) => x.id === 'pr1') && /\/projects/.test(page.url()), 'Projekt gelöscht, zurück in der Liste');
 
   // H6: Kinder-Modus
   await page.goto(APP + '/kids'); await page.waitForTimeout(2500);

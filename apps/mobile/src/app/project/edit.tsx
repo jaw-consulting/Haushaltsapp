@@ -4,6 +4,7 @@ import { tr } from '@/i18n';
 
 import { Chips, SectionTitle, Segment } from '@/components/controls';
 import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { confirmDestructive } from '@/lib/confirm';
 import { friendlyError } from '@/lib/errors';
 import { CATEGORIES, categoryOf, type ProjectCategory } from '@/lib/planner';
 import { parseMoney, PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects';
@@ -72,6 +73,17 @@ export default function EditProject() {
     else router.replace({ pathname: '/project/[id]', params: { id: (res.data as { id: string }).id } });
   }
 
+  function remove() {
+    confirmDestructive(tr('Projekt löschen?'), tr('«{0}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.', title), tr('Löschen'), async () => {
+      const { data } = await supabase.from('attachments').select('storage_path').eq('project_id', id);
+      const { error: e } = await supabase.from('projects').delete().eq('id', id);
+      if (e) return setError(friendlyError(e));
+      const paths = ((data as { storage_path: string }[] | null) ?? []).map((a) => a.storage_path);
+      if (paths.length) await supabase.storage.from('attachments').remove(paths);
+      router.dismissTo('/projects');
+    });
+  }
+
   return (
     <Screen>
       <Field
@@ -107,6 +119,7 @@ export default function EditProject() {
       />
       <ErrorText>{error}</ErrorText>
       <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!title.trim() || budgetInvalid} />
+      {id ? <Button title={tr('Projekt löschen')} variant="danger" onPress={remove} /> : null}
     </Screen>
   );
 }
