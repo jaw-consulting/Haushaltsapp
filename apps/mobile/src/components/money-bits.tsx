@@ -8,7 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { personKey } from '@/lib/family-tablet';
-import { freshReport, money2, monthEnd, monthLabel, notYetRequested, requestRest, type Transfer } from '@/lib/kasse';
+import { freshReport, money2, monthEnd, monthLabel, notYetRequested, owedByMe, requestRest, type Transfer } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { MONEY_REQUEST_COLUMNS, supabase, type MoneyRequest } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
@@ -207,6 +207,7 @@ export function TransferCard({ t, month, onChanged }: { t: Transfer; month?: str
 export function MoneyCards({ transfers, onChanged }: { transfers: Transfer[]; onChanged: () => void }) {
   const { me } = useHousehold();
   const requests = useMoneyRequests();
+  const name = useNames();
   if (requests.loading || !me) return null;
   const changed = () => {
     requests.reload();
@@ -216,8 +217,19 @@ export function MoneyCards({ transfers, onChanged }: { transfers: Transfer[]; on
     .filter((t) => t.from === me.id || t.to === me.id)
     .map((t) => ({ ...t, amount: notYetRequested(t, requests.rows) }))
     .filter((t) => t.amount > 0);
+  // Runde 23 E67/E68: Gibt es Anfragen und einen Rest, zuerst eine einzige Zahl, was insgesamt offen ist
+  const owed = owedByMe(me.id, transfers, requests.rows);
   return (
     <>
+      {owed.map((o) => (
+        <Card key={`owed-${o.to}`}>
+          <ThemedText type="smallBold">{tr('Du gibst {0} insgesamt {1}', name(o.to), money2(o.total))}</ThemedText>
+          {o.asked.map((a, i) => (
+            <Hint key={i}>{a.note ? tr('davon {0} für «{1}»', money2(a.amount), a.note) : tr('davon {0} angefragt', money2(a.amount))}</Hint>
+          ))}
+          {o.onTheWay > 0 ? <Hint>{tr('{0} unterwegs, wartet auf {1}', money2(o.onTheWay), name(o.to))}</Hint> : null}
+        </Card>
+      ))}
       {requests.rows.map((r) => (
         <RequestCard key={r.id} r={r} onChanged={changed} />
       ))}

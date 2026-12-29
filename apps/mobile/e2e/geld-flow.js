@@ -68,6 +68,11 @@ const OUT = process.argv[2];
   await B(ben, 'Ich habe bezahlt').click();
   ok(await has(ben, 'Anna bestätigt noch, dass es angekommen ist.'), 'Ben meldet bezahlt');
   ok(db.settlements.length === 0, 'Gebucht wird erst nach der Bestätigung');
+  // Runde 23 E67/E68: eine Zahl oben, Bezahltes als «unterwegs»
+  ok(await has(ben, /^Du gibst Anna insgesamt CHF/), 'E67: oben steht, was Ben insgesamt gibt');
+  ok(await has(ben, 'davon CHF 20.00 für «Kinobillett»') && (await has(ben, 'CHF 45.00 unterwegs, wartet auf Anna')), 'E67/E68: Anfrage und Unterwegs darunter');
+  ok(await has(ben, /gleicht CHF [\d.’]+ aus, CHF 45\.00 unterwegs/), 'E68: Ausgleich zeigt «unterwegs»');
+  await shot(ben, '5b-eine-zahl');
   await B(ben, 'Stimmt nicht').click(); await ben.waitForTimeout(800);
   ok(!db.household_expenses.some((e) => e.title === 'Kinobillett'), 'Stimmt nicht: Betrag ist wieder weg');
 
