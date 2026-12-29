@@ -27,6 +27,7 @@ export type IconName =
   | 'sun'
   | 'moon'
   | 'edit'
+  | 'info'
   | 'help'
   | 'close'
   | 'heart'
@@ -72,6 +73,8 @@ const SHAPES: Record<IconName, (p: P) => React.ReactNode> = {
     </>
   ),
   edit: (p) => <Path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" {...p} />,
+  // Nur das «i»; den Kreis zeichnet, wer es braucht
+  info: (p) => <Path d="M12 11v6M12 7h.01" {...p} />,
   help: (p) => (
     <>
       <Circle cx={12} cy={12} r={9} {...p} />

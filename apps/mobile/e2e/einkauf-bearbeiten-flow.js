@@ -44,6 +44,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(await closed(), 'Speichern schliesst die Karte');
   ok(row('s0').title === 'Vollmilch' && row('s0').note === '2 Liter, Bio' && !row('s0').checked_at, 'Name und Notiz gespeichert');
   ok(await V('Vollmilch').isVisible() && await V('2 Liter, Bio').isVisible(), 'Name und Notiz stehen in der Liste');
+  ok(await page.getByRole('button', { name: 'Infos zu Vollmilch' }).isVisible(), 'ⓘ neben dem Produkt');
   await shot('1-liste');
 
   await open('Vollmilch');
