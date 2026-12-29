@@ -38,7 +38,7 @@ export const Colors = {
     joy: '#E8873A',
     joySoft: '#FFEBC7',
     onJoySoft: '#6B4A22',
-    overdue: '#9A5B2E',
+    overdue: '#7E6250', // Testkunden 29.12.: grau-braun statt Warnfarbe
     warning: '#9A5200',
     warningSoft: '#FFF0DB',
     danger: '#B8322A',
@@ -68,7 +68,7 @@ export const Colors = {
     joy: '#F5A65B',
     joySoft: '#3A2A1C',
     onJoySoft: '#F5D2AE',
-    overdue: '#F0A060',
+    overdue: '#CDB29E',
     warning: '#F0A443',
     warningSoft: '#3A2A14',
     danger: '#F26D66',

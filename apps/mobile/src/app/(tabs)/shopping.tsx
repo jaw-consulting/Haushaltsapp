@@ -286,7 +286,7 @@ export default function Shopping() {
           ))}
         </View>
       ) : null}
-      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : inShop && groups[0]?.store ? tr('Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.', groups[0].store) : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
+      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : inShop && groups[0]?.store ? tr('Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.', groups[0].store) : household?.household_type === 'single' ? tr('Mehrere Dinge mit Komma trennen.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
       {offline ? <Hint>{tr('Kein Netz. Abgehakt bleibt abgehakt und wird nachgeschickt, sobald du wieder Netz hast.')}</Hint> : null}
     </View>

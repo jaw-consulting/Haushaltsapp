@@ -71,6 +71,28 @@ const APP = 'http://127.0.0.1:8081';
   await go(anna, `/task/${t.id}`);
   ok((await sees(V(anna, 'Anna & Ben'))) && (await sees(V(anna, /^Erledigt von Ben/))), 'Detail zeigt beide Namen und wer es war');
 
+  // Runde 19 E61: Liste steht auf «Wichtig», neues Ämtli «Kann warten» ist nach dem Speichern trotzdem zu sehen
+  await go(anna, '/tasks'); await B(anna, 'Ben', { exact: true }).click(); await B(anna, /^Priorität 1/).click();
+  await anna.getByRole('button', { name: 'Neu hinzufügen' }).locator('visible=true').first().click(); await anna.waitForTimeout(600);
+  await anna.getByRole('menuitem', { name: 'Neues Ämtli' }).click(); await anna.waitForTimeout(1500);
+  await anna.getByRole('textbox', { name: 'Was?' }).fill('Fenster putzen');
+  await B(anna, /^Priorität 3/).click(); await B(anna, 'Ich', { exact: true }).click();
+  await B(anna, 'Speichern').click(); await anna.waitForTimeout(1800);
+  ok(/\/tasks$/.test(anna.url()) && (await sees(V(anna, 'Fenster putzen'))), 'E61: neues Ämtli nach dem Speichern gleich sichtbar');
+  await shot(anna, '6-nach-speichern');
+
+  // Runde 19 E62: einmalig für mehrere = gemeinsam, kein «Der Reihe nach»
+  await go(anna, '/task/edit');
+  await anna.getByRole('textbox', { name: 'Was?' }).fill('Grossputz Küche');
+  await B(anna, '👥 Mehrere').click(); await anna.getByRole('tab', { name: 'Der Reihe nach' }).locator('visible=true').click();
+  ok(await sees(V(anna, /^Der Reihe nach: du → Ben/)), 'Wiederkehrend geht «Der Reihe nach»');
+  await B(anna, 'Einmal', { exact: true }).click(); await anna.waitForTimeout(300);
+  ok(!(await anna.getByRole('tab', { name: 'Der Reihe nach' }).locator('visible=true').count()) && (await sees(V(anna, /^Gemeinsam: du, Ben/))), 'E62: bei «Einmal» gemeinsam, ohne «Der Reihe nach»');
+  await shot(anna, '7-einmal-gemeinsam');
+  await B(anna, 'Speichern').click(); await anna.waitForTimeout(1200);
+  const gp = db.tasks.find((x) => x.title === 'Grossputz Küche');
+  ok(gp && gp.assignment === 'all' && gp.repeat_unit === 'none', 'E62: als gemeinsam gespeichert');
+
   // «Person ändern» -> Mehrere, und das Kind ist auch dabei
   await go(anna, '/task/t4');
   await B(anna, 'Person ändern').click(); await B(anna, '👥 Mehrere').click(); await anna.waitForTimeout(1500);
@@ -80,6 +102,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(db.tasks.find((x) => x.id === 't4').rotation_ids.join() === 'm-anna,m-ben,m-lia', 'Alle drei gespeichert');
   await go(anna, '/kids/m-lia');
   ok(await sees(V(anna, 'Staubsaugen')), 'Lia sieht das gemeinsame Ämtli im Kindermodus');
+
   ok(errors.length === 0, `keine Seitenfehler${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();
   console.log(failed ? `${failed} Fehler` : 'Alles gut');

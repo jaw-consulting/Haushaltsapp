@@ -30,6 +30,7 @@ import {
 } from '@/lib/tasks';
 import { useHousehold } from '@/providers/household';
 import { goBack } from '@/lib/nav';
+import { rememberSaved } from '@/lib/just-saved';
 
 /** Auftrag 19 V3: die Häufigkeiten, die man ohne Nachdenken wählt; "Eigene" für alles andere. */
 type Freq = 'none' | 'day' | 'week' | 'week2' | 'month' | 'year' | 'custom';
@@ -171,7 +172,7 @@ export default function EditTask() {
     if (!household) return;
     setBusy(true);
     setError(null);
-    const assignment = who.length === 0 ? 'open' : who.length === 1 ? 'person' : rotate ? 'rotate' : 'all';
+    const assignment: Task['assignment'] = who.length === 0 ? 'open' : who.length === 1 ? 'person' : rotate ? 'rotate' : 'all';
     // spec 35: Wer gewählt ist, steht ausdrücklich drin (sonst sähen es auch die Kinder und später Dazukommende).
     // Nur unveränderte Ämtli «für alle Erwachsenen» aus Vorlagen behalten ihre leere Liste.
     const stillAll =
@@ -215,6 +216,7 @@ export default function EditTask() {
       : await supabase.from('tasks').insert(row);
     setBusy(false);
     if (error) return setError(friendlyError(error));
+    if (!project) rememberSaved({ priority, assignment: row.assignment, assignee_id: row.assignee_id, rotation_ids: row.rotation_ids });
     goBack();
   }
 
@@ -226,7 +228,9 @@ export default function EditTask() {
     setMulti(!multi);
   }
 
-  const rotate = who.length > 1 && (inTurn ?? household?.household_type === 'shared');
+  // Runde 19 E62: Einmaliges kann nicht abwechseln, das machen alle Gewählten gemeinsam
+  const once = freq === 'none';
+  const rotate = who.length > 1 && !once && (inTurn ?? household?.household_type === 'shared');
   const names = members
     .filter((m) => who.includes(m.id))
     .map((m) => (m.id === me?.id ? tr('du') : m.display_name));
@@ -260,7 +264,7 @@ export default function EditTask() {
         value={multi ? [...who, 'multi'] : who}
         onChange={pickWho}
       />
-      {who.length > 1 ? (
+      {who.length > 1 && !once ? (
         <Segment
           options={[
             { key: 'together', label: tr('Gemeinsam') },

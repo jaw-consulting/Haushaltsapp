@@ -56,6 +56,8 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
   const dense = n >= 6;
   const bw = Math.min(size * (dense ? 0.3 : 0.34), (2 * Math.PI * mid) / n - 10);
   const bh = size * (dense ? 0.18 : 0.21);
+  // D24: Figur nie grösser als der Platz über der Beschriftung (kleines Rad mit 6 Feldern)
+  const emo = Math.max(14, Math.min(Math.round(26 * k), Math.floor(bh - 26)));
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -101,7 +103,7 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
               {a.ghost || !WHEEL_EMOJI[a.key] ? (
                 <Icon name={a.icon} size={Math.round(26 * k)} color={a.ghost ? theme.textMuted : wheelTint(a.key, dark).fg} />
               ) : (
-                <ThemedText accessible={false} style={{ fontSize: Math.round(26 * k), lineHeight: Math.round(30 * k), textAlign: 'center' }}>
+                <ThemedText accessible={false} style={{ fontSize: emo, lineHeight: Math.round(emo * 1.15), textAlign: 'center' }}>
                   {WHEEL_EMOJI[a.key]}
                 </ThemedText>
               )}
@@ -147,7 +149,7 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: -8,
-    right: -16,
+    right: -22,
     minWidth: 22,
     height: 22,
     borderRadius: 11,

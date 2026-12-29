@@ -172,7 +172,11 @@ export function movedRemind(due: string | null, keep: RemindChoice, now: Date = 
 export function dueLabel(due: string | null | undefined, now: Date = new Date()): { text: string; late: boolean } | null {
   if (!due) return null;
   const today = isoDay(now);
-  if (due < today) return { text: tr('Wartet schon'), late: true };
+  if (due < today) {
+    // D28: «Wartet schon» allein wirkte abgeschnitten
+    const days = Math.round((Date.parse(today) - Date.parse(due)) / 86400000);
+    return { text: days <= 1 ? tr('Wartet seit gestern') : tr('Wartet seit {0} Tagen', days), late: true };
+  }
   if (due === today) return { text: tr('Heute'), late: false };
   if (due === plusDays(today, 1)) return { text: tr('Morgen'), late: false };
   return { text: formatDayShort(due), late: false };

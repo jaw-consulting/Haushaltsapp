@@ -1,4 +1,6 @@
 import * as Haptics from 'expo-haptics';
+
+import { usePersonFigure } from '@/components/avatar';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -15,7 +17,7 @@ import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { priorityOf } from '@/lib/priority';
 import type { Member, Task } from '@/lib/supabase';
-import { sharedNames } from '@/lib/today';
+import { sharedIds, sharedNames } from '@/lib/today';
 import { categoryLabel, dueLabel, dueShort, dueState, isoDate, repeatLabel } from '@/lib/tasks';
 
 export function memberName(members: Member[], id: string | null): string | null {
@@ -29,7 +31,11 @@ export function formerName(members: Member[], id: string | null): string {
 
 /** U4: kurze Vibration beim Abhaken (auf dem Handy). */
 export function tick() {
-  if (Platform.OS === 'web') return;
+  if (Platform.OS === 'web') {
+    // Richtung A Schritt 3: auch in der Web-App kurz vibrieren (Android-Browser; iPhone kann es nicht)
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate?.(30);
+    return;
+  }
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 }
 
@@ -81,13 +87,24 @@ export function TaskRow({
   const lastDrag = useRef(0);
   const today = isoDate(new Date());
   const state = dueState(task.due_on, today);
-  const who = memberName(members, task.assignee_id);
+  // Testkunden 29.12.: Tierfigur vor dem Namen, damit die Liste nach Familie aussieht und nicht nach Büro
+  const figureOf = usePersonFigure(members);
+  const whoName = memberName(members, task.assignee_id);
+  const who = whoName ? `${figureOf(task.assignee_id) ?? ''} ${whoName}`.trim() : null;
   const standIn = memberName(members, task.stand_in_for);
+  // D25: gemeinsame Ämtli als Figuren nebeneinander (🦊🐸🐻) statt langer Namenskette; bis zwei Personen mit Namen
+  const sharedWho = () => {
+    const ids = sharedIds(task, members);
+    const text = sharedNames(task, members);
+    if (ids.length < 2 || text === tr('Alle')) return text;
+    if (ids.length === 2) return ids.map((id) => `${figureOf(id) ?? ''} ${memberName(members, id) ?? '?'}`.trim()).join(' & ');
+    return ids.map((id) => figureOf(id) ?? '•').join('');
+  };
   // spec 20 (D5): Metazeile «Person oder Bereich · Rhythmus», ohne doppelte Etiketten wie «Heute» oder «offen»
   const parts = [
     showAssignee
       ? task.assignment === 'all'
-        ? sharedNames(task, members)
+        ? sharedWho()
         : who
           ? standIn
             ? tr('{0} für {1}', who, standIn)
