@@ -77,7 +77,7 @@ export const SKETCH_TOOLS: { key: Tool; label: string }[] = [
 ];
 
 /**
- * spec 33: Drei Reiter statt sieben, der Rest steht als Zeile unter «Mehr» und öffnet eine eigene Seite.
+ * spec 38: Drei Reiter statt sieben, der Rest steht als Zeile unter «Mehr» und öffnet eine eigene Seite.
  * Links mit den früheren Namen (`?section=material`) landen am passenden Ort.
  */
 export type ProjectTab = 'plan' | 'tasks' | 'costs';

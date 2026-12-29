@@ -69,7 +69,7 @@ import { useHousehold } from '@/providers/household';
 
 type PhaseTask = Task & { phase_id: string | null };
 
-/** F11/F12 + H5, spec 33: Projekt mit Plan, Aufgaben und Kosten. Pläne, Fotos, Zeit und Handwerker sind eigene Seiten unter «Mehr». */
+/** F11/F12 + H5, spec 38: Projekt mit Plan, Aufgaben und Kosten. Pläne, Fotos, Zeit und Handwerker sind eigene Seiten unter «Mehr». */
 export default function ProjectDetail() {
   const { id, section: initial, incomplete } = useLocalSearchParams<{ id: string; section?: string; incomplete?: string }>();
   const { household, members } = useHousehold();
@@ -464,7 +464,7 @@ const PAGE_TITLES: Record<ProjectPage, string> = {
   helpers: tr('Handwerker'),
 };
 
-/** spec 33: ein nächster Schritt statt vier Status-Knöpfe. Erfolg zuerst, der Stand ergibt sich aus dem Tun. */
+/** spec 38: ein nächster Schritt statt vier Status-Knöpfe. Erfolg zuerst, der Stand ergibt sich aus dem Tun. */
 function NextStep({
   status,
   done,

@@ -183,7 +183,7 @@ describe('Eingaben mit Punkt und Apostroph', () => {
   });
 });
 
-describe('projectPlace (spec 33)', () => {
+describe('projectPlace (spec 38)', () => {
   it('führt frühere Links an den passenden Ort', () => {
     expect(projectPlace()).toEqual({ tab: 'plan', page: null });
     expect(projectPlace('overview')).toEqual({ tab: 'plan', page: null });

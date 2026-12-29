@@ -103,7 +103,7 @@ async function axe(page) {
       { t: 'item', id: 'a', k: 'vanbed', x: 182, y: 0, w: 130, d: 187, h: 75, z: 0, r: 0 },
       { t: 'item', id: 'b', k: 'vankitchen', x: 50, y: 0, w: 100, d: 45, h: 90, z: 0, r: 0 },
     ], created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
-    // spec 33: Aufgaben, Phasen, Kosten und Beitrag für die Projekt-Reiter
+    // spec 38: Aufgaben, Phasen, Kosten und Beitrag für die Projekt-Reiter
     const camper = { household_id: 'hh-1', project_id: 'pr-camper' };
     const now = new Date().toISOString();
     db.project_phases.push({ ...camper, id: 'phc1', title: 'Planen', position: 0, starts_on: null, ends_on: null, done_at: null }, { ...camper, id: 'phc2', title: 'Bauen', position: 1, starts_on: null, ends_on: null, done_at: null });

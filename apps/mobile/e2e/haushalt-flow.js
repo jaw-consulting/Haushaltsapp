@@ -123,7 +123,7 @@ const APP = 'http://127.0.0.1:8081';
   await page.screenshot({ path: '/tmp/h5-feed.png' });
   await page.goBack(); await page.waitForTimeout(800);
 
-  // spec 33: alles abgehakt, Projekt fertig feiern, wieder öffnen, löschen
+  // spec 38: alles abgehakt, Projekt fertig feiern, wieder öffnen, löschen
   for (const t of db.tasks.filter((x) => x.project_id === 'pr1')) t.done_at = new Date().toISOString();
   await page.goto(APP + '/project/pr1'); await V('Alles abgehakt!').waitFor();
   await V('Projekt ist fertig 🎉').click(); await V('Geschafft! 🎉').waitFor();
