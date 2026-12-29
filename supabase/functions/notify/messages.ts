@@ -34,40 +34,6 @@ export function timeToMinutes(t: string): number {
   return h * 60 + m;
 }
 
-function list(titles: string[], max = 3): string {
-  const shown = titles.slice(0, max).map((t) => `«${t}»`);
-  const rest = titles.length - shown.length;
-  if (rest > 0) return `${shown.join(', ')} und ${rest} weitere`;
-  if (shown.length <= 1) return shown.join('');
-  return `${shown.slice(0, -1).join(', ')} und ${shown[shown.length - 1]}`;
-}
-
-/** A3: Morgen-Push mit den Ämtli des Tages, plus einmalige Wiedererinnerung an Überfälliges. */
-export function dailyMessage(today: string[], overdueOnce: string[]): PushMessage | null {
-  if (today.length === 0 && overdueOnce.length === 0) return null;
-  const parts: string[] = [];
-  if (today.length) parts.push(`Heute: ${list(today)}.`);
-  if (overdueOnce.length) parts.push(`Noch offen: ${list(overdueOnce, 2)}.`);
-  const n = today.length + overdueOnce.length;
-  return { title: n === 1 ? '1 Ämtli für heute' : `${n} Ämtli für heute`, body: parts.join(' '), data: { url: '/' } };
-}
-
-/** spec 35: Betrifft das Ämtli eine dieser Mitgliedschaften? Gemeinsame ohne Liste gelten für alle Erwachsenen. */
-export function remindsAnyOf(
-  t: { household_id: string; assignment: string; assignee_id: string | null; rotation_ids: string[] | null },
-  me: { id: string; household_id: string; share_weight: number }[],
-): boolean {
-  return me.some((m) =>
-    m.household_id !== t.household_id
-      ? false
-      : t.assignment === 'all'
-        ? t.rotation_ids?.length
-          ? t.rotation_ids.includes(m.id)
-          : m.share_weight > 0
-        : t.assignee_id === m.id,
-  );
-}
-
 /** F6/A3: Anstupsen, neutral von der App formuliert. */
 export function nudgeMessage(taskTitle: string, taskId: string): PushMessage {
   return {

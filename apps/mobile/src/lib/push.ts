@@ -16,7 +16,8 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export type PushResult = 'ok' | 'denied' | 'unsupported' | 'not-configured' | 'install-first';
+/** 'local' = kein Push-Dienst, aber erlaubt: das Handy stellt sich die Erinnerungen selbst (spec 36). */
+export type PushResult = 'ok' | 'local' | 'denied' | 'unsupported' | 'not-configured' | 'install-first';
 
 /**
  * Fragt die Erlaubnis für Mitteilungen und speichert das Expo-Push-Token.
@@ -26,7 +27,6 @@ export async function registerForPush(userId: string): Promise<PushResult> {
   if (Platform.OS === 'web') return registerWebPush(userId);
   if (!Device.isDevice) return 'unsupported';
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-  if (!projectId) return 'not-configured';
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -38,9 +38,14 @@ export async function registerForPush(userId: string): Promise<PushResult> {
   if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
   if (status !== 'granted') return 'denied';
 
-  const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-  await supabase.from('push_tokens').upsert({ token, user_id: userId, platform: Platform.OS as 'ios' | 'android' });
-  return 'ok';
+  try {
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const { error } = await supabase.from('push_tokens').upsert({ token, user_id: userId, platform: Platform.OS as 'ios' | 'android' });
+    if (!error) return 'ok';
+  } catch {
+    // Android ohne Firebase: es gibt kein Push-Token
+  }
+  return 'local';
 }
 
 /** Öffentlicher VAPID-Schlüssel für Web-Push (kein Geheimnis): aus der Umgebung oder von Supabase. */
@@ -88,6 +93,41 @@ async function registerWebPush(userId: string): Promise<PushResult> {
   const { error } = await supabase.from('push_tokens').upsert({ token: JSON.stringify(sub.toJSON()), user_id: userId, platform: 'web' });
   if (error) throw error;
   return 'ok';
+}
+
+/** Sind Mitteilungen auf diesem Gerät erlaubt? */
+export async function pushAllowed(): Promise<boolean> {
+  if (Platform.OS === 'web') return webPushGranted();
+  return (await Notifications.getPermissionsAsync()).status === 'granted';
+}
+
+/** Probe-Mitteilung, sofort und nur auf diesem Gerät. */
+export async function sendSample(title: string, body: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (!reg) return false;
+    await reg.showNotification(title, { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/' } });
+    return true;
+  }
+  await Notifications.scheduleNotificationAsync({ content: { title, body, data: { url: '/' } }, trigger: null });
+  return true;
+}
+
+// Hinweis auf dem Start, bis die Seite «Erinnerungen» einmal offen war
+const SEEN = 'reminders:seen';
+export function markRemindersSeen() {
+  try {
+    (globalThis as { localStorage?: Storage }).localStorage?.setItem(SEEN, '1');
+  } catch {
+    // nicht speicherbar: Hinweis bleibt
+  }
+}
+export function remindersSeen(): boolean {
+  try {
+    return (globalThis as { localStorage?: Storage }).localStorage?.getItem(SEEN) === '1';
+  } catch {
+    return true;
+  }
 }
 
 /** Ist auf diesem Gerät Web-Push schon erlaubt? Dann kann die App die Subscription still erneuern. */

@@ -1,11 +1,12 @@
-// Edge Function "notify": verschickt Morgen-Push, Wiedererinnerung, Anstupsen, Danke und Wochenrückblick.
+// Edge Function "notify": verschickt Erinnerungen (Morgen, Mittag, Abend), Anstupsen, Danke und Wochenrückblick.
 // Aufruf alle 15 Minuten über pg_cron (siehe Migration ..._web_push.sql) mit Header
 // "Authorization: Bearer <CRON_SECRET>". Läuft mit der Service-Rolle und umgeht RLS bewusst.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
-import { dailyMessage, favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, remindsAnyOf, thanksMessage, timeToMinutes, todoReminderMessage, weeklyMessage, type PushMessage } from './messages.ts';
+import { favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, todoReminderMessage, weeklyMessage, type PushMessage } from './messages.ts';
 import { goesToDebtor, moneyMessage, monthlyMessage, previousMonth, type MoneyEvent } from './money.ts';
+import { isImportant, reminderFor, type ReminderAbsence, type ReminderItem, type ReminderLang, type ReminderMember, type ReminderTask, type Slot, type Tone } from './reminders.ts';
 
 const MONTHLY_AT = 9 * 60; // am 1. des Monats, 9:00 lokal
 const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
@@ -214,40 +215,86 @@ async function milestones(): Promise<Outgoing[]> {
   return out;
 }
 
-async function daily(now: Date): Promise<Outgoing[]> {
-  const { data: profiles } = await supabase
+// spec 36: Erinnerungen am Morgen, Mittag und Abend. Regeln und Texte in reminders.ts.
+type ReminderProfile = {
+  user_id: string;
+  timezone: string;
+  lang: ReminderLang;
+  reminder_tone: Tone;
+  shopping_push: boolean;
+  daily_push: boolean;
+  midday_push: boolean;
+  evening_push: boolean;
+  reminder_time: string;
+  midday_time: string;
+  evening_time: string;
+  last_daily_on: string | null;
+  last_midday_on: string | null;
+  last_evening_on: string | null;
+};
+const SLOTS: { slot: Slot; on: 'daily_push' | 'midday_push' | 'evening_push'; at: 'reminder_time' | 'midday_time' | 'evening_time'; last: 'last_daily_on' | 'last_midday_on' | 'last_evening_on' }[] = [
+  { slot: 'morning', on: 'daily_push', at: 'reminder_time', last: 'last_daily_on' },
+  { slot: 'midday', on: 'midday_push', at: 'midday_time', last: 'last_midday_on' },
+  { slot: 'evening', on: 'evening_push', at: 'evening_time', last: 'last_evening_on' },
+];
+
+async function motivate(now: Date): Promise<Outgoing[]> {
+  const { data, error } = await supabase
     .from('profiles')
-    .select('user_id, reminder_time, timezone, last_daily_on')
-    .eq('daily_push', true);
-  const due = (profiles ?? []).filter((p) => {
+    .select('user_id, timezone, lang, reminder_tone, shopping_push, daily_push, midday_push, evening_push, reminder_time, midday_time, evening_time, last_daily_on, last_midday_on, last_evening_on');
+  if (error) console.error('motivate', error.message);
+  const due = ((data ?? []) as ReminderProfile[]).flatMap((p) => {
     const l = localParts(now, p.timezone);
-    return isDue(l.minutes, timeToMinutes(p.reminder_time), p.last_daily_on, l.date);
+    // Kommen nach einem Ausfall mehrere zusammen, zählt nur die späteste
+    const slots = SLOTS.filter((s) => p[s.on] && isDue(l.minutes, timeToMinutes(p[s.at]), p[s.last], l.date));
+    const send = slots.sort((a, b) => timeToMinutes(p[a.at]) - timeToMinutes(p[b.at])).at(-1);
+    return send ? [{ p, today: l.date, send, slots }] : [];
   });
   if (due.length === 0) return [];
-  const tokens = await tokensFor(due.map((p) => p.user_id));
+  const tokens = await tokensFor(due.map((d) => d.p.user_id));
   const out: Outgoing[] = [];
-  for (const p of due) {
-    const today = localParts(now, p.timezone).date;
-    const { data: me } = await supabase.from('members').select('id, household_id, share_weight').eq('user_id', p.user_id);
-    const ids = (me ?? []).map((m) => m.id);
-    if (ids.length) {
-      const { data: tasks } = await supabase
-        .from('tasks')
-        .select('id, title, due_on, overdue_reminded_on, household_id, assignment, assignee_id, rotation_ids')
-        .in('household_id', (me ?? []).map((m) => m.household_id))
-        .or(`assignee_id.in.(${ids.join(',')}),assignment.eq.all`)
-        .is('archived_at', null)
-        .is('done_at', null)
-        .lte('due_on', today);
-      // spec 35: gemeinsame Ämtli melden sich bei allen, die sie betreffen
-      const list = (tasks ?? []).filter((t) => remindsAnyOf(t, me ?? []));
-      const todays = list.filter((t) => t.due_on === today).map((t) => t.title);
-      const overdue = list.filter((t) => t.due_on < today && (!t.overdue_reminded_on || (t.assignment === 'all' && t.overdue_reminded_on === today)));
-      const msg = dailyMessage(todays, overdue.map((t) => t.title));
-      if (msg) out.push(...toOutgoing(tokens.get(p.user_id) ?? [], msg));
-      if (overdue.length) await supabase.from('tasks').update({ overdue_reminded_on: today }).in('id', overdue.map((t) => t.id));
+  for (const { p, today, send, slots } of due) {
+    const mine = tokens.get(p.user_id) ?? [];
+    // Ohne angemeldetes Gerät erinnert die App selbst (lib/local-reminders.ts)
+    if (mine.length) {
+      const { data: me } = await supabase.from('members').select('id, household_id, display_name, share_weight, age_band').eq('user_id', p.user_id);
+      const households = (me ?? []).map((m) => m.household_id);
+      const ids = (me ?? []).map((m) => m.id);
+      if (ids.length) {
+        const [members, tasks, items, absences, done] = await Promise.all([
+          supabase.from('members').select('id, household_id, display_name, share_weight, age_band').in('household_id', households),
+          supabase
+            .from('tasks')
+            .select('id, title, household_id, due_on, priority, category, repeat_unit, repeat_every, assignment, assignee_id, rotation_ids, created_by')
+            .in('household_id', households)
+            .is('archived_at', null)
+            .is('done_at', null)
+            .lte('due_on', today),
+          p.shopping_push
+            ? supabase.from('shopping_items').select('title, household_id, online, claimed_by, created_at').in('household_id', households).is('checked_at', null).order('created_at')
+            : Promise.resolve({ data: [] }),
+          supabase.from('absences').select('member_id, starts_on, ends_on').in('member_id', ids).lte('starts_on', today).gte('ends_on', today),
+          supabase
+            .from('completions')
+            .select('completed_at, task:tasks(priority, category, repeat_unit, repeat_every)')
+            .in('member_id', ids)
+            .gte('completed_at', new Date(now.getTime() - 86_400_000).toISOString()),
+        ]);
+        const doneRows = (done.data ?? []) as unknown as { completed_at: string; task: ReminderTask | null }[];
+        const msg = reminderFor(send.slot, today, {
+          me: me as ReminderMember[],
+          members: (members.data ?? []) as ReminderMember[],
+          tasks: (tasks.data ?? []) as ReminderTask[],
+          items: (items.data ?? []) as ReminderItem[],
+          absences: (absences.data ?? []) as ReminderAbsence[],
+          importantDone: doneRows.filter((d) => d.task && isImportant(d.task) && localParts(new Date(d.completed_at), p.timezone).date === today).length,
+          lang: p.lang,
+          tone: p.reminder_tone,
+        });
+        if (msg) out.push(...toOutgoing(mine, msg));
+      }
     }
-    await supabase.from('profiles').update({ last_daily_on: today }).eq('user_id', p.user_id);
+    await supabase.from('profiles').update(Object.fromEntries(slots.map((s) => [s.last, today]))).eq('user_id', p.user_id);
   }
   return out;
 }
@@ -343,7 +390,7 @@ Deno.serve(async (req) => {
     return new Response('Nicht erlaubt', { status: 401 });
   }
   const now = new Date();
-  const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await reminders(now)), ...(await milestones()), ...(await daily(now)), ...(await weekly(now)), ...(await money()), ...(await monthly(now))];
+  const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await reminders(now)), ...(await milestones()), ...(await motivate(now)), ...(await weekly(now)), ...(await money()), ...(await monthly(now))];
   const sent = await send(messages);
   return Response.json({ queued: messages.length, sent });
 });

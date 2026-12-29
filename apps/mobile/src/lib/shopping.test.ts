@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forgetItem, groupByStore, HISTORY_MAX, itemEdit, linkHost, linkItem, linkTitle, pastStore, rememberItems, sameStore, shopLink, shoppingKey, splitNew, splitStore, storeOptions, suggestItems, withoutLast } from './shopping';
+import { forgetItem, groupByStore, groupClaim, HISTORY_MAX, itemEdit, linkHost, linkItem, linkTitle, pastStore, rememberItems, sameStore, shopLink, shoppingKey, splitNew, splitStore, storeOptions, suggestItems, withoutLast } from './shopping';
 
 describe('Einkauf doppelt (R2 E27)', () => {
   it('erkennt gleiche Dinge trotz Menge und Schreibweise', () => {
@@ -82,7 +82,7 @@ describe('Frühere Artikel vorschlagen (R16 W4)', () => {
 
 describe('Laden (R16 W3)', () => {
   it('Auswahl: benutzte zuerst, dann die üblichen im Land', () => {
-    expect(storeOptions(['Hofladen', null, 'migros'], 'Europe/Zurich')).toEqual(['Hofladen', 'migros', 'Coop', 'Denner', 'Aldi', 'Lidl', 'Apotheke']);
+    expect(storeOptions(['Hofladen', null, 'migros'], 'Europe/Zurich')).toEqual(['Hofladen', 'migros', 'Coop', 'Denner', 'Aldi', 'Lidl', 'Volg', 'Landi', 'Jumbo', 'Apotheke', 'Baumarkt']);
     expect(storeOptions([], 'Europe/Vienna')).toContain('Billa');
     expect(storeOptions([], 'Europe/Berlin')).toContain('Rewe');
   });
@@ -91,9 +91,18 @@ describe('Laden (R16 W3)', () => {
     expect(sameStore('Hofladen ', ['Migros'])).toBe('Hofladen');
     expect(sameStore('  ', ['Migros'])).toBeNull();
   });
-  it('«Migros: Milch, Brot» nur bei bekannten Läden', () => {
+  it('«Migros: Milch, Brot», auch mit eigenem Laden (E64)', () => {
+    expect(splitStore('Hofladen: Eier', ['Migros'])).toEqual({ store: 'Hofladen', text: 'Eier' });
     expect(splitStore('migros: Milch, Brot', ['Migros'])).toEqual({ store: 'Migros', text: 'Milch, Brot' });
-    for (const t of ['Geschenk: Buch', 'Migros:', 'Milch, Migros: Brot']) expect(splitStore(t, ['Migros'])).toEqual({ store: null, text: t });
+    for (const t of ['Abholen 10:30', 'Migros:', 'Milch, Migros: Brot', ': Brot']) expect(splitStore(t, ['Migros'])).toEqual({ store: null, text: t });
+  });
+  it('«Ich gehe hin» nimmt nur Freies, danach zurücknehmen (W10)', () => {
+    const free = { claimed_by: null };
+    const mine = { claimed_by: 'ich' };
+    const other = { claimed_by: 'du' };
+    expect(groupClaim([free, mine, other], 'ich')).toEqual({ items: [free], claimed_by: 'ich' });
+    expect(groupClaim([mine, other], 'ich')).toEqual({ items: [mine], claimed_by: null });
+    expect(groupClaim([other], 'ich')).toBeNull();
   });
   it('ordnet nach Laden, ohne Laden zuletzt', () => {
     const items = [{ store: null }, { store: 'Migros' }, { store: 'Coop' }, { store: 'migros' }];

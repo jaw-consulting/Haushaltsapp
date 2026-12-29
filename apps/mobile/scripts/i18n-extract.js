@@ -12,7 +12,7 @@ const files = [];
     const p = path.join(d, f);
     if (fs.statSync(p).isDirectory()) { if (!['i18n', 'widgets'].includes(f)) walk(p); continue; }
     if (!/\.tsx?$/.test(f) || /\.test\.ts$/.test(f) || /\.d\.ts$/.test(f)) continue;
-    if (['library-data.ts', 'supabase.ts', 'cache.ts', 'storage.ts', 'storage.web.ts', 'theme-pref.ts', 'pwa.ts', 'theme.ts', 'quick-add.ts', 'upload.ts', 'receipt-scan.ts'].includes(f)) continue;
+    if (['library-data.ts', 'reminders.ts', 'supabase.ts', 'cache.ts', 'storage.ts', 'storage.web.ts', 'theme-pref.ts', 'pwa.ts', 'theme.ts', 'quick-add.ts', 'upload.ts', 'receipt-scan.ts'].includes(f)) continue;
     files.push(p);
   }
 })(SRC);

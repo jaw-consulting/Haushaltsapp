@@ -20,7 +20,7 @@ import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
-import { forgetItem, groupByStore, linkHost, linkItem, pastStore, rememberItems, splitItems, splitNew, splitStore, storeOptions, suggestItems, withoutLast, type PastItem } from '@/lib/shopping';
+import { forgetItem, groupByStore, groupClaim, linkHost, linkItem, pastStore, rememberItems, splitItems, splitNew, splitStore, storeOptions, suggestItems, withoutLast, type PastItem } from '@/lib/shopping';
 import { removeReceipt, uploadReceipt } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
@@ -76,7 +76,8 @@ export default function Shopping() {
   }, [pastCache, past]);
   // Läden (R16 W3) nur auf der Hauptliste «Im Laden»
   const inShop = !online && !listId;
-  const stores = storeOptions(past.map((p) => p.store), Intl.DateTimeFormat().resolvedOptions().timeZone, tr('Apotheke'));
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const stores = storeOptions(past.map((p) => p.store), timeZone, [tr('Apotheke'), tr('Baumarkt')]);
   const groups = inShop ? groupByStore(open) : [{ store: null, items: open }];
   const typed = inShop ? splitStore(text, stores) : { store: null, text };
   const suggestions = suggestItems(typed.text, past, open, online);
@@ -286,7 +287,7 @@ export default function Shopping() {
           ))}
         </View>
       ) : null}
-      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : inShop && groups[0]?.store ? tr('Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.', groups[0].store) : household?.household_type === 'single' ? tr('Mehrere Dinge mit Komma trennen.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
+      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : inShop && groups[0]?.store ? tr('Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.', storeOptions([], timeZone)[0]) : household?.household_type === 'single' ? tr('Mehrere Dinge mit Komma trennen.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
       {offline ? <Hint>{tr('Kein Netz. Abgehakt bleibt abgehakt und wird nachgeschickt, sobald du wieder Netz hast.')}</Hint> : null}
     </View>
@@ -318,6 +319,32 @@ export default function Shopping() {
     return `🙋 ${i.online ? tr('{0} bestellt es', name) : tr('{0} holt es', name)}`;
   };
 
+  // R16 W10: einen ganzen Laden auf einmal übernehmen
+  async function claimGroup(claim: { items: ShoppingItem[]; claimed_by: string | null }) {
+    setError(null);
+    const { error } = await supabase
+      .from('shopping_items')
+      .update({ claimed_by: claim.claimed_by })
+      .in('id', claim.items.map((i) => i.id));
+    if (error) setError(friendlyError(error));
+    list.reload();
+  }
+
+  const storeHead = (store: string, inStore: ShoppingItem[]) => {
+    const claim = me && members.length > 1 ? groupClaim(inStore, me.id) : null;
+    const go = claim?.claimed_by ? tr('Ich gehe hin') : tr('Doch nicht');
+    return (
+      <View style={styles.storeHead}>
+        <ThemedText type="smallBold" themeColor="textSecondary" numberOfLines={1} style={{ flex: 1 }}>{`${store} (${inStore.length})`}</ThemedText>
+        {claim ? (
+          <Pressable onPress={() => claimGroup(claim)} accessibilityRole="button" accessibilityLabel={`${store}: ${go}`} style={styles.storeGo}>
+            <ThemedText type="smallBold" style={{ color: theme.accent }}>{go}</ThemedText>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  };
+
   const openList = (
     <View style={{ gap: Spacing.two }}>
       {amountCard}
@@ -326,11 +353,14 @@ export default function Shopping() {
         <EmptyState tint="shopping" icon="cart" title={online ? tr('Nichts zu bestellen') : tr('Alles eingekauft')} />
       ) : (
         groups.map((g) => (
-          <ListGroup key={g.store ?? ''} title={g.store ? `${g.store} (${g.items.length})` : groups.length > 1 ? tr('Egal wo ({0})', g.items.length) : undefined}>
-            {g.items.map((i) => (
-              <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={claimedBy(i)} />
-            ))}
-          </ListGroup>
+          <View key={g.store ?? ''}>
+            {g.store ? storeHead(g.store, g.items) : null}
+            <ListGroup title={!g.store && groups.length > 1 ? tr('Egal wo ({0})', g.items.length) : undefined}>
+              {g.items.map((i) => (
+                <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={claimedBy(i)} />
+              ))}
+            </ListGroup>
+          </View>
         ))
       )}
     </View>
@@ -487,6 +517,8 @@ const styles = StyleSheet.create({
   },
   addInput: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, paddingVertical: 12, minHeight: TouchTarget },
   addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  storeHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: TouchTarget, paddingHorizontal: Spacing.one },
+  storeGo: { minHeight: TouchTarget, justifyContent: 'center', paddingHorizontal: Spacing.two },
   suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   suggestion: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', minHeight: TouchTarget, borderRadius: 22, borderWidth: 1, paddingHorizontal: Spacing.three },
   item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },

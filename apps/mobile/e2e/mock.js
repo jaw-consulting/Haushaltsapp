@@ -362,10 +362,11 @@ function makeHandler(db) {
       // RLS: Forderungen sehen nur die zwei Beteiligten
       if (table === 'money_requests' && method === 'GET') rows = rows.filter((r) => [r.creditor_id, r.debtor_id].includes(member?.id));
       if (method === 'POST' && url.searchParams.get('on_conflict')) { const keys = url.searchParams.get('on_conflict').split(','); const items = Array.isArray(body) ? body : [body]; for (const it of items) { const ex = rows.find((r) => keys.every((k) => r[k] === it[k])); if (ex) Object.assign(ex, it); else rows.push({ ...it }); } db[table] = rows; return json(201, items); }
+      if (method === 'POST' && table === 'profiles') { db.profiles = [{ ...(rows[0] ?? {}), ...(Array.isArray(body) ? body[0] : body) }]; return json(201, db.profiles); }
       if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...(table === 'tasks' ? { module: 'chores', done_at: null, archived_at: null } : {}), ...(table === 'todos' ? { done_at: null, done_by: null, favor_to: null, favor_status: null } : {}), ...(table === 'members' ? { user_id: null, is_adult: false, share_weight: it.is_adult ? 1 : 0 } : {}), ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }
       if (method === 'DELETE') { const del = new Set(filterRows(rows, url)); db[table] = rows.filter((r) => !del.has(r)); return json(200, []); }
-      if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false }]);
+      if (table === 'profiles') return out([{ analytics_consent_at: now(), reminder_time: '07:30:00', daily_push: true, weekly_push: true, analytics_consent: false, lang: 'de', reminder_tone: 'cheeky', midday_push: true, midday_time: '12:15:00', evening_push: true, evening_time: '17:30:00', shopping_push: true, ...(rows[0] ?? {}) }]);
       return out(filterRows(rows, url));
     }
     return json(404, {});
