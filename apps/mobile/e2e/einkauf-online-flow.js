@@ -35,6 +35,9 @@ const APP = 'http://127.0.0.1:8081';
   ok(await V('Kopfhörer').isVisible() && await V('digitec.ch').isVisible(), 'App wechselt zu Online und zeigt den Shop');
   await shot('6-online');
 
+  await add('https://www.digitec.ch/de/s1/product/varta-longlife-batterien-5768811?utm_source=x');
+  ok(!!item('Varta Longlife Batterien')?.link, 'E60: nur ein Link, der Name kommt aus der Adresse');
+
   await V('Kopfhörer').click(); await B('Speichern').waitFor();
   await shot('7-online-karte');
   const popup = page.waitForEvent('popup', { timeout: 5000 }).then((p) => p.url(), () => null);
@@ -55,6 +58,9 @@ const APP = 'http://127.0.0.1:8081';
   // Bestellen
   await page.getByRole('checkbox', { name: 'Kopfhörer' }).locator('visible=true').first().click(); await page.waitForTimeout(900);
   ok(await V('Bestellt (1)').isVisible(), 'Abgehakt heisst hier «Bestellt»');
+  ok(await V('📦 bestellt von Anna').isVisible(), 'Steht dabei, wer bestellt hat');
+  ok(await V('Kopfhörer').evaluate((e) => !getComputedStyle(e).textDecorationLine.includes('line-through')), 'Bestelltes ist nicht durchgestrichen');
+  await shot('8-bestellt');
   const before = db.shopping_items.length;
   await B('Bestelltes entfernen').click(); await page.waitForTimeout(900);
   ok(!item('Kopfhörer') && db.shopping_items.length === before - 1, '«Bestelltes entfernen» lässt den Laden in Ruhe');

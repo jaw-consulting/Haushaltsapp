@@ -55,13 +55,42 @@ export function linkHost(link: string): string {
   return link.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/:?#]/)[0];
 }
 
-/** Eingefügter oder geteilter Shop-Link: Der Text darum wird der Name, sonst der Shop. null = kein Link darin. */
+/**
+ * Nutzertest R16 E60: Produktname aus der Adresse, «…/varta-longlife-aa-8-stk-batterien-5768811?x=1» -> «Varta Longlife aa 8 Stk Batterien».
+ * Nimmt den Teil mit den meisten Wörtern. null, wenn nichts nach einem Namen aussieht (nur Nummern oder ein einzelnes Wort).
+ */
+export function linkTitle(link: string): string | null {
+  const path = link.replace(/^https?:\/\/[^/?#]*/i, '').split(/[?#]/)[0];
+  let best: string[] = [];
+  let most = 1;
+  for (const part of path.split('/')) {
+    let text = part;
+    try {
+      text = decodeURIComponent(part);
+    } catch {
+      // kaputte Kodierung: so nehmen, wie es dasteht
+    }
+    const words = text
+      .replace(/\.(?:html?|php|aspx?)$/i, '')
+      .split(/[-_+\s]+/)
+      .filter((w) => w && !/^(?=.*\d)[a-z0-9]{5,}$/i.test(w));
+    const real = words.filter((w) => /^\p{L}{3,}$/u.test(w)).length;
+    if (real > most) {
+      best = words;
+      most = real;
+    }
+  }
+  if (best.length === 0) return null;
+  return best.map((w) => (/^\p{Ll}{3,}$/u.test(w) ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
+}
+
+/** Eingefügter oder geteilter Shop-Link: Der Text darum wird der Name, sonst der Name aus der Adresse, sonst der Shop. null = kein Link darin. */
 export function linkItem(text: string): { title: string; link: string } | null {
   const found = text.match(/https?:\/\/\S+/i)?.[0];
   const link = found ? shopLink(found) : null;
   if (!found || !link) return null;
   const rest = text.replace(found, ' ').replace(/\s+/g, ' ').replace(/^[\s,:–-]+|[\s,:–-]+$/g, '');
-  return { title: (rest || linkHost(link)).slice(0, ITEM_TITLE_MAX).trim(), link };
+  return { title: (rest || linkTitle(link) || linkHost(link)).slice(0, ITEM_TITLE_MAX).trim(), link };
 }
 
 /** spec 34: Was beim Bearbeiten zu speichern ist. null = nichts geändert (auch kein Foto) oder Name leer. */
