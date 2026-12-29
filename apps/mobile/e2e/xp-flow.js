@@ -18,7 +18,9 @@ const APP = 'http://127.0.0.1:8081';
   const B = (p, n, o) => p.getByRole('button', { name: n, ...o }).locator('visible=true').first();
   const go = async (p, r) => { await p.goto(APP + r); await p.waitForTimeout(2200); };
 
-  // Jamal 2026-12-22: Start zeigt unter dem Rad das eigene Level (schlicht), Details in der Statistik
+  // Jamal 2026-12-22: Start zeigt unter dem Rad das eigene Level (schlicht), Details in der Statistik.
+  // Der einmalige Erinnerungs-Hinweis (spec 36) nimmt sonst den Platz; ohne Platz fällt die Level-Karte gewollt weg.
+  for (const p of [anna, ben]) await p.addInitScript(() => localStorage.setItem('reminders:seen', '1'));
   await go(anna, '/');
   ok(await anna.getByRole('button', { name: /^Level \d+, .+: noch \d+ XP bis Level \d+$/ }).isVisible(), 'Start zeigt Levelbalken mit Levelname');
 
