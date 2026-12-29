@@ -30,12 +30,16 @@ import { NOTES } from '@/lib/sound-files';
 import { balance, kidTasks, rewardsFor, starsFor, type Kid, type KidReward } from '@/lib/kids';
 import {
   celebration,
-  nextWear,
+  GROWN,
+  nextSurprise,
   petOf,
   petScale,
   PETS,
   seenStars,
   setSeenStars,
+  stageIndex,
+  stageOf,
+  STAGES,
   setWearChoice,
   unlockedWears,
   wearChoice,
@@ -91,7 +95,8 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
   const earned = mine ? Number(mine.earned) : null;
   const goals = rewardsFor(rewards, kid.id, have, solved);
   const wear = wornItem(earned ?? 0, choice);
-  const scale = petScale(earned ?? 0);
+  // Jugendliche sehen in den Feiern ein grosses Tier, kein Ei (E32)
+  const petStars = teen ? Math.max(GROWN, earned ?? 0) : (earned ?? 0);
 
   // T3: Haben die Eltern seit dem letzten Mal bestätigt? Dann regnet es Sterne.
   const canParty = !!pet && !!band && !picking && !overlay && !gate;
@@ -109,10 +114,10 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
         setWearChoice(kid.id, fest.wear.key);
         setChoice(fest.wear.key);
       }
-      setOverlay({ party: { kind: 'stars', ...fest } });
+      setOverlay({ party: { kind: 'stars', ...fest, grew: teen ? null : fest.grew } });
     }, 700);
     return () => clearTimeout(t);
-  }, [canParty, earned, kid.id]);
+  }, [canParty, earned, kid.id, teen]);
 
   useEffect(() => preloadSounds(['pop', 'munch', 'star', 'fly', 'catch', 'jingle', 'heart', 'fanfare', ...NOTES]), []);
   const petKind = pet?.kind;
@@ -239,7 +244,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
           <View style={{ gap: Spacing.four }}>
             <Prizes goals={goals} onRiddle={openRiddle} />
             <Chores list={list} pending={pending} playing={!overlay && !gate} onAsk={ask} />
-            <FamilyGoal kids={data.kids} />
+            <FamilyGoal kids={data.kids} stars={stars} />
             <Goals goals={goals.filter((g) => !g.ready)} have={have} />
             <Hearts kidId={kid.id} onHeart={heart} />
           </View>
@@ -248,13 +253,13 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
         ) : (
           <View style={wide ? styles.columns : { gap: Spacing.four }}>
             <View style={wide ? styles.petColumn : { gap: Spacing.three }}>
-              <PetCorner pet={pet} wear={wear} scale={scale} paused={!!overlay} />
-              <Growth earned={earned ?? 0} />
+              <PetCorner pet={pet} wear={wear} earned={petStars} paused={!!overlay} />
+              <Growth pet={pet} earned={petStars} />
             </View>
             <View style={[{ gap: Spacing.four }, wide ? { flex: 1 } : null]}>
               <Prizes goals={goals} onRiddle={openRiddle} />
               <Chores list={list} pending={pending} playing={!overlay && !gate} onAsk={ask} />
-              <FamilyGoal kids={data.kids} />
+              <FamilyGoal kids={data.kids} stars={stars} />
               <Goals goals={goals.filter((g) => !g.ready)} have={have} />
               <Hearts kidId={kid.id} onHeart={heart} />
               <Wardrobe pet={pet} wear={wear} earned={earned ?? 0} onPutOn={putOn} onChangePet={() => setPicking(true)} />
@@ -277,7 +282,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
         )}
       </ScrollView>
       {pet && band ? (
-        <KidOverlay overlay={overlay} kidId={kid.id} band={band} simple={teen} pet={pet} wear={wear} scale={scale} busy={busy} error={error} onDone={claim} onSolved={riddleSolved} onClose={() => setOverlay(null)} />
+        <KidOverlay overlay={overlay} kidId={kid.id} band={band} simple={teen} pet={pet} wear={wear} earned={petStars} busy={busy} error={error} onDone={claim} onSolved={riddleSolved} onClose={() => setOverlay(null)} />
       ) : null}
     </SafeAreaView>
   );
@@ -286,7 +291,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
 const SLEEP_AFTER_MS = 25_000;
 
 /** T2: Antippen = hüpfen und Geräusch, jedes dritte Mal Herzen. Ohne Tippen schläft das Tier ein. */
-function PetCorner({ pet, wear, scale, paused }: { pet: Pet; wear: WearKey | null; scale: number; paused: boolean }) {
+function PetCorner({ pet, wear, earned, paused }: { pet: Pet; wear: WearKey | null; earned: number; paused: boolean }) {
   const theme = useTheme();
   const [taps, setTaps] = useState(0);
   const [action, setAction] = useState<PetAction>(null);
@@ -309,30 +314,40 @@ function PetCorner({ pet, wear, scale, paused }: { pet: Pet; wear: WearKey | nul
     <Pressable
       onPress={poke}
       accessibilityRole="button"
-      accessibilityLabel={tr('{0} streicheln', pet.name)}
+      accessibilityLabel={stageOf(earned) === 'egg' ? tr('Ei streicheln') : tr('{0} streicheln', pet.name)}
       style={[styles.meadow, { backgroundColor: theme.accentSoft }]}>
       <View style={[styles.ground, { backgroundColor: theme.accentFill }]} />
-      <LivePet pet={pet} wear={wear} size={210 * scale} action={action} asleep={asleep && !paused} />
+      <LivePet pet={pet} wear={wear} size={210 * petScale(earned)} action={action} asleep={asleep && !paused} earned={earned} />
       {love ? <Burst key={taps} emojis={['❤️', '💛']} count={8} spread={120} delay={ACT_MS.hop / 6} /> : null}
     </Pressable>
   );
 }
 
-/** T4: wie viele Sterne noch bis zur nächsten Überraschung fehlen. */
-function Growth({ earned }: { earned: number }) {
+/** T4/T10: Weg vom Ei zum grossen Tier und wie viele Sterne bis zur nächsten Überraschung fehlen. */
+function Growth({ pet, earned }: { pet: Pet; earned: number }) {
   const theme = useTheme();
-  const next = nextWear(earned);
+  const next = nextSurprise(earned);
   if (!next) return null;
+  const now = stageIndex(earned);
+  const text = next.hatch ? tr('noch {0} ⭐, dann schlüpft dein Tier', next.missing) : tr('noch {0} ⭐ bis zur Tier-Überraschung', next.missing);
   return (
     <View
       style={[styles.growth, { backgroundColor: theme.joySoft }]}
       accessible
-      accessibilityLabel={tr('Noch {0} Sterne bis zur nächsten Überraschung für dein Tier', next.missing)}>
-      <View style={[styles.track, { flex: 1, backgroundColor: theme.backgroundElement }]}>
+      accessibilityLabel={next.hatch ? tr('Noch {0} Sterne, dann schlüpft dein Tier', next.missing) : tr('Noch {0} Sterne bis zur nächsten Überraschung für dein Tier', next.missing)}>
+      <View style={styles.stages}>
+        {STAGES.map((s, i) => (
+          <View key={s.key} style={[styles.stage, { borderColor: i === now ? theme.joy : 'transparent', backgroundColor: i === now ? theme.backgroundElement : 'transparent', opacity: i > now ? 0.4 : 1 }]}>
+            <StillPet pet={pet} size={30 + i * 5} earned={s.stars} />
+          </View>
+        ))}
+      </View>
+      <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
         <View style={[styles.fill, { width: `${Math.max(4, next.progress * 100)}%`, backgroundColor: theme.joy }]} />
       </View>
-      <ThemedText type="smallBold">{tr('noch {0} ⭐ bis zur Tier-Überraschung', next.missing)}</ThemedText>
-      <ThemedText style={{ fontSize: 28, lineHeight: 36 }}>🎁</ThemedText>
+      <ThemedText type="smallBold" style={{ textAlign: 'center' }}>
+        {text}
+      </ThemedText>
     </View>
   );
 }
@@ -495,7 +510,7 @@ function Wardrobe({
                   accessibilityLabel={o.label}
                   aria-checked={on}
                   style={[styles.wear, { backgroundColor: on ? theme.accentSoft : theme.backgroundElement, borderColor: on ? theme.accent : theme.border }]}>
-                  <StillPet pet={pet} wear={o.key === 'none' ? null : o.key} size={60} />
+                  <StillPet pet={pet} wear={o.key === 'none' ? null : o.key} size={60} earned={earned} />
                 </Pressable>
               );
             })}
@@ -523,7 +538,9 @@ const styles = StyleSheet.create({
   petColumn: { width: '42%', gap: Spacing.three },
   meadow: { minHeight: 270, borderRadius: Radius.hero, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: Spacing.three, overflow: 'hidden' },
   ground: { position: 'absolute', bottom: -70, width: '130%', height: 130, borderRadius: Radius.full, opacity: 0.22 },
-  growth: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, borderRadius: Radius.card, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
+  growth: { gap: Spacing.two, borderRadius: Radius.card, paddingHorizontal: Spacing.three, paddingVertical: Spacing.three },
+  stages: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  stage: { width: 62, height: 62, borderRadius: Radius.card, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   card: {
     flexGrow: 1,

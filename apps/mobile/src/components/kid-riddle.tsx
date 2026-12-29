@@ -59,6 +59,7 @@ export function RiddleView({
   reward,
   pet,
   wear,
+  earned,
   busy,
   error,
   onSolved,
@@ -69,6 +70,7 @@ export function RiddleView({
   reward: { title: string; emoji: string };
   pet: Pet;
   wear: WearKey | null;
+  earned: number;
   busy: boolean;
   error: string | null;
   onSolved: () => void;
@@ -123,7 +125,7 @@ export function RiddleView({
       <View style={[styles.prize, { backgroundColor: theme.joySoft }]}>
         <ThemedText type="smallBold">{tr('Rätsel für: {0}', `${reward.emoji} ${reward.title}`)}</ThemedText>
       </View>
-      <LivePet pet={pet} wear={wear} size={104} action={action} asleep={false} />
+      <LivePet pet={pet} wear={wear} size={104} action={action} asleep={false} earned={earned} />
       {/* Vorgelesen werden die Rätsel der Jüngeren, die Grösseren lesen selbst */}
       <Pressable
         onPress={() => speak(riddle.q)}

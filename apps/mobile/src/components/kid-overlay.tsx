@@ -5,7 +5,7 @@ import { tr } from '@/i18n';
 
 import { ScenePlay } from '@/components/chore-scene';
 import { RiddleView } from '@/components/kid-riddle';
-import { ACT_MS, Burst, FlyingFood, FlyingStar, LivePet, STAR_FLY_MS, type PetAction } from '@/components/pet';
+import { ACT_MS, Burst, FlyingFood, FlyingStar, Hatching, LivePet, STAR_FLY_MS, type PetAction } from '@/components/pet';
 import { randomStar } from '@/components/star-buddy';
 import { ThemedText } from '@/components/themed-text';
 import { ErrorText } from '@/components/ui';
@@ -13,12 +13,12 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Scene } from '@/lib/chore-scene';
 import { playSound, speak, stopAudio } from '@/lib/kid-audio';
-import type { Pet, Wear, WearKey } from '@/lib/pets';
+import { petScale, stageOf, type Pet, type StageKey, type Wear, type WearKey } from '@/lib/pets';
 import type { AgeBand } from '@/lib/riddles';
 
 export type Party =
   | { kind: 'food'; stars: number; name: string }
-  | { kind: 'stars'; stars: number; wear: Wear | null }
+  | { kind: 'stars'; stars: number; wear: Wear | null; grew: StageKey | null }
   | { kind: 'heart'; to: string }
   | { kind: 'reward'; title: string; emoji: string };
 export type Overlay =
@@ -35,7 +35,7 @@ export function KidOverlay({
   simple,
   pet,
   wear,
-  scale,
+  earned,
   busy,
   error,
   onDone,
@@ -49,7 +49,8 @@ export function KidOverlay({
   simple?: boolean;
   pet: Pet;
   wear: WearKey | null;
-  scale: number;
+  /** Verdiente Sterne: bestimmen Stufe und Grösse des Tiers (T10) */
+  earned: number;
   busy: boolean;
   error: string | null;
   onDone: () => void;
@@ -60,11 +61,11 @@ export function KidOverlay({
   return (
     <Modal visible={!!overlay} animationType="fade" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-        {overlay && 'ask' in overlay ? <Ask {...overlay.ask} simple={simple} pet={pet} wear={wear} busy={busy} error={error} onDone={onDone} onClose={onClose} /> : null}
+        {overlay && 'ask' in overlay ? <Ask {...overlay.ask} simple={simple} pet={pet} wear={wear} earned={earned} busy={busy} error={error} onDone={onDone} onClose={onClose} /> : null}
         {overlay && 'riddle' in overlay ? (
-          <RiddleView kidId={kidId} band={band} reward={overlay.riddle} pet={pet} wear={wear} busy={busy} error={error} onSolved={onSolved} onClose={onClose} />
+          <RiddleView kidId={kidId} band={band} reward={overlay.riddle} pet={pet} wear={wear} earned={earned} busy={busy} error={error} onSolved={onSolved} onClose={onClose} />
         ) : null}
-        {overlay && 'party' in overlay ? <PartyView party={overlay.party} pet={pet} wear={wear} scale={scale} onClose={onClose} /> : null}
+        {overlay && 'party' in overlay ? <PartyView party={overlay.party} pet={pet} wear={wear} earned={earned} onClose={onClose} /> : null}
       </SafeAreaView>
     </Modal>
   );
@@ -77,6 +78,7 @@ function Ask({
   simple,
   pet,
   wear,
+  earned,
   busy,
   error,
   onDone,
@@ -88,6 +90,7 @@ function Ask({
   simple?: boolean;
   pet: Pet;
   wear: WearKey | null;
+  earned: number;
   busy: boolean;
   error: string | null;
   onDone: () => void;
@@ -120,7 +123,7 @@ function Ask({
             }}
           />
           <View style={styles.coach} accessibilityLiveRegion="polite">
-            <LivePet pet={pet} wear={wear} size={76} action={action} asleep={false} />
+            <LivePet pet={pet} wear={wear} size={76} action={action} asleep={false} earned={earned} />
             <Pressable
               onPress={() => speak(say)}
               accessibilityRole="button"
@@ -156,17 +159,26 @@ function Ask({
   );
 }
 
-function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pet; wear: WearKey | null; scale: number; onClose: () => void }) {
+function PartyView({ party, pet, wear, earned, onClose }: { party: Party; pet: Pet; wear: WearKey | null; earned: number; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const theme = useTheme();
-  const food = party.kind === 'food';
+  // Beim Wachsen sieht man bis zum Fangen noch die alte Stufe
+  const [before] = useState(() => (party.kind === 'stars' ? earned - party.stars : earned));
+  const egg = stageOf(before) === 'egg';
+  // Ein Ei frisst noch nicht: gleich zum Stern
+  const food = party.kind === 'food' && !egg;
   const heart = party.kind === 'heart';
+  const kind = pet.kind;
   // Ablauf: (fressen) → neuer Stern fliegt herbei → fangen und mit dem Stern in der Pfote springen
   const [phase, setPhase] = useState<'eat' | 'fly' | 'cheer'>(food ? 'eat' : heart ? 'cheer' : 'fly');
   const [star] = useState(randomStar);
   const [action, setAction] = useState<PetAction>(food ? { act: 'eat', n: 1 } : heart ? { act: 'dance', n: 1 } : null);
-  const size = Math.min(width * 0.72, height * 0.42, 340) * scale;
+  const full = Math.min(width * 0.72, height * 0.42, 340);
   const newWear = party.kind === 'stars' ? party.wear : null;
+  const grew = party.kind === 'stars' ? party.grew : null;
+  const shown = phase === 'cheer' ? earned : before;
+  const size = full * petScale(shown);
+  const grewText = !grew ? null : egg ? tr('Dein Tier ist geschlüpft!') : grew === 'big' ? tr('Dein Tier ist jetzt gross!') : tr('Dein Tier ist gewachsen!');
 
   // Ablauf einmal pro Feier; onClose darf sich zwischendurch ändern, ohne neu zu starten
   const [close] = useState(() => onClose);
@@ -177,7 +189,7 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
       playSound('heart');
       at(3200, close);
     } else {
-      const big = !!newWear || party.kind === 'reward';
+      const big = !!newWear || !!grew || party.kind === 'reward';
       const start = food ? 2250 : 0;
       const caught = start + STAR_FLY_MS;
       if (food) at(1050, () => playSound('munch'));
@@ -189,10 +201,12 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
         setPhase('cheer');
         setAction({ act: 'leap', n: 2 });
         playSound('catch');
+        if (grew) playSound(kind);
       });
       at(caught + 250, () => playSound(big ? 'fanfare' : 'jingle'));
       at(caught + ACT_MS.leap, () => setAction({ act: 'dance', n: 3 }));
-      if (newWear) at(caught + 1700, () => speak(tr('Neu für dein Tier: {0}!', newWear.name)));
+      if (grewText) at(caught + 1700, () => speak(grewText));
+      if (newWear) at(caught + (grewText ? 4200 : 1700), () => speak(tr('Neu für dein Tier: {0}!', newWear.name)));
       if (party.kind === 'reward') at(caught + 1700, () => speak(tr('Geschafft! Zeig es deinen Eltern.')));
       at(caught + (big ? 8600 : 5000), close);
     }
@@ -200,7 +214,7 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
       timers.forEach(clearTimeout);
       stopAudio();
     };
-  }, [close, food, heart, newWear, party.kind]);
+  }, [close, food, grew, grewText, heart, kind, newWear, party.kind]);
 
   const text =
     party.kind === 'food'
@@ -216,9 +230,10 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
           : tr('{0} neue Sterne! ⭐', party.stars);
   return (
     <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('Weiter')} style={[styles.page, styles.party, { backgroundColor: theme.joySoft }]}>
-      <View style={{ height: size * 1.1, justifyContent: 'flex-end' }}>
-        <LivePet pet={pet} wear={newWear?.key ?? wear} size={size} action={action} asleep={false} reach={phase === 'fly'} star={phase === 'cheer' && !heart ? star : null} />
-        {phase === 'fly' ? <FlyingStar look={star} size={size} from={{ x: Math.min(width, 700) * 0.6, y: -height * 0.35 }} /> : null}
+      <View style={{ height: full * petScale(earned) * 1.1, justifyContent: 'flex-end', alignItems: 'center' }}>
+        <LivePet pet={pet} wear={newWear?.key ?? wear} size={size} action={action} asleep={false} reach={phase === 'fly'} star={phase === 'cheer' && !heart ? star : null} earned={shown} />
+        {phase === 'cheer' && grew && egg ? <Hatching kind={pet.kind} size={size} /> : null}
+        {phase === 'fly' ? <FlyingStar look={star} size={size} earned={before} from={{ x: Math.min(width, 700) * 0.6, y: -height * 0.35 }} /> : null}
         {phase === 'eat' ? <FlyingFood emoji={pet.food} from={height * 0.4} /> : null}
         {phase === 'cheer' ? (
           <Burst
@@ -235,6 +250,11 @@ function PartyView({ party, pet, wear, scale, onClose }: { party: Party; pet: Pe
         {party.kind === 'reward' ? (
           <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
             {tr('Geschafft! Zeig es deinen Eltern.')}
+          </ThemedText>
+        ) : null}
+        {grewText && phase === 'cheer' ? (
+          <ThemedText type="subtitle" style={{ textAlign: 'center' }}>
+            {grewText}
           </ThemedText>
         ) : null}
         {newWear ? (

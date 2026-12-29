@@ -37,16 +37,30 @@ export const WEARS: Wear[] = [
 
 export const unlockedWears = (earned: number): Wear[] => WEARS.filter((w) => earned >= w.stars);
 
-/** Nächstes Kleidungsstück mit Fortschritt seit dem letzten (0..1), null wenn alle da sind. */
-export function nextWear(earned: number): { wear: Wear; missing: number; progress: number } | null {
-  const i = WEARS.findIndex((w) => earned < w.stars);
-  if (i < 0) return null;
-  const from = i === 0 ? 0 : WEARS[i - 1].stars;
-  return { wear: WEARS[i], missing: WEARS[i].stars - earned, progress: Math.max(0, (earned - from) / (WEARS[i].stars - from)) };
+export type StageKey = 'egg' | 'baby' | 'child' | 'big';
+/** T10: Das Tier wächst mit allen je verdienten Sternen. Die Stufen liegen zwischen den Kleidern, damit es oft etwas Neues gibt. */
+export const STAGES: { key: StageKey; stars: number; scale: number }[] = [
+  { key: 'egg', stars: 0, scale: 0.6 },
+  { key: 'baby', stars: 3, scale: 0.66 },
+  { key: 'child', stars: 18, scale: 0.78 },
+  { key: 'big', stars: 35, scale: 0.88 },
+];
+/** Sterne eines ausgewachsenen Tiers, für Bilder ohne Kind (Auswahl) und für Jugendliche. */
+export const GROWN = STAGES[STAGES.length - 1].stars;
+export const stageIndex = (earned: number): number => Math.max(0, STAGES.findLastIndex((s) => earned >= s.stars));
+export const stageOf = (earned: number): StageKey => STAGES[stageIndex(earned)].key;
+
+/** Nächste Überraschung (Wachsen oder Kleid) mit Fortschritt seit der letzten (0..1), null wenn alles da ist. */
+export function nextSurprise(earned: number): { hatch: boolean; missing: number; progress: number } | null {
+  const all = [...STAGES, ...WEARS].map((x) => x.stars).sort((a, b) => a - b);
+  const next = all.find((n) => n > earned);
+  if (next === undefined) return null;
+  const from = Math.max(...all.filter((n) => n <= earned), 0);
+  return { hatch: stageOf(earned) === 'egg', missing: next - earned, progress: (Math.max(0, earned) - from) / (next - from) };
 }
 
-/** Grösse des Tiers: vom Baby (0.74) bis ausgewachsen (1). Es wächst mit jedem Kleidungsstück und schrumpft nie (T6). */
-export const petScale = (earned: number): number => 0.74 + (0.26 * unlockedWears(earned).length) / WEARS.length;
+/** Grösse des Tiers: vom Ei (0.6) bis ausgewachsen mit allen Kleidern (1). Es schrumpft nie (T6). */
+export const petScale = (earned: number): number => STAGES[stageIndex(earned)].scale + 0.02 * unlockedWears(earned).length;
 
 /** Was das Tier trägt: die Wahl des Kindes, sonst das neuste Stück. 'none' = nichts. */
 export function wornItem(earned: number, choice: string | null): WearKey | null {
@@ -56,10 +70,10 @@ export function wornItem(earned: number, choice: string | null): WearKey | null 
 }
 
 /** T3: Was gibt es zu feiern, seit das Kind zuletzt hier war? */
-export function celebration(seen: number | null, earned: number): { stars: number; wear: Wear | null } | null {
+export function celebration(seen: number | null, earned: number): { stars: number; wear: Wear | null; grew: StageKey | null } | null {
   if (seen === null || earned <= seen) return null;
   const fresh = WEARS.filter((w) => w.stars > seen && w.stars <= earned);
-  return { stars: earned - seen, wear: fresh[fresh.length - 1] ?? null };
+  return { stars: earned - seen, wear: fresh[fresh.length - 1] ?? null, grew: stageOf(earned) === stageOf(seen) ? null : stageOf(earned) };
 }
 
 // Pro Gerät gemerkt: getragene Kleider und zuletzt gesehene Sterne (rein spielerisch, keine Personendaten)
