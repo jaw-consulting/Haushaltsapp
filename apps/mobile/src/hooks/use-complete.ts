@@ -38,7 +38,8 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
         if (isAlreadyDone(error)) onChanged?.();
         return;
       }
-      setToast({ message: tr('«{0}» erledigt', task.title), completionId: data as string, sharable: !memberId });
+      const cheers = [tr('Super! 🎉'), tr('Stark! 💪'), tr('Toll gemacht! ✨'), tr('Bravo! 🙌')];
+      setToast({ message: `${tr('«{0}» erledigt', task.title)}. ${cheers[task.title.length % cheers.length]}`, completionId: data as string, sharable: !memberId });
       await onChanged?.();
     },
     [onChanged],

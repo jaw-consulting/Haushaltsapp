@@ -17,6 +17,7 @@ import { router, usePathname } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
+import { Huesli } from '@/components/huesli';
 import { Icon, type IconName } from '@/components/icons';
 import { fontFor, ThemedText } from '@/components/themed-text';
 import { areaColor, Colors, PageInset, Radius, Spacing, TouchTarget, WideBreakpoint } from '@/constants/theme';
@@ -444,8 +445,12 @@ export function EmptyState({
   const c = areaColor(tint, dark);
   return (
     <Card style={{ alignItems: 'center', paddingVertical: Spacing.four, gap: Spacing.two }}>
-      <View style={{ width: 56, height: 56, borderRadius: Radius.control, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={28} color={c.fg} />
+      {/* Richtung A Schritt 3: Hüsli begrüsst auf leeren Seiten, das Bereichs-Symbol sitzt klein daneben */}
+      <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <Huesli size={76} />
+        <View style={{ position: 'absolute', right: -10, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={16} color={c.fg} />
+        </View>
       </View>
       <ThemedText type="section" style={{ textAlign: 'center' }}>
         {title}
