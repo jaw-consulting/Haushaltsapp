@@ -188,6 +188,7 @@ function RootStack() {
           <Stack.Screen name="shares" options={{ title: tr('Aufteilung') }} />
           <Stack.Screen name="absence" options={{ title: tr('Abwesenheit') }} />
           <Stack.Screen name="settings" options={{ title: tr('Einstellungen') }} />
+          <Stack.Screen name="reminders" options={{ title: tr('Erinnerungen') }} />
           <Stack.Screen name="stats" options={{ title: tr('Statistik') }} />
           <Stack.Screen name="members" options={{ title: tr('Mitglieder') }} />
           <Stack.Screen name="support" options={{ title: tr('Hilfe & Support') }} />
