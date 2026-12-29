@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { SectionTitle } from '@/components/controls';
-import { useKasse } from '@/components/kasse-bits';
+import { MemberAvatar, useKasse } from '@/components/kasse-bits';
 import { markReportSeen, TransferCard, useMoneyRequests } from '@/components/money-bits';
 import { usePlus } from '@/components/plus-bits';
 import { ThemedText } from '@/components/themed-text';
@@ -127,7 +127,12 @@ export default function MonthScreen() {
       {adults > 1 ? (
 <>
       <SectionTitle>{tr('Wer gibt wem noch wie viel?')}</SectionTitle>
-      {plan.transfers.length === 0 && plan.topUps.length === 0 ? <Hint>{tr('Alles ausgeglichen. Nichts zu tun.')}</Hint> : null}
+      {plan.transfers.length === 0 && plan.topUps.length === 0 ? (
+        <Card>
+          <ThemedText type="smallBold">{tr('🎉 Alles ausgeglichen')}</ThemedText>
+          <Hint>{tr('Niemand muss etwas zahlen.')}</Hint>
+        </Card>
+      ) : null}
       {plan.transfers.map((t) => {
         const left = past ? stillOpen(t, settlements.rows, range.to) : t.amount;
         const pair = requests.rows.find((r) => r.creditor_id === t.to && r.debtor_id === t.from && r.status !== 'declined');
@@ -221,9 +226,14 @@ export default function MonthScreen() {
       <SectionTitle>{tr('Bilanz pro Person')}</SectionTitle>
       {balances.map((b) => (
         <Card key={b.member_id}>
-          <ThemedText type="smallBold">{name(b.member_id)}</ThemedText>
-          <Hint>{tr('Eingezahlt {0} · Bezahlt {1} · Anteil {2}', money2(b.deposited), money2(b.paid), money2(b.share))}</Hint>
-          <ThemedText>{personStatus(plan, b.member_id)}</ThemedText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+            <MemberAvatar id={b.member_id} name={name(b.member_id)} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <ThemedText type="smallBold">{name(b.member_id)}</ThemedText>
+              <ThemedText>{personStatus(plan, b.member_id)}</ThemedText>
+              <Hint>{tr('Eingezahlt {0} · Bezahlt {1} · Anteil {2}', money2(b.deposited), money2(b.paid), money2(b.share))}</Hint>
+            </View>
+          </View>
         </Card>
       ))}
 

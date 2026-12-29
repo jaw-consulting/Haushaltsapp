@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { tr } from '@/i18n';
 
+import { usePersonFigure } from '@/components/avatar';
 import { Chips, SectionTitle } from '@/components/controls';
 import { useKasse } from '@/components/kasse-bits';
 import { useMoneyRequests } from '@/components/money-bits';
@@ -16,6 +17,7 @@ import { useHousehold } from '@/providers/household';
 export default function RequestScreen() {
   const { household, members, me } = useHousehold();
   const others = members.filter((m) => inKasse(m) && m.id !== me?.id);
+  const figureOf = usePersonFigure(members);
   const { total } = useKasse();
   const requests = useMoneyRequests();
   const [picked, setPicked] = useState<string | null>(others.length === 1 ? others[0].id : null);
@@ -50,7 +52,7 @@ export default function RequestScreen() {
   return (
     <Screen>
       <SectionTitle>{tr('Von wem?')}</SectionTitle>
-      <Chips options={others.map((m) => ({ key: m.id, label: m.display_name }))} value={picked} onChange={setPicked} />
+      <Chips options={others.map((m) => ({ key: m.id, label: `${figureOf(m.id) ?? ''} ${m.display_name}`.trim() }))} value={picked} onChange={setPicked} />
       {others.length === 0 ? <Hint>{tr('Dafür braucht es eine zweite erwachsene Person im Haushalt.')}</Hint> : null}
       {open > 0 ? (
         <>

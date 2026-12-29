@@ -72,7 +72,7 @@ const APP = 'http://127.0.0.1:8081';
   await page.getByRole('button', { name: 'Geld erhalten' }).locator('visible=true').click();
   await page.getByRole('button', { name: 'Eingang bestätigen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok(db.settlements.length === 1 && db.settlements[0].from_member === 'm-ben' && db.settlements[0].amount === 3, 'Eingang bestätigt');
-  ok(await V('Alles ausgeglichen. Nichts zu tun.').isVisible(), 'Danach ist alles ausgeglichen');
+  ok(await V('🎉 Alles ausgeglichen').isVisible(), 'Danach ist alles ausgeglichen');
 
   // K6: nach dem Einkauf
   await page.goto(APP + '/shopping'); await page.waitForTimeout(2500);

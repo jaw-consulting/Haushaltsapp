@@ -84,6 +84,7 @@ const ok = (cond, msg) => { console.log(`${cond ? 'OK  ' : 'FEHLER'} ${msg}`); i
 
   await page.goto(APP + '/project/' + pr.id); await V('Plan öffnen').waitFor(); await page.waitForTimeout(600);
   await shot('9-uebersicht');
+  await page.getByRole('tab', { name: 'Aufgaben' }).locator('visible=true').click();
   await B('Gas nur geprüft').click(); await B('Als Aufgabe').click(); await page.waitForTimeout(900);
   ok(db.tasks.some((t) => t.title === 'Gas nur geprüft' && t.project_id === pr.id), 'Hinweis als Aufgabe übernommen');
   await shot('10-wichtig');

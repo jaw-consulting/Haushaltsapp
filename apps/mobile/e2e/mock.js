@@ -251,6 +251,13 @@ function makeHandler(db) {
       if (fn === 'solve_reward_riddle') { db.reward_riddles.push({ household_id: db.households[0].id, reward_id: body.p_reward_id, member_id: body.p_member_id }); return json(200, null); }
       if (fn === 'set_kid_age') { db.members.find((m) => m.id === body.p_member_id).age_band = body.p_band; return json(200, null); }
       if (fn === 'set_member_avatar') { db.members.find((m) => m.id === body.p_member_id).avatar = body.p_avatar; return json(200, null); }
+      if (fn === 'project_summary') {
+        return json(200, db.projects.map((p) => {
+          const t = db.tasks.filter((x) => x.project_id === p.id && !x.archived_at);
+          const sum = (f) => db.expenses.filter((e) => e.project_id === p.id && f(e)).reduce((a, e) => a + Number(e.amount), 0);
+          return { project_id: p.id, offered: sum((e) => e.kind === 'offer'), spent: sum((e) => e.kind !== 'offer'), open_tasks: t.filter((x) => !x.done_at).length, done_tasks: t.filter((x) => x.done_at).length, next_due: null };
+        }));
+      }
       if (fn === 'materials_to_shopping') {
         let n = 0;
         for (const m of (db.materials || []).filter((x) => body.p_ids.includes(x.id) && !x.shopping_item_id && !x.bought_at)) {

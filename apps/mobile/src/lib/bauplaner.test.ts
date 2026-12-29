@@ -16,8 +16,7 @@ import {
   formatMinutes,
   type Material,
   type Phase,
-  type Shape,
-} from './bauplaner';
+  type Shape, projectPlace } from './bauplaner';
 import { planIssues } from './planner';
 import { paintLiters, planFrom, templateByKey, vanSurface } from './project-templates';
 
@@ -181,5 +180,16 @@ describe('Eingaben mit Punkt und Apostroph', () => {
       expect(list.length).toBeGreaterThan(3);
       expect(list.every((m) => m.quantity > 0)).toBe(true);
     }
+  });
+});
+
+describe('projectPlace (spec 38)', () => {
+  it('führt frühere Links an den passenden Ort', () => {
+    expect(projectPlace()).toEqual({ tab: 'plan', page: null });
+    expect(projectPlace('overview')).toEqual({ tab: 'plan', page: null });
+    expect(projectPlace('material')).toEqual({ tab: 'costs', page: null });
+    expect(projectPlace('tasks')).toEqual({ tab: 'tasks', page: null });
+    expect(projectPlace('feed')).toEqual({ tab: 'plan', page: 'feed' });
+    expect(projectPlace('quatsch')).toEqual({ tab: 'plan', page: null });
   });
 });
