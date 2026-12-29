@@ -5,6 +5,8 @@ import Svg, { Path } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { wheelTint } from '@/constants/theme';
 
 export type WheelArea = {
   key: string;
@@ -37,6 +39,7 @@ function segment(c: number, r0: number, r1: number, a0: number, a1: number, gap:
  */
 export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: number; center: ReactNode }) {
   const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
   const n = Math.max(areas.length, 1);
   const cx = size / 2;
   const R = size / 2 - 2;
@@ -61,7 +64,7 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
             <Path
               key={a.key}
               d={d}
-              fill={a.ghost ? 'transparent' : theme.accentSoft}
+              fill={a.ghost ? 'transparent' : wheelTint(a.key, dark).bg}
               stroke={a.ghost ? theme.border : 'transparent'}
               strokeWidth={a.ghost ? 1.5 : 0}
               strokeDasharray={a.ghost ? '6 5' : undefined}
@@ -92,9 +95,9 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
             ]}
           >
             <View>
-              <Icon name={a.icon} size={Math.round(26 * k)} color={a.ghost ? theme.textMuted : theme.accent} />
+              <Icon name={a.icon} size={Math.round(26 * k)} color={a.ghost ? theme.textMuted : wheelTint(a.key, dark).fg} />
               {a.badge ? (
-                <View style={[styles.badge, { backgroundColor: theme.accent, borderColor: theme.accentSoft }]}>
+                <View style={[styles.badge, { backgroundColor: theme.accentFill, borderColor: wheelTint(a.key, dark).bg }]}>
                   <ThemedText style={[styles.badgeText, { color: theme.onAccent }]}>{a.badge}</ThemedText>
                 </View>
               ) : null}

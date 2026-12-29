@@ -104,7 +104,7 @@ export default function Shares() {
                   aria-hidden
                   style={{
                     flex: 1,
-                    backgroundColor: n <= firstTenth ? theme.accent : 'transparent',
+                    backgroundColor: n <= firstTenth ? theme.accentFill : 'transparent',
                     borderRightWidth: n < 9 ? 1 : 0,
                     borderRightColor: theme.background,
                   }}

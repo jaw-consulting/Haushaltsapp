@@ -149,7 +149,7 @@ export default function QuickEntry() {
           disabled={!text.trim() || busy}
           accessibilityRole="button"
           accessibilityLabel={tr('Auf die Liste')}
-          style={[styles.add, { backgroundColor: theme.accent, opacity: text.trim() && !busy ? 1 : 0.4 }]}>
+          style={[styles.add, { backgroundColor: theme.accentFill, opacity: text.trim() && !busy ? 1 : 0.4 }]}>
           <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
         </Pressable>
       </View>

@@ -40,7 +40,7 @@ function Bar({ progress, height = 6 }: { progress: number; height?: number }) {
   return (
     <View style={{ height, borderRadius: height, backgroundColor: theme.backgroundSelected, overflow: 'hidden' }}>
       <View
-        style={{ width: `${Math.round(Math.max(0.03, progress) * 100)}%`, height, backgroundColor: theme.accent, borderRadius: height }}
+        style={{ width: `${Math.round(Math.max(0.03, progress) * 100)}%`, height, backgroundColor: theme.accentFill, borderRadius: height }}
       />
     </View>
   );
@@ -101,7 +101,7 @@ function LevelUp({ info, onDone }: { info: LevelInfo; onDone: () => void }) {
   }, [scale, onDone]);
   return (
     <Pressable onPress={onDone} accessibilityRole="button" accessibilityLabel={tr('Schliessen')}>
-      <Animated.View style={[styles.levelUp, { backgroundColor: theme.accent, transform: [{ scale }] }]} accessibilityLiveRegion="polite">
+      <Animated.View style={[styles.levelUp, { backgroundColor: theme.accentFill, transform: [{ scale }] }]} accessibilityLiveRegion="polite">
         <ThemedText style={{ fontSize: 32, lineHeight: 40 }}>🎉</ThemedText>
         <View style={{ flex: 1 }}>
           <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
@@ -130,7 +130,7 @@ export function LevelHome({ info, memberId }: { info: LevelInfo; memberId: strin
           { backgroundColor: theme.backgroundElement, borderColor: theme.border, opacity: pressed ? 0.8 : 1 },
         ]}
       >
-        <View style={[styles.badge, { backgroundColor: theme.accent }]}>
+        <View style={[styles.badge, { backgroundColor: theme.accentFill }]}>
           <ThemedText style={{ fontSize: 20, fontWeight: 800, color: theme.onAccent }}>{info.level}</ThemedText>
         </View>
         <View style={{ flex: 1, gap: 6 }}>

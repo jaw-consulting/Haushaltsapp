@@ -311,7 +311,7 @@ function PetCorner({ pet, wear, scale, paused }: { pet: Pet; wear: WearKey | nul
       accessibilityRole="button"
       accessibilityLabel={tr('{0} streicheln', pet.name)}
       style={[styles.meadow, { backgroundColor: theme.accentSoft }]}>
-      <View style={[styles.ground, { backgroundColor: theme.accent }]} />
+      <View style={[styles.ground, { backgroundColor: theme.accentFill }]} />
       <LivePet pet={pet} wear={wear} size={210 * scale} action={action} asleep={asleep && !paused} />
       {love ? <Burst key={taps} emojis={['❤️', '💛']} count={8} spread={120} delay={ACT_MS.hop / 6} /> : null}
     </Pressable>
