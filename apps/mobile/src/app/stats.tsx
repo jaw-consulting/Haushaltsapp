@@ -43,6 +43,7 @@ export default function Stats() {
           )}
           <ListGroup>
             <ListRow icon="chart" title={tr('Wochenverlauf')} hint={tr('Wer hat was gemacht')} onPress={() => router.push('/week')} />
+            {single ? null : <ListRow icon="star" title={tr('Jahresrückblick')} hint={tr('Euer Jahr zum Teilen')} onPress={() => router.push('/jahr')} />}
             <ListRow icon="list" title={tr('Verlauf')} hint={tr('Alles Erledigte')} onPress={() => router.push('/history')} />
             {single ? null : (
               <ListRow

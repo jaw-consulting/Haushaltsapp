@@ -68,7 +68,8 @@ const OUT = process.argv[2];
   ok(await has(ben, '💸 Anna bittet dich um CHF 20.00'), 'Kasse: beide Forderungen');
   await shot(ben, '5-kasse-ben');
   await B(ben, 'Ich habe bezahlt').click();
-  ok(await has(ben, 'Anna bestätigt noch, dass es angekommen ist.'), 'Ben meldet bezahlt');
+  ok(await has(ben, 'CHF 45.00 unterwegs, wartet auf Anna'), 'Ben meldet bezahlt');
+  ok(!(await has(ben, 'Anna bestätigt noch, dass es angekommen ist.')), 'keine doppelte Zeile «bestätigt noch»');
   ok(db.settlements.length === 0, 'Gebucht wird erst nach der Bestätigung');
   // Runde 23 E67/E68: eine Zahl oben, Bezahltes als «unterwegs»
   ok(await has(ben, 'Du gibst Anna noch'), 'E67: oben steht, was Ben insgesamt gibt');

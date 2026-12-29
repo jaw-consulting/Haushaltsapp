@@ -40,6 +40,7 @@ import { formatDayShort } from '@/lib/format';
 import { EVENT_COLUMNS, eventLine, eventsOn, type HouseEvent } from '@/lib/events';
 import { hasFavor, favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
 import { remindersSeen } from '@/lib/push';
+import { wrapSeason, wrapYear } from '@/lib/wrapped';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -453,6 +454,10 @@ export default function Start() {
             {/* spec 36: Erinnerungen sind das Herz der App, darum einmal deutlich anbieten */}
             {!emptyHousehold && !anyTask.loading && !family && !remindersSeen() ? (
               <Notice emoji="🔔" text={tr('Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.')} onPress={() => router.push('/reminders')} />
+            ) : null}
+            {/* Testkunden Runde 23: Jahresrückblick zum Jahreswechsel */}
+            {!emptyHousehold && !anyTask.loading && !single && wrapSeason(today) ? (
+              <Notice emoji="🎉" text={tr('Euer Jahr {0} im Rückblick', wrapYear(today))} onPress={() => router.push('/jahr')} />
             ) : null}
           </NoticeGroup>
           {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}

@@ -190,6 +190,7 @@ function RootStack() {
           <Stack.Screen name="settings" options={{ title: tr('Einstellungen') }} />
           <Stack.Screen name="reminders" options={{ title: tr('Erinnerungen') }} />
           <Stack.Screen name="stats" options={{ title: tr('Statistik') }} />
+          <Stack.Screen name="jahr" options={{ title: tr('Jahresrückblick') }} />
           <Stack.Screen name="members" options={{ title: tr('Mitglieder') }} />
           <Stack.Screen name="support" options={{ title: tr('Hilfe & Support') }} />
           <Stack.Screen name="project/[id]" options={{ title: tr('Projekt') }} />

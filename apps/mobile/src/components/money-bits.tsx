@@ -282,9 +282,12 @@ export function MoneyCards({ plan, started, onChanged }: { plan: SettlePlan; sta
           ))}
         </Card>
       ) : null}
-      {requests.rows.map((r) => (
-        <RequestCard key={r.id} r={r} onChanged={changed} />
-      ))}
+      {requests.rows
+        // Testkunden 30.12.: «überwiesen, bestätigt noch» steht schon als «unterwegs» in der Summe
+        .filter((r) => !(r.status === 'sent' && r.debtor_id === me.id && owed.some((o) => o.to === r.creditor_id && o.onTheWay > 0)))
+        .map((r) => (
+          <RequestCard key={r.id} r={r} onChanged={changed} />
+        ))}
     </>
   );
 }

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`native Teile gehören zur App-Version 1.3.0 1`] = `
+exports[`native Teile gehören zur App-Version 1.4.0 1`] = `
 {
   "android": {
     "adaptiveIcon": {
@@ -73,6 +73,7 @@ exports[`native Teile gehören zur App-Version 1.3.0 1`] = `
     "expo-quick-actions@6.0.2",
     "expo-router@58.0.34",
     "expo-sharing@58.0.24",
+    "expo-speech-recognition@58.2.0",
     "expo-splash-screen@58.0.15",
     "expo-sqlite@58.0.18",
     "expo-status-bar@58.0.5",
@@ -109,6 +110,17 @@ exports[`native Teile gehören zur App-Version 1.3.0 1`] = `
         "enableBackgroundPlayback": false,
         "microphonePermission": false,
         "recordAudioAndroid": false,
+      },
+    ],
+    [
+      "expo-speech-recognition",
+      {
+        "androidSpeechServicePackages": [
+          "com.google.android.googlequicksearchbox",
+          "com.google.android.tts",
+        ],
+        "microphonePermission": "Das Mikrofon wird gebraucht, damit du der App sagen kannst, was sie tun soll.",
+        "speechRecognitionPermission": "Damit wird aus dem, was du sagst, Text.",
       },
     ],
     [
