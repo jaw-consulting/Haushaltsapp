@@ -20,25 +20,49 @@ export function usePersonColor(members: Member[]) {
   };
 }
 
-/** Kreis mit Initiale in der Personenfarbe. */
+/**
+ * Testkunden 29.12.: «Ich bin ein Frosch, Mama ist nur ein N.» Jede Person hat eine Figur: die gewählte (members.avatar)
+ * oder eine feste nach Beitrittsreihenfolge, damit auch Erwachsene ohne Wahl ein Tier haben.
+ */
+export const ADULT_FIGURES = ['🦊', '🐻', '🐼', '🦉', '🐨', '🐢', '🦔', '🐧'] as const;
+export function usePersonFigure(members: Member[]) {
+  const order = [...members].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  // Feste Tiere nur aus denen, die niemand selbst gewählt hat (sonst zwei Füchse)
+  const taken = new Set(order.map((m) => m.avatar?.trim()).filter(Boolean));
+  const free = ADULT_FIGURES.filter((f) => !taken.has(f));
+  const pool = free.length ? free : [...ADULT_FIGURES];
+  const fig = new Map<string, string>();
+  let n = 0;
+  for (const m of order) fig.set(m.id, m.avatar?.trim() || pool[n++ % pool.length]);
+  return (memberId: string | null | undefined): string | undefined => (memberId ? fig.get(memberId) : undefined);
+}
+
+/** Kreis in der Personenfarbe mit Figur (Emoji) oder, ohne Figur, mit Initiale. */
 export function Avatar({
   name,
   color,
   size = 36,
   ring,
+  emoji,
 }: {
   name: string;
   color: string;
   size?: number;
   /** Ringfarbe für "gewählt" */
   ring?: string;
+  /** Figur der Person (usePersonFigure) */
+  emoji?: string;
 }) {
   const initial = (name.trim()[0] ?? '?').toUpperCase();
   const circle = (
-    <View accessible={false} style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
-      <ThemedText style={{ color: '#FFFFFF', fontWeight: 800, fontSize: Math.round(size * 0.42), lineHeight: Math.round(size * 0.52) }}>
-        {initial}
-      </ThemedText>
+    <View accessible={false} style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: emoji ? color + '40' : color }]}>
+      {emoji ? (
+        <ThemedText style={{ fontSize: Math.round(size * 0.58), lineHeight: Math.round(size * 0.74) }}>{emoji}</ThemedText>
+      ) : (
+        <ThemedText style={{ color: '#FFFFFF', fontWeight: 800, fontSize: Math.round(size * 0.42), lineHeight: Math.round(size * 0.52) }}>
+          {initial}
+        </ThemedText>
+      )}
     </View>
   );
   if (!ring) return circle;

@@ -30,7 +30,7 @@ const NOW = new Date('2026-12-23T10:00:00').getTime();
 
   await go('/todo');
   let t = await body();
-  ok(/Überfällig/.test(t), 'Liste: überfällig markiert');
+  ok(/Wartet schon/.test(t), 'Liste: überfällig markiert');
   ok(t.indexOf('Velo-Vignette') < t.indexOf('Steuererklärung'), 'Liste: mit Datum zuoberst');
 
   await page.getByText('Steuererklärung', { exact: true }).click();

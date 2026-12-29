@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Avatar, usePersonColor } from '@/components/avatar';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { SectionTitle, Toast } from '@/components/controls';
 import { tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
@@ -35,6 +35,7 @@ export default function ThanksScreen() {
   const { household, members, me } = useHousehold();
   const others = members.filter((m) => m.id !== me?.id);
   const colorOf = usePersonColor(members);
+  const figureOf = usePersonFigure(members);
   const [to, setTo] = useState<string | null>(params.to ?? (others.length === 1 ? others[0].id : null));
   const [q, setQ] = useState(params.title ?? '');
   const [note, setNote] = useState('');
@@ -207,7 +208,7 @@ export default function ThanksScreen() {
                     style={({ pressed }) => [styles.person, { opacity: pressed ? 0.7 : 1 }]}
                   >
                     <View style={{ opacity: on || !to ? 1 : 0.45 }}>
-                      <Avatar name={m.display_name} color={colorOf(m.id)} size={60} ring={on ? theme.accent : undefined} />
+                      <Avatar name={m.display_name} color={colorOf(m.id)} emoji={figureOf(m.id)} size={60} ring={on ? theme.accent : undefined} />
                     </View>
                     <ThemedText type="smallBold" numberOfLines={1}>
                       {m.user_id ? m.display_name : `${m.display_name} ⭐`}

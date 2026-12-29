@@ -35,7 +35,7 @@ export function useLevels() {
   return { of, parts, loading: completions.loading, reload };
 }
 
-function Bar({ progress, height = 6 }: { progress: number; height?: number }) {
+export function Bar({ progress, height = 6 }: { progress: number; height?: number }) {
   const theme = useTheme();
   return (
     <View style={{ height, borderRadius: height, backgroundColor: theme.backgroundSelected, overflow: 'hidden' }}>

@@ -2,13 +2,15 @@ import { XP_PER_POINT } from '@/lib/xp';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Platform, Share, View } from 'react-native';
+import { Platform, Pressable, Share, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { ProgressRing } from '@/components/controls';
+import { Bar } from '@/components/level-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Hint } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
 import { roomInfo, roomOf } from '@/lib/rooms';
 import type { Completion } from '@/lib/supabase';
@@ -71,6 +73,49 @@ export function useTeam() {
     };
     return { loading: goal.loading || completions.loading, goal: g, target, byWeek, thisWeek, card };
   }, [goal.rows, goal.loading, completions.rows, completions.loading, thanks.rows, tasks.rows, thisWeek, members]);
+}
+
+/**
+ * Richtung A (Testkunden 29.12.): «Ein gemeinsames Ziel wie Pizzaabend motiviert mehr als Punkte.» Auf Start unter dem Rad,
+ * nur wenn eine Belohnung gewählt ist. Gleiche Höhe wie die Level-Karte, damit das Rad nicht springt.
+ */
+export function FamilyGoalHome({ team }: { team: ReturnType<typeof useTeam> }) {
+  const theme = useTheme();
+  if (team.loading || !team.goal?.reward) return null;
+  const c = team.card(team.thisWeek);
+  const pct = Math.min(100, Math.round((c.points / Math.max(1, c.target)) * 100));
+  return (
+    <Pressable
+      onPress={() => router.push('/team')}
+      accessibilityRole="button"
+      accessibilityLabel={c.reached ? tr('Geschafft! Zeit für: {0}', team.goal.reward) : tr('Familienziel «{0}»: {1} % geschafft', team.goal.reward, pct)}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: Spacing.three,
+        borderRadius: Radius.card,
+        borderWidth: 1,
+        padding: Spacing.three,
+        backgroundColor: theme.joySoft,
+        borderColor: theme.border,
+        opacity: pressed ? 0.8 : 1,
+      })}>
+      <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.backgroundElement }}>
+        <ThemedText style={{ fontSize: 28, lineHeight: 34 }}>{c.reached ? '🎉' : '🫙'}</ThemedText>
+      </View>
+      <View style={{ flex: 1, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two }}>
+          <ThemedText style={{ fontWeight: 700, flexShrink: 1 }} numberOfLines={1}>
+            {c.reached ? tr('Geschafft: {0}!', team.goal.reward) : team.goal.reward}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {c.reached ? tr('Gemeinsam') : tr('{0} % gemeinsam', pct)}
+          </ThemedText>
+        </View>
+        <Bar progress={pct / 100} height={8} />
+      </View>
+    </Pressable>
+  );
 }
 
 /** E-B: Fortschrittsring "Diese Woche als Haushalt", Serie, gemeinsame Belohnung. */

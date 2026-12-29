@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Avatar } from '@/components/avatar';
+import { Avatar, usePersonFigure } from '@/components/avatar';
+import { useHousehold } from '@/providers/household';
 import { Icon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Field, Hint, ListRow } from '@/components/ui';
@@ -57,6 +58,8 @@ export function TodoSheet({
   onDecline: () => void;
   onDelete: () => void;
 }) {
+  const { members } = useHousehold();
+  const figureOf = usePersonFigure(members);
   const theme = useTheme();
   const { height } = useWindowDimensions();
   const [title, setTitle] = useState(todo.title);
@@ -141,7 +144,7 @@ export function TodoSheet({
                   {helpers.map((m) => (
                     <ListRow
                       key={m.id}
-                      leading={<Avatar name={m.display_name} color={colorOf(m.id)} size={40} />}
+                      leading={<Avatar name={m.display_name} color={colorOf(m.id)} emoji={figureOf(m.id)} size={40} />}
                       title={m.display_name}
                       onPress={() => onAsk(m.id)}
                       right={<Icon name="plane" size={20} color={theme.accent} />}

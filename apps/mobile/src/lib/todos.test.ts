@@ -102,7 +102,7 @@ describe('spec 29 To-do mit Datum', () => {
   });
   it('Datum-Text und Reihenfolge', async () => {
     const { dueLabel, groupTodos } = await import('./todos');
-    expect(dueLabel('2026-12-22', now)).toEqual({ text: 'Überfällig', late: true });
+    expect(dueLabel('2026-12-22', now)).toEqual({ text: 'Wartet schon', late: true });
     expect(dueLabel('2026-12-23', now)?.text).toBe('Heute');
     expect(dueLabel('2026-12-24', now)?.text).toBe('Morgen');
     expect(dueLabel('2026-12-28', now)?.text).toMatch(/^Mo 28\.12\.2026/);

@@ -24,7 +24,7 @@ export const Colors = {
     backgroundElement: '#FFFFFF',
     backgroundSelected: '#F7EADC',
     textSecondary: '#6E6058',
-    textMuted: '#8F8075',
+    textMuted: '#7A6B60',
     border: '#F0E2D3',
     accent: '#B23E22',
     accentSoft: '#FFE3D8',

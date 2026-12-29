@@ -229,6 +229,7 @@ function RootStack() {
           <Stack.Screen name="plus" options={{ title: tr('Haushalt Plus'), presentation: 'modal' }} />
           <Stack.Screen name="export" options={{ title: tr('Daten exportieren') }} />
           <Stack.Screen name="language" options={{ title: tr('Sprache') }} />
+          <Stack.Screen name="figure" options={{ title: tr('Deine Figur') }} />
           <Stack.Screen name="install" options={{ title: tr('Als App installieren') }} />
           <Stack.Screen name="leave" options={{ title: tr('Haushalt verlassen'), presentation: 'modal' }} />
           <Stack.Screen name="delete-household" options={{ title: tr('Haushalt löschen'), presentation: 'modal' }} />
