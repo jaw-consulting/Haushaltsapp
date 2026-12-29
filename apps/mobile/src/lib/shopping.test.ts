@@ -23,5 +23,9 @@ describe('Eintrag bearbeiten (spec 34)', () => {
   it('nichts zu speichern: unverändert oder ohne Namen', () => {
     expect(itemEdit(item, 'Milch ', '')).toBeNull();
     expect(itemEdit(item, '  ', 'Bio')).toBeNull();
+    expect(itemEdit(item, '  ', '', true)).toBeNull();
+  });
+  it('nur das Foto geändert reicht zum Speichern', () => {
+    expect(itemEdit(item, 'Milch', '', true)).toEqual({ title: 'Milch', note: null });
   });
 });

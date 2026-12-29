@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
@@ -7,20 +7,27 @@ import { Button, ErrorText, Field } from '@/components/ui';
 import { PageInset, Radius, Spacing, TouchTarget } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { itemEdit, ITEM_NOTE_MAX, ITEM_TITLE_MAX, type ItemEdit } from '@/lib/shopping';
+import { pickImage, takePhoto, type PickedFile } from '@/lib/upload';
 import { tr } from '@/i18n';
 import type { ShoppingItem } from '@/lib/supabase';
 
-/** Karte zu einem Eintrag der Einkaufsliste (spec 34): umbenennen, Notiz, löschen. */
+/** undefined = Foto unverändert, null = entfernen, sonst das neue Bild */
+export type PhotoChange = PickedFile | null | undefined;
+
+/** Karte zu einem Eintrag der Einkaufsliste (spec 34): umbenennen, Notiz, Foto, löschen. */
 export function ShoppingSheet({
   item,
+  photoUrl,
   onClose,
   onSave,
   onDelete,
 }: {
   item: ShoppingItem;
+  /** Adresse des gespeicherten Fotos */
+  photoUrl?: string;
   onClose: () => void;
   /** Gibt eine Fehlermeldung zurück, dann bleibt die Karte mit dem Getippten offen. */
-  onSave: (edit: ItemEdit) => Promise<string | null>;
+  onSave: (edit: ItemEdit, photo: PhotoChange) => Promise<string | null>;
   onDelete: () => Promise<string | null>;
 }) {
   const theme = useTheme();
@@ -29,7 +36,15 @@ export function ShoppingSheet({
   const [note, setNote] = useState(item.note ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const edit = itemEdit(item, title, note);
+  const [photo, setPhoto] = useState<PhotoChange>(undefined);
+  const edit = itemEdit(item, title, note, photo !== undefined);
+  const hasPhoto = photo === undefined ? !!item.photo_path : !!photo;
+  const shown = photo ? photo.uri : photoUrl;
+
+  async function choose(source: () => Promise<PickedFile | null>) {
+    const f = await source();
+    if (f) setPhoto(f);
+  }
 
   async function run(action: () => Promise<string | null>) {
     if (busy) return;
@@ -41,7 +56,7 @@ export function ShoppingSheet({
     else onClose();
   }
   const save = () => {
-    if (edit) run(() => onSave(edit));
+    if (edit) run(() => onSave(edit, photo));
     else if (title.trim()) onClose();
   };
 
@@ -69,6 +84,29 @@ export function ShoppingSheet({
               multiline
               style={styles.note}
             />
+            {hasPhoto ? (
+              <View style={{ gap: Spacing.one }}>
+                {shown ? (
+                  <Image
+                    source={{ uri: shown }}
+                    style={[styles.photo, { backgroundColor: theme.background }]}
+                    resizeMode="contain"
+                    accessibilityLabel={tr('Foto von {0}', item.title)}
+                  />
+                ) : null}
+                {/* Ein nie gespeichertes Bild einfach verwerfen */}
+                <Button title={tr('Foto entfernen')} variant="ghost" onPress={() => setPhoto(item.photo_path ? null : undefined)} />
+              </View>
+            ) : (
+              <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+                <View style={{ flex: 1 }}>
+                  <Button title={tr('Fotografieren')} variant="secondary" onPress={() => choose(takePhoto)} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button title={tr('Bild wählen')} variant="secondary" onPress={() => choose(pickImage)} />
+                </View>
+              </View>
+            )}
             <ErrorText>{error}</ErrorText>
             <Button title={tr('Speichern')} onPress={save} disabled={!edit || busy} />
             <Button title={tr('Löschen')} variant="danger" icon="trash" onPress={() => run(onDelete)} disabled={busy} />
@@ -86,5 +124,6 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.three, gap: Spacing.two },
   head: { flexDirection: 'row', alignItems: 'center' },
   close: { width: TouchTarget, height: TouchTarget, alignItems: 'center', justifyContent: 'center', marginRight: -Spacing.two },
+  photo: { width: '100%', height: 220, borderRadius: Radius.card },
   note: { minHeight: 84, paddingTop: 12, textAlignVertical: 'top' },
 });

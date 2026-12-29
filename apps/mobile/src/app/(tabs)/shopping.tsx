@@ -1,24 +1,26 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
 
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { usePlus } from '@/components/plus-bits';
-import { ShoppingSheet } from '@/components/shopping-sheet';
+import { ShoppingSheet, type PhotoChange } from '@/components/shopping-sheet';
 import { memberName, tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, EmptyState, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
 import { Spacing, TouchTarget } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
+import { useSignedUrls } from '@/hooks/use-signed-urls';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
 import { splitItems, splitNew, type ItemEdit } from '@/lib/shopping';
+import { removeReceipt, uploadReceipt } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
 export default function Shopping() {
@@ -41,7 +43,7 @@ export default function Shopping() {
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const kasse = !!household?.enabled_modules.includes('savings') && !!me?.user_id;
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
-  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, checked_at, checked_by, created_at', (q) =>
+  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, photo_path, checked_at, checked_by, created_at', (q) =>
     q.order('created_at', { ascending: true }),
   );
 
@@ -58,6 +60,7 @@ export default function Shopping() {
   const items = list.rows.filter((i) => (i.list_id ?? null) === listId).map((i) => (i.id in local ? { ...i, checked_at: local[i.id] } : i));
   const open = items.filter((i) => !i.checked_at);
   const done = items.filter((i) => i.checked_at);
+  const photos = useSignedUrls(items.flatMap((i) => (i.photo_path ? [i.photo_path] : [])));
   const extraList = lists.rows.find((l) => l.id === listId);
 
   async function createList() {
@@ -139,9 +142,25 @@ export default function Shopping() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline, local]);
 
-  async function saveEdit(item: ShoppingItem, edit: ItemEdit) {
-    const { error } = await supabase.from('shopping_items').update(edit).eq('id', item.id);
-    if (error) return friendlyError(error);
+  async function saveEdit(item: ShoppingItem, edit: ItemEdit, photo: PhotoChange) {
+    let path = item.photo_path;
+    if (photo !== undefined) {
+      path = null;
+      if (photo) {
+        const up = await uploadReceipt(item.household_id, photo, 'einkauf').catch((error) => ({ error, path: null }));
+        if (up.error) return friendlyError(up.error);
+        path = up.path;
+      }
+    }
+    const { error } = await supabase
+      .from('shopping_items')
+      .update(photo === undefined ? edit : { ...edit, photo_path: path })
+      .eq('id', item.id);
+    if (error) {
+      if (photo && path) await removeReceipt(path);
+      return friendlyError(error);
+    }
+    if (photo !== undefined && item.photo_path) await removeReceipt(item.photo_path);
     await list.reload();
     return null;
   }
@@ -149,19 +168,22 @@ export default function Shopping() {
   async function removeItem(item: ShoppingItem) {
     const { error } = await supabase.from('shopping_items').delete().eq('id', item.id);
     if (error) return friendlyError(error);
+    if (item.photo_path) await removeReceipt(item.photo_path);
     await list.reload();
     return null;
   }
 
   async function clearDone() {
     if (kasse && open.length === 0) setAskAmount(true);
-    await supabase
+    const { error } = await supabase
       .from('shopping_items')
       .delete()
       .in(
         'id',
         done.map((i) => i.id),
       );
+    if (error) return setError(friendlyError(error));
+    await Promise.all(done.map((i) => (i.photo_path ? removeReceipt(i.photo_path) : null)));
     list.reload();
   }
 
@@ -221,7 +243,7 @@ export default function Shopping() {
       ) : (
         <ListGroup>
           {open.map((i) => (
-            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} />
+            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} photo={photos[i.photo_path ?? '']} />
           ))}
         </ListGroup>
       )}
@@ -234,7 +256,7 @@ export default function Shopping() {
         <SectionTitle>{tr('Im Korb ({0})', done.length)}</SectionTitle>
         <ListGroup>
           {done.map((i) => (
-            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={memberName(members, i.checked_by)} />
+            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} photo={photos[i.photo_path ?? '']} by={memberName(members, i.checked_by)} />
           ))}
         </ListGroup>
         <Button title={tr('Gekauftes entfernen')} variant="secondary" icon="trash" onPress={clearDone} />
@@ -294,8 +316,9 @@ export default function Shopping() {
         <ShoppingSheet
           key={editing.id}
           item={editing}
+          photoUrl={photos[editing.photo_path ?? '']}
           onClose={() => setEditing(null)}
-          onSave={(edit) => saveEdit(editing, edit)}
+          onSave={(edit, photo) => saveEdit(editing, edit, photo)}
           onDelete={() => removeItem(editing)}
         />
       ) : null}
@@ -308,11 +331,13 @@ function Item({
   item,
   onToggle,
   onEdit,
+  photo,
   by,
 }: {
   item: ShoppingItem;
   onToggle: (i: ShoppingItem) => void;
   onEdit: (i: ShoppingItem) => void;
+  photo?: string;
   by?: string | null;
 }) {
   const theme = useTheme();
@@ -331,6 +356,7 @@ function Item({
           {item.note ? <Hint>{item.note}</Hint> : null}
           {by ? <Hint>{by}</Hint> : null}
         </View>
+        {photo ? <Image source={{ uri: photo }} style={styles.thumb} resizeMode="cover" accessibilityLabel={tr('Foto von {0}', item.title)} /> : null}
         <Icon name="edit" size={18} color={theme.textMuted} />
       </Pressable>
     </View>
@@ -350,5 +376,6 @@ const styles = StyleSheet.create({
   addInput: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, paddingVertical: 12, minHeight: TouchTarget },
   addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },
+  thumb: { width: 44, height: 44, borderRadius: 10 },
   itemText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52, paddingVertical: Spacing.one, paddingRight: Spacing.three, paddingLeft: Spacing.one },
 });
