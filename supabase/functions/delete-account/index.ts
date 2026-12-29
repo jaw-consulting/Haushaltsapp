@@ -52,10 +52,8 @@ Deno.serve(async (req) => {
       ...(receipts ?? []).map((r) => r.receipt_path as string),
     ]);
     for (const hid of lonely) {
-      for (const dir of ['kasse', 'auto', 'einkauf']) {
-        const { data: folder } = await admin.storage.from('attachments').list(`${hid}/${dir}`, { limit: 1000 });
-        for (const f of folder ?? []) if (f.id) set.add(`${hid}/${dir}/${f.name}`);
-      }
+      const { data: folder } = await admin.storage.from('attachments').list(`${hid}/kasse`, { limit: 1000 });
+      for (const f of folder ?? []) if (f.id) set.add(`${hid}/kasse/${f.name}`);
     }
     const paths = [...set];
     for (let i = 0; i < paths.length; i += 100) {

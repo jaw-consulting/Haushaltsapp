@@ -57,19 +57,17 @@ export default function DeleteHousehold() {
   );
 }
 
-const FOLDERS = ['kasse', 'auto', 'einkauf'];
-
 async function removeAttachments(householdId: string) {
-  // Projekt-Anhänge (Tabelle attachments), Kassenbelege (household_expenses.receipt_path) und die Ordner ohne eigene Tabelle
-  const [{ data }, { data: receipts }, ...folders] = await Promise.all([
+  // Projekt-Anhänge (Tabelle attachments) und Kassenbelege (household_expenses.receipt_path, Ordner <haushalt>/kasse)
+  const [{ data }, { data: receipts }, { data: folder }] = await Promise.all([
     supabase.from('attachments').select('storage_path').eq('household_id', householdId),
     supabase.from('household_expenses').select('receipt_path').eq('household_id', householdId).not('receipt_path', 'is', null),
-    ...FOLDERS.map((f) => supabase.storage.from('attachments').list(`${householdId}/${f}`, { limit: 1000 })),
+    supabase.storage.from('attachments').list(`${householdId}/kasse`, { limit: 1000 }),
   ]);
   const paths = new Set<string>([
     ...(data ?? []).map((a) => a.storage_path as string),
     ...(receipts ?? []).map((r) => r.receipt_path as string),
-    ...folders.flatMap((r, i) => (r.data ?? []).filter((f) => f.id).map((f) => `${householdId}/${FOLDERS[i]}/${f.name}`)),
+    ...(folder ?? []).filter((f) => f.id).map((f) => `${householdId}/kasse/${f.name}`),
   ]);
   const all = [...paths];
   for (let i = 0; i < all.length; i += 100) {

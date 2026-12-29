@@ -72,11 +72,11 @@ export async function pickImage(): Promise<PickedFile | null> {
   return shrinkImage({ uri: a.uri, name: a.fileName ?? 'Bild.jpg', mime: a.mimeType ?? 'image/jpeg', size: a.fileSize ?? 0 });
 }
 
-/** Belege (K2), Auto (M2) und Fotos beim Einkauf (spec 34). Pfad <haushalt>/<ordner>/<id>.<endung>, gratis (ohne Plus). */
+/** K2: Beleg-Foto der Haushaltskasse. Pfad <haushalt>/kasse/<id>.<endung>, gratis (ohne Plus). */
 export async function uploadReceipt(
   householdId: string,
   file: PickedFile,
-  folder: 'kasse' | 'auto' | 'einkauf' = 'kasse',
+  folder: 'kasse' | 'auto' = 'kasse',
 ): Promise<{ error: { message: string } | null; path: string | null }> {
   const body = await (await fetch(file.uri)).arrayBuffer();
   const path = `${householdId}/${folder}/${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}.${fileExtension(file.name, file.mime)}`;

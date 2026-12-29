@@ -1,5 +1,5 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -19,7 +19,6 @@ import { Button, Card, ErrorText, Field, HeaderButton, Hint, ListGroup, ListRow,
 import { Radius, Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
-import { useSignedUrls } from '@/hooks/use-signed-urls';
 import { useTheme } from '@/hooks/use-theme';
 import {
   DRAWING_COLUMNS,
@@ -523,7 +522,7 @@ function PlansSection({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const urls = useSignedUrls(attachments.filter((a) => drawings.some((d) => d.attachment_id === a.id)).map((a) => a.storage_path));
+  const urls = useSignedUrls(attachments.filter((a) => drawings.some((d) => d.attachment_id === a.id)));
   const files = attachments.filter((a) => !drawings.some((d) => d.attachment_id === a.id) && a.kind !== 'photo');
 
   async function newPlan() {
@@ -660,6 +659,30 @@ function imageSize(uri: string): Promise<{ width: number; height: number } | nul
   );
 }
 
+/** Signierte Adressen für mehrere Anhänge auf einmal (1 Stunde gültig). */
+function useSignedUrls(list: Attachment[]): Record<string, string> {
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const key = list.map((a) => a.storage_path).join('|');
+  useEffect(() => {
+    const paths = key ? key.split('|') : [];
+    if (paths.length === 0) return;
+    let alive = true;
+    supabase.storage
+      .from('attachments')
+      .createSignedUrls(paths, 3600)
+      .then(({ data }) => {
+        if (!alive || !data) return;
+        const next: Record<string, string> = {};
+        for (const d of data) if (d.path && d.signedUrl) next[d.path] = d.signedUrl;
+        setUrls(next);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return urls;
+}
+
 const QUICK_TIMES = [
   { key: '30', label: '30 min' },
   { key: '60', label: '1 h' },
@@ -787,7 +810,7 @@ function FeedSection({
   const [photo, setPhoto] = useState<PickedFile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const urls = useSignedUrls(attachments.filter((a) => posts.some((x) => x.attachment_id === a.id)).map((a) => a.storage_path));
+  const urls = useSignedUrls(attachments.filter((a) => posts.some((x) => x.attachment_id === a.id)));
   const urlOf = (id: string | null) => urls[attachments.find((a) => a.id === id)?.storage_path ?? ''];
   const before = [...posts].reverse().find((x) => x.kind === 'before' && x.attachment_id);
   const after = posts.find((x) => x.kind === 'after' && x.attachment_id);
