@@ -325,7 +325,7 @@ export default function Start() {
           {emptyHousehold ? (
             <Card>
               <ThemedText style={{ fontWeight: 700 }}>{tr('Noch keine Ämtli')}</ThemedText>
-              <Hint>{tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}</Hint>
+              <Hint>{household?.household_type === 'single' ? tr('Wähle aus Vorlagen, was bei dir anfällt. Das dauert zwei Minuten.') : tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}</Hint>
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
@@ -465,8 +465,8 @@ export default function Start() {
                       color={theme.accent}
                     >
                       <ThemedText style={[styles.centerValue, wheelSize < 260 && styles.centerValueSmall]}>{tasks.loading ? ' ' : important.length > 0 ? String(important.length) : '✓'}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary" style={[{ textAlign: 'center' }, wheelSize < 260 && { fontSize: 12, lineHeight: 14 }]}>
-                        {important.length > 0 ? tr('wichtig') : tr('nichts Wichtiges offen')}
+                      <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={[{ textAlign: 'center' }, wheelSize < 260 && { fontSize: 12, lineHeight: 14 }]}>
+                        {important.length > 0 ? tr('wichtig') : tr('alles im Griff')}
                       </ThemedText>
                     </ProgressRing>
                   </Pressable>

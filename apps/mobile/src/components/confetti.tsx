@@ -9,6 +9,12 @@ function rnd(seed: string, i: number, k: number) {
   return ((h >>> 0) % 10000) / 10000;
 }
 
+/** Testkunden 29.12. (Pascal: «Das Konfetti fliegt oben, ich hab unten getippt»): im Web vom letzten Tipp aus werfen. */
+let lastTap: { x: number; y: number; at: number } | null = null;
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', (e) => (lastTap = { x: e.clientX, y: e.clientY, at: Date.now() }), { capture: true, passive: true });
+}
+
 const COLORS = ['#FF7A59', '#FFC857', '#7BC8A4', '#A78BFA', '#6EC1E4', '#F78FB3'];
 
 /**
@@ -22,8 +28,8 @@ export function Confetti({ burst }: { burst: string | number | null | undefined 
   const pieces = useMemo(
     () =>
       Array.from({ length: 22 }, (_, i) => ({
-        dx: (rnd(String(burst), i, 1) - 0.5) * width * 0.9,
-        up: height * (0.35 + rnd(String(burst), i, 2) * 0.3),
+        dx: (rnd(String(burst), i, 1) - 0.5) * width * 0.6,
+        up: height * (0.18 + rnd(String(burst), i, 2) * 0.17),
         spin: (rnd(String(burst), i, 3) - 0.5) * 900,
         size: 7 + rnd(String(burst), i, 4) * 6,
         round: i % 3 === 0,
@@ -39,8 +45,14 @@ export function Confetti({ burst }: { burst: string | number | null | undefined 
   }, [burst, reduced, t]);
 
   if (!burst || reduced) return null;
+  // Tipp der letzten 3 Sekunden als Startpunkt; sonst unten in der Mitte
+  // eslint-disable-next-line react-hooks/purity
+  const tap = lastTap && Date.now() - lastTap.at < 3000 ? lastTap : null;
+  const origin = tap ? { left: tap.x, top: tap.y } : { left: width / 2, bottom: 90 };
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessible={false} importantForAccessibility="no-hide-descendants">
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, Platform.OS === 'web' && ({ position: 'fixed', zIndex: 50 } as unknown as object)]} accessible={false} importantForAccessibility="no-hide-descendants">
       {pieces.map((p, i) => {
         // Wurfparabel: schnell hoch, dann fallen
         const y = t.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, -p.up, -p.up * 0.5] });
@@ -52,8 +64,7 @@ export function Confetti({ burst }: { burst: string | number | null | undefined 
             key={i}
             style={{
               position: 'absolute',
-              left: width / 2,
-              bottom: 90,
+              ...origin,
               width: p.size,
               height: p.round ? p.size : p.size * 0.5,
               borderRadius: p.round ? p.size / 2 : 2,

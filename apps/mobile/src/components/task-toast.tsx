@@ -44,6 +44,7 @@ export function TaskToast({
         onAction={undo}
         onHide={hide}
         extra={extra}
+      lift
       />
     </>
   );
