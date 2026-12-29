@@ -9,6 +9,7 @@ import { TaskRow } from '@/components/task-row';
 import { TaskToast } from '@/components/task-toast';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, EmptyState, Hint, ListGroup, ListRow, TabScreen } from '@/components/ui';
+import { DoneToday, useDoneToday } from '@/components/done-today';
 import { byDue, UpcomingList } from '@/components/upcoming';
 import { Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
@@ -17,15 +18,16 @@ import { useTheme } from '@/hooks/use-theme';
 import { WeekPlanRow } from '@/components/week-plan-row';
 import { tr } from '@/i18n';
 import { priorityOf, type Priority } from '@/lib/priority';
-import { TASK_COLUMNS, type Task } from '@/lib/supabase';
+import { TASK_COLUMNS, type Member, type Task } from '@/lib/supabase';
 import { CATEGORIES, isoDate } from '@/lib/tasks';
+import { sharedIds } from '@/lib/today';
 import { useHousehold } from '@/providers/household';
 
 /** spec 17 V5: Ämtli eines Mitglieds (zuständig oder gemeinsam dabei); 'open' = niemand zuständig. */
-export function matchesFilter(t: Pick<Task, 'assignee_id' | 'assignment' | 'rotation_ids'>, filter: string): boolean {
+export function matchesFilter(t: Pick<Task, 'assignee_id' | 'assignment' | 'rotation_ids'>, filter: string, members: Member[]): boolean {
   if (filter === 'all') return true;
   if (filter === 'open') return t.assignment !== 'all' && !t.assignee_id;
-  if (t.assignment === 'all') return t.rotation_ids.length === 0 || t.rotation_ids.includes(filter);
+  if (t.assignment === 'all') return sharedIds(t, members).includes(filter);
   return t.assignee_id === filter;
 }
 
@@ -49,7 +51,11 @@ export default function TasksTab() {
     [],
     { cache: 'zuhause' },
   );
-  const actions = useComplete(tasks.reload);
+  const doneToday = useDoneToday();
+  const actions = useComplete(async () => {
+    await tasks.reload();
+    doneToday.reload();
+  });
   const { complete, remove, removeMany } = actions;
   // L1: lange drücken startet die Mehrfachauswahl zum Löschen
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -62,7 +68,7 @@ export default function TasksTab() {
       return n;
     });
 
-  const mine = useMemo(() => tasks.rows.filter((t) => matchesFilter(t, person)), [tasks.rows, person]);
+  const mine = useMemo(() => tasks.rows.filter((t) => matchesFilter(t, person, members)), [tasks.rows, person, members]);
   const groups = CATEGORIES.map((c) => ({
     ...c,
     items: mine.filter((t) => t.category === c.key).sort((a, b) => priorityOf(a) - priorityOf(b) || byDue(a, b)),
@@ -81,7 +87,7 @@ export default function TasksTab() {
   // Ohne eigene Wahl: die wichtigste Stufe, in der heute etwas offen ist
   const [chosen, setChosen] = useState<Priority | null>(null);
   const priority = chosen ?? ([1, 2, 3] as const).find((p) => counts[p] > 0) ?? 1;
-  const unassigned = tasks.rows.filter((t) => matchesFilter(t, 'open')).length;
+  const unassigned = tasks.rows.filter((t) => matchesFilter(t, 'open', members)).length;
   const kidIds = new Set(members.filter((m) => !m.user_id && !m.is_adult).map((m) => m.id));
   // Ämtli eines Kindes zählen für das Kind (die Eltern haken es nur ab)
   const doneFor = (t: Task) => {
@@ -90,6 +96,14 @@ export default function TasksTab() {
     return complete(t, t.assignee_id && kidIds.has(t.assignee_id) ? t.assignee_id : undefined);
   };
   const edit = (x: Task) => router.push({ pathname: '/task/edit', params: { id: x.id } });
+
+  // spec 35: Erledigtes bleibt heute bei allen sichtbar, die es betrifft, mit Name und Danke
+  const doneList = single ? null : (
+    <DoneToday
+      data={doneToday}
+      match={(t, doer) => person === 'all' || doer === person || (person !== 'open' && t.assignment === 'all' && matchesFilter(t, person, members))}
+    />
+  );
 
   const personOptions = [
     { key: 'all', label: tr('Alle') },
@@ -137,6 +151,7 @@ export default function TasksTab() {
               onComplete={doneFor}
               onDelete={remove}
               onEdit={edit}
+              afterToday={doneList}
             />
           </>
         ) : selecting ? (
@@ -194,6 +209,7 @@ export default function TasksTab() {
             })}
           </ListGroup>
         ) : null}
+        {view === 'category' && !selecting ? doneList : null}
         {/* Nutzertest: offene Ämtli (ohne Person) mit einem Tipp verteilen */}
         {!single && unassigned > 0 ? (
           <ListGroup>

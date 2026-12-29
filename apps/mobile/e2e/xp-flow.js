@@ -78,7 +78,7 @@ const APP = 'http://127.0.0.1:8081';
   // Neues Ämtli für «Beide»: erscheint bei Ben
   await go(anna, '/task/edit');
   await anna.getByLabel('Was?').fill('Pflanzen giessen');
-  await B(anna, 'Ich', { exact: true }).click(); await B(anna, 'Ben', { exact: true }).click();
+  await B(anna, /^👥 (Mehrere|Beide)$/).click();
   ok(await V(anna, /Gemeinsam: du, Ben/).isVisible(), 'Hinweis für gemeinsam');
   await B(anna, 'Speichern', { exact: true }).click(); await anna.waitForTimeout(1500);
   const neu = db.tasks.find((t) => t.title === 'Pflanzen giessen');

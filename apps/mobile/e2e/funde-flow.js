@@ -21,8 +21,7 @@ const APP = 'http://127.0.0.1:8081';
   // H1: in einer WG mit zwei Personen ist «Der Reihe nach» vorgewählt
   await go('/task/edit');
   await anna.getByLabel('Was?').fill('Treppenhaus putzen');
-  await B('Ich', { exact: true }).click();
-  await B('Ben', { exact: true }).click(); await anna.waitForTimeout(300);
+  await B(/^👥 (Mehrere|Beide)$/).click(); await anna.waitForTimeout(300);
   ok(await V(/Der Reihe nach: du → Ben/).isVisible(), 'H1: WG-Standard «Der Reihe nach» mit Reihenfolge');
   await B('Speichern').click(); await anna.waitForTimeout(1500);
   ok(!anna.url().includes('/task/edit'), 'Nachtest: Speichern ohne Verlauf führt weiter (' + anna.url() + ')');

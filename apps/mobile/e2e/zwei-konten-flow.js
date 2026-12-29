@@ -41,7 +41,6 @@ const APP = 'http://127.0.0.1:8081';
 
   // spec 17 V4: Person ändern statt «Woche verteilen»: Anna gibt «Staubsaugen» an Ben
   await go(anna, '/task/edit?id=t4');
-  await anna.getByRole('button', { name: 'Ich', exact: true }).locator('visible=true').click();
   await anna.getByRole('button', { name: 'Ben', exact: true }).locator('visible=true').click();
   await anna.getByRole('button', { name: 'Speichern' }).locator('visible=true').click(); await anna.waitForTimeout(1200);
   ok(db.tasks.find((x) => x.id === 't4').assignee_id === 'm-ben', '«Staubsaugen» ist jetzt bei Ben');
