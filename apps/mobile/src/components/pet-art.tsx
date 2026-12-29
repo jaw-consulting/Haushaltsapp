@@ -2,14 +2,24 @@ import type { ReactNode } from 'react';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { PetColors, PetInk as Ink } from '@/constants/pet-colors';
-import type { PetKind, WearKey } from '@/lib/pets';
+import { GROWN, stageOf, type PetKind, type StageKey, type WearKey } from '@/lib/pets';
 
 /** Auftrag 25 (spec 22): alle Tiere selbst gezeichnet, gleicher Körperbau, damit jedes Kleidungsstück jedem Tier passt. */
 export type Face = 'idle' | 'blink' | 'happy' | 'eat' | 'sleep';
 
 export const PET_BOX = { w: 200, h: 220 };
-/** Wo der Stern in der ausgestreckten Pfote liegt. */
-export const PET_HAND = { x: 178, y: 100 };
+/** Wo der Stern in der ausgestreckten Pfote liegt; über dem Ei schwebt er. */
+export const PET_HAND: Record<StageKey, { x: number; y: number }> = {
+  egg: { x: 100, y: 34 },
+  baby: { x: 170, y: 126 },
+  child: { x: 178, y: 100 },
+  big: { x: 182, y: 92 },
+};
+
+/** T10: Gleiche Zeichnung, andere Proportionen. Babys haben viel Kopf und wenig Körper, Grosse umgekehrt. */
+const about = (x: number, y: number, sx: number, sy = sx, dy = 0) => `translate(${x} ${y + dy}) scale(${sx} ${sy}) translate(${-x} ${-y})`;
+const BODY: Record<StageKey, string> = { egg: '', baby: about(100, 212, 0.74), child: about(100, 212, 1), big: about(100, 212, 1.12, 1.15) };
+const HEAD: Record<StageKey, string> = { egg: '', baby: about(100, 94, 1.02, 1.02, 22), child: about(100, 94, 1), big: about(100, 138, 0.88) };
 const VIEW = `0 0 ${PET_BOX.w} ${PET_BOX.h}`;
 
 /** Schwanz als eigene Ebene, damit er wedeln kann. Drehpunkt: PET_TAIL_ORIGIN. */
@@ -19,7 +29,7 @@ export function hasTail(kind: PetKind): boolean {
   return kind !== 'frog';
 }
 
-export function PetTail({ kind, size }: { kind: PetKind; size: number }) {
+export function PetTail({ kind, size, earned = GROWN }: { kind: PetKind; size: number; earned?: number }) {
   const c = PetColors[kind];
   const art: Record<PetKind, ReactNode> = {
     fox: (
@@ -50,7 +60,7 @@ export function PetTail({ kind, size }: { kind: PetKind; size: number }) {
   };
   return (
     <Svg width={size} height={(size * PET_BOX.h) / PET_BOX.w} viewBox={VIEW}>
-      {art[kind]}
+      <G transform={BODY[stageOf(earned)]}>{art[kind]}</G>
     </Svg>
   );
 }
@@ -276,14 +286,115 @@ function WearItem({ item, kind }: { item: WearKey; kind: PetKind }) {
   }
 }
 
+const EGG = 'M100 46 C142 46 164 108 164 146 C164 186 136 209 100 209 C64 209 36 186 36 146 C36 108 58 46 100 46 Z';
+const CRACK = 'M37 134 L54 122 L66 138 L82 120 L98 138 L114 120 L131 138 L146 122 L163 134';
+/** Fellfarbe als Muster auf cremefarbener Schale: Man ahnt schon, wer drin ist. */
+function shellPaint(kind: PetKind) {
+  const c = PetColors[kind];
+  return { base: Ink.shell, spot: kind === 'panda' ? c.shade : kind === 'unicorn' ? Ink.mane[1] : c.fur, edge: Ink.shellEdge };
+}
+
+function ShellSpots({ color }: { color: string }) {
+  return (
+    <>
+      <Ellipse cx={74} cy={86} rx={11} ry={13} fill={color} />
+      <Ellipse cx={128} cy={98} rx={14} ry={12} fill={color} />
+      <Circle cx={104} cy={66} r={7} fill={color} />
+      <Ellipse cx={58} cy={166} rx={11} ry={13} fill={color} />
+      <Ellipse cx={138} cy={172} rx={13} ry={11} fill={color} />
+      <Circle cx={98} cy={190} r={8} fill={color} />
+    </>
+  );
+}
+
+/** Stufe 1: das Ei. Mit jedem Stern reisst es weiter, beim zweiten gucken schon die Augen heraus. */
+function EggArt({ kind, face, size, cracks }: { kind: PetKind; face: Face; size: number; cracks: number }) {
+  const p = shellPaint(kind);
+  const c = PetColors[kind];
+  const y = 134;
+  const shut = face === 'blink' || face === 'sleep';
+  const eye = kind === 'panda' ? Ink.shine : Ink.line;
+  return (
+    <Svg width={size} height={(size * PET_BOX.h) / PET_BOX.w} viewBox={VIEW}>
+      <Path d={EGG} fill={p.base} stroke={p.edge} strokeWidth={3} />
+      <ShellSpots color={p.spot} />
+      <Path d="M66 78 Q74 62 86 57" stroke={Ink.shine} strokeWidth={6} strokeLinecap="round" fill="none" opacity={0.9} />
+      {cracks >= 2 ? (
+        <>
+          <Path d="M58 132 L70 114 L84 122 L100 110 L116 122 L130 114 L142 132 L130 150 L114 144 L100 156 L86 144 L70 150 Z" fill={kind === 'panda' ? c.shade : c.fur} stroke={p.edge} strokeWidth={3} strokeLinejoin="round" />
+          {shut || face === 'happy' || face === 'eat' ? (
+            <Path
+              d={[82, 118].map((x) => (shut ? `M${x - 8} ${y - 2} Q${x} ${y + 5} ${x + 8} ${y - 2}` : `M${x - 8} ${y + 3} Q${x} ${y - 9} ${x + 8} ${y + 3}`)).join(' ')}
+              stroke={eye}
+              strokeWidth={4}
+              strokeLinecap="round"
+              fill="none"
+            />
+          ) : (
+            [82, 118].map((x) => (
+              <G key={x}>
+                {kind === 'panda' ? <Circle cx={x} cy={y} r={9} fill={Ink.shine} /> : null}
+                <Circle cx={x} cy={y} r={kind === 'panda' ? 7 : 8} fill={Ink.line} />
+                <Circle cx={x + 2.5} cy={y - 3} r={2.8} fill={Ink.shine} />
+              </G>
+            ))
+          )}
+        </>
+      ) : cracks >= 1 ? (
+        <Path d="M82 120 L98 138 L114 120 L131 138 L146 122 L163 134" stroke={p.edge} strokeWidth={4} strokeLinejoin="round" strokeLinecap="round" fill="none" />
+      ) : null}
+    </Svg>
+  );
+}
+
+/** Beim Schlüpfen fliegen die beiden Hälften auseinander. */
+export function EggHalf({ kind, size, half }: { kind: PetKind; size: number; half: 'top' | 'bottom' }) {
+  const p = shellPaint(kind);
+  const zig = CRACK.slice(1);
+  const d = half === 'top' ? `M${zig} C158 88 134 46 100 46 C66 46 42 88 37 134 Z` : `M${zig} C166 156 158 209 100 209 C42 209 34 156 37 134 Z`;
+  return (
+    <Svg width={size} height={(size * PET_BOX.h) / PET_BOX.w} viewBox={VIEW}>
+      <Path d={d} fill={p.base} stroke={p.edge} strokeWidth={3} strokeLinejoin="round" />
+      {half === 'top' ? (
+        <>
+          <Ellipse cx={74} cy={86} rx={11} ry={13} fill={p.spot} />
+          <Ellipse cx={128} cy={98} rx={14} ry={12} fill={p.spot} />
+        </>
+      ) : (
+        <>
+          <Ellipse cx={58} cy={166} rx={11} ry={13} fill={p.spot} />
+          <Ellipse cx={138} cy={172} rx={13} ry={11} fill={p.spot} />
+        </>
+      )}
+    </Svg>
+  );
+}
+
+/** Das Baby trägt noch ein Stück Schale als Hut. */
+function ShellHat({ kind }: { kind: PetKind }) {
+  const p = shellPaint(kind);
+  return (
+    <>
+      <Path d="M60 66 C64 42 82 30 100 30 C118 30 136 42 140 66 L128 58 L117 70 L106 58 L94 70 L83 58 L72 70 Z" fill={p.base} stroke={p.edge} strokeWidth={2.5} strokeLinejoin="round" />
+      <Circle cx={88} cy={46} r={5.5} fill={p.spot} />
+      <Circle cx={112} cy={42} r={4} fill={p.spot} />
+      <Circle cx={121} cy={54} r={4.5} fill={p.spot} />
+    </>
+  );
+}
+
 /** Körper, Kopf und Kleider. Der Schwanz liegt als eigene Ebene dahinter. */
-export function PetBody({ kind, face, wear, size, reach = false }: { kind: PetKind; face: Face; wear: WearKey | null; size: number; reach?: boolean }) {
+export function PetBody({ kind, face, wear, size, reach = false, earned = GROWN }: { kind: PetKind; face: Face; wear: WearKey | null; size: number; reach?: boolean; earned?: number }) {
   const c = PetColors[kind];
   const limbs = kind === 'panda' ? c.shade : c.fur;
   const pale = kind === 'panda' || kind === 'unicorn' || kind === 'rabbit';
   const edge = pale ? { stroke: Ink.outline, strokeWidth: 1.5 } : {};
+  const stage = stageOf(earned);
+  if (stage === 'egg') return <EggArt kind={kind} face={face} size={size} cracks={earned} />;
+  const shell = stage === 'baby' && wear !== 'party' && wear !== 'wizard' && wear !== 'crown';
   return (
     <Svg width={size} height={(size * PET_BOX.h) / PET_BOX.w} viewBox={VIEW}>
+      <G transform={BODY[stage]}>
       {wear === 'cape' ? <Path d="M70 138 C48 160 40 190 36 208 Q100 222 164 208 C160 190 152 160 130 138 Z" fill={Ink.red} /> : null}
       {/* Füsse, Körper, Bauch, Arme */}
       <Ellipse cx={76} cy={206} rx={19} ry={11} fill={limbs} {...edge} />
@@ -303,6 +414,8 @@ export function PetBody({ kind, face, wear, size, reach = false }: { kind: PetKi
           <Ellipse cx={134} cy={166} rx={11} ry={20} fill={limbs} {...edge} />
         </G>
       )}
+      </G>
+      <G transform={HEAD[stage]}>
       {/* Kopf */}
       {kind === 'lion' ? (
         <>
@@ -329,12 +442,16 @@ export function PetBody({ kind, face, wear, size, reach = false }: { kind: PetKi
         </>
       ) : null}
       <Ellipse cx={100} cy={kind === 'frog' ? 98 : 94} rx={kind === 'lion' ? 46 : 52} ry={kind === 'frog' ? 40 : kind === 'lion' ? 42 : 46} fill={c.fur} {...edge} />
+      {/* Das Horn des Einhorns schaut durch die Schale */}
+      {shell && kind === 'unicorn' ? <ShellHat kind={kind} /> : null}
       <HeadDetails kind={kind} />
+      {shell && kind !== 'unicorn' ? <ShellHat kind={kind} /> : null}
       <Circle cx={63} cy={110} r={8} fill={Ink.blush} opacity={kind === 'fox' ? 0.45 : 0.38} />
       <Circle cx={137} cy={110} r={8} fill={Ink.blush} opacity={kind === 'fox' ? 0.45 : 0.38} />
       <Eyes kind={kind} face={face} hidden={wear === 'glasses'} />
       <Mouth kind={kind} face={face} />
       {wear ? <WearItem item={wear} kind={kind} /> : null}
+      </G>
     </Svg>
   );
 }

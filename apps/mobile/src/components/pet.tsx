@@ -14,9 +14,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { StarBuddy } from '@/components/star-buddy';
-import { hasTail, PET_BOX, PET_HAND, PET_TAIL_ORIGIN, PetBody, PetTail, type Face } from '@/components/pet-art';
+import { EggHalf, hasTail, PET_BOX, PET_HAND, PET_TAIL_ORIGIN, PetBody, PetTail, type Face } from '@/components/pet-art';
 import { ThemedText } from '@/components/themed-text';
-import type { Pet, WearKey } from '@/lib/pets';
+import { GROWN, stageOf, type Pet, type StageKey, type WearKey } from '@/lib/pets';
 
 const OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
@@ -36,6 +36,7 @@ export function LivePet({
   asleep,
   reach = false,
   star = null,
+  earned,
 }: {
   pet: Pet;
   wear: WearKey | null;
@@ -46,6 +47,8 @@ export function LivePet({
   reach?: boolean;
   /** Muster des gefangenen Sterns in der Pfote */
   star?: number | null;
+  /** Verdiente Sterne bestimmen die Wachstumsstufe (T10) */
+  earned: number;
 }) {
   const reduced = useReducedMotion();
   const [blink, setBlink] = useState(false);
@@ -56,6 +59,7 @@ export function LivePet({
   const tilt = useSharedValue(0);
   const squash = useSharedValue(1);
   const height = (size * PET_BOX.h) / PET_BOX.w;
+  const stage = stageOf(earned);
   const acting = action && action.n !== shown ? action.act : null;
 
   useEffect(() => {
@@ -133,17 +137,17 @@ export function LivePet({
   return (
     <View style={{ width: size, height }}>
       <Animated.View style={[{ width: size, height, transformOrigin: '50% 100%' }, bodyStyle]}>
-        {hasTail(pet.kind) ? (
+        {stage !== 'egg' && hasTail(pet.kind) ? (
           <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: PET_TAIL_ORIGIN }, tailStyle]}>
-            <PetTail kind={pet.kind} size={size} />
+            <PetTail kind={pet.kind} size={size} earned={earned} />
           </Animated.View>
         ) : null}
         {/* eigene Ebene, sonst liegt der Schwanz im Browser vor dem Körper */}
         <View style={styles.front}>
-          <PetBody kind={pet.kind} face={face} wear={wear} size={size} reach={reach || star !== null} />
+          <PetBody kind={pet.kind} face={face} wear={wear} size={size} reach={reach || star !== null} earned={earned} />
         </View>
         {star !== null ? (
-          <View style={[styles.front, handAt(size)]}>
+          <View style={[styles.front, handAt(size, stage)]}>
             <StarBuddy look={star} size={size * STAR_PART} />
           </View>
         ) : null}
@@ -158,17 +162,17 @@ export function LivePet({
 }
 
 /** Ruhiges Tier ohne Bewegung (Auswahl, «Wer bist du?»). */
-export function StillPet({ pet, wear = null, size }: { pet: Pet; wear?: WearKey | null; size: number }) {
+export function StillPet({ pet, wear = null, size, earned = GROWN }: { pet: Pet; wear?: WearKey | null; size: number; earned?: number }) {
   const height = (size * PET_BOX.h) / PET_BOX.w;
   return (
     <View style={{ width: size, height }}>
-      {hasTail(pet.kind) ? (
+      {stageOf(earned) !== 'egg' && hasTail(pet.kind) ? (
         <View style={StyleSheet.absoluteFill}>
-          <PetTail kind={pet.kind} size={size} />
+          <PetTail kind={pet.kind} size={size} earned={earned} />
         </View>
       ) : null}
       <View style={styles.front}>
-        <PetBody kind={pet.kind} face="idle" wear={wear} size={size} />
+        <PetBody kind={pet.kind} face="idle" wear={wear} size={size} earned={earned} />
       </View>
     </View>
   );
@@ -214,15 +218,15 @@ export function Burst({ emojis, count = 12, spread = 150, delay = 0 }: { emojis:
 }
 
 const STAR_PART = 0.36;
-const handAt = (size: number) => ({
+const handAt = (size: number, stage: StageKey) => ({
   position: 'absolute' as const,
-  left: (PET_HAND.x / PET_BOX.w - STAR_PART / 2) * size,
-  top: (PET_HAND.y / PET_BOX.w - STAR_PART / 2) * size,
+  left: (PET_HAND[stage].x / PET_BOX.w - STAR_PART / 2) * size,
+  top: (PET_HAND[stage].y / PET_BOX.w - STAR_PART / 2) * size,
 });
 
 export const STAR_FLY_MS = 1150;
 /** Der neue Stern fliegt im Bogen von oben rechts in die Pfote und zieht Glitzer nach. */
-export function FlyingStar({ look, size, from }: { look: number; size: number; from: { x: number; y: number } }) {
+export function FlyingStar({ look, size, from, earned }: { look: number; size: number; from: { x: number; y: number }; earned: number }) {
   const reduced = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
@@ -230,7 +234,7 @@ export function FlyingStar({ look, size, from }: { look: number; size: number; f
   }, [t]);
   if (reduced) return null;
   return (
-    <View pointerEvents="none" style={[styles.front, handAt(size)]} aria-hidden>
+    <View pointerEvents="none" style={[styles.front, handAt(size, stageOf(earned))]} aria-hidden>
       {[3, 2, 1].map((i) => (
         <FlightItem key={i} t={t} late={i * 0.07} from={from}>
           <ThemedText style={{ fontSize: size * 0.13, lineHeight: size * 0.18, opacity: 1 - i * 0.2 }}>✨</ThemedText>
@@ -261,6 +265,34 @@ function FlightItem({ t, late, from, spin = false, children }: { t: SharedValue<
   return <Animated.View style={[{ position: spin ? 'relative' : 'absolute' }, style]}>{children}</Animated.View>;
 }
 
+/** T10: Die Schale springt auf, beide Hälften fliegen weg. */
+export function Hatching({ kind, size }: { kind: Pet['kind']; size: number }) {
+  const reduced = useReducedMotion();
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.set(withTiming(1, { duration: 950, easing: OUT }));
+  }, [t]);
+  const top = useAnimatedStyle(() => {
+    const v = t.get();
+    return { opacity: 1 - v * v * v, transform: [{ translateX: -size * 0.45 * v }, { translateY: -size * 0.75 * v }, { rotate: `${-75 * v}deg` }] };
+  });
+  const bottom = useAnimatedStyle(() => {
+    const v = t.get();
+    return { opacity: 1 - v * v * v, transform: [{ translateX: size * 0.5 * v }, { translateY: size * 0.3 * v }, { rotate: `${50 * v}deg` }] };
+  });
+  if (reduced) return null;
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shells]} aria-hidden>
+      <Animated.View style={[styles.shell, bottom]}>
+        <EggHalf kind={kind} size={size} half="bottom" />
+      </Animated.View>
+      <Animated.View style={[styles.shell, top]}>
+        <EggHalf kind={kind} size={size} half="top" />
+      </Animated.View>
+    </View>
+  );
+}
+
 /** T3: Das Lieblingsessen fliegt von unten ins Maul und verschwindet. */
 export function FlyingFood({ emoji, from }: { emoji: string; from: number }) {
   const reduced = useReducedMotion();
@@ -286,5 +318,7 @@ export function FlyingFood({ emoji, from }: { emoji: string; from: number }) {
 const styles = StyleSheet.create({
   center: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   front: { zIndex: 1 },
+  shells: { zIndex: 2, alignItems: 'center', justifyContent: 'flex-end' },
+  shell: { position: 'absolute', bottom: 0 },
   zzz: { position: 'absolute', top: 0, right: 0 },
 });

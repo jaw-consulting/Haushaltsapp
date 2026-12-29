@@ -122,7 +122,7 @@ export function WhoPicker() {
                       ]}>
                       <View style={styles.face}>
                         {isKid(p) && pet ? (
-                          <StillPet pet={pet} wear={wornItem(earned, wearChoice(p.id))} size={108} />
+                          <StillPet pet={pet} wear={wornItem(earned, wearChoice(p.id))} size={108} earned={earned} />
                         ) : (
                           <Avatar name={p.display_name} color={color(p.id)} emoji={figureOf(p.id)} size={96} />
                         )}
