@@ -58,6 +58,18 @@ const APP = 'http://127.0.0.1:8081';
   await open('Eier'); await B('hofladen').click(); await B('Speichern').click(); await closed();
   ok(item('Eier').store === null, 'Nochmals antippen entfernt den Laden');
 
+  // W10: ganzer Laden auf einmal, E64: eigener Laden beim Eintippen
+  item('Butter').claimed_by = other.id;
+  await page.reload();
+  await B('Migros: Ich gehe hin').click(); await B('Migros: Doch nicht').waitFor();
+  ok(item('Milch').claimed_by === meId && item('Käse').claimed_by === meId && item('Butter').claimed_by === other.id, '«Ich gehe hin» übernimmt alles Freie');
+  await shot('laden-gruppe');
+  await B('Migros: Doch nicht').click(); await B('Migros: Ich gehe hin').waitFor();
+  ok(item('Milch').claimed_by === null && item('Butter').claimed_by === other.id, '«Doch nicht» gibt nur meine zurück');
+  await field.fill('Gärtnerei: Erde'); await field.press('Enter'); await page.waitForTimeout(1000);
+  ok(item('Erde')?.store === 'Gärtnerei' && await seen('Gärtnerei (1)'), 'Unbekannter Laden wird beim Eintippen erkannt');
+  ok(await page.getByText(/Tipp: «Migros: Milch/).locator('visible=true').count() === 1, 'Tipp nennt einen Lebensmittelladen');
+
   // Der Laden wird beim nächsten Mal wieder vorgeschlagen
   await page.getByRole('checkbox', { name: 'Käse' }).locator('visible=true').first().click(); await page.waitForTimeout(800);
   await B('Gekauftes entfernen').click(); await page.waitForTimeout(800);

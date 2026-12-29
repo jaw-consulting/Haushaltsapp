@@ -2496,6 +2496,8 @@ export const en: Record<string, string> = {
  "{0} holt es": "{0} is getting it",
  "{0} bestellt es": "{0} is ordering it",
  "Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.": "Tip: “{0}: milk, bread” goes straight to the right store.",
+ "Ich gehe hin": "I’m going",
+ "Baumarkt": "Hardware store",
  "Mehrere": "Several",
  "Wen betrifft es? Tippe mindestens zwei Personen an.": "Who is involved? Tap at least two people.",
  "Gemeinsam: {0}. Wer gerade Zeit hat, macht es und hakt für alle ab.": "Shared: {0}. Whoever has time does it and ticks it off for everyone.",
