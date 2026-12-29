@@ -7,6 +7,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { usePlus } from '@/components/plus-bits';
+import { ShoppingSheet } from '@/components/shopping-sheet';
 import { memberName, tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, EmptyState, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
@@ -17,7 +18,7 @@ import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
-import { splitItems, splitNew } from '@/lib/shopping';
+import { splitItems, splitNew, type ItemEdit } from '@/lib/shopping';
 import { useHousehold } from '@/providers/household';
 
 export default function Shopping() {
@@ -36,6 +37,8 @@ export default function Shopping() {
   const plus = usePlus();
   // K6: nach dem Einkauf den Betrag in die Haushaltskasse
   const [askAmount, setAskAmount] = useState(false);
+  // spec 34: angetippter Eintrag zum Bearbeiten
+  const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const kasse = !!household?.enabled_modules.includes('savings') && !!me?.user_id;
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
   const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, checked_at, checked_by, created_at', (q) =>
@@ -136,6 +139,20 @@ export default function Shopping() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline, local]);
 
+  async function saveEdit(item: ShoppingItem, edit: ItemEdit) {
+    const { error } = await supabase.from('shopping_items').update(edit).eq('id', item.id);
+    if (error) return friendlyError(error);
+    await list.reload();
+    return null;
+  }
+
+  async function removeItem(item: ShoppingItem) {
+    const { error } = await supabase.from('shopping_items').delete().eq('id', item.id);
+    if (error) return friendlyError(error);
+    await list.reload();
+    return null;
+  }
+
   async function clearDone() {
     if (kasse && open.length === 0) setAskAmount(true);
     await supabase
@@ -204,7 +221,7 @@ export default function Shopping() {
       ) : (
         <ListGroup>
           {open.map((i) => (
-            <Item key={i.id} item={i} onToggle={toggle} />
+            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} />
           ))}
         </ListGroup>
       )}
@@ -217,7 +234,7 @@ export default function Shopping() {
         <SectionTitle>{tr('Im Korb ({0})', done.length)}</SectionTitle>
         <ListGroup>
           {done.map((i) => (
-            <Item key={i.id} item={i} onToggle={toggle} by={memberName(members, i.checked_by)} />
+            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={memberName(members, i.checked_by)} />
           ))}
         </ListGroup>
         <Button title={tr('Gekauftes entfernen')} variant="secondary" icon="trash" onPress={clearDone} />
@@ -273,23 +290,48 @@ export default function Shopping() {
           {listTools}
         </View>
       </Columns>
+      {editing ? (
+        <ShoppingSheet
+          key={editing.id}
+          item={editing}
+          onClose={() => setEditing(null)}
+          onSave={(edit) => saveEdit(editing, edit)}
+          onDelete={() => removeItem(editing)}
+        />
+      ) : null}
     </TabScreen>
   );
 }
 
-function Item({ item, onToggle, by }: { item: ShoppingItem; onToggle: (i: ShoppingItem) => void; by?: string | null }) {
+/** Kreis hakt ab, der Text öffnet die Karte zum Bearbeiten (wie bei To-dos). */
+function Item({
+  item,
+  onToggle,
+  onEdit,
+  by,
+}: {
+  item: ShoppingItem;
+  onToggle: (i: ShoppingItem) => void;
+  onEdit: (i: ShoppingItem) => void;
+  by?: string | null;
+}) {
+  const theme = useTheme();
   return (
     <View style={styles.item}>
       <CheckCircle checked={!!item.checked_at} onPress={() => onToggle(item)} label={item.title} />
       <Pressable
-        onPress={() => onToggle(item)}
+        onPress={() => onEdit(item)}
         style={styles.itemText}
         accessibilityRole="button"
-        accessibilityLabel={`${item.title} abhaken`}>
-        <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
-          {item.title}
-        </ThemedText>
-        {by ? <Hint>{by}</Hint> : null}
+        accessibilityLabel={tr('{0} bearbeiten', item.title)}>
+        <View style={{ flex: 1 }}>
+          <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
+            {item.title}
+          </ThemedText>
+          {item.note ? <Hint>{item.note}</Hint> : null}
+          {by ? <Hint>{by}</Hint> : null}
+        </View>
+        <Icon name="edit" size={18} color={theme.textMuted} />
       </Pressable>
     </View>
   );
@@ -308,5 +350,5 @@ const styles = StyleSheet.create({
   addInput: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, paddingVertical: 12, minHeight: TouchTarget },
   addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },
-  itemText: { flex: 1, justifyContent: 'center', minHeight: 52, paddingRight: Spacing.three, paddingLeft: Spacing.one },
+  itemText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52, paddingVertical: Spacing.one, paddingRight: Spacing.three, paddingLeft: Spacing.one },
 });

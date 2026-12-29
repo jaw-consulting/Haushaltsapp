@@ -35,3 +35,15 @@ export function splitItems(text: string): string[] {
     .filter(Boolean)
     .slice(0, 30);
 }
+
+/** Grenzen wie in der Datenbank (shopping_items) */
+export const ITEM_TITLE_MAX = 80;
+export const ITEM_NOTE_MAX = 200;
+export type ItemEdit = { title: string; note: string | null };
+
+/** spec 34: Was beim Bearbeiten zu speichern ist. null = nichts geändert oder Name leer. */
+export function itemEdit(item: { title: string; note: string | null }, title: string, note: string): ItemEdit | null {
+  const next = { title: title.trim(), note: note.trim() || null };
+  if (!next.title || (next.title === item.title && next.note === (item.note || null))) return null;
+  return next;
+}
