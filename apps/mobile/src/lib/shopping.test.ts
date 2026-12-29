@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemEdit, linkHost, linkItem, shopLink, shoppingKey, splitNew } from './shopping';
+import { itemEdit, linkHost, linkItem, linkTitle, shopLink, shoppingKey, splitNew } from './shopping';
 
 describe('Einkauf doppelt (R2 E27)', () => {
   it('erkennt gleiche Dinge trotz Menge und Schreibweise', () => {
@@ -41,6 +41,13 @@ describe('Online-Einkauf (spec 34)', () => {
   });
   it('Shop aus dem Link', () => {
     expect(linkHost('https://www.digitec.ch/de/s1?x=1')).toBe('digitec.ch');
+  });
+  it('Produktname aus der Adresse (R16 E60)', () => {
+    expect(linkTitle('https://www.digitec.ch/de/s1/product/varta-longlife-aa-8-stk-batterien-5768811?utm_source=a-b-c')).toBe('Varta Longlife aa 8 Stk Batterien');
+    expect(linkTitle('https://www.amazon.de/Bosch-Professional-Akku/dp/B07XYZ1234/ref=sr_1_1')).toBe('Bosch Professional Akku');
+    expect(linkTitle('https://shop.ch/k%C3%BCchen_waage-digital.html')).toBe('Küchen Waage Digital');
+    for (const none of ['https://digitec.ch', 'https://digitec.ch/de/product/5768811', 'https://x.ch/3f2a9b1c-77aa-4b1c-9d2e-aabbccddeeff', 'https://x.ch/%E0%A4%A']) expect(linkTitle(none)).toBeNull();
+    expect(linkItem('https://x.ch/' + 'sehr-langer-name-'.repeat(12))!.title.length).toBeLessThanOrEqual(80);
   });
   it('eingefügter Link wird ein Eintrag, auch mit Text darum und Komma im Link', () => {
     expect(linkItem('https://www.galaxus.ch/de/a,b')).toEqual({ title: 'galaxus.ch', link: 'https://www.galaxus.ch/de/a,b' });

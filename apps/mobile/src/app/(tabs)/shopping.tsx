@@ -270,13 +270,18 @@ export default function Shopping() {
     </View>
   );
 
+  const checkedBy = (i: ShoppingItem) => {
+    const name = memberName(members, i.checked_by);
+    return name && online ? `📦 ${tr('bestellt von {0}', name)}` : name;
+  };
+
   const basket =
     done.length > 0 ? (
       <View style={{ gap: Spacing.two }}>
         <SectionTitle>{online ? tr('Bestellt ({0})', done.length) : tr('Im Korb ({0})', done.length)}</SectionTitle>
         <ListGroup>
           {done.map((i) => (
-            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={memberName(members, i.checked_by)} />
+            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={checkedBy(i)} />
           ))}
         </ListGroup>
         <Button title={online ? tr('Bestelltes entfernen') : tr('Gekauftes entfernen')} variant="secondary" icon="trash" onPress={clearDone} />
@@ -385,7 +390,7 @@ function Item({
         accessibilityRole="button"
         accessibilityLabel={tr('Infos zu {0}', item.title)}>
         <View style={{ flex: 1 }}>
-          <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
+          <ThemedText style={item.checked_at && !item.online ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
             {item.title}
           </ThemedText>
           {sub ? (
