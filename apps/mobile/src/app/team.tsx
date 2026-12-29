@@ -8,7 +8,7 @@ import { useTeam, type TeamGoal } from '@/components/team-bits';
 import { Button, ErrorText, Field, Hint, Loading, Screen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
-import { REWARD_IDEAS } from '@/lib/team';
+import { REWARD_IDEAS, rewardEmoji } from '@/lib/team';
 import { useHousehold } from '@/providers/household';
 import { goBack } from '@/lib/nav';
 
@@ -40,17 +40,24 @@ function TeamForm({ goal, suggested }: { goal: TeamGoal | null; suggested: numbe
     goBack();
   }
 
+  // Richtung A (Testkunden 29.12.): erst die Vorfreude, dann die Zahl. Stufen statt nackter XP-Eingabe.
+  const levels = [
+    { key: 'easy', label: tr('Locker'), xp: Math.max(10, Math.round((suggested * XP_PER_POINT * 0.8) / 10) * 10) },
+    { key: 'same', label: tr('Wie bisher'), xp: suggested * XP_PER_POINT },
+    { key: 'hard', label: tr('Sportlich'), xp: Math.round((suggested * XP_PER_POINT * 1.25) / 10) * 10 },
+  ];
+  const level = levels.find((l) => String(l.xp) === points)?.key ?? '';
   return (
     <Screen>
       <Stack.Screen options={{ title: tr('Gemeinsames Ziel') }} />
-      <Hint>
-        {tr('Ihr spielt als Team, nicht gegeneinander. Erreicht ihr das Wochenziel, gibt es die Belohnung für alle. Klein 10, mittel 20, gross 30 XP.')}
-      </Hint>
-      <Field label={tr('XP pro Woche')} value={points} onChangeText={(v) => setPoints(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
-      <Hint>{tr('Vorschlag aus euren letzten Wochen: {0} XP.', suggested * XP_PER_POINT)}</Hint>
-      <SectionTitle>{tr('Belohnung')}</SectionTitle>
-      <Chips options={REWARD_IDEAS.map((r) => ({ key: r, label: r }))} value={reward} onChange={setReward} />
+      <Hint>{tr('Ihr spielt als Team, nicht gegeneinander. Schafft ihr das Wochenziel, gibt es die Belohnung für alle.')}</Hint>
+      <SectionTitle>{tr('Worauf freut ihr euch?')}</SectionTitle>
+      <Chips options={REWARD_IDEAS.map((r) => ({ key: r, label: `${rewardEmoji(r)} ${r}` }))} value={reward} onChange={setReward} />
       <Field label={tr('Oder eigene Idee')} value={reward} onChangeText={setReward} maxLength={80} placeholder={tr('z. B. Pizza-Abend')} />
+      <SectionTitle>{tr('Wie viel wollt ihr schaffen?')}</SectionTitle>
+      <Chips options={levels.map((l) => ({ key: l.key, label: `${l.label} · ${l.xp} XP` }))} value={level} onChange={(k) => setPoints(String(levels.find((l) => l.key === k)?.xp ?? points))} />
+      <Field label={tr('XP pro Woche')} value={points} onChangeText={(v) => setPoints(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
+      <Hint>{tr('Ein kleines Ämtli gibt 10 XP, ein mittleres 20, ein grosses 30.')}</Hint>
       <ErrorText>{error}</ErrorText>
       <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!valid} />
     </Screen>

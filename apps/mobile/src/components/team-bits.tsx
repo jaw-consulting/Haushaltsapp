@@ -16,7 +16,7 @@ import { roomInfo, roomOf } from '@/lib/rooms';
 import type { Completion } from '@/lib/supabase';
 import { thanksLine, type ThanksRow } from '@/lib/thanks';
 import { addDays, isoDate, weekStart } from '@/lib/tasks';
-import { pointsByWeek, showWeekCard, streak, suggestTarget, weekShareText, type WeekCard } from '@/lib/team';
+import { rewardEmoji, pointsByWeek, showWeekCard, streak, suggestTarget, weekShareText, type WeekCard } from '@/lib/team';
 import { useHousehold } from '@/providers/household';
 
 export type TeamGoal = { household_id: string; weekly_points: number; reward: string | null };
@@ -101,7 +101,7 @@ export function FamilyGoalHome({ team }: { team: ReturnType<typeof useTeam> }) {
         opacity: pressed ? 0.8 : 1,
       })}>
       <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.backgroundElement }}>
-        <ThemedText style={{ fontSize: 28, lineHeight: 34 }}>{c.reached ? '🎉' : '🫙'}</ThemedText>
+        <ThemedText style={{ fontSize: 28, lineHeight: 34 }}>{c.reached ? '🎉' : rewardEmoji(team.goal.reward)}</ThemedText>
       </View>
       <View style={{ flex: 1, gap: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two }}>

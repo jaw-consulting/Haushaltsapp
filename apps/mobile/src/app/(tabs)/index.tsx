@@ -41,6 +41,7 @@ import { EVENT_COLUMNS, eventLine, eventsOn, type HouseEvent } from '@/lib/event
 import { hasFavor, favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
 import { remindersSeen } from '@/lib/push';
 import { wrapSeason, wrapYear } from '@/lib/wrapped';
+import type { LevelInfo } from '@/lib/xp';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -311,6 +312,8 @@ export default function Start() {
         right={
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
             {family ? <RoundButton icon="users" label={tr('Profil wechseln')} onPress={() => setCurrentPerson(null)} /> : null}
+            {/* Testkunden 29.12. (Noah: «Das Level war das einzige Spiel»): ohne Level-Karte bleibt das Level oben sichtbar */}
+            {me && !(showLevel && !hasGoal) ? <LevelBadge info={levels.of(me.id)} /> : null}
             <Highlight target="help" style={{ borderRadius: TouchTarget }}>
               <RoundButton
                 icon="help"
@@ -556,6 +559,21 @@ function EnableOffer({ module, onClose }: { module: 'savings' | 'renovation'; on
         <Button title={tr('Einschalten')} onPress={enable} disabled={busy} />
       </View>
     </Card>
+  );
+}
+
+function LevelBadge({ info }: { info: LevelInfo }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => router.push('/stats')}
+      accessibilityRole="button"
+      accessibilityLabel={tr('Level {0}, {1}: noch {2} XP bis Level {3}', info.level, info.name, info.need - info.into, info.level + 1)}
+      style={({ pressed }) => [styles.round, { width: undefined, paddingHorizontal: 14, flexDirection: 'row', gap: 4, backgroundColor: theme.joySoft, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <ThemedText style={{ fontSize: 16, lineHeight: 20 }}>⭐</ThemedText>
+      <ThemedText style={{ color: theme.text, fontWeight: 800, fontSize: 17, lineHeight: 22 }}>{info.level}</ThemedText>
+    </Pressable>
   );
 }
 
