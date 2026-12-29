@@ -21,6 +21,13 @@ import {
   previewShares,
   settleUp,
   totalsByCategory,
+  freshReport,
+  notYetRequested,
+  requestRest,
+  stillOpen,
+  treatedExpenses,
+  treatsByPerson,
+  unevenExpenses,
 } from './kasse';
 
 describe('Monate', () => {
@@ -266,5 +273,37 @@ describe('R14 E56 Aufteilung wie die Einzahlung', () => {
     expect(percentsFromPlan([{ member_id: 'n', amount: 1 }, { member_id: 'p', amount: 2 }], ['n', 'p'])).toEqual({ n: 33, p: 67 });
     expect(percentsFromPlan([{ member_id: 'n', amount: 500 }, { member_id: 'p', amount: 500 }], ['n', 'p'])).toBeNull();
     expect(percentsFromPlan([], ['n', 'p'])).toBeNull();
+  });
+});
+
+describe('Spendiert und Geld fordern (spec 37)', () => {
+  const e = (id: string, amount: number, split_mode: string, recurring_id: string | null = null) => ({ id, amount, split_mode, recurring_id });
+  const list = [e('1', 60, 'treat'), e('2', 90, 'equal'), e('3', 100, 'percent'), e('4', 100, 'percent', 'r'), e('5', 30, 'equal'), e('6', 15.5, 'treat')];
+  const s = (expense_id: string, member_id: string, amount: number) => ({ expense_id, member_id, amount });
+  const shares = [s('1', 'a', 60), s('2', 'a', 45), s('2', 'b', 45), s('3', 'a', 70), s('3', 'b', 30), s('4', 'a', 70), s('4', 'b', 30), s('5', 'b', 30), s('6', 'a', 15.5)];
+  const treated = treatedExpenses(list, shares);
+  it('trennt spendiert von «nur für mich»', () => {
+    expect([...soloExpenses(shares, 2, treated)]).toEqual([['5', 'b']]);
+    expect(treatsByPerson(list, treated)).toMatchObject([{ member_id: 'a', total: 75.5 }]);
+  });
+  it('anders aufgeteilt: ohne Fixkosten, mit Prozent', () => {
+    expect(unevenExpenses(list, shares).map((x) => [x.expense.id, x.parts.map((p) => p.percent)])).toEqual([['3', [70, 30]]]);
+  });
+  it('Vorschau: eine Person trägt alles', () => {
+    expect(previewShares(60, 'treat', [{ member_id: 'a', value: 1 }])).toEqual([{ member_id: 'a', amount: 60 }]);
+    expect(previewShares(60, 'treat', [])).toBeNull();
+  });
+  it('rechnet Teilzahlungen und Gefordertes ab', () => {
+    const t = { from: 'b', to: 'a', amount: 65 };
+    const r = { creditor_id: 'a', debtor_id: 'b', amount: 45, received: 30.1, status: 'open' };
+    expect(requestRest(r)).toBe(14.9);
+    expect(notYetRequested(t, [r, { ...r, status: 'paid' }])).toBe(50.1);
+    expect(notYetRequested(t, [{ ...r, amount: 100 }])).toBe(0);
+    const st = (amount: number, month: string) => ({ from_member: 'b', to_member: 'a', amount, month, settled_on: '2027-01-04' });
+    expect(stillOpen(t, [st(20, '2027-01-01'), st(5, '2026-12-01')], '2026-12-31')).toBe(45);
+  });
+  it('neue Bilanz vom 1. bis 10.', () => {
+    expect(freshReport('2027-01-01')).toBe('2026-12-01');
+    expect(freshReport('2027-01-11')).toBeNull();
   });
 });

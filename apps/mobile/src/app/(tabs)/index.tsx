@@ -13,6 +13,7 @@ import { Icon, type IconName } from '@/components/icons';
 import { useOpenProposal } from '@/components/share-bits';
 import { ThanksLine, useThanks } from '@/components/thanks-bits';
 import { TodayDepositCard } from '@/components/kasse-bits';
+import { useMoneyNotices } from '@/components/money-bits';
 import { Highlight } from '@/components/tutorial-bits';
 import { TaskToast } from '@/components/task-toast';
 import { LevelHome, useLevels } from '@/components/level-bits';
@@ -150,6 +151,7 @@ export default function Start() {
   const todayIso = isoDate(new Date());
   const eventsToday = useLive<HouseEvent>('events', EVENT_COLUMNS, (q) => q.eq('starts_on', todayIso), [todayIso]);
   const todayEvents = eventsOn(eventsToday.rows, todayIso);
+  const money = useMoneyNotices(); // spec 37
   const thanks = useThanks();
   const levels = useLevels();
   const actions = useComplete(() => {
@@ -339,6 +341,14 @@ export default function Start() {
                 onPress={() => router.navigate('/todo')}
               />
             ) : null}
+            {money.map((n) => (
+              <Notice
+                key={n.key}
+                emoji={n.emoji}
+                text={n.text}
+                onPress={() => (n.month ? router.push({ pathname: '/kasse/month', params: { month: n.month } }) : router.navigate({ pathname: '/savings', params: { tab: 'kasse' } }))}
+              />
+            ))}
             {todayEvents.length > 0 ? (
               <Notice
                 emoji="🗓️"

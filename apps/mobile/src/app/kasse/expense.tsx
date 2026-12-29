@@ -46,6 +46,9 @@ export default function ExpenseScreen() {
   const [forWhom, setForWhom] = useState<string[]>(saved?.forWhom ?? adults.map((m) => m.id));
   const [mode, setMode] = useState<SplitMode>((saved?.mode ?? 'equal') as SplitMode);
   const [values, setValues] = useState<Record<string, string>>(saved?.values ?? {});
+  // spec 37: eine Person übernimmt alles; ohne Wahl die, die bezahlt hat
+  const [chosenTreat, setTreatBy] = useState<string | null>(saved?.treatBy ?? null);
+  const treatBy = chosenTreat ?? (paidBy === KASSE ? (me?.id ?? null) : paidBy);
   const [shop, setShop] = useState(saved?.shop ?? '');
   const [receipt, setReceipt] = useState<PickedFile | null>(null);
   const [existingReceipt, setExistingReceipt] = useState<string | null>(null);
@@ -62,13 +65,13 @@ export default function ExpenseScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const draft = { amountText, title, category, spentOn, paidBy, forWhom, mode, values, shop, householdId: household?.id ?? '' };
+  const draft = { amountText, title, category, spentOn, paidBy, forWhom, mode, values, treatBy: chosenTreat, shop, householdId: household?.id ?? '' };
   // Jede Änderung sofort auf dem Gerät sichern
   useEffect(() => {
     if (params.id || !household) return;
     if (draftHasContent(draft) || cameraAt.current) writeDraft({ ...draft, cameraAt: cameraAt.current });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amountText, title, category, spentOn, paidBy, forWhom, mode, values, shop, household, params.id]);
+  }, [amountText, title, category, spentOn, paidBy, forWhom, mode, values, chosenTreat, shop, household, params.id]);
 
   async function photo() {
     if (!params.id && household) {
@@ -94,6 +97,8 @@ export default function ExpenseScreen() {
     setPaidBy(KASSE);
     setForWhom(adults.map((m) => m.id));
     setMode('equal');
+    setSplitOpen(false);
+    setTreatBy(null);
     setValues({});
     setShop('');
     setReceipt(null);
@@ -118,6 +123,7 @@ export default function ExpenseScreen() {
       setMode(x.split_mode);
       setShop(x.shop ?? '');
       setExistingReceipt(x.receipt_path);
+      if (x.split_mode === 'treat') return setTreatBy(shares[0]?.member_id ?? null);
       if (shares.length) setForWhom(shares.map((r) => r.member_id));
       const v: Record<string, string> = {};
       for (const r of shares)
@@ -130,7 +136,7 @@ export default function ExpenseScreen() {
   const ordered = adults.filter((m) => forWhom.includes(m.id));
   const planSplit = percentsFromPlan(plans.rows, ordered.map((m) => m.id));
   const planSplitActive = !!planSplit && mode === 'percent' && Object.entries(planSplit).every(([k, v]) => values[k] === String(v));
-  const split = ordered.map((m) => ({
+  const split = mode === 'treat' ? (treatBy ? [{ member_id: treatBy, value: 1 }] : []) : ordered.map((m) => ({
     member_id: m.id,
     value: mode === 'equal' ? 1 : (parseMoney(values[m.id] ?? '') ?? (values[m.id] === '0' ? 0 : NaN)),
   }));
@@ -204,6 +210,7 @@ export default function ExpenseScreen() {
     goBack();
   }
 
+  const nameOf = (id: string | null) => adults.find((m) => m.id === id)?.display_name ?? '';
   const toggle = (id: string) => setForWhom((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   return (
@@ -247,16 +254,40 @@ export default function ExpenseScreen() {
 
       {adults.length > 1 ? (
         <>
-          <SectionTitle>{tr('Für wen?')}</SectionTitle>
-          <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={forWhom} onChange={toggle} />
-          {/* Ruhiger: meist wird gleich geteilt; Prozent oder Beträge erst auf Wunsch */}
-          {mode !== 'equal' || splitOpen ? (
-            <Chips options={SPLIT_MODES} value={mode} onChange={setMode} />
+          {/* spec 37: halb/halb, anders oder eine Person übernimmt alles */}
+          <SectionTitle>{tr('Wie teilt ihr auf?')}</SectionTitle>
+          <Chips
+            options={[
+              { key: 'equal' as const, label: adults.length === 2 ? tr('Halb/halb') : tr('Gleich') },
+              { key: 'other' as const, label: tr('Anders') },
+              { key: 'treat' as const, label: tr('🎁 Eine Person zahlt alles') },
+            ]}
+            value={mode === 'treat' ? 'treat' : mode !== 'equal' || splitOpen ? 'other' : 'equal'}
+            onChange={(k) => {
+              setSplitOpen(k === 'other');
+              if (k !== 'other') setMode(k);
+              else if (mode === 'equal' || mode === 'treat') setMode('percent');
+            }}
+          />
+          {mode === 'treat' ? (
+            <>
+              <SectionTitle>{tr('Wer übernimmt alles?')}</SectionTitle>
+              <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={treatBy} onChange={setTreatBy} />
+              <Hint>
+                {treatBy && paidBy !== KASSE && treatBy !== paidBy
+                  ? tr('{0} gibt {1} den ganzen Betrag zurück. In der Monatsbilanz steht es als spendiert.', nameOf(treatBy), nameOf(paidBy))
+                  : tr('Niemand muss etwas zurückzahlen. In der Monatsbilanz sehen alle, dass {0} spendiert hat.', nameOf(treatBy))}
+              </Hint>
+            </>
           ) : (
-            <Button title={tr('Anders aufteilen')} variant="ghost" onPress={() => setSplitOpen(true)} />
+            <>
+              <SectionTitle>{tr('Für wen?')}</SectionTitle>
+              <Chips options={adults.map((m) => ({ key: m.id, label: m.display_name }))} value={forWhom} onChange={toggle} />
+            </>
           )}
+          {mode === 'percent' || mode === 'amount' ? <Chips options={SPLIT_MODES} value={mode} onChange={setMode} /> : null}
           {/* R14 E56: ein Tipp für die übliche Aufteilung, wie bei der monatlichen Einzahlung */}
-          {planSplit && !planSplitActive ? (
+          {planSplit && mode !== 'treat' && !planSplitActive ? (
             <Button
               title={tr('Wie die Einzahlung: {0}', ordered.filter((m) => planSplit[m.id] !== undefined).map((m) => `${m.display_name} ${planSplit[m.id]} %`).join(' · '))}
               variant="secondary"
@@ -266,7 +297,7 @@ export default function ExpenseScreen() {
               }}
             />
           ) : null}
-          {mode !== 'equal'
+          {mode === 'percent' || mode === 'amount'
             ? ordered.map((m) => (
                 <Field
                   key={m.id}
@@ -286,7 +317,7 @@ export default function ExpenseScreen() {
                   : tr('Bitte mindestens eine Person wählen.')}
             </ErrorText>
           ) : null}
-          {preview ? (
+          {preview && mode !== 'treat' ? (
             <Hint>{preview.map((p) => `${adults.find((m) => m.id === p.member_id)?.display_name}: ${money2(p.amount)}`).join(' · ')}</Hint>
           ) : null}
         </>

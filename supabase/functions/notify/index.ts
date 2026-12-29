@@ -5,8 +5,10 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
 import { favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, todoReminderMessage, weeklyMessage, type PushMessage } from './messages.ts';
+import { goesToDebtor, moneyMessage, monthlyMessage, previousMonth, type MoneyEvent } from './money.ts';
 import { isImportant, reminderFor, type ReminderAbsence, type ReminderItem, type ReminderLang, type ReminderMember, type ReminderTask, type Slot, type Tone } from './reminders.ts';
 
+const MONTHLY_AT = 9 * 60; // am 1. des Monats, 9:00 lokal
 const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -329,13 +331,66 @@ async function weekly(now: Date): Promise<Outgoing[]> {
   return out;
 }
 
+// spec 37: Geld fordern. Jede Mitteilung geht an die Person, die jetzt etwas wissen oder tun muss.
+async function money(): Promise<Outgoing[]> {
+  type Person = { display_name: string; user_id: string | null } | null;
+  const { data, error } = await supabase
+    .from('money_requests')
+    .select('id, amount, received, note, notify, creditor:members!money_requests_creditor_id_fkey(display_name, user_id), debtor:members!money_requests_debtor_id_fkey(display_name, user_id)')
+    .not('notify', 'is', null)
+    .limit(500);
+  if (error) return []; // Datenbank kennt die Tabelle noch nicht
+  const rows = (data ?? []) as unknown as { id: string; amount: number; received: number; note: string | null; notify: MoneyEvent; creditor: Person; debtor: Person }[];
+  const tokens = await tokensFor(rows.flatMap((r) => [r.creditor?.user_id, r.debtor?.user_id]).filter((x): x is string => !!x));
+  const out: Outgoing[] = [];
+  for (const r of rows) {
+    const [to, other] = goesToDebtor(r.notify) ? [r.debtor, r.creditor] : [r.creditor, r.debtor];
+    if (to?.user_id && other) out.push(...toOutgoing(tokens.get(to.user_id) ?? [], moneyMessage(r.notify, other.display_name, Number(r.amount), Number(r.received), r.note)));
+    await supabase.from('money_requests').update({ notify: null }).eq('id', r.id).eq('notify', r.notify);
+  }
+  return out;
+}
+
+// spec 37: Monatsbilanz am 1. für den vergangenen Monat, nur wenn etwas erfasst wurde. Schalter wie der Wochenrückblick.
+async function monthly(now: Date): Promise<Outgoing[]> {
+  // Kein Ort der Welt hat gerade den 1.? Dann gar nicht erst fragen.
+  if (now.getUTCDate() > 2 && new Date(now.getTime() + 14 * 3600e3).getUTCDate() !== 1) return [];
+  const { data: profiles, error } = await supabase.from('profiles').select('user_id, timezone, last_monthly_on').eq('weekly_push', true);
+  if (error) return [];
+  const due = (profiles ?? []).filter((p) => {
+    const l = localParts(now, p.timezone);
+    return l.date.endsWith('-01') && isDue(l.minutes, MONTHLY_AT, p.last_monthly_on, l.date);
+  });
+  if (due.length === 0) return [];
+  const tokens = await tokensFor(due.map((p) => p.user_id));
+  const out: Outgoing[] = [];
+  const cache = new Map<string, { member_id: string; net: number }[] | null>();
+  for (const p of due) {
+    const today = localParts(now, p.timezone).date;
+    const { from, to } = previousMonth(today);
+    const { data: mine } = await supabase.from('members').select('id, household_id, household:households(enabled_modules)').eq('user_id', p.user_id);
+    for (const m of (mine ?? []) as unknown as { id: string; household_id: string; household: { enabled_modules: string[] } | null }[]) {
+      if (!m.household?.enabled_modules.includes('savings')) continue;
+      if (!cache.has(m.household_id)) {
+        const { data: any } = await supabase.from('household_expenses').select('id').eq('household_id', m.household_id).gte('spent_on', from).lte('spent_on', to).limit(1);
+        const { data: nets } = any?.length ? await supabase.rpc('cash_balances', { p_household_id: m.household_id, p_to: to }) : { data: null };
+        cache.set(m.household_id, nets ?? null);
+      }
+      const nets = cache.get(m.household_id);
+      if (nets) out.push(...toOutgoing(tokens.get(p.user_id) ?? [], monthlyMessage(from, nets, m.id)));
+    }
+    await supabase.from('profiles').update({ last_monthly_on: today }).eq('user_id', p.user_id);
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   const secret = (await loadConfig()).cron_secret;
   if (!secret || req.headers.get('Authorization') !== `Bearer ${secret}`) {
     return new Response('Nicht erlaubt', { status: 401 });
   }
   const now = new Date();
-  const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await reminders(now)), ...(await milestones()), ...(await motivate(now)), ...(await weekly(now))];
+  const messages = [...(await nudges()), ...(await thanks()), ...(await favors()), ...(await reminders(now)), ...(await milestones()), ...(await motivate(now)), ...(await weekly(now)), ...(await money()), ...(await monthly(now))];
   const sent = await send(messages);
   return Response.json({ queued: messages.length, sent });
 });
