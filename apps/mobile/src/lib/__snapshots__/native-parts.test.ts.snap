@@ -1,10 +1,10 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`native Teile gehören zur App-Version 1.2.0 1`] = `
+exports[`native Teile gehören zur App-Version 1.3.0 1`] = `
 {
   "android": {
     "adaptiveIcon": {
-      "backgroundColor": "#1563BA",
+      "backgroundColor": "#F26B4A",
       "backgroundImage": "./assets/images/android-icon-background.png",
       "foregroundImage": "./assets/images/android-icon-foreground.png",
       "monochromeImage": "./assets/images/android-icon-monochrome.png",
@@ -34,9 +34,9 @@ exports[`native Teile gehören zur App-Version 1.2.0 1`] = `
     "modules/home-widgets/android/src/main/res/layout/hw_todo_preview.xml": "e158b54ff513",
     "modules/home-widgets/android/src/main/res/values-en/hw_strings.xml": "5a07b5270e56",
     "modules/home-widgets/android/src/main/res/values-fr/hw_strings.xml": "1ea30cbaa37f",
-    "modules/home-widgets/android/src/main/res/values-night/hw_colors.xml": "83e007e8ac31",
+    "modules/home-widgets/android/src/main/res/values-night/hw_colors.xml": "c496c904d551",
     "modules/home-widgets/android/src/main/res/values-v31/hw_dimens.xml": "9e3583711b3c",
-    "modules/home-widgets/android/src/main/res/values/hw_colors.xml": "58118e0ab594",
+    "modules/home-widgets/android/src/main/res/values/hw_colors.xml": "bfd4909e0ac7",
     "modules/home-widgets/android/src/main/res/values/hw_dimens.xml": "3e6c789ce0fe",
     "modules/home-widgets/android/src/main/res/values/hw_strings.xml": "c05744a14161",
     "modules/home-widgets/android/src/main/res/xml/hw_quick_info.xml": "498ba810d3d4",
@@ -96,7 +96,7 @@ exports[`native Teile gehören zur App-Version 1.2.0 1`] = `
     [
       "expo-splash-screen",
       {
-        "backgroundColor": "#1563BA",
+        "backgroundColor": "#F26B4A",
         "image": "./assets/images/splash-icon.png",
         "imageWidth": 120,
       },

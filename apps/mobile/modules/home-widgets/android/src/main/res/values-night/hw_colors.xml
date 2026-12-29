@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="hw_card">#1A1E24</color>
-  <color name="hw_text">#F1EFEA</color>
-  <color name="hw_soft">#A9A69E</color>
-  <color name="hw_accent">#6AAEF5</color>
-  <color name="hw_on_accent">#0E1A28</color>
-  <color name="hw_tint">#1C3A5A</color>
+  <color name="hw_card">#26201C</color>
+  <color name="hw_text">#F6EEE8</color>
+  <color name="hw_soft">#BFB1A6</color>
+  <color name="hw_accent">#FF9A7A</color>
+  <color name="hw_on_accent">#2A1A12</color>
+  <color name="hw_tint">#4A2A20</color>
 </resources>
