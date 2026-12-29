@@ -27,7 +27,7 @@ export function useHomeWidgets(ready: boolean, signedIn: boolean, shared: boolea
     let alive = true;
     const run = async () => {
       const [shopping, todos] = await Promise.all([
-        supabase.from('shopping_items').select('title, list_id, checked_at').eq('household_id', householdId).is('checked_at', null).order('created_at'),
+        supabase.from('shopping_items').select('title, list_id, online, checked_at').eq('household_id', householdId).is('checked_at', null).order('created_at'),
         shared
           ? { data: [], error: null }
           : supabase.from('todos').select(TODO_COLUMNS).eq('household_id', householdId).is('done_at', null),

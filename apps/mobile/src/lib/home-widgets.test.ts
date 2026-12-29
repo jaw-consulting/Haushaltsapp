@@ -20,8 +20,8 @@ const todo = (id: string, over: Partial<Todo> = {}): Todo => ({
 
 describe('Widgets', () => {
   it('Einkauf: nur Offenes der Hauptliste, höchstens 12 Zeilen, aber die ganze Zahl', () => {
-    const row = (title: string, over = {}) => ({ title, list_id: null, checked_at: null, ...over });
-    const w = shoppingWidget([row('Milch\n2 l'), row('Schrauben', { list_id: 'bau' }), row('Brot', { checked_at: 'x' })], NOW);
+    const row = (title: string, over = {}) => ({ title, list_id: null, online: false, checked_at: null, ...over });
+    const w = shoppingWidget([row('Milch\n2 l'), row('Schrauben', { list_id: 'bau' }), row('Kopfhörer', { online: true }), row('Brot', { checked_at: 'x' })], NOW);
     expect(w).toEqual({ items: ['Milch 2 l'], total: 1, stand: '27.12., 09:05' });
     const many = shoppingWidget(Array.from({ length: 20 }, (_, i) => row(`S${i}`)), NOW);
     expect([many.items.length, many.total]).toEqual([12, 20]);

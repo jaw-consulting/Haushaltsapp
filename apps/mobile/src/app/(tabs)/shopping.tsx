@@ -7,18 +7,20 @@ import { confirmDestructive } from '@/lib/confirm';
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { usePlus } from '@/components/plus-bits';
-import { ShoppingSheet } from '@/components/shopping-sheet';
+import { ShoppingSheet, type PhotoChange } from '@/components/shopping-sheet';
 import { memberName, tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, EmptyState, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
 import { Spacing, TouchTarget } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
+import { useSignedUrls } from '@/hooks/use-signed-urls';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
-import { splitItems, splitNew, type ItemEdit } from '@/lib/shopping';
+import { linkHost, linkItem, splitItems, splitNew, type ItemEdit } from '@/lib/shopping';
+import { removeReceipt, uploadReceipt } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
 export default function Shopping() {
@@ -41,7 +43,7 @@ export default function Shopping() {
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const kasse = !!household?.enabled_modules.includes('savings') && !!me?.user_id;
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
-  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, checked_at, checked_by, created_at', (q) =>
+  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, photo_path, online, link, checked_at, checked_by, created_at', (q) =>
     q.order('created_at', { ascending: true }),
   );
 
@@ -53,11 +55,13 @@ export default function Shopping() {
     }, []),
   );
 
-  // Hauptliste (gratis) plus weitere Listen (Plus, P3)
-  const listId = current === 'main' || !lists.rows.some((l) => l.id === current) ? null : current;
-  const items = list.rows.filter((i) => (i.list_id ?? null) === listId).map((i) => (i.id in local ? { ...i, checked_at: local[i.id] } : i));
+  // Hauptliste und «Online» (gratis, spec 34) plus weitere Listen (Plus, P3)
+  const online = current === 'online';
+  const listId = !lists.rows.some((l) => l.id === current) ? null : current;
+  const items = list.rows.filter((i) => (i.list_id ?? null) === listId && (listId ? true : !!i.online === online)).map((i) => (i.id in local ? { ...i, checked_at: local[i.id] } : i));
   const open = items.filter((i) => !i.checked_at);
   const done = items.filter((i) => i.checked_at);
+  const photos = useSignedUrls(editing?.photo_path ? [editing.photo_path] : []);
   const extraList = lists.rows.find((l) => l.id === listId);
 
   async function createList() {
@@ -83,8 +87,11 @@ export default function Shopping() {
   }
 
   async function add() {
+    if (!household) return;
+    const linked = linkItem(text);
+    if (linked) return addLink(linked);
     const titles = splitItems(text);
-    if (!household || titles.length === 0) return;
+    if (titles.length === 0) return;
     if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
     setText('');
     setError(null);
@@ -93,8 +100,22 @@ export default function Shopping() {
     if (fresh.length === 0) return;
     const { error } = await supabase
       .from('shopping_items')
-      .insert(fresh.map((title) => ({ household_id: household.id, list_id: listId, title, created_by: me?.id })));
+      .insert(fresh.map((title) => ({ household_id: household.id, list_id: listId, online, title, created_by: me?.id })));
     if (error) setError(friendlyError(error));
+    list.reload();
+  }
+
+  /** Ein eingefügter Shop-Link gehört immer zu «Online», egal wo man ihn einfügt. */
+  async function addLink(linked: { title: string; link: string }) {
+    if (!household) return;
+    setNote(null);
+    setError(null);
+    const { error } = await supabase
+      .from('shopping_items')
+      .insert({ household_id: household.id, list_id: null, online: true, ...linked, created_by: me?.id });
+    if (error) return setError(friendlyError(error));
+    setText('');
+    setCurrent('online');
     list.reload();
   }
 
@@ -139,9 +160,25 @@ export default function Shopping() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline, local]);
 
-  async function saveEdit(item: ShoppingItem, edit: ItemEdit) {
-    const { error } = await supabase.from('shopping_items').update(edit).eq('id', item.id);
-    if (error) return friendlyError(error);
+  async function saveEdit(item: ShoppingItem, edit: ItemEdit, photo: PhotoChange) {
+    let path = item.photo_path;
+    if (photo !== undefined) {
+      path = null;
+      if (photo) {
+        const up = await uploadReceipt(item.household_id, photo, 'einkauf').catch((error) => ({ error, path: null }));
+        if (up.error) return friendlyError(up.error);
+        path = up.path;
+      }
+    }
+    const { error } = await supabase
+      .from('shopping_items')
+      .update(photo === undefined ? edit : { ...edit, photo_path: path })
+      .eq('id', item.id);
+    if (error) {
+      if (photo && path) await removeReceipt(path);
+      return friendlyError(error);
+    }
+    if (photo !== undefined && item.photo_path) await removeReceipt(item.photo_path);
     await list.reload();
     return null;
   }
@@ -149,19 +186,22 @@ export default function Shopping() {
   async function removeItem(item: ShoppingItem) {
     const { error } = await supabase.from('shopping_items').delete().eq('id', item.id);
     if (error) return friendlyError(error);
+    if (item.photo_path) await removeReceipt(item.photo_path);
     await list.reload();
     return null;
   }
 
   async function clearDone() {
     if (kasse && open.length === 0) setAskAmount(true);
-    await supabase
+    const { error } = await supabase
       .from('shopping_items')
       .delete()
       .in(
         'id',
         done.map((i) => i.id),
       );
+    if (error) return setError(friendlyError(error));
+    await Promise.all(done.map((i) => (i.photo_path ? removeReceipt(i.photo_path) : null)));
     list.reload();
   }
 
@@ -172,7 +212,7 @@ export default function Shopping() {
           ref={input}
           value={text}
           onChangeText={setText}
-          placeholder={tr('Milch, Brot, Äpfel …')}
+          placeholder={online ? tr('Produkt oder Shop-Link …') : tr('Milch, Brot, Äpfel …')}
           placeholderTextColor={theme.textSecondary}
           returnKeyType="done"
           onSubmitEditing={add}
@@ -189,7 +229,7 @@ export default function Shopping() {
           <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
         </Pressable>
       </View>
-      {note ? <Hint>{note}</Hint> : <Hint>{tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
+      {note ? <Hint>{note}</Hint> : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
       {offline ? <Hint>{tr('Kein Netz. Abgehakt bleibt abgehakt und wird nachgeschickt, sobald du wieder Netz hast.')}</Hint> : null}
     </View>
@@ -204,7 +244,7 @@ export default function Shopping() {
           title={tr('Betrag erfassen')}
           onPress={() => {
             setAskAmount(false);
-            router.push({ pathname: '/kasse/expense', params: { category: 'groceries', title: tr('Einkauf') } });
+            router.push({ pathname: '/kasse/expense', params: online ? { title: tr('Online-Einkauf') } : { category: 'groceries', title: tr('Einkauf') } });
           }}
         />
         <Button title={tr('Nein danke')} variant="ghost" onPress={() => setAskAmount(false)} />
@@ -215,9 +255,9 @@ export default function Shopping() {
   const openList = (
     <View style={{ gap: Spacing.two }}>
       {amountCard}
-      <SectionTitle>{tr('Noch zu kaufen ({0})', open.length)}</SectionTitle>
+      <SectionTitle>{online ? tr('Noch zu bestellen ({0})', open.length) : tr('Noch zu kaufen ({0})', open.length)}</SectionTitle>
       {open.length === 0 && !list.loading ? (
-        <EmptyState tint="shopping" icon="cart" title={tr('Alles eingekauft')} />
+        <EmptyState tint="shopping" icon="cart" title={online ? tr('Nichts zu bestellen') : tr('Alles eingekauft')} />
       ) : (
         <ListGroup>
           {open.map((i) => (
@@ -231,13 +271,13 @@ export default function Shopping() {
   const basket =
     done.length > 0 ? (
       <View style={{ gap: Spacing.two }}>
-        <SectionTitle>{tr('Im Korb ({0})', done.length)}</SectionTitle>
+        <SectionTitle>{online ? tr('Bestellt ({0})', done.length) : tr('Im Korb ({0})', done.length)}</SectionTitle>
         <ListGroup>
           {done.map((i) => (
             <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={memberName(members, i.checked_by)} />
           ))}
         </ListGroup>
-        <Button title={tr('Gekauftes entfernen')} variant="secondary" icon="trash" onPress={clearDone} />
+        <Button title={online ? tr('Bestelltes entfernen') : tr('Gekauftes entfernen')} variant="secondary" icon="trash" onPress={clearDone} />
       </View>
     ) : null;
 
@@ -272,14 +312,20 @@ export default function Shopping() {
     <TabScreen
       title={tr('Einkauf')}
       subtitle={open.length ? tr('{0} {1} auf der Liste', open.length, open.length === 1 ? tr('Sache') : tr('Sachen')) : undefined}>
-      {lists.rows.length > 0 ? (
-        <Chips
-          scroll
-          options={[{ key: 'main', label: tr('Einkauf') }, ...lists.rows.map((l) => ({ key: l.id, label: l.name }))]}
-          value={listId ?? 'main'}
-          onChange={setCurrent}
-        />
-      ) : null}
+      <Chips
+        scroll
+        options={[
+          { key: 'main', label: tr('Im Laden') },
+          { key: 'online', label: tr('Online') },
+          ...lists.rows.map((l) => ({ key: l.id, label: l.name })),
+        ]}
+        value={listId ?? (online ? 'online' : 'main')}
+        onChange={(k) => {
+          setCurrent(k);
+          setNote(null);
+          setAskAmount(false);
+        }}
+      />
       <Columns>
         <View style={{ gap: Spacing.three }}>
           {addBox}
@@ -294,8 +340,9 @@ export default function Shopping() {
         <ShoppingSheet
           key={editing.id}
           item={editing}
+          photoUrl={photos[editing.photo_path ?? '']}
           onClose={() => setEditing(null)}
-          onSave={(edit) => saveEdit(editing, edit)}
+          onSave={(edit, photo) => saveEdit(editing, edit, photo)}
           onDelete={() => removeItem(editing)}
         />
       ) : null}
@@ -325,7 +372,8 @@ function Item({
   onEdit: (i: ShoppingItem) => void;
   by?: string | null;
 }) {
-  const theme = useTheme();
+  const host = item.link ? linkHost(item.link) : null;
+  const sub = [host === item.title ? null : host, item.note].filter(Boolean).join(' · ');
   return (
     <View style={styles.item}>
       <CheckCircle checked={!!item.checked_at} onPress={() => onToggle(item)} label={item.title} />
@@ -338,14 +386,14 @@ function Item({
           <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
             {item.title}
           </ThemedText>
-          {item.note ? (
+          {sub ? (
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {item.note}
+              {sub}
             </ThemedText>
           ) : null}
           {by ? <Hint>{by}</Hint> : null}
         </View>
-        <InfoMark filled={!!item.note} />
+        <InfoMark filled={!!item.note || !!item.photo_path || !!item.link} />
       </Pressable>
     </View>
   );

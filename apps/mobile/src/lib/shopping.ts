@@ -39,11 +39,34 @@ export function splitItems(text: string): string[] {
 /** Grenzen wie in der Datenbank (shopping_items) */
 export const ITEM_TITLE_MAX = 80;
 export const ITEM_NOTE_MAX = 200;
-export type ItemEdit = { title: string; note: string | null };
+export const ITEM_LINK_MAX = 1000;
+export type ItemEdit = { title: string; note: string | null; online: boolean; link: string | null };
 
-/** spec 34: Was beim Bearbeiten zu speichern ist. null = nichts geändert oder Name leer. */
-export function itemEdit(item: { title: string; note: string | null }, title: string, note: string): ItemEdit | null {
-  const next = { title: title.trim(), note: note.trim() || null };
-  if (!next.title || (next.title === item.title && next.note === (item.note || null))) return null;
-  return next;
+/** Link zum Shop: «digitec.ch/x» wird zu «https://digitec.ch/x». null = leer, undefined = kein gültiger Link. */
+export function shopLink(text: string): string | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  const url = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  return url.length <= ITEM_LINK_MAX && /^https?:\/\/[^\s/:@]+\.[a-z]{2,}(?:[:/?#]\S*)?$/i.test(url) ? url : undefined;
+}
+
+/** «https://www.digitec.ch/de/…» -> «digitec.ch» */
+export function linkHost(link: string): string {
+  return link.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split(/[/:?#]/)[0];
+}
+
+/** Eingefügter oder geteilter Shop-Link: Der Text darum wird der Name, sonst der Shop. null = kein Link darin. */
+export function linkItem(text: string): { title: string; link: string } | null {
+  const found = text.match(/https?:\/\/\S+/i)?.[0];
+  const link = found ? shopLink(found) : null;
+  if (!found || !link) return null;
+  const rest = text.replace(found, ' ').replace(/\s+/g, ' ').replace(/^[\s,:–-]+|[\s,:–-]+$/g, '');
+  return { title: (rest || linkHost(link)).slice(0, ITEM_TITLE_MAX).trim(), link };
+}
+
+/** spec 34: Was beim Bearbeiten zu speichern ist. null = nichts geändert (auch kein Foto) oder Name leer. */
+export function itemEdit(item: ItemEdit, input: ItemEdit, photoChanged = false): ItemEdit | null {
+  const next = { ...input, title: input.title.trim(), note: input.note?.trim() || null };
+  const same = next.title === item.title && next.note === (item.note || null) && next.online === item.online && next.link === item.link;
+  return !next.title || (same && !photoChanged) ? null : next;
 }

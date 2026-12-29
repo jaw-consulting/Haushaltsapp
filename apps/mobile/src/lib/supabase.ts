@@ -111,6 +111,12 @@ export type ShoppingItem = {
   list_id?: string | null;
   title: string;
   note: string | null;
+  /** Foto im privaten Bucket, <haushalt>/einkauf/<id>.jpg */
+  photo_path: string | null;
+  /** Bereich «Online» statt Laden */
+  online: boolean;
+  /** Link zum Produkt im Shop */
+  link: string | null;
   checked_at: string | null;
   checked_by: string | null;
   created_at: string;
