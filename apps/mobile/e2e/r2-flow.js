@@ -62,7 +62,7 @@ const iso = (d) => new Date(Date.now() + d * 86400e3).toISOString().slice(0, 10)
   ok(paint && paint.quantity === 8 && paint.unit === 'l', 'E15: Wandfarbe 8 l aus 3.5 × 3 × 2.4 m (' + JSON.stringify(paint) + ')');
   ok(db.materials.some((m) => m.title === 'Abdeckband'), 'E15: Abdeckband dabei');
   const pid = db.projects[db.projects.length - 1].id;
-  await anna.goto(APP + '/project/' + pid); await anna.waitForTimeout(3000);
+  await anna.goto(APP + '/project/' + pid + '?section=tasks'); await anna.waitForTimeout(3000);
   const txt = await body();
   ok(/Eigentum oder Miete klären/.test(txt) && !/Baubewilligung abklären/.test(txt) && !/Asbest/.test(txt), 'E14: Kinderzimmer ohne Baubewilligung/Asbest-Hinweis');
 

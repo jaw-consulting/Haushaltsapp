@@ -27,7 +27,7 @@ const ALL_ROUTES = [
   ['einstellungen', '/settings'], ['funktionen', '/modules'], ['plus', '/plus'], ['abwesenheit', '/absence'],
   ['aufteilung', '/shares'], ['verlauf', '/history'], ['export', '/export'], ['feedback', '/feedback'], ['kurzbefehle', '/shortcuts'],
   ['einladen', '/invite'], ['person', '/add-person'], ['handwerker', '/contacts'], ['projekt-neu', '/project/edit'],
-  ['projekt', '/project/pr-camper'], ['plan', '/project/plan?id=dr-camper'], ['kategorie-haus', '/project/area?category=house'], ['kategorie-garten', '/project/area?category=garden'], ['kategorie-auto', '/project/area?category=car'], ['ki-neu', '/project/build'], ['ki-entwurf', '/project/build?id=dr-bank'], ['ki-projekt', '/project/pr-bank'], ['vorlage-camper', '/project/new?category=car&template=camper'],
+  ['projekt', '/project/pr-camper'], ['projekt-aufgaben', '/project/pr-camper?section=tasks'], ['projekt-kosten', '/project/pr-camper?section=costs'], ['projekt-plaene', '/project/pr-camper?section=plans'], ['projekt-fotos', '/project/pr-camper?section=feed'], ['projekt-zeit', '/project/pr-camper?section=time'], ['projekt-handwerker', '/project/pr-camper?section=helpers'], ['plan', '/project/plan?id=dr-camper'], ['kategorie-haus', '/project/area?category=house'], ['kategorie-garten', '/project/area?category=garden'], ['kategorie-auto', '/project/area?category=car'], ['ki-neu', '/project/build'], ['ki-entwurf', '/project/build?id=dr-bank'], ['ki-projekt', '/project/pr-bank'], ['vorlage-camper', '/project/new?category=car&template=camper'],
 ];
 const want = process.env.ROUTES ? process.env.ROUTES.split(',') : null;
 const ROUTES = want ? ALL_ROUTES.filter(([n]) => want.includes(n)) : ALL_ROUTES;
@@ -103,6 +103,15 @@ async function axe(page) {
       { t: 'item', id: 'a', k: 'vanbed', x: 182, y: 0, w: 130, d: 187, h: 75, z: 0, r: 0 },
       { t: 'item', id: 'b', k: 'vankitchen', x: 50, y: 0, w: 100, d: 45, h: 90, z: 0, r: 0 },
     ], created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+    // spec 38: Aufgaben, Phasen, Kosten und Beitrag für die Projekt-Reiter
+    const camper = { household_id: 'hh-1', project_id: 'pr-camper' };
+    const now = new Date().toISOString();
+    db.project_phases.push({ ...camper, id: 'phc1', title: 'Planen', position: 0, starts_on: null, ends_on: null, done_at: null }, { ...camper, id: 'phc2', title: 'Bauen', position: 1, starts_on: null, ends_on: null, done_at: null });
+    [['Ausmessen', 'phc1', now], ['Plan zeichnen', 'phc1', now], ['Bettrahmen bauen', 'phc2', null], ['Küche einbauen', 'phc2', null]].forEach(([title, phase_id, done_at], i) =>
+      db.tasks.push({ ...db.tasks[0], ...camper, id: 'tc' + i, module: 'renovation', phase_id, title, repeat_unit: 'none', assignee_id: 'm-anna', due_on: null, done_at }));
+    db.materials.push({ ...camper, id: 'mc1', title: 'Sperrholz 15 mm', quantity: 3, unit: 'Stk', price: 180, phase_id: 'phc2', shopping_item_id: null, bought_at: null, created_at: now });
+    db.expenses.push({ ...camper, id: 'ec1', kind: 'invoice', title: 'Matratze', amount: 420, spent_on: now.slice(0, 10), contact_id: null, paid: true });
+    db.project_posts.push({ ...camper, id: 'pc1', kind: 'update', body: 'Der Boden ist drin!', attachment_id: null, created_by: 'm-anna', created_at: now });
     if (process.env.EMPTY) {
       // Neuer Haushalt ohne Inhalte: leere Zustände prüfen
       for (const k of ['tasks', 'completions', 'shopping_items', 'projects', 'kid_claims']) db[k] = [];

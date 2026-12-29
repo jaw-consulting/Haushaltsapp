@@ -76,16 +76,24 @@ export const SKETCH_TOOLS: { key: Tool; label: string }[] = [
   ...ANNOTATE_TOOLS,
 ];
 
-export type ProjectSection = 'overview' | 'tasks' | 'plans' | 'material' | 'costs' | 'time' | 'feed';
-export const PROJECT_SECTIONS: { key: ProjectSection; label: string }[] = [
-  { key: 'overview', label: tr('Übersicht') },
+/**
+ * spec 38: Drei Reiter statt sieben, der Rest steht als Zeile unter «Mehr» und öffnet eine eigene Seite.
+ * Links mit den früheren Namen (`?section=material`) landen am passenden Ort.
+ */
+export type ProjectTab = 'plan' | 'tasks' | 'costs';
+export type ProjectPage = 'plans' | 'feed' | 'time' | 'helpers';
+export const PROJECT_TABS: { key: ProjectTab; label: string }[] = [
+  { key: 'plan', label: tr('Plan') },
   { key: 'tasks', label: tr('Aufgaben') },
-  { key: 'plans', label: tr('Pläne') },
-  { key: 'material', label: tr('Material') },
   { key: 'costs', label: tr('Kosten') },
-  { key: 'time', label: tr('Zeit') },
-  { key: 'feed', label: tr('Feed') },
 ];
+
+export function projectPlace(section?: string): { tab: ProjectTab; page: ProjectPage | null } {
+  if (section === 'plans' || section === 'feed' || section === 'time' || section === 'helpers') return { tab: 'plan', page: section };
+  if (section === 'tasks') return { tab: 'tasks', page: null };
+  if (section === 'costs' || section === 'material') return { tab: 'costs', page: null };
+  return { tab: 'plan', page: null };
+}
 
 // --- Zeitachse ---------------------------------------------------------------
 

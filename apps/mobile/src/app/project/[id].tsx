@@ -1,21 +1,22 @@
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Image, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { tr } from '@/i18n';
-import { confirmDestructive } from '@/lib/confirm';
 
 import { PhaseTimeline } from '@/components/bau-bits';
 import { DrawingCanvas } from '@/components/drawing-canvas';
 import { Plan3D } from '@/components/plan-view';
 import { CheckCard, ProjectCategoryTile } from '@/components/planner-bits';
-import { Chips, SectionTitle, Toast } from '@/components/controls';
+import { Confetti } from '@/components/confetti';
+import { Chips, SectionTitle, Segment, Toast } from '@/components/controls';
 import { BuildCard, BuildEntry } from '@/components/build-bits';
 import { Icon } from '@/components/icons';
 import { BudgetBar, useProjectSummaries } from '@/components/project-bits';
 import { usePlus } from '@/components/plus-bits';
 import { TaskRow, memberName } from '@/components/task-row';
+import { TaskToast } from '@/components/task-toast';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, HeaderButton, Hint, ListGroup, ListRow, Screen, useElevation } from '@/components/ui';
+import { Button, Card, EmptyState, ErrorText, Field, HeaderButton, Hint, ListGroup, ListRow, Screen, useElevation } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useComplete } from '@/hooks/use-complete';
 import { useLive } from '@/hooks/use-live';
@@ -31,7 +32,8 @@ import {
   PHASE_COLUMNS,
   POST_COLUMNS,
   POST_KINDS,
-  PROJECT_SECTIONS,
+  PROJECT_TABS,
+  projectPlace,
   quantityLabel,
   sumMinutesBy,
   WORK_LOG_COLUMNS,
@@ -40,7 +42,8 @@ import {
   type Phase,
   type PostKind,
   type ProjectPost,
-  type ProjectSection,
+  type ProjectPage,
+  type ProjectTab,
   type WorkLog,
 } from '@/lib/bauplaner';
 import { friendlyError } from '@/lib/errors';
@@ -48,7 +51,7 @@ import { readBuild } from '@/lib/build/model';
 import { categoryOf, defaultSpace, readPlan, writePlan, type ProjectCategory } from '@/lib/planner';
 import { templateByKey, type Check } from '@/lib/project-templates';
 import { formatDate, formatDayShort } from '@/lib/format';
-import { EXPENSE_KINDS, formatMoney, PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects';
+import { EXPENSE_KINDS, formatMoney, statusLabel, type ProjectStatus } from '@/lib/projects';
 import {
   supabase,
   ATTACHMENT_COLUMNS,
@@ -63,16 +66,17 @@ import {
 import { isoDate } from '@/lib/tasks';
 import { pickFile, pickImage, takePhoto, uploadProjectFile, type PickedFile } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
-import { goBack } from '@/lib/nav';
 
 type PhaseTask = Task & { phase_id: string | null };
 
-/** F11/F12 + H5: Projekt mit Abschnitten Übersicht, Aufgaben, Pläne, Material, Kosten, Zeit, Feed. */
+/** F11/F12 + H5, spec 38: Projekt mit Plan, Aufgaben und Kosten. Pläne, Fotos, Zeit und Handwerker sind eigene Seiten unter «Mehr». */
 export default function ProjectDetail() {
-  const { id, section: initial, incomplete } = useLocalSearchParams<{ id: string; section?: ProjectSection; incomplete?: string }>();
+  const { id, section: initial, incomplete } = useLocalSearchParams<{ id: string; section?: string; incomplete?: string }>();
   const { household, members } = useHousehold();
   const { withPlus } = usePlus();
-  const [section, setSection] = useState<ProjectSection>(initial ?? 'overview');
+  const place = projectPlace(initial);
+  const [tab, setTab] = useState<ProjectTab>(place.tab);
+  const [party, setParty] = useState<string | null>(null);
   const project = useLive<Project>('projects', PROJECT_COLUMNS, (q) => q.eq('id', id), [id]);
   const tasks = useLive<PhaseTask>(
     'tasks',
@@ -110,7 +114,8 @@ export default function ProjectDetail() {
   const contacts = useLive<Contact>('contacts', 'id, household_id, name, trade, phone, email, notes', (q) => q.order('name'));
   const links = useLive<{ contact_id: string }>('project_contacts', 'contact_id', (q) => q.eq('project_id', id), [id]);
   const summaries = useProjectSummaries([tasks.rows, expenses.rows]);
-  const { complete, undo, toast, hide } = useComplete(tasks.reload);
+  const actions = useComplete(tasks.reload);
+  const { complete, hide } = actions;
   const [message, setMessage] = useState<string | null>(null);
   // Nach Rückkehr aus Phase, Material, Skizze usw. frisch laden (falls Realtime hinterherhinkt)
   const r = [
@@ -123,11 +128,13 @@ export default function ProjectDetail() {
     materials.reload,
     logs.reload,
     posts.reload,
+    contacts.reload,
+    links.reload,
   ] as const;
-  const [r0, r1, r2, r3, r4, r5, r6, r7, r8] = r;
+  const [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10] = r;
   const reloadAll = useCallback(() => {
-    for (const f of [r0, r1, r2, r3, r4, r5, r6, r7, r8]) f();
-  }, [r0, r1, r2, r3, r4, r5, r6, r7, r8]);
+    for (const f of [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10]) f();
+  }, [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10]);
   useFocusEffect(reloadAll);
 
   const p = project.rows[0];
@@ -141,7 +148,9 @@ export default function ProjectDetail() {
   const mat = materialTotals(materials.rows);
 
   async function setStatus(status: ProjectStatus) {
-    await supabase.from('projects').update({ status }).eq('id', p.id);
+    const { error } = await supabase.from('projects').update({ status }).eq('id', p.id);
+    if (error) return setMessage(friendlyError(error));
+    if (status === 'done') setParty(`${p.id}-${Date.now()}`);
     project.reload();
   }
 
@@ -165,59 +174,129 @@ export default function ProjectDetail() {
     tasks.reload();
   }
 
-  function remove() {
-    confirmDestructive(tr('Projekt löschen?'), tr('«{0}» mit allen Teilaufgaben, Plänen, Material, Kosten und Belegen wird gelöscht.', p.title), tr('Löschen'), async () => {
-          const paths = attachments.rows.map((a) => a.storage_path);
-          if (paths.length) await supabase.storage.from('attachments').remove(paths);
-          await supabase.from('projects').delete().eq('id', p.id);
-          goBack();
-        },);
-  }
-
   const goTask = (phaseId?: string) =>
     withPlus(() => router.push({ pathname: '/task/edit', params: { projectId: p.id, ...(phaseId ? { phaseId } : {}) } }))();
+  const goPage = (page: ProjectPage) => router.push({ pathname: '/project/[id]', params: { id: p.id, section: page } });
+
+  const total = tasks.rows.length;
+  // Reihenfolge der Phasen zuerst, danach wie geladen (nach Datum)
+  const phaseAt = (t: PhaseTask) => {
+    const i = phases.rows.findIndex((x) => x.id === t.phase_id);
+    return i < 0 ? phases.rows.length : i;
+  };
+  const next = [...open].sort((x, y) => phaseAt(x) - phaseAt(y))[0];
+  const left = Number(p.budget ?? 0) - Number(s?.spent ?? 0);
+  const owner = memberName(members, p.owner_id);
 
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen
         options={{
-          title: tr('Projekt'),
-          headerRight: () => (
-            <HeaderButton title={tr('Bearbeiten')} onPress={() => router.push({ pathname: '/project/edit', params: { id: p.id } })} />
-          ),
+          title: place.page ? p.title : tr('Projekt'),
+          headerRight: place.page
+            ? undefined
+            : () => <HeaderButton title={tr('Bearbeiten')} onPress={() => router.push({ pathname: '/project/edit', params: { id: p.id } })} />,
         }}
       />
       <Screen>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
-          <ProjectCategoryTile category={p.category} />
-          <View style={{ flex: 1 }}>
-            <Hint>{categoryOf(p.category).label}</Hint>
-            <ThemedText type="subtitle">{p.title}</ThemedText>
-          </View>
-        </View>
-        {incomplete ? <ErrorText>{tr('Das Projekt ist angelegt, aber Plan, Phasen oder Aufgaben kamen nicht vollständig an. Du kannst sie hier ergänzen.')}</ErrorText> : null}
-        <Chips scroll options={PROJECT_SECTIONS} value={section} onChange={setSection} />
+        {place.page ? (
+          <ThemedText type="subtitle">{PAGE_TITLES[place.page]}</ThemedText>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+              <ProjectCategoryTile category={p.category} />
+              <View style={{ flex: 1 }}>
+                <ThemedText type="subtitle">{p.title}</ThemedText>
+                <Hint>{[statusLabel(p.status), owner ? tr('{0} kümmert sich', owner) : null].filter(Boolean).join(' · ')}</Hint>
+              </View>
+            </View>
+            {incomplete ? <ErrorText>{tr('Das Projekt ist angelegt, aber Plan, Phasen oder Aufgaben kamen nicht vollständig an. Du kannst sie hier ergänzen.')}</ErrorText> : null}
+            <Segment options={PROJECT_TABS} value={tab} onChange={setTab} />
+          </>
+        )}
 
-        {section === 'overview' ? (
+        {!place.page && tab === 'plan' ? (
           <>
             <PlanHero projectId={p.id} householdId={household.id} category={categoryOf(p.category).key} drawings={drawings.rows} loading={drawings.loading} />
-            <Chips options={PROJECT_STATUSES} value={p.status} onChange={setStatus} />
+            {!drawings.loading && drawings.rows.length === 0 ? <BuildEntry projectId={p.id} category={categoryOf(p.category).key} /> : null}
             {p.description ? <ThemedText>{p.description}</ThemedText> : null}
-            <Card>
-              <Hint>{tr('Verantwortlich: {0}', memberName(members, p.owner_id) ?? 'niemand')}</Hint>
-              <BudgetBar spent={s?.spent ?? 0} budget={p.budget} currency={p.currency} />
-              {s && Number(s.offered) > 0 ? <Hint>{tr('Offerten: {0}', formatMoney(Number(s.offered), p.currency))}</Hint> : null}
-              <Hint>
-                {[
-                  tr('{0} Teilaufgaben offen', open.length),
-                  time.total > 0 ? `${formatMinutes(time.total)} gearbeitet` : null,
-                  mat.open > 0 ? tr('{0} Material zu kaufen', mat.open) : null,
-                  mat.planned > 0 ? tr('Material geschätzt {0}', formatMoney(mat.planned, p.currency)) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Hint>
-            </Card>
+            {tasks.loading ? null : (
+              <NextStep status={p.status} done={done.length} total={total} onStatus={setStatus} onPhoto={() => goPage('feed')} onTask={() => goTask()}>
+                {next ? (
+                  <ListGroup>
+                    <TaskRow task={next} members={members} onComplete={complete} />
+                  </ListGroup>
+                ) : null}
+              </NextStep>
+            )}
+            <ListGroup title={tr('Mehr')}>
+              <ListRow
+                emoji="📐"
+                title={PAGE_TITLES.plans}
+                hint={drawings.rows.length > 0 ? tr('{0} gespeichert', drawings.rows.length) : tr('Zeichnen, hochladen oder mit KI entwerfen')}
+                onPress={() => goPage('plans')}
+              />
+              <ListRow
+                emoji="📸"
+                title={PAGE_TITLES.feed}
+                hint={posts.rows.length > 0 ? posts.rows[0].body || tr('Zuletzt am {0}', formatDate(posts.rows[0].created_at)) : tr('Vorher, nachher und alles dazwischen')}
+                onPress={() => goPage('feed')}
+              />
+              <ListRow
+                emoji="⏱️"
+                title={PAGE_TITLES.time}
+                hint={time.total > 0 ? tr('{0} gebaut', formatMinutes(time.total)) : tr('Wie viel Zeit steckt drin?')}
+                onPress={() => goPage('time')}
+              />
+              <ListRow
+                emoji="👷"
+                title={PAGE_TITLES.helpers}
+                hint={linked.length > 0 ? linked.map((c) => c.name).join(', ') : tr('Telefon und E-Mail griffbereit')}
+                onPress={() => goPage('helpers')}
+              />
+            </ListGroup>
+          </>
+        ) : null}
+
+        {!place.page && tab === 'tasks' ? (
+          <>
+            {phases.rows.length === 0 && total === 0 && !tasks.loading ? (
+              <EmptyState
+                tint="garden"
+                icon="hammer"
+                title={tr('Was steht als Erstes an?')}
+                text={tr('Schreib auf, was zu tun ist, und hake es Stück für Stück ab.')}
+                action={{ label: tr('Erste Aufgabe'), onPress: () => goTask() }}
+              />
+            ) : (
+              <>
+            {[...phases.rows, null].map((ph) => {
+              const list = open.filter((t) => (ph ? t.phase_id === ph.id : !t.phase_id || !phases.rows.some((x) => x.id === t.phase_id)));
+              if (!ph && list.length === 0 && phases.rows.length > 0) return null;
+              return (
+                <View key={ph?.id ?? 'none'} style={{ gap: Spacing.two }}>
+                  <SectionTitle right={<Button title={tr('Aufgabe')} icon="plus" variant="ghost" onPress={() => goTask(ph?.id)} />}>
+                    {ph
+                      ? `${ph.title}${ph.done_at ? ' ✓' : ''}`
+                      : phases.rows.length
+                        ? tr('Ohne Phase')
+                        : tr('Teilaufgaben ({0} offen)', open.length)}
+                  </SectionTitle>
+                  {list.length > 0 ? (
+                    <ListGroup>
+                      {list.map((t) => (
+                        <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
+                      ))}
+                    </ListGroup>
+                  ) : (
+                    <Hint>{done.some((t) => !ph || t.phase_id === ph.id) ? tr('Alles erledigt ✓') : tr('Noch nichts geplant.')}</Hint>
+                  )}
+                </View>
+              );
+            })}
+            {done.length > 0 ? <Hint>{`${done.length} erledigt: ${done.map((t) => t.title).join(', ')}`}</Hint> : null}
+              </>
+            )}
             <SectionTitle
               right={
                 <Button
@@ -227,7 +306,7 @@ export default function ProjectDetail() {
                   onPress={() => router.push({ pathname: '/project/phase', params: { projectId: p.id } })}
                 />
               }>
-              {tr('Zeitachse')}
+              {tr('Zeitplan')}
             </SectionTitle>
             {phases.rows.length === 0 ? (
               <Hint>{tr('Teile das Projekt in Phasen, z. B. Planen, Material besorgen, Bauen. Sie erscheinen hier als Zeitachse.')}</Hint>
@@ -242,76 +321,44 @@ export default function ProjectDetail() {
             )}
             <SectionTitle>{tr('Wichtig vor dem Start')}</SectionTitle>
             <CheckCard category={categoryOf(p.category).key} only={templateByKey(fromTemplate)?.checks} taken={tasks.rows.map((t) => t.title)} onTake={takeCheck} />
-            <SectionTitle>{tr('Handwerker')}</SectionTitle>
-            {linked.map((c) => (
-              <Card key={c.id}>
-                <ThemedText type="smallBold">{c.name}</ThemedText>
-                {c.trade ? <Hint>{c.trade}</Hint> : null}
-                <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-                  {c.phone ? <Button title={tr('Anrufen')} variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
-                  {c.email ? <Button title={tr('E-Mail')} variant="secondary" onPress={() => Linking.openURL(`mailto:${c.email}`)} /> : null}
-                </View>
-              </Card>
-            ))}
-            <Button
-              title={tr('Handwerker verknüpfen')}
-              variant="secondary"
-              onPress={() => router.push({ pathname: '/contacts', params: { projectId: p.id } })}
-            />
-            <Button title={tr('Projekt löschen')} variant="danger" onPress={remove} />
           </>
         ) : null}
 
-        {section === 'tasks' ? (
-          <>
-            {[...phases.rows, null].map((ph) => {
-              const list = open.filter((t) => (ph ? t.phase_id === ph.id : !t.phase_id || !phases.rows.some((x) => x.id === t.phase_id)));
-              if (!ph && list.length === 0 && phases.rows.length > 0) return null;
-              return (
-                <View key={ph?.id ?? 'none'} style={{ gap: Spacing.two }}>
-                  <SectionTitle right={<Button title={tr('Aufgabe')} icon="plus" variant="ghost" onPress={() => goTask(ph?.id)} />}>
-                    {ph
-                      ? `${ph.title}${ph.done_at ? ' ✓' : ''}`
-                      : phases.rows.length
-                        ? tr('Ohne Phase')
-                        : tr('Teilaufgaben ({0} offen)', open.length)}
-                  </SectionTitle>
-                  {list.map((t) => (
-                    <TaskRow key={t.id} task={t} members={members} onComplete={complete} />
-                  ))}
-                  {list.length === 0 ? <Hint>{tr('Keine offenen Aufgaben.')}</Hint> : null}
-                </View>
-              );
-            })}
-            {done.length > 0 ? <Hint>{`${done.length} erledigt: ${done.map((t) => t.title).join(', ')}`}</Hint> : null}
-          </>
-        ) : null}
-
-        {section === 'plans' ? (
-          <PlansSection
-            projectId={p.id}
-            householdId={household.id}
-            category={categoryOf(p.category).key}
-            drawings={drawings.rows}
-            attachments={attachments.rows}
-            onOpenFile={openAttachment}
-          />
-        ) : null}
-
-        {section === 'material' ? (
+        {!place.page && tab === 'costs' ? (
           <>
             <Card>
-              <Hint>
-                {[
-                  tr('{0} Positionen', materials.rows.length),
-                  mat.planned > 0 ? tr('geschätzt {0}', formatMoney(mat.planned, p.currency)) : null,
-                  mat.bought > 0 ? `davon gekauft ${formatMoney(mat.bought, p.currency)}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Hint>
-              {mat.open > 0 ? <Button title={tr('{0} in die Einkaufsliste', mat.open)} icon="cart" onPress={toShopping} /> : null}
+              <ThemedText type="section">
+                {p.budget !== null && left >= 0 ? tr('Noch {0} übrig', formatMoney(left, p.currency)) : tr('{0} ausgegeben', formatMoney(Number(s?.spent ?? 0), p.currency))}
+              </ThemedText>
+              {p.budget !== null ? (
+                <BudgetBar spent={s?.spent ?? 0} budget={p.budget} currency={p.currency} />
+              ) : (
+                <Button title={tr('Budget festlegen')} variant="ghost" onPress={() => router.push({ pathname: '/project/edit', params: { id: p.id } })} />
+              )}
+              {s && Number(s.offered) > 0 ? <Hint>{tr('Offerten: {0}', formatMoney(Number(s.offered), p.currency))}</Hint> : null}
             </Card>
+          <CostList
+            projectId={p.id}
+            currency={p.currency}
+            expenses={expenses.rows}
+            contacts={contacts.rows}
+            attachments={attachments.rows}
+          />
+            <SectionTitle>{tr('Material')}</SectionTitle>
+            {materials.rows.length > 0 ? (
+              <Card>
+                <Hint>
+                  {[
+                    materials.rows.length === 1 ? tr('1 Position') : tr('{0} Positionen', materials.rows.length),
+                    mat.planned > 0 ? tr('geschätzt {0}', formatMoney(mat.planned, p.currency)) : null,
+                    mat.bought > 0 ? `davon gekauft ${formatMoney(mat.bought, p.currency)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Hint>
+                {mat.open > 0 ? <Button title={tr('{0} in die Einkaufsliste', mat.open)} icon="cart" onPress={toShopping} /> : null}
+              </Card>
+            ) : null}
             {materials.rows.length > 0 ? (
               <ListGroup>
                 {materials.rows.map((m) => {
@@ -346,19 +393,41 @@ export default function ProjectDetail() {
           </>
         ) : null}
 
-        {section === 'costs' ? (
-          <CostList
+        {place.page === 'plans' ? (
+          <PlansSection
             projectId={p.id}
-            currency={p.currency}
-            expenses={expenses.rows}
-            contacts={contacts.rows}
+            householdId={household.id}
+            category={categoryOf(p.category).key}
+            drawings={drawings.rows}
             attachments={attachments.rows}
+            onOpenFile={openAttachment}
           />
         ) : null}
 
-        {section === 'time' ? <TimeSection projectId={p.id} householdId={household.id} logs={logs.rows} onSaved={logs.reload} /> : null}
+        {place.page === 'helpers' ? (
+          <>
+            {linked.length === 0 ? <Hint>{tr('Hier stehen die Leute, die dir helfen. Ein Tipp, und du rufst an.')}</Hint> : null}
+            {linked.map((c) => (
+              <Card key={c.id}>
+                <ThemedText type="smallBold">{c.name}</ThemedText>
+                {c.trade ? <Hint>{c.trade}</Hint> : null}
+                <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+                  {c.phone ? <Button title={tr('Anrufen')} variant="secondary" onPress={() => Linking.openURL(`tel:${c.phone}`)} /> : null}
+                  {c.email ? <Button title={tr('E-Mail')} variant="secondary" onPress={() => Linking.openURL(`mailto:${c.email}`)} /> : null}
+                </View>
+              </Card>
+            ))}
+            <Button
+              title={tr('Handwerker verknüpfen')}
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/contacts', params: { projectId: p.id } })}
+            />
+          </>
+        ) : null}
 
-        {section === 'feed' ? (
+        {place.page === 'time' ? <TimeSection projectId={p.id} householdId={household.id} logs={logs.rows} onSaved={logs.reload} /> : null}
+
+        {place.page === 'feed' ? (
           <FeedSection
             projectId={p.id}
             householdId={household.id}
@@ -372,15 +441,83 @@ export default function ProjectDetail() {
         ) : null}
         <View style={{ height: 80 }} />
       </Screen>
-      <Toast
-        message={message ?? toast?.message ?? null}
-        action={!message && toast?.completionId ? tr('Rückgängig') : undefined}
-        onAction={undo}
-        onHide={() => {
-          setMessage(null);
-          hide();
-        }}
-      />
+      <Confetti burst={party} />
+      {message ? (
+        <Toast
+          message={message}
+          onHide={() => {
+            setMessage(null);
+            hide();
+          }}
+        />
+      ) : (
+        <TaskToast actions={actions} />
+      )}
+    </View>
+  );
+}
+
+const PAGE_TITLES: Record<ProjectPage, string> = {
+  plans: tr('Pläne und Entwürfe'),
+  feed: tr('Fotos und Neuigkeiten'),
+  time: tr('Arbeitszeit'),
+  helpers: tr('Handwerker'),
+};
+
+/** spec 38: ein nächster Schritt statt vier Status-Knöpfe. Erfolg zuerst, der Stand ergibt sich aus dem Tun. */
+function NextStep({
+  status,
+  done,
+  total,
+  onStatus,
+  onPhoto,
+  onTask,
+  children,
+}: {
+  status: ProjectStatus;
+  done: number;
+  total: number;
+  onStatus: (s: ProjectStatus) => void;
+  onPhoto: () => void;
+  onTask: () => void;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  if (status === 'done')
+    return (
+      <Card>
+        <ThemedText type="section">{tr('Geschafft! 🎉')}</ThemedText>
+        <Hint>{tr('Zeig, was entstanden ist.')}</Hint>
+        <Button title={tr('Foto vom Ergebnis')} onPress={onPhoto} />
+        <Button title={tr('Doch noch nicht fertig')} variant="ghost" onPress={() => onStatus('in_progress')} />
+      </Card>
+    );
+  if (status !== 'in_progress')
+    return (
+      <Card>
+        <ThemedText type="section">{tr('Bereit?')}</ThemedText>
+        <Hint>{total > 1 ? tr('{0} Aufgaben warten schon.', total) : total === 1 ? tr('Eine Aufgabe wartet schon.') : tr('Leg los, wann es dir passt.')}</Hint>
+        <Button title={tr('Jetzt loslegen')} icon="hammer" variant="secondary" onPress={() => onStatus('in_progress')} />
+      </Card>
+    );
+  const all = total > 0 && done === total;
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <Card>
+        <ThemedText type="section">
+          {all ? tr('Alles abgehakt!') : done === 0 ? tr('Es geht los!') : tr('{0} von {1} geschafft', done, total)}
+        </ThemedText>
+        {total > 0 ? (
+          <View style={{ height: 10, borderRadius: 5, backgroundColor: theme.backgroundSelected }}>
+            <View style={{ width: `${Math.round((done / total) * 100)}%`, height: 10, borderRadius: 5, backgroundColor: theme.accentFill }} />
+          </View>
+        ) : (
+          <Button title={tr('Erste Aufgabe')} icon="plus" variant="secondary" onPress={onTask} />
+        )}
+        {all ? <Button title={tr('Projekt ist fertig 🎉')} onPress={() => onStatus('done')} /> : null}
+      </Card>
+      {children ? <SectionTitle>{tr('Als Nächstes')}</SectionTitle> : null}
+      {children}
     </View>
   );
 }
@@ -401,28 +538,25 @@ function CostList({
   return (
     <>
       {expenses.length === 0 ? <Hint>{tr('Offerten, Rechnungen und Einkäufe mit Foto vom Beleg.')}</Hint> : null}
-      {expenses.map((e) => (
-        <Pressable
-          key={e.id}
-          onPress={() => router.push({ pathname: '/project/expense', params: { projectId, id: e.id } })}
-          style={{ minHeight: 44, justifyContent: 'center' }}>
-          <View style={{ flexDirection: 'row', gap: Spacing.two }}>
-            <View style={{ flex: 1 }}>
-              <ThemedText>{e.title}</ThemedText>
-              <Hint>
-                {[
-                  EXPENSE_KINDS.find((k) => k.key === e.kind)?.label,
-                  contacts.find((c) => c.id === e.contact_id)?.name,
-                  attachments.some((a) => a.expense_id === e.id) ? '📎' : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Hint>
-            </View>
-            <ThemedText style={e.kind === 'offer' ? { opacity: 0.6 } : undefined}>{formatMoney(Number(e.amount), currency)}</ThemedText>
-          </View>
-        </Pressable>
-      ))}
+      {expenses.length > 0 ? (
+        <ListGroup>
+          {expenses.map((e) => (
+            <ListRow
+              key={e.id}
+              title={e.title}
+              hint={[
+                EXPENSE_KINDS.find((k) => k.key === e.kind)?.label,
+                contacts.find((c) => c.id === e.contact_id)?.name,
+                attachments.some((a) => a.expense_id === e.id) ? '📎' : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              onPress={() => router.push({ pathname: '/project/expense', params: { projectId, id: e.id } })}
+              right={<ThemedText style={{ fontWeight: 600, ...(e.kind === 'offer' ? { opacity: 0.6 } : {}) }}>{formatMoney(Number(e.amount), currency)}</ThemedText>}
+            />
+          ))}
+        </ListGroup>
+      ) : null}
       <Button
         title={tr('Kosten oder Offerte erfassen')}
         variant="secondary"
@@ -714,12 +848,14 @@ function TimeSection({
 
   return (
     <>
-      <Card>
-        <ThemedText type="smallBold">{tr('Total {0}', formatMinutes(sum.total))}</ThemedText>
-        {[...sum.byMember.entries()].map(([mid, min]) => (
-          <Hint key={mid ?? 'x'}>{`${memberName(members, mid) ?? tr('Ehemaliges Mitglied')}: ${formatMinutes(min)}`}</Hint>
-        ))}
-      </Card>
+      {sum.total > 0 ? (
+        <Card>
+          <ThemedText type="smallBold">{tr('Total {0}', formatMinutes(sum.total))}</ThemedText>
+          {[...sum.byMember.entries()].map(([mid, min]) => (
+            <Hint key={mid ?? 'x'}>{`${memberName(members, mid) ?? tr('Ehemaliges Mitglied')}: ${formatMinutes(min)}`}</Hint>
+          ))}
+        </Card>
+      ) : null}
       <SectionTitle>{tr('Arbeitszeit eintragen')}</SectionTitle>
       <Chips
         options={QUICK_TIMES}
