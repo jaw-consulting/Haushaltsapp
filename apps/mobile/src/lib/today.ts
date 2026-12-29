@@ -9,6 +9,16 @@ export function sharedIds(t: Shared, members: Person[]): string[] {
   return t.rotation_ids?.length ? t.rotation_ids : members.filter((m) => (m.share_weight ?? 0) > 0).map((m) => m.id);
 }
 
+/** Runde 19 W8: Wer ist bei «Der Reihe nach» als Nächstes dran? null, wenn es niemand anderes ist. */
+export function nextInTurn(t: { assignment: string; rotation_ids?: string[] | null; assignee_id: string | null; stand_in_for?: string | null }): string | null {
+  const ids = t.rotation_ids ?? [];
+  if (t.assignment !== 'rotate' || ids.length < 2) return null;
+  const now = t.stand_in_for ?? t.assignee_id;
+  const i = now ? ids.indexOf(now) : -1;
+  const next = ids[(i + 1) % ids.length];
+  return next === now ? null : next;
+}
+
 /** «Papi & Mami», bei leerer Liste und mehr als drei Personen «Alle». */
 export function sharedNames(t: Shared, members: Person[]): string {
   const ids = sharedIds(t, members);
