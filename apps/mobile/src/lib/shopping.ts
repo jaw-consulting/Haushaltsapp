@@ -40,7 +40,8 @@ export function splitItems(text: string): string[] {
 export const ITEM_TITLE_MAX = 80;
 export const ITEM_NOTE_MAX = 200;
 export const ITEM_LINK_MAX = 1000;
-export type ItemEdit = { title: string; note: string | null; online: boolean; link: string | null };
+export const ITEM_STORE_MAX = 40;
+export type ItemEdit = { title: string; note: string | null; online: boolean; link: string | null; store: string | null };
 
 /** Link zum Shop: «digitec.ch/x» wird zu «https://digitec.ch/x». null = leer, undefined = kein gültiger Link. */
 export function shopLink(text: string): string | null | undefined {
@@ -95,20 +96,20 @@ export function linkItem(text: string): { title: string; link: string } | null {
 
 /** spec 34: Was beim Bearbeiten zu speichern ist. null = nichts geändert (auch kein Foto) oder Name leer. */
 export function itemEdit(item: ItemEdit, input: ItemEdit, photoChanged = false): ItemEdit | null {
-  const next = { ...input, title: input.title.trim(), note: input.note?.trim() || null };
-  const same = next.title === item.title && next.note === (item.note || null) && next.online === item.online && next.link === item.link;
+  const next = { ...input, title: input.title.trim(), note: input.note?.trim() || null, store: (!input.online && input.store?.trim()) || null };
+  const same = next.title === item.title && next.note === (item.note || null) && next.online === item.online && next.link === item.link && next.store === (item.store || null);
   return !next.title || (same && !photoChanged) ? null : next;
 }
 
 /** Frühere Artikel (Nutzertest R16 W4), je Haushalt auf dem Gerät gemerkt, neuste zuerst. */
-export type PastItem = { title: string; note: string | null; online: boolean };
+export type PastItem = { title: string; note: string | null; online: boolean; store?: string | null };
 export const HISTORY_MAX = 200;
 const pastKey = (i: { title: string; online: boolean }) => `${i.online ? 'o' : 's'}:${shoppingKey(i.title) || i.title.toLowerCase()}`;
 
 /** Ergänzt die gemerkten Artikel um die aktuelle Liste (älteste zuerst). Der neuste Eintrag bestimmt Schreibweise und Notiz. */
-export function rememberItems(past: PastItem[], rows: { title: string; note?: string | null; online?: boolean }[]): PastItem[] {
+export function rememberItems(past: PastItem[], rows: { title: string; note?: string | null; online?: boolean; store?: string | null }[]): PastItem[] {
   const seen = new Set<string>();
-  const now = [...rows].reverse().map((r) => ({ title: r.title, note: r.note || null, online: !!r.online }));
+  const now = [...rows].reverse().map((r) => ({ title: r.title, note: r.note || null, online: !!r.online, ...(r.store ? { store: r.store } : null) }));
   return [...now, ...past].filter((i) => !seen.has(pastKey(i)) && !!seen.add(pastKey(i))).slice(0, HISTORY_MAX);
 }
 
@@ -134,4 +135,46 @@ export function suggestItems(text: string, past: PastItem[], open: { title: stri
 export function withoutLast(text: string): string {
   const cut = Math.max(text.lastIndexOf(','), text.lastIndexOf('\n'));
   return cut < 0 ? '' : `${text.slice(0, cut)}, `;
+}
+
+/** Der zuletzt gewählte Laden zu einem Produkt, damit «Milch» beim nächsten Mal wieder bei Migros steht. */
+export function pastStore(past: PastItem[], title: string): string | null {
+  return past.find((i) => !i.online && shoppingKey(i.title) === shoppingKey(title))?.store ?? null;
+}
+
+/** Läden zur Auswahl (W3): schon benutzte zuerst, danach übliche Läden im Land des Geräts. */
+export function storeOptions(used: (string | null | undefined)[], timeZone: string, pharmacy = 'Apotheke'): string[] {
+  const usual =
+    timeZone === 'Europe/Vienna'
+      ? ['Spar', 'Billa', 'Hofer', 'Lidl', 'dm']
+      : timeZone === 'Europe/Berlin'
+        ? ['Rewe', 'Edeka', 'Aldi', 'Lidl', 'dm']
+        : ['Migros', 'Coop', 'Denner', 'Aldi', 'Lidl'];
+  const seen = new Set<string>();
+  return [...used, ...usual, pharmacy].filter((s): s is string => !!s && !seen.has(s.toLowerCase()) && !!seen.add(s.toLowerCase()));
+}
+
+/** «migros » -> «Migros», damit nicht zwei Gruppen entstehen. Leer = null. */
+export function sameStore(text: string, options: string[]): string | null {
+  const t = text.trim();
+  return options.find((o) => o.toLowerCase() === t.toLowerCase()) ?? (t || null);
+}
+
+/** «Migros: Milch, Brot» -> Laden Migros. Nur bekannte Läden, sonst bleibt der Text, wie er ist. */
+export function splitStore(text: string, options: string[]): { store: string | null; text: string } {
+  const m = text.match(/^\s*([^:,\n]{1,40}):\s*(\S[\s\S]*)$/);
+  const store = m && options.find((o) => o.toLowerCase() === m[1].trim().toLowerCase());
+  return m && store ? { store, text: m[2] } : { store: null, text };
+}
+
+/** Nach Laden geordnet (alphabetisch), ohne Laden zuletzt. Eine einzige Gruppe mit store null = noch nirgends ein Laden. */
+export function groupByStore<T extends { store?: string | null }>(items: T[]): { store: string | null; items: T[] }[] {
+  const groups = new Map<string, { store: string | null; items: T[] }>();
+  for (const i of items) {
+    const key = i.store?.toLowerCase() ?? '';
+    const g = groups.get(key);
+    if (g) g.items.push(i);
+    else groups.set(key, { store: i.store || null, items: [i] });
+  }
+  return [...groups.values()].sort((a, b) => (a.store === null ? 1 : b.store === null ? -1 : a.store.localeCompare(b.store, 'de')));
 }

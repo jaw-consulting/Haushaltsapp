@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forgetItem, HISTORY_MAX, itemEdit, linkHost, linkItem, linkTitle, rememberItems, shopLink, shoppingKey, splitNew, suggestItems, withoutLast } from './shopping';
+import { forgetItem, groupByStore, HISTORY_MAX, itemEdit, linkHost, linkItem, linkTitle, pastStore, rememberItems, sameStore, shopLink, shoppingKey, splitNew, splitStore, storeOptions, suggestItems, withoutLast } from './shopping';
 
 describe('Einkauf doppelt (R2 E27)', () => {
   it('erkennt gleiche Dinge trotz Menge und Schreibweise', () => {
@@ -15,7 +15,7 @@ describe('Einkauf doppelt (R2 E27)', () => {
 });
 
 describe('Eintrag bearbeiten (spec 34)', () => {
-  const item = { title: 'Milch', note: null, online: false, link: null };
+  const item = { title: 'Milch', note: null, online: false, link: null, store: null };
   it('speichert neuen Namen und Notiz ohne Leerzeichen am Rand', () => {
     expect(itemEdit(item, { ...item, title: ' Vollmilch ', note: ' 2 Liter ' })).toEqual({ ...item, title: 'Vollmilch', note: '2 Liter' });
     expect(itemEdit({ ...item, note: 'Bio' }, { ...item, note: '  ' })).toEqual(item);
@@ -77,5 +77,37 @@ describe('Frühere Artikel vorschlagen (R16 W4)', () => {
   it('nimmt den angetippten Teil aus der Eingabe', () => {
     expect(withoutLast('br')).toBe('');
     expect(withoutLast('Milch, br')).toBe('Milch, ');
+  });
+});
+
+describe('Laden (R16 W3)', () => {
+  it('Auswahl: benutzte zuerst, dann die üblichen im Land', () => {
+    expect(storeOptions(['Hofladen', null, 'migros'], 'Europe/Zurich')).toEqual(['Hofladen', 'migros', 'Coop', 'Denner', 'Aldi', 'Lidl', 'Apotheke']);
+    expect(storeOptions([], 'Europe/Vienna')).toContain('Billa');
+    expect(storeOptions([], 'Europe/Berlin')).toContain('Rewe');
+  });
+  it('gleicher Laden trotz Schreibweise, leer = keiner', () => {
+    expect(sameStore(' migros', ['Migros'])).toBe('Migros');
+    expect(sameStore('Hofladen ', ['Migros'])).toBe('Hofladen');
+    expect(sameStore('  ', ['Migros'])).toBeNull();
+  });
+  it('«Migros: Milch, Brot» nur bei bekannten Läden', () => {
+    expect(splitStore('migros: Milch, Brot', ['Migros'])).toEqual({ store: 'Migros', text: 'Milch, Brot' });
+    for (const t of ['Geschenk: Buch', 'Migros:', 'Milch, Migros: Brot']) expect(splitStore(t, ['Migros'])).toEqual({ store: null, text: t });
+  });
+  it('ordnet nach Laden, ohne Laden zuletzt', () => {
+    const items = [{ store: null }, { store: 'Migros' }, { store: 'Coop' }, { store: 'migros' }];
+    expect(groupByStore(items).map((g) => [g.store, g.items.length])).toEqual([['Coop', 1], ['Migros', 2], [null, 1]]);
+    expect(groupByStore([{ store: null }])).toHaveLength(1);
+  });
+  it('merkt sich den Laden zum Produkt', () => {
+    const past = rememberItems([], [{ title: 'Milch', store: 'Migros' }]);
+    expect(pastStore(past, '2l Milch')).toBe('Migros');
+    expect(pastStore(past, 'Brot')).toBeNull();
+  });
+  it('online hat keinen Laden', () => {
+    const base = { title: 'A', note: null, online: false, link: null, store: 'Coop' };
+    expect(itemEdit(base, { ...base, online: true })).toEqual({ ...base, online: true, store: null });
+    expect(itemEdit(base, { ...base, store: ' ' })?.store).toBeNull();
   });
 });

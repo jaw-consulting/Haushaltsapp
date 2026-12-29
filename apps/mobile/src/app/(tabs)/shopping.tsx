@@ -7,7 +7,7 @@ import { confirmDestructive } from '@/lib/confirm';
 import { CheckCircle, Chips, SectionTitle } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { usePlus } from '@/components/plus-bits';
-import { ShoppingSheet, type PhotoChange } from '@/components/shopping-sheet';
+import { ShoppingSheet, type PhotoChange, type SheetEdit } from '@/components/shopping-sheet';
 import { memberName, tick } from '@/components/task-row';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, EmptyState, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
@@ -20,7 +20,7 @@ import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
-import { forgetItem, linkHost, linkItem, rememberItems, splitItems, splitNew, suggestItems, withoutLast, type ItemEdit, type PastItem } from '@/lib/shopping';
+import { forgetItem, groupByStore, linkHost, linkItem, pastStore, rememberItems, splitItems, splitNew, splitStore, storeOptions, suggestItems, withoutLast, type PastItem } from '@/lib/shopping';
 import { removeReceipt, uploadReceipt } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
@@ -44,7 +44,7 @@ export default function Shopping() {
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const kasse = !!household?.enabled_modules.includes('savings') && !!me?.user_id;
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
-  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, photo_path, online, link, checked_at, checked_by, created_at', (q) =>
+  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, photo_path, online, link, claimed_by, store, checked_at, checked_by, created_at', (q) =>
     q.order('created_at', { ascending: true }),
   );
 
@@ -74,7 +74,12 @@ export default function Shopping() {
   useEffect(() => {
     if (pastCache && past.length) writeCache(pastCache, past);
   }, [pastCache, past]);
-  const suggestions = suggestItems(text, past, open, online);
+  // Läden (R16 W3) nur auf der Hauptliste «Im Laden»
+  const inShop = !online && !listId;
+  const stores = storeOptions(past.map((p) => p.store), Intl.DateTimeFormat().resolvedOptions().timeZone, tr('Apotheke'));
+  const groups = inShop ? groupByStore(open) : [{ store: null, items: open }];
+  const typed = inShop ? splitStore(text, stores) : { store: null, text };
+  const suggestions = suggestItems(typed.text, past, open, online);
 
   async function createList() {
     if (!household || !newList?.trim()) return;
@@ -102,7 +107,7 @@ export default function Shopping() {
     if (!household) return;
     const linked = linkItem(text);
     if (linked) return addLink(linked);
-    const titles = splitItems(text);
+    const titles = splitItems(typed.text);
     if (titles.length === 0) return;
     if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
     setText('');
@@ -113,7 +118,7 @@ export default function Shopping() {
     if (fresh.length === 0) return;
     const { error } = await supabase
       .from('shopping_items')
-      .insert(fresh.map((title) => ({ household_id: household.id, list_id: listId, online, title, created_by: me?.id })));
+      .insert(fresh.map((title) => ({ household_id: household.id, list_id: listId, online, title, store: inShop ? (typed.store ?? pastStore(past, title)) : null, created_by: me?.id })));
     if (error) setError(friendlyError(error));
     list.reload();
   }
@@ -123,14 +128,15 @@ export default function Shopping() {
     if (!household) return;
     if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
     const before = text;
-    setText(withoutLast(text));
+    const rest = withoutLast(typed.text);
+    setText(typed.store && rest ? `${typed.store}: ${rest}` : rest);
     setError(null);
     setNote(null);
     setAskAmount(false);
     input.current?.focus();
     const { error } = await supabase
       .from('shopping_items')
-      .insert({ household_id: household.id, list_id: listId, online, title: item.title, note: item.note, created_by: me?.id });
+      .insert({ household_id: household.id, list_id: listId, online, title: item.title, note: item.note, store: inShop ? (typed.store ?? item.store ?? null) : null, created_by: me?.id });
     if (error) {
       setText(before);
       return setError(friendlyError(error));
@@ -193,7 +199,7 @@ export default function Shopping() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offline, local]);
 
-  async function saveEdit(item: ShoppingItem, edit: ItemEdit, photo: PhotoChange) {
+  async function saveEdit(item: ShoppingItem, edit: SheetEdit, photo: PhotoChange) {
     let path = item.photo_path;
     if (photo !== undefined) {
       path = null;
@@ -280,7 +286,7 @@ export default function Shopping() {
           ))}
         </View>
       ) : null}
-      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : household?.household_type === 'single' ? tr('Mehrere Dinge mit Komma trennen.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
+      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : inShop && groups[0]?.store ? tr('Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.', groups[0].store) : household?.household_type === 'single' ? tr('Mehrere Dinge mit Komma trennen.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
       {offline ? <Hint>{tr('Kein Netz. Abgehakt bleibt abgehakt und wird nachgeschickt, sobald du wieder Netz hast.')}</Hint> : null}
     </View>
@@ -304,6 +310,14 @@ export default function Shopping() {
     </Card>
   ) : null;
 
+  // R16 W2: «Ich hole es», damit nicht zwei dasselbe kaufen
+  const claimedBy = (i: ShoppingItem) => {
+    const name = memberName(members, i.claimed_by);
+    if (!name) return null;
+    if (i.claimed_by === me?.id) return `🙋 ${i.online ? tr('Du bestellst es') : tr('Du holst es')}`;
+    return `🙋 ${i.online ? tr('{0} bestellt es', name) : tr('{0} holt es', name)}`;
+  };
+
   const openList = (
     <View style={{ gap: Spacing.two }}>
       {amountCard}
@@ -311,11 +325,13 @@ export default function Shopping() {
       {open.length === 0 && !list.loading ? (
         <EmptyState tint="shopping" icon="cart" title={online ? tr('Nichts zu bestellen') : tr('Alles eingekauft')} />
       ) : (
-        <ListGroup>
-          {open.map((i) => (
-            <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} />
-          ))}
-        </ListGroup>
+        groups.map((g) => (
+          <ListGroup key={g.store ?? ''} title={g.store ? `${g.store} (${g.items.length})` : groups.length > 1 ? tr('Egal wo ({0})', g.items.length) : undefined}>
+            {g.items.map((i) => (
+              <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={claimedBy(i)} />
+            ))}
+          </ListGroup>
+        ))
       )}
     </View>
   );
@@ -397,6 +413,9 @@ export default function Shopping() {
         <ShoppingSheet
           key={editing.id}
           item={editing}
+          stores={stores}
+          me={members.length > 1 ? me?.id : undefined}
+          claimed={claimedBy(editing)}
           photoUrl={photos[editing.photo_path ?? '']}
           onClose={() => setEditing(null)}
           onSave={(edit, photo) => saveEdit(editing, edit, photo)}

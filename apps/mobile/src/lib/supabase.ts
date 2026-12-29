@@ -119,6 +119,10 @@ export type ShoppingItem = {
   online: boolean;
   /** Link zum Produkt im Shop */
   link: string | null;
+  /** «Ich hole es»: wer das übernimmt */
+  claimed_by: string | null;
+  /** Laden, nach dem die Liste geordnet wird, z. B. Migros */
+  store: string | null;
   checked_at: string | null;
   checked_by: string | null;
   created_at: string;
