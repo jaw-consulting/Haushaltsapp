@@ -55,7 +55,7 @@ function seed() {
     events: [],
     shopping_items: ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier'].map((title, i) => ({ id: 's' + i, household_id: HH, list_id: null, title, note: null, photo_path: null, online: false, link: null, claimed_by: null, store: null, checked_at: null, checked_by: null, created_at: now() })),
     shopping_lists: [], share_proposals: [], areas: [], projects: [], project_phases: [], drawings: [], materials: [], work_logs: [], project_posts: [], attachments: [], expenses: [], contacts: [], project_contacts: [], kid_claims: [], kid_rewards: [], reward_redemptions: [], reward_riddles: [], savings_goals: [], profiles: [],
-    team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [], absences: [],
+    team_goals: [], cash_plans: [], cash_deposits: [], household_expenses: [], expense_shares: [], recurring_expenses: [], settlements: [], money_requests: [], absences: [],
     vehicles: [], vehicle_costs: [], vehicle_trips: [],
     support_faq: require('./faq.json'),
     feedback: [],
@@ -286,6 +286,39 @@ function makeHandler(db) {
           return { member_id: m.id, deposited, paid, share, settled_out: so, settled_in: si, net: Math.round((deposited + paid - share + so - si) * 100) / 100 };
         }));
       }
+      // spec 37: Geld fordern (Regeln wie in der Datenbank)
+      if (['request_money', 'mark_money_sent', 'confirm_money_received', 'decline_money_request', 'withdraw_money_request'].includes(fn)) {
+        const month = body.p_month || day(0).slice(0, 7) + '-01';
+        const live = (r) => ['open', 'sent'].includes(r.status);
+        const gone = () => json(400, { code: 'P0002', message: 'Diese Forderung ist nicht mehr offen.' });
+        const dropExpense = (r) => { db.household_expenses = db.household_expenses.filter((e) => e.id !== r.expense_id); db.expense_shares = db.expense_shares.filter((e) => e.expense_id !== r.expense_id); };
+        const make = (o) => db.money_requests.push({ id: 'mr' + Date.now(), household_id: body.p_household_id, received: 0, note: null, status: 'open', month, expense_id: null, created_at: now(), ...o });
+        if (fn === 'request_money') {
+          let expense_id = null;
+          if (body.p_new) {
+            expense_id = 'he' + Date.now();
+            db.household_expenses.push({ id: expense_id, household_id: body.p_household_id, title: body.p_note, category: 'other', amount: body.p_amount, spent_on: day(0), paid_by: member.id, split_mode: 'equal', shop: null, receipt_path: null, recurring_id: null, project_expense_id: null, created_at: now() });
+            db.expense_shares.push({ expense_id, household_id: body.p_household_id, member_id: body.p_debtor, amount: body.p_amount });
+          }
+          make({ creditor_id: member.id, debtor_id: body.p_debtor, amount: body.p_amount, note: body.p_note ?? null, expense_id });
+        }
+        if (fn === 'mark_money_sent') {
+          const r = db.money_requests.find((x) => x.id === body.p_request_id);
+          if (r) { if (r.debtor_id !== member.id || r.status !== 'open') return gone(); r.status = 'sent'; }
+          else make({ creditor_id: body.p_creditor, debtor_id: member.id, amount: body.p_amount, status: 'sent' });
+        }
+        if (fn === 'confirm_money_received') {
+          const mine = db.money_requests.filter((r) => live(r) && r.creditor_id === member.id && r.debtor_id === body.p_debtor);
+          const first = mine.find((r) => r.id === body.p_request_id);
+          if (body.p_request_id && !first) return gone();
+          db.settlements.push({ id: 'st' + Date.now(), household_id: body.p_household_id, from_member: body.p_debtor, to_member: member.id, amount: body.p_amount, month: body.p_month || first?.month || month, settled_on: day(0), created_by: member.id });
+          let left = body.p_amount;
+          for (const r of [first, ...mine.filter((x) => x !== first)].filter(Boolean)) { const take = Math.min(left, r.amount - r.received); if (take <= 0) continue; left -= take; r.received += take; r.status = r.received >= r.amount ? 'paid' : 'open'; }
+        }
+        if (fn === 'decline_money_request') { const r = db.money_requests.find((x) => x.id === body.p_id); if (r?.debtor_id !== member.id || r.status !== 'open' || r.received) return gone(); dropExpense(r); Object.assign(r, { status: 'declined', expense_id: null }); }
+        if (fn === 'withdraw_money_request') { const r = db.money_requests.find((x) => x.id === body.p_id); if (r?.creditor_id !== member.id) return gone(); if (!r.received) dropExpense(r); db.money_requests = db.money_requests.filter((x) => x !== r); }
+        return json(200, null);
+      }
       if (fn === 'run_recurring') return json(200, []);
       if (fn === 'save_vehicle_cost') {
         const v = db.vehicles.find((x) => x.id === body.p_vehicle_id);
@@ -326,6 +359,8 @@ function makeHandler(db) {
       let rows = db[table] ?? [];
       // RLS für To-dos: eigene, dazu offene oder zugesagte Bitten an mich
       if (table === 'todos' && method === 'GET') rows = rows.filter((t) => t.member_id === member?.id || (t.favor_to === member?.id && ['asked', 'accepted'].includes(t.favor_status)));
+      // RLS: Forderungen sehen nur die zwei Beteiligten
+      if (table === 'money_requests' && method === 'GET') rows = rows.filter((r) => [r.creditor_id, r.debtor_id].includes(member?.id));
       if (method === 'POST' && url.searchParams.get('on_conflict')) { const keys = url.searchParams.get('on_conflict').split(','); const items = Array.isArray(body) ? body : [body]; for (const it of items) { const ex = rows.find((r) => keys.every((k) => r[k] === it[k])); if (ex) Object.assign(ex, it); else rows.push({ ...it }); } db[table] = rows; return json(201, items); }
       if (method === 'POST') { const items = Array.isArray(body) ? body : [body]; const made = items.map((it, i) => ({ id: table + Date.now() + i, created_at: now(), updated_at: now(), checked_at: null, ...(table === 'tasks' ? { module: 'chores', done_at: null, archived_at: null } : {}), ...(table === 'todos' ? { done_at: null, done_by: null, favor_to: null, favor_status: null } : {}), ...(table === 'members' ? { user_id: null, is_adult: false, share_weight: it.is_adult ? 1 : 0 } : {}), ...it })); rows.push(...made); db[table] = rows; return single ? json(201, made[0]) : json(201, made); }
       if (method === 'PATCH') { filterRows(rows, url).forEach((r) => Object.assign(r, body)); return json(200, []); }

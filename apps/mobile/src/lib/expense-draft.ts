@@ -18,6 +18,8 @@ export type ExpenseDraft = {
   paidBy: string;
   forWhom: string[];
   mode: string;
+  /** spec 37: wer alles übernimmt (mode 'treat') */
+  treatBy?: string | null;
   values: Record<string, string>;
   shop: string;
   householdId: string;

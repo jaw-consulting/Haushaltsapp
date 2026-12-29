@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
 
+import { MoneyCards } from '@/components/money-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -25,6 +26,7 @@ import {
   settleUp,
   soloExpenses,
   inKasse,
+  treatedExpenses,
   type Balance,
 } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
@@ -221,9 +223,10 @@ export function KasseSection() {
   const month = monthStart(today);
   const { expenses, deposits, plans, settlements, shares, total } = useKasse({ from: month, to: null });
   const adults = members.filter(inKasse);
-  const solo = soloExpenses(shares, adults.length);
+  const treated = treatedExpenses(expenses.rows, shares);
+  const solo = soloExpenses(shares, adults.length, treated);
   const soloSum = expenses.rows.filter((e) => solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
-  const incoming = me ? recentIncoming(settlements.rows, me.id, today) : [];
+  const incoming = me ? recentIncoming(settlements.rows, me.id, today).filter((s) => s.created_by !== me.id) : []; // selbst bestätigte nicht nochmals melden
   const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
   const onHand = cashOnHand(total);
@@ -240,6 +243,7 @@ export function KasseSection() {
           <Hint>{tr('Als Ausgleich eingetragen am {0}. Schau kurz nach, ob das Geld angekommen ist.', formatDayShort(s.settled_on))}</Hint>
         </Card>
       ))}
+      <MoneyCards transfers={plan.transfers} onChanged={settlements.reload} />
       <RecurringAsk />
       {/* Nutzertest R2 (WG): Kassenstand nur, wenn es eine gemeinsame Kasse gibt; sonst gleich der Ausgleich */}
       <Card>
@@ -269,11 +273,12 @@ export function KasseSection() {
           {adults.map((m) => (
             <ListRow key={m.id} leading={<MemberAvatar id={m.id} name={m.display_name} />} title={m.display_name} hint={personStatus(plan, m.id)} />
           ))}
-          <ListRow icon="check" title={tr('Monatsabschluss')} hint={tr('Bilanz, Kategorien, Ausgleich')} onPress={() => router.push('/kasse/month')} />
+          <ListRow emoji="💸" title={tr('Geld fordern')} hint={tr('Etwas ausgelegt? Hol es dir freundlich zurück.')} onPress={() => router.push('/kasse/request')} />
+          <ListRow icon="check" title={tr('Monatsbilanz')} hint={tr('Wer gibt wem wie viel, wer hat spendiert')} onPress={() => router.push('/kasse/month')} />
         </ListGroup>
       ) : (
         <ListGroup>
-          <ListRow icon="check" title={tr('Monatsabschluss')} hint={tr('Bilanz und Kategorien')} onPress={() => router.push('/kasse/month')} />
+          <ListRow icon="check" title={tr('Monatsbilanz')} hint={tr('Bilanz und Kategorien')} onPress={() => router.push('/kasse/month')} />
         </ListGroup>
       )}
 
@@ -300,7 +305,7 @@ export function KasseSection() {
             key={e.id}
             emoji={categoryInfo(e.category).emoji}
             title={e.title}
-            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? tr('bezahlt von {0}', name(e.paid_by)) : tr('aus der Kasse')}${solo.has(e.id) ? tr(' · nur für {0}', name(solo.get(e.id)!)) : ''}${e.receipt_path ? tr(' · Beleg') : ''}`}
+            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? tr('bezahlt von {0}', name(e.paid_by)) : tr('aus der Kasse')}${solo.has(e.id) ? tr(' · nur für {0}', name(solo.get(e.id)!)) : ''}${treated.has(e.id) && adults.length > 1 ? tr(' · 🎁 spendiert von {0}', name(treated.get(e.id)!)) : ''}${e.receipt_path ? tr(' · Beleg') : ''}`}
             right={<ThemedText type="smallBold">{money2(Number(e.amount))}</ThemedText>}
             onPress={() => router.push({ pathname: '/kasse/expense', params: { id: e.id } })}
           />

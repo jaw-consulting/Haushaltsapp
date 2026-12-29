@@ -48,8 +48,7 @@ const APP = 'http://127.0.0.1:8081';
   await page.getByLabel('Wofür?').fill('Strom');
   await V('⚡ Energie').click();
   await page.getByRole('button', { name: 'Ben', exact: true }).first().click();
-  await V('Anders aufteilen').click();
-  await V('In Prozent').click();
+  await V('Anders').click();
   await page.getByLabel('Anna in %').fill('70');
   await page.getByLabel('Ben in %').fill('20');
   ok(await V('Die Prozente müssen zusammen 100 ergeben.').isVisible(), 'Prozente werden geprüft');
@@ -66,12 +65,13 @@ const APP = 'http://127.0.0.1:8081';
   await page.screenshot({ path: '/tmp/kasse.png' });
 
   // K5: Monatsabschluss
-  await V('Monatsabschluss').click(); await page.waitForTimeout(2000);
-  ok(await V('Ben gleicht CHF 3.00 an Anna aus').isVisible(), 'Ausgleichsvorschlag mit einer Zahlung');
+  await V('Monatsbilanz').click(); await page.waitForTimeout(2000);
+  ok(await V('Ben gibt dir noch CHF 3.00').isVisible(), 'Ausgleichsvorschlag mit einer Zahlung');
   ok(await V('🛒 Lebensmittel').isVisible() && await V('⚡ Energie').isVisible(), 'Ausgaben nach Kategorie');
   await page.screenshot({ path: '/tmp/kasse-monat.png' });
-  await page.getByRole('button', { name: 'Erledigt' }).locator('visible=true').click(); await page.waitForTimeout(1500);
-  ok(db.settlements.length === 1 && db.settlements[0].from_member === 'm-ben' && db.settlements[0].amount === 3, 'Ausgleich als erledigt markiert');
+  await page.getByRole('button', { name: 'Geld erhalten' }).locator('visible=true').click();
+  await page.getByRole('button', { name: 'Eingang bestätigen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
+  ok(db.settlements.length === 1 && db.settlements[0].from_member === 'm-ben' && db.settlements[0].amount === 3, 'Eingang bestätigt');
   ok(await V('Alles ausgeglichen. Nichts zu tun.').isVisible(), 'Danach ist alles ausgeglichen');
 
   // K6: nach dem Einkauf
