@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { MoneyCards } from '@/components/money-bits';
+import { MoneyCards, useMoneyRequests } from '@/components/money-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -21,6 +21,7 @@ import {
   monthLabel,
   monthStart,
   nextDue,
+  onTheWayFrom,
   personStatus,
   recentIncoming,
   settleUp,
@@ -229,10 +230,16 @@ export function KasseSection() {
   const incoming = me ? recentIncoming(settlements.rows, me.id, today).filter((s) => s.created_by !== me.id) : []; // selbst bestätigte nicht nochmals melden
   const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
+  const moneyRequests = useMoneyRequests();
   const onHand = cashOnHand(total);
   const monthSum = expenses.rows.filter((e) => !solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
   // Gemeinsame Kasse in Gebrauch: Einzahlungsplan oder Geld drin
   const kitty = plans.rows.length > 0 || deposits.rows.length > 0 || Math.abs(onHand) > 0.004;
+  // Runde 23 E68: Als bezahlt Gemeldetes steht beim Ausgleich als «unterwegs», bis es bestätigt ist
+  const withOnTheWay = (status: string, id: string) => {
+    const way = onTheWayFrom(id, moneyRequests.rows);
+    return way > 0 ? `${status}, ${tr('{0} unterwegs', money2(way))}` : status;
+  };
 
   return (
     <View style={{ gap: Spacing.three }}>
@@ -243,7 +250,13 @@ export function KasseSection() {
           <Hint>{tr('Als Ausgleich eingetragen am {0}. Schau kurz nach, ob das Geld angekommen ist.', formatDayShort(s.settled_on))}</Hint>
         </Card>
       ))}
-      <MoneyCards transfers={plan.transfers} onChanged={settlements.reload} />
+      <MoneyCards
+        transfers={plan.transfers}
+        onChanged={() => {
+          settlements.reload();
+          moneyRequests.reload();
+        }}
+      />
       <RecurringAsk />
       {/* Nutzertest R2 (WG): Kassenstand nur, wenn es eine gemeinsame Kasse gibt; sonst gleich der Ausgleich */}
       <Card>
@@ -271,7 +284,7 @@ export function KasseSection() {
       {adults.length > 1 ? (
         <ListGroup title={tr('Ausgleich')}>
           {adults.map((m) => (
-            <ListRow key={m.id} leading={<MemberAvatar id={m.id} name={m.display_name} />} title={m.display_name} hint={personStatus(plan, m.id)} />
+            <ListRow key={m.id} leading={<MemberAvatar id={m.id} name={m.display_name} />} title={m.display_name} hint={withOnTheWay(personStatus(plan, m.id), m.id)} />
           ))}
           <ListRow emoji="💸" title={tr('Geld fordern')} hint={tr('Etwas ausgelegt? Hol es dir freundlich zurück.')} onPress={() => router.push('/kasse/request')} />
           <ListRow icon="check" title={tr('Monatsbilanz')} hint={tr('Wer gibt wem wie viel, wer hat spendiert')} onPress={() => router.push('/kasse/month')} />

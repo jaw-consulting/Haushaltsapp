@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  onTheWayFrom,
+  owedByMe,
   inKasse,
   addMonths,
   recentIncoming,
@@ -305,5 +307,21 @@ describe('Spendiert und Geld fordern (spec 37)', () => {
   it('neue Bilanz vom 1. bis 10.', () => {
     expect(freshReport('2027-01-01')).toBe('2026-12-01');
     expect(freshReport('2027-01-11')).toBeNull();
+  });
+});
+
+describe('Eine Zahl statt drei (Runde 23 E67/E68)', () => {
+  const t = [{ from: 'nina', to: 'pascal', amount: 122.4 }];
+  const req = (status: string, amount = 90, received = 0) => ({ creditor_id: 'pascal', debtor_id: 'nina', amount, received, status, note: 'Zahnarzt' });
+  it('fasst Anfrage und Rest zusammen', () => {
+    expect(owedByMe('nina', t, [req('open')])).toEqual([{ to: 'pascal', total: 122.4, asked: [{ amount: 90, note: 'Zahnarzt' }], onTheWay: 0 }]);
+  });
+  it('als bezahlt gemeldet = unterwegs', () => {
+    expect(owedByMe('nina', t, [req('sent')])).toEqual([{ to: 'pascal', total: 122.4, asked: [], onTheWay: 90 }]);
+    expect(onTheWayFrom('nina', [req('sent', 90, 40), req('paid')])).toBe(50);
+  });
+  it('ohne Anfrage keine Zusammenfassung', () => {
+    expect(owedByMe('nina', t, [])).toEqual([]);
+    expect(owedByMe('pascal', t, [req('open')])).toEqual([]);
   });
 });

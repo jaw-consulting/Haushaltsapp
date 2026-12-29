@@ -509,3 +509,23 @@ export function notYetRequested(
 export function freshReport(today: string): string | null {
   return Number(today.slice(8, 10)) <= 10 ? addMonths(today, -1) : null;
 }
+
+type ReqLike = { creditor_id: string; debtor_id: string; amount: number; received: number; status: string; note: string | null };
+
+/** Runde 23 E67/E68: Was ich jemandem insgesamt gebe, mit den Anfragen darin und dem, was schon unterwegs ist. Nur wo es mehr als eine Zahl gibt. */
+export type Owed = { to: string; total: number; asked: { amount: number; note: string | null }[]; onTheWay: number };
+export function owedByMe(meId: string, transfers: Transfer[], requests: ReqLike[]): Owed[] {
+  return transfers
+    .filter((t) => t.from === meId)
+    .map((t) => {
+      const between = requests.filter((r) => r.creditor_id === t.to && r.debtor_id === meId);
+      const asked = between.filter((r) => r.status === 'open').map((r) => ({ amount: requestRest(r), note: r.note }));
+      return { to: t.to, total: t.amount, asked, onTheWay: onTheWayFrom(meId, between) };
+    })
+    .filter((o) => o.asked.length > 0 || o.onTheWay > 0);
+}
+
+/** Runde 23 E68: Als bezahlt gemeldet, aber noch nicht bestätigt. */
+export function onTheWayFrom(memberId: string, requests: ReqLike[]): number {
+  return chf(requests.filter((r) => r.debtor_id === memberId && r.status === 'sent').reduce((s, r) => s + cents(requestRest(r)), 0));
+}
