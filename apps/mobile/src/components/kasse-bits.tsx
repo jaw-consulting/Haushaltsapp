@@ -49,7 +49,7 @@ import { useHousehold } from '@/providers/household';
 
 /** Alle Zahlen der Kasse, live. Bilanz seit Beginn (null) oder für einen Zeitraum. */
 /** Avatar in der Personenfarbe (spec 20, D2). */
-function MemberAvatar({ id, name }: { id: string; name: string }) {
+export function MemberAvatar({ id, name }: { id: string; name: string }) {
   const { members } = useHousehold();
   const colorOf = usePersonColor(members);
   const figureOf = usePersonFigure(members);
