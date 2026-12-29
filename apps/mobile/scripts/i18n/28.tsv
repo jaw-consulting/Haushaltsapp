@@ -17,3 +17,14 @@ Bestellt ({0})	Commandé ({0})	Ordered ({0})
 Bestelltes entfernen	Retirer ce qui est commandé	Remove ordered items
 bestellt von {0}	commandé par {0}	ordered by {0}
 {0} auf die Liste	Mettre {0} sur la liste	Add {0} to the list
+Egal wo	Peu importe où	Anywhere
+Egal wo ({0})	Peu importe où ({0})	Anywhere ({0})
+Laden	Magasin	Store
+Ich hole es	Je m’en charge	I’ll get it
+Ich bestelle es	Je le commande	I’ll order it
+Doch nicht	Finalement non	Never mind
+Du holst es	Tu t’en charges	You’re getting it
+Du bestellst es	Tu le commandes	You’re ordering it
+{0} holt es	{0} s’en charge	{0} is getting it
+{0} bestellt es	{0} le commande	{0} is ordering it
+Tipp: «{0}: Milch, Brot» kommt gleich zum richtigen Laden.	Astuce : « {0}: lait, pain » les classe directement dans le bon magasin.	Tip: “{0}: milk, bread” goes straight to the right store.
