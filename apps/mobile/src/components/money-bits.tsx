@@ -230,9 +230,12 @@ export function MoneyCards({ transfers, onChanged }: { transfers: Transfer[]; on
           {o.onTheWay > 0 ? <Hint>{tr('{0} unterwegs, wartet auf {1}', money2(o.onTheWay), name(o.to))}</Hint> : null}
         </Card>
       ))}
-      {requests.rows.map((r) => (
-        <RequestCard key={r.id} r={r} onChanged={changed} />
-      ))}
+      {requests.rows
+        // Testkunden 30.12.: «überwiesen, bestätigt noch» steht schon als «unterwegs» in der Summe
+        .filter((r) => !(r.status === 'sent' && r.debtor_id === me.id && owed.some((o) => o.to === r.creditor_id && o.onTheWay > 0)))
+        .map((r) => (
+          <RequestCard key={r.id} r={r} onChanged={changed} />
+        ))}
       {rest.map((t) => (
         <TransferCard key={`${t.from}-${t.to}`} t={t} onChanged={changed} />
       ))}
