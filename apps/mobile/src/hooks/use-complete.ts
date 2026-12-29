@@ -87,7 +87,7 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
               message: tr('Zusammen mit {0} gemacht. Beide bekommen die Gutschrift.', partnerName),
               completionId: toast.completionId,
               // W7: bei mehreren Helfern bleiben die übrigen Knöpfe stehen
-              sharable: !!toast.team,
+              sharable: true,
               team: toast.team,
               helped: [...(toast.helped ?? []), partnerId],
             },
