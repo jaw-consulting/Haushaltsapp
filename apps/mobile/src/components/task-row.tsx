@@ -128,7 +128,7 @@ export function TaskRow({
       }}
       onClosed={() => setRevealed(false)}
       left={
-        <View {...hidden} style={[styles.swipeAction, { backgroundColor: theme.accent, opacity: revealed ? 1 : 0 }]}>
+        <View {...hidden} style={[styles.swipeAction, { backgroundColor: theme.accentFill, opacity: revealed ? 1 : 0 }]}>
           <Icon name="check" size={22} color={theme.onAccent} strokeWidth={3} />
           <ThemedText style={{ color: theme.onAccent, fontWeight: 700 }}>{tr('Erledigt')}</ThemedText>
         </View>
@@ -145,7 +145,7 @@ export function TaskRow({
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={tr('{0} bearbeiten', task.title)}
-                style={[styles.rightAction, { backgroundColor: theme.accent }]}>
+                style={[styles.rightAction, { backgroundColor: theme.accentFill }]}>
                 <Icon name="edit" size={20} color={theme.onAccent} />
                 <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
                   {tr('Bearbeiten')}

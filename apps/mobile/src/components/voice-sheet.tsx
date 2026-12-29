@@ -247,7 +247,7 @@ function Pulse({ busy = false }: { busy?: boolean }) {
       <Animated.View
         style={[styles.pulse, { backgroundColor: theme.accentSoft, transform: [{ scale: wave.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }] }]}
       />
-      <View style={[styles.pulseCore, { backgroundColor: busy ? theme.accentSoft : theme.accent }]}>
+      <View style={[styles.pulseCore, { backgroundColor: busy ? theme.accentSoft : theme.accentFill }]}>
         <Icon name={busy ? 'more' : 'mic'} size={34} color={busy ? theme.accent : theme.onAccent} />
       </View>
     </View>

@@ -191,9 +191,9 @@ export function Slider({ label, value, onChange }: { label: string; value: numbe
         }}
         onResponderMove={(e) => set(start.current.value + (e.nativeEvent.pageX - start.current.page) / run)}>
         <View pointerEvents="none" style={[styles.rail, { backgroundColor: theme.border }]}>
-          <View style={{ width: value * run + KNOB / 2, height: '100%', backgroundColor: theme.accent }} />
+          <View style={{ width: value * run + KNOB / 2, height: '100%', backgroundColor: theme.accentFill }} />
         </View>
-        <View pointerEvents="none" style={[styles.knob, { left: value * run, width: KNOB, height: KNOB, backgroundColor: theme.accent, borderColor: theme.backgroundElement }]} />
+        <View pointerEvents="none" style={[styles.knob, { left: value * run, width: KNOB, height: KNOB, backgroundColor: theme.accentFill, borderColor: theme.backgroundElement }]} />
       </View>
     </View>
   );

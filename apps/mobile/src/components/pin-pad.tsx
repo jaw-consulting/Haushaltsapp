@@ -27,7 +27,7 @@ export function PinPad({ onDone, disabled }: { onDone: (pin: string) => void; di
     <View style={{ alignItems: 'center', gap: Spacing.four }}>
       <View style={styles.dots} accessible accessibilityLabel={tr('{0} von {1} Ziffern', pin.length, PIN_LENGTH)}>
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
-          <View key={i} style={[styles.dot, { borderColor: theme.accent, backgroundColor: i < pin.length ? theme.accent : 'transparent' }]} />
+          <View key={i} style={[styles.dot, { borderColor: theme.accent, backgroundColor: i < pin.length ? theme.accentFill : 'transparent' }]} />
         ))}
       </View>
       <View style={styles.pad}>

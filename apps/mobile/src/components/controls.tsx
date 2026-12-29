@@ -65,7 +65,7 @@ export function CheckCircle({ checked, onPress, label }: { checked: boolean; onP
             styles.circle,
             {
               borderColor: theme.accent,
-              backgroundColor: checked ? theme.accent : pressed ? theme.accentSoft : 'transparent',
+              backgroundColor: checked ? theme.accentFill : pressed ? theme.accentSoft : 'transparent',
             },
           ]}>
           {checked ? <Icon name="check" size={16} color={theme.onAccent} strokeWidth={3} /> : null}

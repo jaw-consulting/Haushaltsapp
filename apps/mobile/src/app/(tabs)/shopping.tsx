@@ -185,7 +185,7 @@ export default function Shopping() {
           disabled={!text.trim()}
           accessibilityRole="button"
           accessibilityLabel={tr('Auf die Liste')}
-          style={[styles.addButton, { backgroundColor: theme.accent, opacity: text.trim() ? 1 : 0.4 }]}>
+          style={[styles.addButton, { backgroundColor: theme.accentFill, opacity: text.trim() ? 1 : 0.4 }]}>
           <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
         </Pressable>
       </View>
@@ -307,7 +307,7 @@ export default function Shopping() {
 function InfoMark({ filled }: { filled: boolean }) {
   const theme = useTheme();
   return (
-    <View style={[styles.info, { borderColor: filled ? theme.accent : theme.textMuted, backgroundColor: filled ? theme.accent : 'transparent' }]}>
+    <View style={[styles.info, { borderColor: filled ? theme.accent : theme.textMuted, backgroundColor: filled ? theme.accentFill : 'transparent' }]}>
       <Icon name="info" size={20} color={filled ? theme.onAccent : theme.textMuted} strokeWidth={2.6} />
     </View>
   );

@@ -162,7 +162,7 @@ function PlusButton({ onPress, style }: { onPress: () => void; style: ViewStyle 
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={tr('Neu hinzufügen')}
-        style={({ pressed }) => [styles.plus, { backgroundColor: theme.accent, transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+        style={({ pressed }) => [styles.plus, { backgroundColor: theme.accentFill, transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
         <Icon name="plus" size={28} color={theme.onAccent} strokeWidth={2.6} />
       </Pressable>
     </View>

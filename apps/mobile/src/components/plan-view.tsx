@@ -143,7 +143,7 @@ export function PlanTop({
                   return (
                     <G key={k}>
                       <Line x1={X(l.a[0])} y1={Y(l.a[1])} x2={X(l.a[2])} y2={Y(l.a[3])} stroke={theme.accent} strokeWidth={1.5} strokeDasharray="5 3" />
-                      <Rect x={cx - tw / 2} y={cy - 9} width={tw} height={18} rx={6} fill={theme.accent} />
+                      <Rect x={cx - tw / 2} y={cy - 9} width={tw} height={18} rx={6} fill={theme.accentFill} />
                       <SvgText x={cx} y={cy + 4} fontSize={11} fill={theme.onAccent} textAnchor="middle" {...font}>
                         {text}
                       </SvgText>

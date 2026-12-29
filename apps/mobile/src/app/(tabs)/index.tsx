@@ -54,10 +54,11 @@ const MONTHS = [
   tr('Dezember'),
 ];
 
-function greeting(d: Date) {
+/** Richtung A (Jamal 2026-12-29): locker «Hey», auch für DE/AT verständlich; das Zeichen zeigt die Tageszeit. */
+function greeting(d: Date, name?: string) {
   const h = d.getHours();
-  // Nutzertest R2 E9/E29: nach Mitternacht weder «Guten Morgen» noch «Guten Abend»
-  return h < 4 ? tr('Hallo') : h < 11 ? tr('Guten Morgen') : h < 17 ? tr('Hallo') : tr('Guten Abend');
+  const sign = h < 5 || h >= 21 ? '🌙' : h < 11 ? '☀️' : h < 17 ? '👋' : '🌇';
+  return `${name ? tr('Hey {0}!', name) : tr('Hey!')} ${sign}`;
 }
 
 /**
@@ -291,7 +292,7 @@ export default function Start() {
   return (
     <View style={{ flex: 1 }}>
       <TabScreen
-        title={me ? `${greeting(now)}, ${me.display_name}` : greeting(now)}
+        title={greeting(now, me?.display_name)}
         subtitle={tr('{0}, {1}. {2}', DAYS[now.getDay()], now.getDate(), MONTHS[now.getMonth()])}
         right={
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
