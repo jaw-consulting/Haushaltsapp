@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { calendar, parseJson, parseRequest, SCHEMA } from '../../../netlify/voice-ai';
-import { joinSpeech } from '../speech-text';
+import { joinSpeech, speechTries } from '../speech-text';
 import { cleanResult, needsConfirm, validDate } from './clean';
 import { splitSentences, understandLocal } from './local';
 import { findBest } from './match';
@@ -176,4 +176,16 @@ it('liest JSON auch aus einer freien Antwort', () => {
   const json = '{"actions":[{"type":"add_shopping","items":["Brot"]}],"say":"","question":""}';
   for (const text of [json, '```json\n' + json + '\n```']) expect(cleanResult(parseJson(text), ctx).actions).toEqual([{ type: 'add_shopping', items: ['Brot'] }]);
   expect(() => parseJson('Das kann ich nicht.')).toThrow();
+});
+
+it('versucht auf Android andere Dienste und Regionen, bevor es aufgibt', () => {
+  const google = 'com.google.android.googlequicksearchbox';
+  expect(speechTries('de-CH', [], '')).toEqual([{ lang: 'de-CH' }, { lang: 'de-DE' }]);
+  expect(speechTries('de-CH', [google, 'com.samsung.x'], 'com.samsung.x')).toEqual([
+    { lang: 'de-CH' },
+    { lang: 'de-CH', service: google },
+    { lang: 'de-DE' },
+    { lang: 'de-DE', service: google },
+  ]);
+  expect(speechTries('de-CH', [google], google)).toHaveLength(2);
 });

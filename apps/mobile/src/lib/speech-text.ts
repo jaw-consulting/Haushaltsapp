@@ -16,3 +16,17 @@ export function joinSpeech(parts: string[]): string {
   }
   return out;
 }
+
+const OTHER_REGION: Record<string, string> = { 'de-CH': 'de-DE', 'fr-CH': 'fr-FR', 'en-GB': 'en-US' };
+const GOOGLE = 'com.google.android.googlequicksearchbox';
+export type SpeechTry = { lang: string; service?: string };
+
+/**
+ * Reihenfolge der Versuche auf Android: Standard-Dienst des Geräts, dann der von Google, zuletzt die Sprache ohne
+ * Schweizer Region. Nicht jedes Gerät hat einen brauchbaren Standard-Dienst, nicht jeder Dienst kennt «de-CH».
+ */
+export function speechTries(lang: string, services: string[], standard: string): SpeechTry[] {
+  const google = services.includes(GOOGLE) && standard !== GOOGLE ? [{ lang, service: GOOGLE }] : [];
+  const other = OTHER_REGION[lang];
+  return [{ lang }, ...google, ...(other ? [{ lang: other }, ...google.map((g) => ({ ...g, lang: other }))] : [])];
+}

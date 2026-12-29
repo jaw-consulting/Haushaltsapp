@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Animated, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -25,7 +25,7 @@ const SPEECH_LANG = { de: 'de-CH', fr: 'fr-CH', en: 'en-GB' } as const;
 
 type Step =
   | { name: 'listen' }
-  | { name: 'type'; note?: string }
+  | { name: 'type'; note?: string; blocked?: boolean }
   | { name: 'think' }
   | { name: 'consent' }
   | { name: 'confirm'; src: Source; result: VoiceResult; note: string }
@@ -34,7 +34,9 @@ type Step =
 function endNote(reason: SpeechEnd): string {
   switch (reason) {
     case 'blocked':
-      return tr('Das Mikrofon ist gesperrt. Erlaube es in den Einstellungen deines Browsers oder tippe hier.');
+      return Platform.OS === 'web'
+        ? tr('Das Mikrofon ist gesperrt. Erlaube es in den Einstellungen deines Browsers oder tippe hier.')
+        : tr('Das Mikrofon ist gesperrt. Erlaube es in den Einstellungen der App oder tippe hier.');
     case 'network':
       return tr('Zum Mitschreiben braucht es Internet. Du kannst auch tippen.');
     case 'unavailable':
@@ -88,7 +90,7 @@ export function VoiceControl({ style }: { style: ViewStyle }) {
       onEnd: (reason, said) => {
         if (mine !== turn.current) return;
         if (reason === 'done') submit(said);
-        else setStep({ name: 'type', note: endNote(reason) });
+        else setStep({ name: 'type', note: endNote(reason), blocked: reason === 'blocked' });
       },
     });
   }
@@ -164,7 +166,7 @@ export function VoiceControl({ style }: { style: ViewStyle }) {
         {step?.name === 'listen' ? (
           <Listening text={text} onDone={() => session.current?.stop()} onType={() => begin({ name: 'type' })} />
         ) : step?.name === 'type' ? (
-          <Typing note={step.note} text={text} onText={setText} onSend={() => submit(text)} onSpeak={canListen() ? speak : undefined} />
+          <Typing note={step.note} blocked={step.blocked} text={text} onText={setText} onSend={() => submit(text)} onSpeak={canListen() ? speak : undefined} />
         ) : step?.name === 'think' ? (
           <Thinking text={text} />
         ) : step?.name === 'consent' ? (
@@ -270,16 +272,21 @@ function Listening({ text, onDone, onType }: { text: string; onDone: () => void;
         </View>
       )}
       {text ? <Button title={tr('Fertig')} onPress={onDone} /> : <Button title={tr('Lieber tippen')} variant="ghost" onPress={onType} />}
-      <Hint>{tr('Zum Mitschreiben schickt dein Browser den Ton an seinen Hersteller (Chrome: Google, Safari: Apple).')}</Hint>
+      <Hint>
+        {Platform.OS === 'web'
+          ? tr('Zum Mitschreiben schickt dein Browser den Ton an seinen Hersteller (Chrome: Google, Safari: Apple).')
+          : tr('Zum Mitschreiben nutzt die App die Spracherkennung deines Geräts. Der Ton kann dafür an deren Anbieter gehen (Android: meist Google).')}
+      </Hint>
     </>
   );
 }
 
-function Typing({ note, text, onText, onSend, onSpeak }: { note?: string; text: string; onText: (t: string) => void; onSend: () => void; onSpeak?: () => void }) {
+function Typing({ note, blocked, text, onText, onSend, onSpeak }: { note?: string; blocked?: boolean; text: string; onText: (t: string) => void; onSend: () => void; onSpeak?: () => void }) {
   return (
     <>
       <Head>{tr('Was soll ich tun?')}</Head>
       {note ? <Hint>{note}</Hint> : null}
+      {blocked && Platform.OS !== 'web' ? <Button title={tr('Einstellungen öffnen')} variant="secondary" onPress={() => Linking.openSettings()} /> : null}
       <Field
         label={tr('Dein Befehl')}
         value={text}
