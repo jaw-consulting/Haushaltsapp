@@ -17,7 +17,7 @@ import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { priorityOf } from '@/lib/priority';
 import type { Member, Task } from '@/lib/supabase';
-import { sharedIds, sharedNames } from '@/lib/today';
+import { nextInTurn, sharedIds, sharedNames } from '@/lib/today';
 import { categoryLabel, dueLabel, dueShort, dueState, isoDate, repeatLabel } from '@/lib/tasks';
 
 export function memberName(members: Member[], id: string | null): string | null {
@@ -100,6 +100,12 @@ export function TaskRow({
     if (ids.length === 2) return ids.map((id) => `${figureOf(id) ?? ''} ${memberName(members, id) ?? '?'}`.trim()).join(' & ');
     return ids.map((id) => figureOf(id) ?? '•').join('');
   };
+  // Runde 19 W8: der Reihe nach zeigt auch, wer danach dran ist («Nina, morgen Pascal 🔁»)
+  const nextId = nextInTurn(task);
+  const nextName = nextId ? memberName(members, nextId) : null;
+  const daily = task.repeat_unit === 'day' && task.repeat_every === 1 && !(task.repeat_weekdays?.length);
+  const withNext = (w: string) =>
+    nextName ? `${w}, ${daily ? tr('morgen {0}', nextName) : tr('dann {0}', nextName)} 🔁` : w;
   // spec 20 (D5): Metazeile «Person oder Bereich · Rhythmus», ohne doppelte Etiketten wie «Heute» oder «offen»
   const parts = [
     showAssignee
@@ -108,7 +114,7 @@ export function TaskRow({
         : who
           ? standIn
             ? tr('{0} für {1}', who, standIn)
-            : who
+            : withNext(who)
           : categoryLabel(task.category)
       : categoryLabel(task.category),
     task.repeat_unit !== 'none' ? repeatLabel(task.repeat_unit, task.repeat_every, task.repeat_weekdays) : null,

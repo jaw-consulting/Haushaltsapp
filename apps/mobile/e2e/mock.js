@@ -135,7 +135,7 @@ function makeHandler(db) {
       }
       if (fn === 'share_completion') {
         const c = db.completions.find((x) => x.id === body.p_completion_id);
-        const p2 = { ...c, id: c.id + '-z', member_id: body.p_partner_id, together_of: c.id };
+        const p2 = { ...c, id: c.id + '-z-' + body.p_partner_id, member_id: body.p_partner_id, together_of: c.id };
         db.completions.unshift(p2);
         return json(200, p2.id);
       }

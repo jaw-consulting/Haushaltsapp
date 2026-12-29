@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { forPerson, sharedIds, sharedNames } from './today';
+import { forPerson, nextInTurn, sharedIds, sharedNames } from './today';
 
 describe('Ich-Liste', () => {
   it('eigene, gemeinsame und offene Ämtli', () => {
@@ -26,5 +26,20 @@ describe('gemeinsame Ämtli (spec 35)', () => {
   it('leere Liste = alle Erwachsenen, das Kind ist nicht dabei', () => {
     expect(sharedIds({ assignment: 'all', rotation_ids: [] }, fam)).toEqual(['p', 'm']);
     expect(sharedNames({ assignment: 'all', rotation_ids: [] }, [])).toBe('Alle');
+  });
+});
+
+describe('nextInTurn (Runde 19 W8)', () => {
+  const base = { assignment: 'rotate', rotation_ids: ['a', 'b', 'c'], assignee_id: 'a', stand_in_for: null };
+  it('nennt die nächste Person und fängt vorne wieder an', () => {
+    expect(nextInTurn(base)).toBe('b');
+    expect(nextInTurn({ ...base, assignee_id: 'c' })).toBe('a');
+  });
+  it('zählt bei Vertretung ab der vertretenen Person', () => {
+    expect(nextInTurn({ ...base, assignee_id: 'c', stand_in_for: 'b' })).toBe('c');
+  });
+  it('nur bei «Der Reihe nach» mit mindestens zwei', () => {
+    expect(nextInTurn({ ...base, assignment: 'all' })).toBeNull();
+    expect(nextInTurn({ ...base, rotation_ids: ['a'] })).toBeNull();
   });
 });
