@@ -93,6 +93,24 @@ const APP = 'http://127.0.0.1:8081';
   const gp = db.tasks.find((x) => x.title === 'Grossputz Küche');
   ok(gp && gp.assignment === 'all' && gp.repeat_unit === 'none', 'E62: als gemeinsam gespeichert');
 
+  // Runde 19 W7: beim gemeinsamen Ämtli antippen, wer mitgeholfen hat, auch das Kind
+  const base = db.tasks.find((x) => x.id === 't4');
+  db.tasks.push({ ...base, id: 'tw7', title: 'Garage aufräumen', priority: 1, assignment: 'all', assignee_id: null, rotation_ids: ['m-anna', 'm-ben', 'm-lia'], repeat_unit: 'month', due_on: base.due_on });
+  // W8: der Reihe nach, täglich
+  db.tasks.push({ ...base, id: 'tw8', title: 'Abendessen kochen', priority: 1, assignment: 'rotate', assignee_id: 'm-anna', rotation_ids: ['m-anna', 'm-ben'], repeat_unit: 'day', due_on: base.due_on });
+  await go(anna, '/tasks'); await B(anna, 'Alle', { exact: true }).click(); await B(anna, /^Priorität 1/).click();
+  ok(await sees(V(anna, /Anna, morgen Ben 🔁/)), 'W8: Zeile zeigt «Anna, morgen Ben 🔁»');
+  await shot(anna, '8-reihe-nach');
+  await anna.getByRole('checkbox', { name: 'Garage aufräumen erledigt' }).locator('visible=true').click();
+  ok((await sees(B(anna, 'Mit Lia'))) && (await B(anna, 'Mit Ben').isVisible()), 'W7: Meldung bietet Ben und Lia an');
+  await shot(anna, '9-mithelfer');
+  await B(anna, 'Mit Lia').click(); await anna.waitForTimeout(800);
+  const gc = db.completions.find((x) => x.task_id === 'tw7' && !x.together_of);
+  ok(db.completions.some((x) => x.together_of === gc.id && x.member_id === 'm-lia'), 'W7: Lia bekommt die Gutschrift');
+  ok((await sees(B(anna, 'Mit Ben'))) && !(await B(anna, 'Mit Lia').isVisible()), 'W7: Ben lässt sich danach noch dazu tippen');
+  await B(anna, 'Mit Ben').click(); await anna.waitForTimeout(800);
+  ok(db.completions.some((x) => x.together_of === gc.id && x.member_id === 'm-ben'), 'W7: Ben auch');
+
   // «Person ändern» -> Mehrere, und das Kind ist auch dabei
   await go(anna, '/task/t4');
   await B(anna, 'Person ändern').click(); await B(anna, '👥 Mehrere').click(); await anna.waitForTimeout(1500);

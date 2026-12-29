@@ -2499,6 +2499,8 @@ export const en: Record<string, string> = {
  "{0} hat «{1}» erledigt.": "{0} did “{1}”.",
  "💚 Gedankt": "💚 Thanked",
  "Danke sagen für {0}": "Say thanks for {0}",
+ "morgen {0}": "tomorrow {0}",
+ "dann {0}": "then {0}",
  "Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.": "New: I’ll remind you of what matters, kindly or cheekily. Pick your tone.",
  "Lieb": "Kind",
  "Freundlich und ermutigend.": "Friendly and encouraging.",

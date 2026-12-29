@@ -15,11 +15,15 @@ export function TaskToast({
 }) {
   const { members, me } = useHousehold();
   const { toast, undo, hide, together } = actions;
+  // Runde 19 W7: Bei gemeinsamen Ämtli alle Beteiligten anbieten, auch Kinder (für ihren Stern), sonst die Erwachsenen
+  const pool = members.filter((m) =>
+    m.id !== me?.id && (toast?.team ? toast.team.includes(m.id) : m.share_weight > 0),
+  );
   const partners = toast?.sharable
-    ? members.filter((m) => m.id !== me?.id && m.share_weight > 0).slice(0, 3)
+    ? pool.filter((m) => !toast.helped?.includes(m.id)).slice(0, 3)
     : [];
   const extra =
-    partners.length === 1
+    pool.length === 1 && partners.length === 1
       ? [
           {
             label: tr("Zusammen gemacht"),

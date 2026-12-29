@@ -11,6 +11,9 @@ type ToastState = {
   /** Abgehakt: Rückgängig nimmt den Eintrag zurück, "Zusammen gemacht" gibt der anderen Person auch die Gutschrift */
   completionId?: string;
   sharable?: boolean;
+  /** Runde 19 W7: Wer bei einem gemeinsamen Ämtli dabei ist (auch Kinder), und wer schon als Helfer eingetragen ist */
+  team?: string[];
+  helped?: string[];
   /** L1: Gelöscht (ganz) oder übersprungen (nur dieses Mal) */
   deleted?: { taskId: string; prevDue?: string | null; mode: 'all' | 'once' };
 };
@@ -39,7 +42,7 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
         return;
       }
       const cheers = [tr('Super! 🎉'), tr('Stark! 💪'), tr('Toll gemacht! ✨'), tr('Bravo! 🙌')];
-      setToast({ message: `${tr('«{0}» erledigt', task.title)}. ${cheers[task.title.length % cheers.length]}`, completionId: data as string, sharable: !memberId });
+      setToast({ message: `${tr('«{0}» erledigt', task.title)}. ${cheers[task.title.length % cheers.length]}`, completionId: data as string, sharable: !memberId, team: task.assignment === 'all' && task.rotation_ids?.length ? task.rotation_ids : undefined });
       await onChanged?.();
     },
     [onChanged],
@@ -80,7 +83,14 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
       setToast(
         error
           ? { message: friendlyError(error) }
-          : { message: tr('Zusammen mit {0} gemacht. Beide bekommen die Gutschrift.', partnerName), completionId: toast.completionId },
+          : {
+              message: tr('Zusammen mit {0} gemacht. Beide bekommen die Gutschrift.', partnerName),
+              completionId: toast.completionId,
+              // W7: bei mehreren Helfern bleiben die übrigen Knöpfe stehen
+              sharable: !!toast.team,
+              team: toast.team,
+              helped: [...(toast.helped ?? []), partnerId],
+            },
       );
       onChanged?.();
     },

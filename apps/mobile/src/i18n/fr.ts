@@ -2499,6 +2499,8 @@ export const fr: Record<string, string> = {
  "{0} hat «{1}» erledigt.": "{0} a fait « {1} ».",
  "💚 Gedankt": "💚 Remercié",
  "Danke sagen für {0}": "Dire merci pour {0}",
+ "morgen {0}": "demain {0}",
+ "dann {0}": "puis {0}",
  "Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.": "Nouveau : je te rappelle l’important, avec douceur ou humour. Choisis ton ton.",
  "Lieb": "Doux",
  "Freundlich und ermutigend.": "Amical et encourageant.",
