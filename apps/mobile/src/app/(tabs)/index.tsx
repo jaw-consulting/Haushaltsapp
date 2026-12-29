@@ -455,6 +455,10 @@ export default function Start() {
             {!emptyHousehold && !anyTask.loading && !family && !remindersSeen() ? (
               <Notice emoji="🔔" text={tr('Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.')} onPress={() => router.push('/reminders')} />
             ) : null}
+            {/* Testkunden Runde 23: Sonntagsrückblick mit Foto der Woche (sonntags und montags) */}
+            {!emptyHousehold && !anyTask.loading && !single && (now.getDay() === 0 || now.getDay() === 1) ? (
+              <Notice emoji="📸" text={now.getDay() === 0 ? tr('Eure Woche im Rückblick, mit Foto der Woche') : tr('Eure letzte Woche im Rückblick')} onPress={() => router.push('/week')} />
+            ) : null}
             {/* Testkunden Runde 23: Jahresrückblick zum Jahreswechsel */}
             {!emptyHousehold && !anyTask.loading && !single && wrapSeason(today) ? (
               <Notice emoji="🎉" text={tr('Euer Jahr {0} im Rückblick', wrapYear(today))} onPress={() => router.push('/jahr')} />

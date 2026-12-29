@@ -1,14 +1,14 @@
 import { XP_PER_POINT } from '@/lib/xp';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Platform, Pressable, Share, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Image, Platform, Pressable, Share, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { ProgressRing } from '@/components/controls';
 import { Bar } from '@/components/level-bits';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Hint } from '@/components/ui';
+import { Button, Card, ErrorText, Hint } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useLive } from '@/hooks/use-live';
@@ -18,6 +18,10 @@ import { thanksLine, type ThanksRow } from '@/lib/thanks';
 import { addDays, isoDate, weekStart } from '@/lib/tasks';
 import { pointsByWeek, showWeekCard, streak, suggestTarget, weekShareText, type WeekCard } from '@/lib/team';
 import { useHousehold } from '@/providers/household';
+import { friendlyError } from '@/lib/errors';
+import { plusState } from '@/lib/plus';
+import { pickImage, signedUrl, takePhoto, type PickedFile } from '@/lib/upload';
+import { findWeekPhoto, removeWeekPhoto, saveWeekPhoto } from '@/lib/week-photo-store';
 
 export type TeamGoal = { household_id: string; weekly_points: number; reward: string | null };
 
@@ -149,12 +153,87 @@ export function TeamCard() {
   );
 }
 
-/** E-B: teilbare Sonntags-Karte "Eure Woche". Am Wochenende für diese, montags für die letzte Woche. */
+/** Foto der Woche (Testkunden Runde 23): ein Bild pro Woche, für alle im Haushalt sichtbar. Plus (Belege und Fotos). */
+function WeekPhoto({ week, editable }: { week: string; editable: boolean }) {
+  const { household } = useHousehold();
+  const theme = useTheme();
+  const [path, setPath] = useState<string | null>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const hid = household?.id;
+  const plus = plusState(household?.plus_until, household?.plus_source).active;
+
+  useEffect(() => {
+    if (!hid) return;
+    let alive = true;
+    findWeekPhoto(hid, week).then(async (p) => {
+      if (!alive) return;
+      setPath(p);
+      const u = p ? await signedUrl(p, 3600) : null;
+      if (alive) setUrl(u);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [hid, week]);
+
+  async function choose(get: () => Promise<PickedFile | null>) {
+    if (!hid) return;
+    setError(null);
+    const file = await get().catch(() => null);
+    if (!file) return;
+    setBusy(true);
+    const r = await saveWeekPhoto(hid, week, file).catch((e) => ({ error: e as { message: string }, path: null }));
+    setBusy(false);
+    if (r.error || !r.path) return setError(friendlyError(r.error));
+    setPath(r.path);
+    setUrl(file.uri);
+  }
+
+  async function remove() {
+    if (!path) return;
+    await removeWeekPhoto(path);
+    setPath(null);
+    setUrl(null);
+  }
+
+  if (!plus && !url) return null;
+  return (
+    <View style={{ gap: Spacing.two }}>
+      {url ? (
+        <Image
+          source={{ uri: url }}
+          accessibilityLabel={tr('Foto der Woche')}
+          style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: Radius.tile, backgroundColor: theme.backgroundSelected }}
+          resizeMode="cover"
+        />
+      ) : null}
+      <ErrorText>{error}</ErrorText>
+      {editable && plus ? (
+        url ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
+            <Button title={tr('Foto ändern')} variant="ghost" onPress={() => choose(pickImage)} loading={busy} />
+            <Button title={tr('Foto entfernen')} variant="ghost" onPress={remove} disabled={busy} />
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
+            {Platform.OS === 'web' ? null : <Button title={tr('📸 Foto der Woche')} variant="secondary" onPress={() => choose(takePhoto)} loading={busy} />}
+            <Button title={Platform.OS === 'web' ? tr('📸 Foto der Woche') : tr('Bild wählen')} variant="secondary" onPress={() => choose(pickImage)} loading={busy} />
+          </View>
+        )
+      ) : null}
+      {editable && plus && !url ? <Hint>{tr('Ein Bild, das eure Woche zeigt. Alle im Haushalt sehen es.')}</Hint> : null}
+    </View>
+  );
+}
+
+/** E-B: teilbare Sonntags-Karte "Eure Woche". Am Wochenende für diese, montags für die letzte Woche. Mit Foto der Woche. */
 export function SundayCard({ always = false }: { always?: boolean }) {
   const { household } = useHousehold();
   const team = useTeam();
   const [copied, setCopied] = useState(false);
-  const mode = always ? 'this' : showWeekCard(new Date());
+  const mode = showWeekCard(new Date()) ?? (always ? 'this' : null);
   if (!mode || team.loading || !household) return null;
   const week = mode === 'this' ? team.thisWeek : addDays(team.thisWeek, -7);
   const c = team.card(week);
@@ -184,6 +263,7 @@ export function SundayCard({ always = false }: { always?: boolean }) {
         .map((l) => (
           <ThemedText key={l}>{l}</ThemedText>
         ))}
+      <WeekPhoto week={week} editable />
       <Button title={copied ? tr('Kopiert') : tr('Teilen')} variant="secondary" icon="send" onPress={share} />
     </Card>
   );
