@@ -53,7 +53,7 @@ export function ShoppingSheet({
           <ScrollView style={{ maxHeight: height * 0.8 }} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
             <View style={styles.head}>
               <ThemedText type="section" accessibilityRole="header" style={{ flex: 1 }}>
-                {tr('Bearbeiten')}
+                {tr('Infos zum Produkt')}
               </ThemedText>
               <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('Schliessen')} style={styles.close}>
                 <Icon name="close" size={22} color={theme.textSecondary} />

@@ -303,7 +303,17 @@ export default function Shopping() {
   );
 }
 
-/** Kreis hakt ab, der Text öffnet die Karte zum Bearbeiten (wie bei To-dos). */
+/** ⓘ neben dem Produkt: ausgefüllt, sobald Infos hinterlegt sind, sonst nur ein blasser Rand. */
+function InfoMark({ filled }: { filled: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.info, { borderColor: filled ? theme.accent : theme.textMuted, backgroundColor: filled ? theme.accent : 'transparent' }]}>
+      <Icon name="info" size={20} color={filled ? theme.onAccent : theme.textMuted} strokeWidth={2.6} />
+    </View>
+  );
+}
+
+/** Kreis hakt ab, Text und ⓘ öffnen die Karte mit den Infos (zum Ansehen und Bearbeiten). */
 function Item({
   item,
   onToggle,
@@ -323,15 +333,19 @@ function Item({
         onPress={() => onEdit(item)}
         style={styles.itemText}
         accessibilityRole="button"
-        accessibilityLabel={tr('{0} bearbeiten', item.title)}>
+        accessibilityLabel={tr('Infos zu {0}', item.title)}>
         <View style={{ flex: 1 }}>
           <ThemedText style={item.checked_at ? { textDecorationLine: 'line-through', opacity: 0.5 } : { fontWeight: 600 }}>
             {item.title}
           </ThemedText>
-          {item.note ? <Hint>{item.note}</Hint> : null}
+          {item.note ? (
+            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+              {item.note}
+            </ThemedText>
+          ) : null}
           {by ? <Hint>{by}</Hint> : null}
         </View>
-        <Icon name="edit" size={18} color={theme.textMuted} />
+        <InfoMark filled={!!item.note} />
       </Pressable>
     </View>
   );
@@ -350,5 +364,6 @@ const styles = StyleSheet.create({
   addInput: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, paddingVertical: 12, minHeight: TouchTarget },
   addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },
+  info: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   itemText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52, paddingVertical: Spacing.one, paddingRight: Spacing.three, paddingLeft: Spacing.one },
 });
