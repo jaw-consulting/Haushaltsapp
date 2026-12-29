@@ -13,6 +13,8 @@ type ToastState = {
   sharable?: boolean;
   /** Runde 19 W7: Wer bei einem gemeinsamen Ämtli dabei ist (auch Kinder), und wer schon als Helfer eingetragen ist */
   team?: string[];
+  /** Runde 20 E66: Titel, damit ein Kind als Mithelfer einen Stern «für …» bekommt */
+  title?: string;
   helped?: string[];
   /** L1: Gelöscht (ganz) oder übersprungen (nur dieses Mal) */
   deleted?: { taskId: string; prevDue?: string | null; mode: 'all' | 'once' };
@@ -42,7 +44,7 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
         return;
       }
       const cheers = [tr('Super! 🎉'), tr('Stark! 💪'), tr('Toll gemacht! ✨'), tr('Bravo! 🙌')];
-      setToast({ message: `${tr('«{0}» erledigt', task.title)}. ${cheers[task.title.length % cheers.length]}`, completionId: data as string, sharable: !memberId, team: task.assignment === 'all' && task.rotation_ids?.length ? task.rotation_ids : undefined });
+      setToast({ message: `${tr('«{0}» erledigt', task.title)}. ${cheers[task.title.length % cheers.length]}`, completionId: data as string, sharable: !memberId, title: task.title, team: task.assignment === 'all' && task.rotation_ids?.length ? task.rotation_ids : undefined });
       await onChanged?.();
     },
     [onChanged],
@@ -77,17 +79,26 @@ export function useComplete(onChanged?: () => void | Promise<void>) {
   );
 
   const together = useCallback(
-    async (partnerId: string, partnerName: string) => {
+    async (partnerId: string, partnerName: string, kid = false) => {
       if (!toast?.completionId) return;
       const { error } = await supabase.rpc('share_completion', { p_completion_id: toast.completionId, p_partner_id: partnerId });
+      // Runde 20 E66: Kinder zählen in Sternen, nicht in Gutschriften. Mithelfen gibt einen Stern (höchstens 3 pro Tag, wie geschenkte Sterne).
+      let message = tr('Zusammen mit {0} gemacht. Beide bekommen die Gutschrift.', partnerName);
+      if (!error && kid) {
+        const star = await supabase.rpc('gift_star', { p_kid_id: partnerId, p_reason: toast.title ?? tr('Mitgeholfen') });
+        message = star.error
+          ? `${tr('Zusammen mit {0} gemacht.', partnerName)} ${friendlyError(star.error)}`
+          : tr('Zusammen mit {0} gemacht. {0} bekommt einen Stern ⭐', partnerName);
+      }
       setToast(
         error
           ? { message: friendlyError(error) }
           : {
-              message: tr('Zusammen mit {0} gemacht. Beide bekommen die Gutschrift.', partnerName),
+              message,
               completionId: toast.completionId,
               // W7: bei mehreren Helfern bleiben die übrigen Knöpfe stehen
               sharable: true,
+              title: toast.title,
               team: toast.team,
               helped: [...(toast.helped ?? []), partnerId],
             },

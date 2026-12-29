@@ -34,6 +34,8 @@ const APP = 'http://127.0.0.1:8081';
   const lia = B(anna, 'Mit Lia');
   if (await lia.isVisible()) { await lia.click(); await anna.waitForTimeout(1000); }
   ok(db.completions.some((x) => x.together_of && x.member_id === 'm-lia'), 'E65: Lia bekommt als Mithelferin ihre Gutschrift');
+  ok(db.thanks.some((x) => x.to_member_id === 'm-lia' && x.kind === 'star' && x.title === 'Holz heizen'), 'E66: Lia bekommt einen Stern für «Holz heizen»');
+  ok(await V(anna, 'Zusammen mit Lia gemacht. Lia bekommt einen Stern ⭐').isVisible(), 'E66: Meldung sagt es');
 
   // Wischen nach links: Löschen-Knopf, kein Abhaken
   await anna.waitForTimeout(5500);
