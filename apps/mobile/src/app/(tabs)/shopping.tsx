@@ -95,6 +95,7 @@ export default function Shopping() {
     if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
     setText('');
     setError(null);
+    setAskAmount(false);
     const { add: fresh, dup } = splitNew(titles, open);
     setNote(dup.length ? tr('Steht schon drauf: {0}', dup.join(', ')) : null);
     if (fresh.length === 0) return;
@@ -235,7 +236,8 @@ export default function Shopping() {
     </View>
   );
 
-  const amountCard = askAmount ? (
+  // Nutzertest R16 E59: nur solange nichts mehr offen ist, auch wenn jemand anderes etwas einträgt
+  const amountCard = askAmount && open.length === 0 ? (
     <Card>
       <ThemedText style={{ fontWeight: 700 }}>{tr('Einkauf erledigt. Betrag erfassen?')}</ThemedText>
       <Hint>{tr('Dann ist er gleich in der Haushaltskasse und richtig aufgeteilt.')}</Hint>

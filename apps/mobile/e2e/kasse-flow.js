@@ -79,6 +79,11 @@ const APP = 'http://127.0.0.1:8081';
   for (const n of ['Milch', 'Brot', 'Eier', 'Äpfel', 'WC-Papier']) { await page.getByRole('checkbox', { name: n }).locator('visible=true').first().click(); await page.waitForTimeout(400); }
   await page.waitForTimeout(800);
   ok(await V('Einkauf erledigt. Betrag erfassen?').isVisible(), 'Nach dem Einkauf: «Betrag erfassen?»');
+  // R16 E59: Neues auf der Liste, dann ist der Einkauf nicht erledigt
+  const neu = page.getByRole('textbox', { name: 'Hinzufügen' }).locator('visible=true').first();
+  await neu.fill('Senf'); await neu.press('Enter'); await page.waitForTimeout(1200);
+  ok(!(await V('Einkauf erledigt. Betrag erfassen?').isVisible()), 'E59: Frage verschwindet, sobald wieder etwas offen ist');
+  await page.getByRole('checkbox', { name: 'Senf' }).locator('visible=true').first().click(); await page.waitForTimeout(1200);
   await page.getByRole('button', { name: 'Betrag erfassen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok((await page.getByLabel('Wofür?').inputValue()) === 'Einkauf', 'Ausgabe ist mit «Einkauf» vorausgefüllt');
 
