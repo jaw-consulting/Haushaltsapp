@@ -121,8 +121,8 @@ export function dueLabel(due: string | null, today: string): string {
   const diff = daysBetween(today, due);
   if (diff === 0) return tr('Heute');
   if (diff === 1) return tr('Morgen');
-  if (diff === -1) return tr('Seit gestern fällig');
-  if (diff < 0) return tr('Seit {0} Tagen fällig', -diff);
+  if (diff === -1) return tr('Wartet seit gestern');
+  if (diff < 0) return tr('Wartet seit {0} Tagen', -diff);
   const [y, m, d] = due.split('-').map(Number);
   const wd = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${wd} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`;

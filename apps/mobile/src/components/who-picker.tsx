@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { tr } from '@/i18n';
 
-import { Avatar, usePersonColor } from '@/components/avatar';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { useKids } from '@/components/kid-bits';
 import { ParentGate } from '@/components/parent-gate';
 import { StillPet } from '@/components/pet';
@@ -30,6 +30,7 @@ export function WhoPicker() {
   const { household, members } = useHousehold();
   const { kids, stars } = useKids();
   const color = usePersonColor(members);
+  const figureOf = usePersonFigure(members);
   const [open, setOpen] = useState<{ member: Member; step: Step } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +124,7 @@ export function WhoPicker() {
                         {isKid(p) && pet ? (
                           <StillPet pet={pet} wear={wornItem(earned, wearChoice(p.id))} size={108} />
                         ) : (
-                          <Avatar name={p.display_name} color={color(p.id)} size={96} />
+                          <Avatar name={p.display_name} color={color(p.id)} emoji={figureOf(p.id)} size={96} />
                         )}
                       </View>
                       <ThemedText type="subtitle" numberOfLines={1}>
@@ -137,7 +138,7 @@ export function WhoPicker() {
           ) : (
             <View style={styles.step}>
               <View style={{ alignItems: 'center', gap: Spacing.two }}>
-                <Avatar name={m.display_name} color={color(m.id)} size={72} />
+                <Avatar name={m.display_name} color={color(m.id)} emoji={figureOf(m.id)} size={72} />
                 <ThemedText type="subtitle">{tr('Hallo {0}!', m.display_name)}</ThemedText>
               </View>
               {open.step === 'pin' ? (

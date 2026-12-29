@@ -3,6 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon, type IconName } from '@/components/icons';
+
+/** Testkunden 29.12. (Elif: «Die Icons sind noch Büro»): bunte Figuren statt Strich-Symbole; ausgeschaltete Bereiche bleiben Strich. */
+const WHEEL_EMOJI: Record<string, string> = { tasks: '🧹', todo: '📝', shopping: '🛒', savings: '🐷', projects: '🔨', kids: '🧸', car: '🚗' };
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -95,7 +98,13 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
             ]}
           >
             <View>
-              <Icon name={a.icon} size={Math.round(26 * k)} color={a.ghost ? theme.textMuted : wheelTint(a.key, dark).fg} />
+              {a.ghost || !WHEEL_EMOJI[a.key] ? (
+                <Icon name={a.icon} size={Math.round(26 * k)} color={a.ghost ? theme.textMuted : wheelTint(a.key, dark).fg} />
+              ) : (
+                <ThemedText accessible={false} style={{ fontSize: Math.round(26 * k), lineHeight: Math.round(30 * k), textAlign: 'center' }}>
+                  {WHEEL_EMOJI[a.key]}
+                </ThemedText>
+              )}
               {a.badge ? (
                 <View style={[styles.badge, { backgroundColor: theme.accentFill, borderColor: wheelTint(a.key, dark).bg }]}>
                   <ThemedText style={[styles.badgeText, { color: theme.onAccent }]}>{a.badge}</ThemedText>

@@ -16,6 +16,7 @@ import { TodayDepositCard } from '@/components/kasse-bits';
 import { Highlight } from '@/components/tutorial-bits';
 import { TaskToast } from '@/components/task-toast';
 import { LevelHome, useLevels } from '@/components/level-bits';
+import { FamilyGoalHome, useTeam } from '@/components/team-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Hint, TabScreen } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
@@ -57,7 +58,7 @@ const MONTHS = [
 /** Richtung A (Jamal 2026-12-29): locker «Hey», auch für DE/AT verständlich; das Zeichen zeigt die Tageszeit. */
 function greeting(d: Date, name?: string) {
   const h = d.getHours();
-  const sign = h < 5 || h >= 21 ? '🌙' : h < 11 ? '☀️' : h < 17 ? '👋' : '🌇';
+  const sign = h < 5 || h >= 21 ? '🌙' : h < 11 ? '☀️' : '👋'; // 🌇 sah auf dem iPhone wie ein Stadtfoto aus (Testkunden 29.12.)
   return `${name ? tr('Hey {0}!', name) : tr('Hey!')} ${sign}`;
 }
 
@@ -76,6 +77,8 @@ export default function Start() {
   const { household, members, me } = useHousehold();
   const family = useFamily().active;
   const single = household?.household_type === 'single' || members.filter((m) => m.user_id).length < 2;
+  const team = useTeam();
+  const hasGoal = !single && !team.loading && !!team.goal?.reward;
   const has = (k: string) => !!household?.enabled_modules.includes(k as never);
   const { proposal } = useOpenProposal();
   // Nutzertest: ausgeschalteten Bereich direkt hier einschalten statt in die Einstellungen zu schicken
@@ -473,7 +476,8 @@ export default function Start() {
           </View>
 
           {/* Jamal 2026-12-22: unter dem Rad das eigene Level statt leerer Fläche */}
-          {me && showLevel ? <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
+          {/* Richtung A 29.12.: mit gewählter Familien-Belohnung zeigt Start das gemeinsame Ziel statt des eigenen Levels */}
+          {me && showLevel ? hasGoal ? <FamilyGoalHome team={team} /> : <LevelHome info={levels.of(me.id)} memberId={me.id} /> : null}
           {offer ? <EnableOffer module={offer} onClose={() => setOffer(null)} /> : null}
         </View>
       </TabScreen>

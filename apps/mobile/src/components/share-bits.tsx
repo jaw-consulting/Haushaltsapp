@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { Avatar, usePersonColor } from '@/components/avatar';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { Segment } from '@/components/controls';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Hint } from '@/components/ui';
@@ -86,6 +86,7 @@ function monthStart(today: string) {
 export function ShareStats({ compact = false }: { compact?: boolean }) {
   const { household, members, me } = useHousehold();
   const colorOf = usePersonColor(members);
+  const figureOf = usePersonFigure(members);
   const [period, setPeriod] = useState<'week' | 'month'>('week');
   const [rows, setRows] = useState<ReviewRow[]>([]);
   // Nutzertest R2 E21: das Ziel sinkt bei Abwesenheit; ohne Grund versteht das niemand
@@ -148,7 +149,7 @@ export function ShareStats({ compact = false }: { compact?: boolean }) {
           const target = Math.round(Number(r.expected_share ?? 0) * 100);
           return (
             <View key={r.member_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 }}>
-              <Avatar name={r.display_name} color={colorOf(r.member_id)} size={36} />
+              <Avatar name={r.display_name} color={colorOf(r.member_id)} emoji={figureOf(r.member_id)} size={36} />
               <View style={{ flex: 1 }}>
                 <ThemedText style={{ fontWeight: 700 }}>{r.member_id === me?.id ? tr('{0} (du)', r.display_name) : r.display_name}</ThemedText>
                 <Hint>

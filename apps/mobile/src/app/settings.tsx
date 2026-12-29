@@ -5,6 +5,7 @@ import { getLangPref, LANGS, tr } from '@/i18n';
 
 import { ChoosePin } from '@/components/who-picker';
 import { usePlus } from '@/components/plus-bits';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { ListGroup, ListRow , Button, Card, ErrorText, Hint, Screen, ToggleRow } from '@/components/ui';
 import { useFamily, useHasPin } from '@/hooks/use-family';
 import { rememberSession } from '@/lib/family-login';
@@ -41,7 +42,9 @@ export default function Settings() {
   const [profile, setProfile] = useState<Profile>(DEFAULT);
   const [push, setPush] = useState<PushResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { household, members, isAdmin } = useHousehold();
+  const { household, members, me, isAdmin } = useHousehold();
+  const colorOf = usePersonColor(members);
+  const figureOf = usePersonFigure(members);
   const family = useFamily();
   const hasPin = useHasPin(userId);
   const [pinOpen, setPinOpen] = useState(false);
@@ -201,6 +204,14 @@ export default function Settings() {
         </Hint>
       ) : null}
       <ListGroup title={tr('Darstellung')}>
+        {me ? (
+          <ListRow
+            leading={<Avatar name={me.display_name} color={colorOf(me.id)} emoji={figureOf(me.id)} size={40} />}
+            title={tr('Deine Figur')}
+            hint={tr('Tier statt Buchstabe')}
+            onPress={() => router.push('/figure')}
+          />
+        ) : null}
         <ListRow
           icon="chat"
           title={tr('Sprache')}

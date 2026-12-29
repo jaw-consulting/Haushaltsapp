@@ -1,12 +1,12 @@
-import { Avatar, usePersonColor } from '@/components/avatar';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { friendlyError } from '@/lib/errors';
@@ -50,7 +50,8 @@ import { useHousehold } from '@/providers/household';
 function MemberAvatar({ id, name }: { id: string; name: string }) {
   const { members } = useHousehold();
   const colorOf = usePersonColor(members);
-  return <Avatar name={name} color={colorOf(id)} size={36} />;
+  const figureOf = usePersonFigure(members);
+  return <Avatar name={name} color={colorOf(id)} emoji={figureOf(id)} size={36} />;
 }
 
 export function useKasse(range: { from: string | null; to: string | null } = { from: null, to: null }) {
@@ -105,8 +106,9 @@ export function useKasse(range: { from: string | null; to: string | null } = { f
 }
 
 /** K1: Erinnerung "Einzahlung für Dezember" mit einem Tipp erledigt. Auf Heute und in der Kasse. */
-export function DepositReminder({ deposits, plans }: { deposits: CashDeposit[]; plans: CashPlan[] }) {
+export function DepositReminder({ deposits, plans, compact }: { deposits: CashDeposit[]; plans: CashPlan[]; compact?: boolean }) {
   const { household, me } = useHousehold();
+  const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const month = monthStart(isoDate(new Date()));
@@ -123,6 +125,27 @@ export function DepositReminder({ deposits, plans }: { deposits: CashDeposit[]; 
     if (error) setError(friendlyError(error));
   }
 
+  // Testkunden 29.12. (Pascal: «Die App will zuerst mein Geld»): auf Start nur eine ruhige Zeile, kein grosser Koralle-Knopf
+  if (compact)
+    return (
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <ThemedText type="smallBold">{tr('💰 Einzahlung {0}', monthLabel(month))}</ThemedText>
+            <Hint>{tr('{0} in die Kasse', money2(due))}</Hint>
+          </View>
+          <Pressable
+            onPress={confirm}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={tr('Eingezahlt')}
+            style={({ pressed }) => ({ paddingHorizontal: Spacing.three, minHeight: 44, justifyContent: 'center', borderRadius: Radius.control, backgroundColor: theme.accentSoft, opacity: pressed || busy ? 0.7 : 1 })}>
+            <ThemedText type="smallBold" style={{ color: theme.accent }}>{tr('Eingezahlt')}</ThemedText>
+          </Pressable>
+        </View>
+        <ErrorText>{error}</ErrorText>
+      </Card>
+    );
   return (
     <Card>
       <ThemedText type="smallBold">{tr('💰 Einzahlung {0}', monthLabel(month))}</ThemedText>
@@ -222,10 +245,10 @@ export function KasseSection() {
       <Card>
         {kitty ? (
           <>
-            <Hint>{tr('Kassenstand')}</Hint>
+            <Hint>{tr('In der Kasse')}</Hint>
             <ThemedText
-              style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, color: onHand < 0 ? theme.danger : theme.text }}
-              accessibilityLabel={tr('Kassenstand {0}', money2(onHand))}>
+              style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, color: onHand < 0 ? theme.overdue : theme.text }}
+              accessibilityLabel={tr('In der Kasse: {0}', money2(onHand))}>
               {money2(onHand)}
             </ThemedText>
             <Hint>{tr('{0}: {1} ausgegeben', monthLabel(month), money2(monthSum))}</Hint>
@@ -329,5 +352,5 @@ function TodayDepositInner() {
   const deposits = useLive<CashDeposit>('cash_deposits', CASH_DEPOSIT_COLUMNS, (q) => q.eq('month', month), [month]);
   const plans = useLive<CashPlan>('cash_plans', CASH_PLAN_COLUMNS);
   if (deposits.loading || plans.loading) return null;
-  return <DepositReminder deposits={deposits.rows} plans={plans.rows} />;
+  return <DepositReminder deposits={deposits.rows} plans={plans.rows} compact />;
 }

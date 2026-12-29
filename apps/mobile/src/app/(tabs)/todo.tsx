@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { Avatar, usePersonColor } from '@/components/avatar';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { CheckCircle, SectionTitle, Toast } from '@/components/controls';
 import { Icon } from '@/components/icons';
 import { tick } from '@/components/task-row';
@@ -29,6 +29,7 @@ export default function TodoScreen() {
   const { neu } = useLocalSearchParams<{ neu?: string }>();
   const { household, members, me } = useHousehold();
   const colorOf = usePersonColor(members);
+  const figureOf = usePersonFigure(members);
   const list = useLive<Todo>('todos', TODO_COLUMNS);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -161,7 +162,7 @@ export default function TodoScreen() {
           <ThemedText style={t.done_at ? { textDecorationLine: 'line-through', opacity: 0.6 } : { fontWeight: 600 }}>{t.title}</ThemedText>
           {hint ? (
             due?.late ? (
-              <ThemedText type="small" style={{ color: theme.danger }}>
+              <ThemedText type="small" style={{ color: theme.overdue }}>
                 {hint}
               </ThemedText>
             ) : (
@@ -171,7 +172,7 @@ export default function TodoScreen() {
         </Pressable>
         {person ? (
           <View style={styles.side}>
-            <Avatar name={nameOf(person)} color={colorOf(person)} size={32} />
+            <Avatar name={nameOf(person)} color={colorOf(person)} emoji={figureOf(person)} size={32} />
           </View>
         ) : null}
         {canAsk ? (
@@ -223,7 +224,7 @@ export default function TodoScreen() {
           {requests.map((t) => (
             <Card key={t.id}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
-                <Avatar name={nameOf(t.member_id)} color={colorOf(t.member_id)} size={40} />
+                <Avatar name={nameOf(t.member_id)} color={colorOf(t.member_id)} emoji={figureOf(t.member_id)} size={40} />
                 <View style={{ flex: 1 }}>
                   <Hint>{tr('{0} bittet dich um einen Gefallen', nameOf(t.member_id))}</Hint>
                   <ThemedText style={{ fontWeight: 700 }}>{t.title}</ThemedText>
@@ -245,7 +246,7 @@ export default function TodoScreen() {
               {doneForMe.map((t) => (
                 <ListRow
                   key={t.id}
-                  leading={<Avatar name={nameOf(t.done_by)} color={colorOf(t.done_by)} size={40} />}
+                  leading={<Avatar name={nameOf(t.done_by)} color={colorOf(t.done_by)} emoji={figureOf(t.done_by)} size={40} />}
                   title={t.title}
                   hint={tr('{0} hat das für dich gemacht.', nameOf(t.done_by))}
                   // D16: sichtbarer Knopf statt grauem «Danke sagen?»; R13 E49: nach dem Danken «Gedankt ✓»

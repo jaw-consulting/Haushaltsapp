@@ -53,6 +53,8 @@ export type Member = {
   share_weight: number;
   /** Nutzertest R9 E30: Person ohne Login, aber erwachsen (kein Kind) */
   is_adult?: boolean;
+  /** Figur (Emoji): Kinder wählen ihr Tier im Kindermodus, Erwachsene in den Einstellungen (Richtung A). */
+  avatar?: string | null;
   created_at: string;
 };
 

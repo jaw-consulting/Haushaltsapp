@@ -13,8 +13,8 @@ describe('Datum', () => {
     const today = '2026-12-04'; // Freitag
     expect(dueLabel('2026-12-04', today)).toBe('Heute');
     expect(dueLabel('2026-12-05', today)).toBe('Morgen');
-    expect(dueLabel('2026-12-03', today)).toBe('Seit gestern fällig');
-    expect(dueLabel('2026-12-01', today)).toBe('Seit 3 Tagen fällig');
+    expect(dueLabel('2026-12-03', today)).toBe('Wartet seit gestern');
+    expect(dueLabel('2026-12-01', today)).toBe('Wartet seit 3 Tagen');
     expect(dueLabel('2026-12-08', today)).toBe('Di 08.12.2026');
     expect(dueLabel(null, today)).toBe('Ohne Datum');
   });

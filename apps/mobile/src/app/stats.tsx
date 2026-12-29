@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Avatar, usePersonColor } from '@/components/avatar';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { LevelCard, useLevels } from '@/components/level-bits';
 import { ShareStats } from '@/components/share-bits';
 import { TeamCard } from '@/components/team-bits';
@@ -16,6 +16,7 @@ export default function Stats() {
   const levels = useLevels();
   const adults = members.filter((m) => m.user_id && m.share_weight > 0);
   const colorOf = usePersonColor(members);
+  const figureOf = usePersonFigure(members);
   // Nutzertest H5: allein im Haushalt kein gemeinsames Ziel und keine Rangliste
   const single = adults.length < 2;
 
@@ -33,7 +34,7 @@ export default function Stats() {
             {adults.map((m) => (
               <ListRow
                 key={m.id}
-                leading={<Avatar name={m.display_name} color={colorOf(m.id)} size={36} />}
+                leading={<Avatar name={m.display_name} color={colorOf(m.id)} emoji={figureOf(m.id)} size={36} />}
                 title={m.id === me?.id ? tr('{0} (du)', m.display_name) : m.display_name}
                 hint={tr('Level {0} · {1} XP', levels.of(m.id).level, levels.of(m.id).xp)}
               />
