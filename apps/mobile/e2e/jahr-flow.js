@@ -36,6 +36,7 @@ const APP = 'http://127.0.0.1:8081';
   const kids = db.members.filter((m) => !m.user_id && !m.is_adult).map((m) => m.display_name);
   ok(kids.every((k) => !text.includes(k)), 'Teilen: keine Kindernamen');
   ok(!/CHF/.test(text), 'Teilen: keine Beträge');
+  ok(/Gemacht mit Diheime 🏡/.test(text), 'Teilen: App-Name und Link');
 
   ok(errors.length === 0, `keine Seitenfehler ${errors.join(' | ')}`);
   await browser.close();

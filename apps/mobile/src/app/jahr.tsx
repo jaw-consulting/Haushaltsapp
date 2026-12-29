@@ -11,7 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
-import { monthName, weekdayName, wrapShareText, wrapUp, wrapYear, type WrapDone, type WrapTask, type WrapThanks, type Wrapped } from '@/lib/wrapped';
+import { monthName, shareFooter, weekdayName, wrapShareText, wrapUp, wrapYear, type WrapDone, type WrapTask, type WrapThanks, type Wrapped } from '@/lib/wrapped';
 import { useHousehold } from '@/providers/household';
 
 const PAGE = 1000;
@@ -77,7 +77,7 @@ export default function Jahr() {
 
   async function share() {
     if (!w || !household) return;
-    const text = wrapShareText(w, household.name, adultName);
+    const text = `${wrapShareText(w, household.name, adultName)}\n\n${shareFooter(process.env.EXPO_PUBLIC_WEB_URL)}`;
     if (Platform.OS === 'web' && !(typeof navigator !== 'undefined' && 'share' in navigator)) {
       await Clipboard.setStringAsync(text);
       setCopied(true);

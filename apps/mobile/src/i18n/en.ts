@@ -2564,6 +2564,8 @@ export const en: Record<string, string> = {
  "Ein Bild, das eure Woche zeigt. Alle im Haushalt sehen es.": "A picture that shows your week. Everyone in the household sees it.",
  "Eure Woche im Rückblick, mit Foto der Woche": "Your week in review, with a photo of the week",
  "Eure letzte Woche im Rückblick": "Your last week in review",
+ "Gemacht mit Diheime 🏡 {0}": "Made with Diheime 🏡 {0}",
+ "Gemacht mit Diheime 🏡": "Made with Diheime 🏡",
  "Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.": "New: I’ll remind you of what matters, kindly or cheekily. Pick your tone.",
  "Lieb": "Kind",
  "Freundlich und ermutigend.": "Friendly and encouraging.",

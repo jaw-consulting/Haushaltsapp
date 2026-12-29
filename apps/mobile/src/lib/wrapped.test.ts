@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { wrapSeason, wrapShareText, wrapUp, wrapYear } from './wrapped';
+import { shareFooter, wrapSeason, wrapShareText, wrapUp, wrapYear } from './wrapped';
 
 const tasks = [
   { id: 'abfall', title: 'Abfall rausbringen', category: 'waste' },
@@ -52,6 +52,10 @@ describe('Jahresrückblick', () => {
     expect(wrapSeason('2026-12-20')).toBe(true);
     expect(wrapSeason('2027-01-31')).toBe(true);
     expect(wrapSeason('2027-02-01')).toBe(false);
+  });
+  it('Fusszeile mit App und Link', () => {
+    expect(shareFooter('https://haushaltsapp-jaw.netlify.app/')).toBe('Gemacht mit Diheime 🏡 haushaltsapp-jaw.netlify.app');
+    expect(shareFooter(undefined)).toBe('Gemacht mit Diheime 🏡');
   });
   it('leeres Jahr', () => {
     const e = wrapUp(2026, [], [], []);
