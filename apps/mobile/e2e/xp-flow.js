@@ -19,6 +19,8 @@ const APP = 'http://127.0.0.1:8081';
   const go = async (p, r) => { await p.goto(APP + r); await p.waitForTimeout(2200); };
 
   // Jamal 2026-12-22: Start zeigt unter dem Rad das eigene Level (schlicht), Details in der Statistik
+  // Der einmalige Hinweis auf die Erinnerungen (spec 36) braucht den Platz der Level-Karte: hier schon gesehen
+  await anna.addInitScript(() => localStorage.setItem('reminders:seen', '1'));
   await go(anna, '/');
   ok(await anna.getByRole('button', { name: /^Level \d+, .+: noch \d+ XP bis Level \d+$/ }).isVisible(), 'Start zeigt Levelbalken mit Levelname');
 
