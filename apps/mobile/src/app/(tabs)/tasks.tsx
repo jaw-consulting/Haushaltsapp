@@ -132,7 +132,7 @@ export default function TasksTab() {
             tint="cleaning"
             icon="list"
             title={tr('Noch keine Ämtli')}
-            text={tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}
+            text={household?.household_type === 'single' ? tr('Wähle aus Vorlagen, was bei dir anfällt. Das dauert zwei Minuten.') : tr('Wähle aus Vorlagen, was bei euch anfällt. Das dauert zwei Minuten.')}
             action={{ label: tr('Ämtli auswählen'), onPress: () => router.push('/setup') }}
           />
         ) : (

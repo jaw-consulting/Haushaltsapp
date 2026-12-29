@@ -280,7 +280,7 @@ export default function Shopping() {
           ))}
         </View>
       ) : null}
-      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
+      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : household?.household_type === 'single' ? tr('Mehrere Dinge mit Komma trennen.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
       {offline ? <Hint>{tr('Kein Netz. Abgehakt bleibt abgehakt und wird nachgeschickt, sobald du wieder Netz hast.')}</Hint> : null}
     </View>

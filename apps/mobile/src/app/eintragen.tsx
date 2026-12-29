@@ -154,7 +154,7 @@ export default function QuickEntry() {
         </Pressable>
       </View>
       <ErrorText>{error}</ErrorText>
-      <Hint>{note ?? (shopping ? tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.') : tr('Privat, nur du siehst diese Liste'))}</Hint>
+      <Hint>{note ?? (shopping ? household?.household_type === 'single' ? tr('Mehrere Dinge mit Komma trennen.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.') : tr('Privat, nur du siehst diese Liste'))}</Hint>
       {added.length > 0 ? (
         <ListGroup title={tr('Eben eingetragen')}>
           {added.map((a) => (

@@ -216,7 +216,7 @@ function RecurringAsk() {
 /** Kasse im Bereich Finanzen: Kassenstand, Bilanz live, letzte Ausgaben. */
 export function KasseSection() {
   const theme = useTheme();
-  const { members, me } = useHousehold();
+  const { household, members, me } = useHousehold();
   const today = isoDate(new Date());
   const month = monthStart(today);
   const { expenses, deposits, plans, settlements, shares, total } = useKasse({ from: month, to: null });
@@ -279,14 +279,17 @@ export function KasseSection() {
 
       <FixedCostsCard />
 
-      <ListGroup title={tr('Einstellungen der Kasse')}>
-        <ListRow
-          icon="users"
-          title={tr('Monatliche Einzahlung')}
-          hint={plans.rows.length ? tr('{0} pro Monat', money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))) : tr('Noch nicht festgelegt')}
-          onPress={() => router.push('/kasse/plan')}
-        />
-      </ListGroup>
+      {/* D29: allein lebend gibt es keine Einzahlung in eine gemeinsame Kasse */}
+      {household?.household_type === 'single' ? null : (
+        <ListGroup title={tr('Einstellungen der Kasse')}>
+          <ListRow
+            icon="users"
+            title={tr('Monatliche Einzahlung')}
+            hint={plans.rows.length ? tr('{0} pro Monat', money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))) : tr('Noch nicht festgelegt')}
+            onPress={() => router.push('/kasse/plan')}
+          />
+        </ListGroup>
+      )}
 
       <ListGroup title={tr('Ausgaben {0}', monthLabel(month))}>
         {expenses.rows.length === 0 && !expenses.loading ? (

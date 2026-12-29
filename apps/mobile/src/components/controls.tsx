@@ -82,8 +82,11 @@ export function Toast({
   onAction,
   onHide,
   extra,
+  lift,
 }: {
   message: string | null;
+  /** D27: über dem schwebenden Plus anzeigen, damit es keine Knöpfe der Meldung verdeckt */
+  lift?: boolean;
   action?: string;
   onAction?: () => void;
   onHide: () => void;
@@ -104,7 +107,7 @@ export function Toast({
 
   if (!message) return null;
   return (
-    <Animated.View style={[styles.toast, { opacity, backgroundColor: theme.toast }]} accessibilityLiveRegion="polite">
+    <Animated.View style={[styles.toast, lift && { bottom: Spacing.three + 72 }, { opacity, backgroundColor: theme.toast }]} accessibilityLiveRegion="polite">
       <ThemedText style={{ color: theme.onToast, flex: 1 }}>{message}</ThemedText>
       {(extra ?? []).map((x) => (
         <Pressable key={x.label} onPress={x.onPress} accessibilityRole="button" style={styles.toastAction}>
