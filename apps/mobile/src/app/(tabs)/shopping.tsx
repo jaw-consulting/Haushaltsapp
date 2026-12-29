@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { tr } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
@@ -15,11 +15,12 @@ import { Spacing, TouchTarget } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { useSignedUrls } from '@/hooks/use-signed-urls';
 import { useTheme } from '@/hooks/use-theme';
+import { readCache, writeCache } from '@/lib/cache';
 import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
-import { linkHost, linkItem, splitItems, splitNew, type ItemEdit } from '@/lib/shopping';
+import { forgetItem, linkHost, linkItem, rememberItems, splitItems, splitNew, suggestItems, withoutLast, type ItemEdit, type PastItem } from '@/lib/shopping';
 import { removeReceipt, uploadReceipt } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
@@ -64,6 +65,17 @@ export default function Shopping() {
   const photos = useSignedUrls(editing?.photo_path ? [editing.photo_path] : []);
   const extraList = lists.rows.find((l) => l.id === listId);
 
+  // Nutzertest R16 W4: frühere Artikel beim Tippen vorschlagen. Nur auf diesem Gerät gemerkt, beim Abmelden weg.
+  const pastCache = household ? `shopping-past:${household.id}` : null;
+  const past = useMemo(
+    () => (pastCache ? rememberItems(readCache<PastItem[]>(pastCache) ?? [], list.rows.filter((r) => pastCache.endsWith(r.household_id))) : []),
+    [pastCache, list.rows],
+  );
+  useEffect(() => {
+    if (pastCache && past.length) writeCache(pastCache, past);
+  }, [pastCache, past]);
+  const suggestions = suggestItems(text, past, open, online);
+
   async function createList() {
     if (!household || !newList?.trim()) return;
     setError(null);
@@ -103,6 +115,26 @@ export default function Shopping() {
       .from('shopping_items')
       .insert(fresh.map((title) => ({ household_id: household.id, list_id: listId, online, title, created_by: me?.id })));
     if (error) setError(friendlyError(error));
+    list.reload();
+  }
+
+  /** Vorschlag angetippt: gleich auf die Liste, mit der Notiz vom letzten Mal. Davor Getipptes bleibt stehen. */
+  async function addPast(item: PastItem) {
+    if (!household) return;
+    if (listId && !plus.active) return setError(tr('Für weitere Listen braucht ihr Haushalt Plus. Die Hauptliste bleibt gratis.'));
+    const before = text;
+    setText(withoutLast(text));
+    setError(null);
+    setNote(null);
+    setAskAmount(false);
+    input.current?.focus();
+    const { error } = await supabase
+      .from('shopping_items')
+      .insert({ household_id: household.id, list_id: listId, online, title: item.title, note: item.note, created_by: me?.id });
+    if (error) {
+      setText(before);
+      return setError(friendlyError(error));
+    }
     list.reload();
   }
 
@@ -185,6 +217,7 @@ export default function Shopping() {
   }
 
   async function removeItem(item: ShoppingItem) {
+    if (pastCache) writeCache(pastCache, forgetItem(readCache<PastItem[]>(pastCache) ?? [], item));
     const { error } = await supabase.from('shopping_items').delete().eq('id', item.id);
     if (error) return friendlyError(error);
     if (item.photo_path) await removeReceipt(item.photo_path);
@@ -230,7 +263,24 @@ export default function Shopping() {
           <Icon name="plus" size={24} color={theme.onAccent} strokeWidth={2.6} />
         </Pressable>
       </View>
-      {note ? <Hint>{note}</Hint> : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
+      {suggestions.length ? (
+        <View style={styles.suggestions}>
+          {suggestions.map((s) => (
+            <Pressable
+              key={s.title}
+              onPress={() => addPast(s)}
+              accessibilityRole="button"
+              accessibilityLabel={tr('{0} auf die Liste', s.title)}
+              style={[styles.suggestion, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+              <Icon name="plus" size={16} color={theme.accent} strokeWidth={2.6} />
+              <ThemedText type="small" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {s.note ? `${s.title} · ${s.note}` : s.title}
+              </ThemedText>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {note ? <Hint>{note}</Hint> : suggestions.length ? null : <Hint>{online ? tr('Link aus dem Shop einfügen, dann öffnet ihn jede Person mit einem Tipp.') : tr('Mehrere Dinge mit Komma trennen. Alle sehen die Liste sofort.')}</Hint>}
       <ErrorText>{error}</ErrorText>
       {offline ? <Hint>{tr('Kein Netz. Abgehakt bleibt abgehakt und wird nachgeschickt, sobald du wieder Netz hast.')}</Hint> : null}
     </View>
@@ -418,6 +468,8 @@ const styles = StyleSheet.create({
   },
   addInput: { flex: 1, minWidth: 0, width: '100%', fontSize: 17, paddingVertical: 12, minHeight: TouchTarget },
   addButton: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  suggestions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', minHeight: TouchTarget, borderRadius: 22, borderWidth: 1, paddingHorizontal: Spacing.three },
   item: { flexDirection: 'row', alignItems: 'center', paddingLeft: Spacing.one, minHeight: 56 },
   info: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   itemText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 52, paddingVertical: Spacing.one, paddingRight: Spacing.three, paddingLeft: Spacing.one },

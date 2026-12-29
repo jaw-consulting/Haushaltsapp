@@ -2480,6 +2480,7 @@ export const en: Record<string, string> = {
  "Bestellt ({0})": "Ordered ({0})",
  "Bestelltes entfernen": "Remove ordered items",
  "bestellt von {0}": "ordered by {0}",
+ "{0} auf die Liste": "Add {0} to the list",
  "Mehrere": "Several",
  "Wen betrifft es? Tippe mindestens zwei Personen an.": "Who is involved? Tap at least two people.",
  "Gemeinsam: {0}. Wer gerade Zeit hat, macht es und hakt für alle ab.": "Shared: {0}. Whoever has time does it and ticks it off for everyone.",

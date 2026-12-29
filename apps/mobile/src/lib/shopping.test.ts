@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemEdit, linkHost, linkItem, linkTitle, shopLink, shoppingKey, splitNew } from './shopping';
+import { forgetItem, HISTORY_MAX, itemEdit, linkHost, linkItem, linkTitle, rememberItems, shopLink, shoppingKey, splitNew, suggestItems, withoutLast } from './shopping';
 
 describe('Einkauf doppelt (R2 E27)', () => {
   it('erkennt gleiche Dinge trotz Menge und Schreibweise', () => {
@@ -53,5 +53,29 @@ describe('Online-Einkauf (spec 34)', () => {
     expect(linkItem('https://www.galaxus.ch/de/a,b')).toEqual({ title: 'galaxus.ch', link: 'https://www.galaxus.ch/de/a,b' });
     expect(linkItem('Kopfhörer: https://digitec.ch/1')).toEqual({ title: 'Kopfhörer', link: 'https://digitec.ch/1' });
     expect(linkItem('Milch, Brot')).toBeNull();
+  });
+});
+
+describe('Frühere Artikel vorschlagen (R16 W4)', () => {
+  const it0 = (title: string, note: string | null = null, online = false) => ({ title, note, online });
+  it('merkt neuste zuerst, je Produkt einmal, mit der letzten Notiz', () => {
+    const past = rememberItems([it0('Milch', 'alt'), it0('Reis')], [it0('Brot'), it0('Milch 2l', 'Bio')]);
+    expect(past).toEqual([it0('Milch 2l', 'Bio'), it0('Brot'), it0('Reis')]);
+    expect(rememberItems(past, [it0('Milch', null, true)])).toHaveLength(4);
+    expect(rememberItems([], Array.from({ length: 300 }, (_, i) => it0('Ding' + String.fromCharCode(97 + (i % 26)) + 'x'.repeat(i))))).toHaveLength(HISTORY_MAX);
+  });
+  it('vergisst Gelöschtes', () => {
+    expect(forgetItem([it0('Mlich'), it0('Brot')], it0('Mlich'))).toEqual([it0('Brot')]);
+  });
+  it('schlägt zum letzten Teil vor, Wortanfang zuerst, nichts Offenes', () => {
+    const past = [it0('Dunkles Brot'), it0('Brot', 'Ruch'), it0('Broccoli'), it0('Brille', null, true)];
+    expect(suggestItems('Milch, br', past, [], false).map((i) => i.title)).toEqual(['Brot', 'Broccoli', 'Dunkles Brot']);
+    expect(suggestItems('Brot, br', past, [{ title: '2 Broccoli' }], false).map((i) => i.title)).toEqual(['Dunkles Brot']);
+    expect(suggestItems('br', past, [], true).map((i) => i.title)).toEqual(['Brille']);
+    for (const none of ['', 'Brot, ', 'rot', 'xy']) expect(suggestItems(none, past, [], false)).toEqual([]);
+  });
+  it('nimmt den angetippten Teil aus der Eingabe', () => {
+    expect(withoutLast('br')).toBe('');
+    expect(withoutLast('Milch, br')).toBe('Milch, ');
   });
 });
