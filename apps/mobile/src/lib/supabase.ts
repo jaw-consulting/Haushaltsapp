@@ -238,7 +238,7 @@ export type HouseholdExpense = {
   amount: number;
   spent_on: string;
   paid_by: string | null;
-  split_mode: 'equal' | 'percent' | 'amount';
+  split_mode: 'equal' | 'percent' | 'amount' | 'treat';
   shop: string | null;
   receipt_path: string | null;
   recurring_id: string | null;
@@ -250,8 +250,23 @@ export const HOUSEHOLD_EXPENSE_COLUMNS =
 
 export type ExpenseShare = { expense_id: string; member_id: string; amount: number };
 
-export type Settlement = { id: string; from_member: string; to_member: string; amount: number; month: string | null; settled_on: string };
-export const SETTLEMENT_COLUMNS = 'id, from_member, to_member, amount, month, settled_on';
+export type Settlement = { id: string; from_member: string; to_member: string; amount: number; month: string | null; settled_on: string; created_by: string | null };
+export const SETTLEMENT_COLUMNS = 'id, from_member, to_member, amount, month, settled_on, created_by';
+
+/** spec 37: Geld fordern. Sichtbar nur für die zwei Beteiligten. */
+export type MoneyRequest = {
+  id: string;
+  creditor_id: string;
+  debtor_id: string;
+  amount: number;
+  received: number;
+  note: string | null;
+  status: 'open' | 'sent' | 'paid' | 'declined';
+  month: string;
+  expense_id: string | null;
+  created_at: string;
+};
+export const MONEY_REQUEST_COLUMNS = 'id, creditor_id, debtor_id, amount, received, note, status, month, expense_id, created_at';
 
 export type RecurringExpense = {
   id: string;

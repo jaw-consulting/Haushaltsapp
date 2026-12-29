@@ -217,7 +217,8 @@ function RootStack() {
           <Stack.Screen name="assign" options={{ title: tr('Ämtli verteilen') }} />
           <Stack.Screen name="kasse/expense" options={{ title: tr('Ausgabe'), presentation: 'modal' }} />
           <Stack.Screen name="kasse/plan" options={{ title: tr('Monatliche Einzahlung') }} />
-          <Stack.Screen name="kasse/month" options={{ title: tr('Monatsabschluss') }} />
+          <Stack.Screen name="kasse/month" options={{ title: tr('Monatsbilanz') }} />
+          <Stack.Screen name="kasse/request" options={{ title: tr('Geld fordern'), presentation: 'modal' }} />
           <Stack.Screen name="kasse/recurring" options={{ title: tr('Fixkosten') }} />
           <Stack.Screen name="auto/vehicle" options={{ title: tr('Fahrzeug'), presentation: 'modal' }} />
           <Stack.Screen name="auto/cost" options={{ title: tr('Autokosten'), presentation: 'modal' }} />

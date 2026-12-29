@@ -1,0 +1,65 @@
+Monatsbilanz	Bilan du mois	Monthly summary
+Geld fordern	Demander de l’argent	Request money
+Wie teilt ihr auf?	Comment partagez-vous ?	How do you split it?
+Halb/halb	Moitié-moitié	50/50
+Anders	Autrement	Another way
+🎁 Eine Person zahlt alles	🎁 Une personne paie tout	🎁 One person pays it all
+Wer übernimmt alles?	Qui prend tout en charge ?	Who covers it all?
+{0} gibt {1} den ganzen Betrag zurück. In der Monatsbilanz steht es als spendiert.	{0} rembourse tout à {1}. Le bilan du mois l’affiche comme offert.	{0} pays {1} back in full. The monthly summary shows it as a treat.
+Niemand muss etwas zurückzahlen. In der Monatsbilanz sehen alle, dass {0} spendiert hat.	Personne ne doit rembourser. Dans le bilan du mois, tout le monde voit que {0} a offert.	Nobody has to pay anything back. In the monthly summary everyone sees that {0} treated you.
+{0} (spendiert von {1})	{0} (offert par {1})	{0} (treat from {1})
+{0} gibt {1} noch {2}	{0} doit encore donner à {1} : {2}	{0} still owes {1} {2}
+Wer gibt wem noch wie viel?	Qui doit encore combien à qui ?	Who still owes whom how much?
+{0} gibt dir noch {1}	{0} doit encore te donner {1}	{0} still owes you {1}
+Du gibst {0} noch {1}	Tu dois encore donner à {0} : {1}	You still owe {0} {1}
+{0} an {1}: {2}	{0} à {1} : {2}	{0} to {1}: {2}
+✓ Inzwischen bezahlt	✓ Payé entre-temps	✓ Paid since then
+Als bezahlt gemeldet, der Eingang ist noch nicht bestätigt.	Annoncé comme payé, la réception n’est pas encore confirmée.	Marked as paid, receipt not confirmed yet.
+Schon angefragt.	Déjà demandé.	Already requested.
+🎁 Spendiert	🎁 Offert	🎁 Treats
+Du hast {0} für alle übernommen	Tu as pris {0} en charge pour tous	You covered {0} for everyone
+{0} hat {1} für alle übernommen	{0} a pris {1} en charge pour tous	{0} covered {1} for everyone
+Fürs Spendieren	Pour avoir offert	For the treat
+Anders aufgeteilt	Partagé autrement	Split differently
+Von wem?	De qui ?	From whom?
+Dafür braucht es eine zweite erwachsene Person im Haushalt.	Il faut un deuxième adulte dans le ménage.	This needs a second adult in the household.
+Offen in der Kasse: {0}	Ouvert dans la caisse : {0}	Open in the fund: {0}
+Etwas Neues	Quelque chose de nouveau	Something new
+z. B. Kinobillett	p. ex. billet de cinéma	e.g. cinema ticket
+Der Betrag kommt gleich in die Kasse, damit eure Bilanz stimmt.	Le montant est aussitôt inscrit dans la caisse, pour que votre bilan soit juste.	The amount goes straight into the fund so your balance stays right.
+{0} hat kein eigenes Konto und sieht die Anfrage nicht. Du kannst den Eingang trotzdem bestätigen.	{0} n’a pas de compte et ne voit pas la demande. Tu peux quand même confirmer la réception.	{0} has no account and can’t see the request. You can still confirm the payment.
+{0} fordern	Demander {0}	Request {0}
+Etwas ausgelegt? Hol es dir freundlich zurück.	Tu as avancé de l’argent ? Demande-le gentiment.	Paid for something? Ask for it back nicely.
+Wer gibt wem wie viel, wer hat spendiert	Qui doit combien à qui, qui a offert	Who owes whom, who treated
+ · 🎁 spendiert von {0}	 · 🎁 offert par {0}	 · 🎁 treat from {0}
+Erhaltener Betrag in CHF	Montant reçu en CHF	Amount received in CHF
+Teilzahlung: {0} bleiben offen.	Paiement partiel : {0} restent ouverts.	Part payment: {0} stays open.
+Nur ein Teil angekommen? Ändere den Betrag, der Rest bleibt offen.	Tu n’as reçu qu’une partie ? Change le montant, le reste reste ouvert.	Only part of it arrived? Change the amount, the rest stays open.
+Eingang bestätigen	Confirmer la réception	Confirm receipt
+{0} sind schon da, es fehlen noch {1}.	{0} sont arrivés, il manque encore {1}.	{0} has arrived, {1} is still missing.
+{0} ist mit «{1}» nicht einverstanden.	{0} n’est pas d’accord avec « {1} ».	{0} doesn’t agree with “{1}”.
+{0} ist mit dem Betrag nicht einverstanden.	{0} n’est pas d’accord avec le montant.	{0} doesn’t agree with the amount.
+Der Betrag ist wieder aus der Kasse. Redet am besten kurz miteinander.	Le montant est retiré de la caisse. Parlez-en brièvement ensemble.	The amount has been removed from the fund. Best to have a quick chat.
+Schaut die Ausgaben am besten kurz zusammen an.	Regardez ensemble les dépenses.	Best to look through the expenses together.
+Verstanden	Compris	Got it
+💸 {0} hat dir {1} überwiesen.	💸 {0} t’a versé {1}.	💸 {0} sent you {1}.
+💸 Angefragt bei {0}: {1}	💸 Demandé à {0} : {1}	💸 Requested from {0}: {1}
+Für «{0}»	Pour « {0} »	For “{0}”
+Ist das Geld angekommen?	L’argent est-il arrivé ?	Has the money arrived?
+Geld erhalten	Argent reçu	Money received
+Zurückziehen	Retirer	Withdraw
+💸 Du hast {0} {1} überwiesen.	💸 Tu as versé à {0} : {1}.	💸 You sent {0} {1}.
+{0} bestätigt noch, dass es angekommen ist.	{0} doit encore confirmer la réception.	{0} still has to confirm it arrived.
+💸 {0} bittet dich um {1}	💸 {0} te demande {1}	💸 {0} is asking you for {1}
+Für den Ausgleich in eurer Kasse	Pour équilibrer votre caisse	To settle up your fund
+Überweise es wie gewohnt und tippe danach hier.	Fais le versement comme d’habitude, puis touche ici.	Send it the usual way, then tap here.
+Ich habe bezahlt	J’ai payé	I’ve paid
+Stimmt nicht	Ce n’est pas juste	That’s not right
+{0} bittet dich um {1}	{0} te demande {1}	{0} is asking you for {1}
+{0} hat dir {1} überwiesen. Angekommen?	{0} t’a versé {1}. Bien arrivé ?	{0} sent you {1}. Has it arrived?
+Die Bilanz für {0} ist da	Le bilan de {0} est là	Your summary for {0} is ready
+bekommt {0}	reçoit {0}	gets {0}
+gleicht {0} aus	équilibre {0}	settles {0}
+zahlt {0} in die Kasse	verse {0} dans la caisse	pays {0} into the fund
+{0} Guthaben in der Kasse	{0} d’avoir dans la caisse	{0} credit in the fund
+ausgeglichen	équilibré	settled

@@ -42,8 +42,9 @@ export function categoryInfo(key: string) {
   return CASH_CATEGORIES.find((c) => c.key === key) ?? CASH_CATEGORIES[CASH_CATEGORIES.length - 1];
 }
 
-export type SplitMode = 'equal' | 'percent' | 'amount';
-export const SPLIT_MODES: { key: SplitMode; label: string }[] = [
+/** 'treat' (spec 37): eine Person übernimmt alles für alle, die Bilanz zeigt es als «spendiert». */
+export type SplitMode = 'equal' | 'percent' | 'amount' | 'treat';
+export const SPLIT_MODES: { key: Exclude<SplitMode, 'treat'>; label: string }[] = [
   { key: 'equal', label: tr('Gleich') },
   { key: 'percent', label: tr('In Prozent') },
   { key: 'amount', label: tr('In Beträgen') },
@@ -189,7 +190,8 @@ export function previewShares(
   if (!n || !(amount > 0)) return null;
   const t = cents(amount);
   let out: number[];
-  if (mode === 'equal') out = split.map(() => Math.floor(t / n));
+  if (mode === 'treat' && n !== 1) return null;
+  if (mode === 'equal' || mode === 'treat') out = split.map(() => Math.floor(t / n));
   else if (mode === 'percent') {
     if (split.reduce((s, x) => s + x.value, 0) !== 100 || split.some((x) => x.value < 0)) return null;
     out = split.map((x) => Math.floor((t * x.value) / 100));
@@ -349,11 +351,11 @@ export function personStatus(plan: SettlePlan, memberId: string): string {
   const giveC = plan.transfers.filter((t) => t.from === memberId).reduce((s, t) => s + cents(t.amount), 0);
   const top = plan.topUps.find((t) => t.member_id === memberId);
   const credit = plan.credits.find((c) => c.member_id === memberId);
-  if (getC) parts.push(`bekommt ${money2(chf(getC))}`);
-  if (giveC) parts.push(`gleicht ${money2(chf(giveC))} aus`);
-  if (top) parts.push(`zahlt ${money2(top.amount)} in die Kasse`);
-  if (credit) parts.push(`${money2(credit.amount)} Guthaben in der Kasse`);
-  return parts.length ? parts.join(', ') : 'ausgeglichen';
+  if (getC) parts.push(tr('bekommt {0}', money2(chf(getC))));
+  if (giveC) parts.push(tr('gleicht {0} aus', money2(chf(giveC))));
+  if (top) parts.push(tr('zahlt {0} in die Kasse', money2(top.amount)));
+  if (credit) parts.push(tr('{0} Guthaben in der Kasse', money2(credit.amount)));
+  return parts.length ? parts.join(', ') : tr('ausgeglichen');
 }
 
 const escHtml = (v: string) =>
@@ -397,13 +399,14 @@ export function monthReportHtml(input: {
 /**
  * Nutzertest R11 E40/E41: Ausgaben, die nur eine Person betreffen (genau ein Anteil), statt gemeinsamer Ausgaben.
  * Gibt je Ausgabe die Person zurück. Bei nur einer erwachsenen Person ist alles gemeinsam.
+ * Spendiertes (treated) war für alle und zählt darum als gemeinsam.
  */
-export function soloExpenses(shares: { expense_id: string; member_id: string }[], adults: number): Map<string, string> {
+export function soloExpenses(shares: { expense_id: string; member_id: string }[], adults: number, treated: Map<string, string> = new Map()): Map<string, string> {
   const out = new Map<string, string>();
   if (adults <= 1) return out;
   const count = new Map<string, number>();
   for (const s of shares) count.set(s.expense_id, (count.get(s.expense_id) ?? 0) + 1);
-  for (const s of shares) if (count.get(s.expense_id) === 1) out.set(s.expense_id, s.member_id);
+  for (const s of shares) if (count.get(s.expense_id) === 1 && !treated.has(s.expense_id)) out.set(s.expense_id, s.member_id);
   return out;
 }
 
@@ -431,4 +434,78 @@ export function percentsFromPlan(plans: { member_id: string; amount: number | st
     sum += p;
   });
   return out;
+}
+
+// ---------- spec 37: Spendiert, Geld fordern, Monatsbilanz ----------
+
+/** Spendierte Ausgaben: Ausgabe -> Person, die alles übernommen hat. */
+export function treatedExpenses(
+  expenses: { id: string; split_mode: string }[],
+  shares: { expense_id: string; member_id: string }[],
+): Map<string, string> {
+  const ids = new Set(expenses.filter((e) => e.split_mode === 'treat').map((e) => e.id));
+  return new Map(shares.filter((s) => ids.has(s.expense_id)).map((s) => [s.expense_id, s.member_id]));
+}
+
+export type Treats<E> = { member_id: string; total: number; items: E[] };
+
+/** Wer hat wie viel spendiert, grosszügigste Person zuerst. */
+export function treatsByPerson<E extends { id: string; amount: number }>(expenses: E[], treated: Map<string, string>): Treats<E>[] {
+  const by = new Map<string, E[]>();
+  for (const e of expenses) {
+    const who = treated.get(e.id);
+    if (who) by.set(who, [...(by.get(who) ?? []), e]);
+  }
+  return [...by.entries()]
+    .map(([member_id, items]) => ({ member_id, items, total: chf(items.reduce((s, e) => s + cents(Number(e.amount)), 0)) }))
+    .sort((a, b) => b.total - a.total);
+}
+
+/** Einzelne Ausgaben, die weder gleich noch spendiert sind, mit den Anteilen in ganzen Prozent. Fixkosten nicht. */
+export function unevenExpenses<E extends { id: string; amount: number; split_mode: string; recurring_id: string | null }>(
+  expenses: E[],
+  shares: { expense_id: string; member_id: string; amount: number }[],
+): { expense: E; parts: { member_id: string; percent: number }[] }[] {
+  return expenses
+    .filter((e) => !e.recurring_id && (e.split_mode === 'percent' || e.split_mode === 'amount'))
+    .map((e) => ({
+      expense: e,
+      parts: shares
+        .filter((s) => s.expense_id === e.id)
+        .map((s) => ({ member_id: s.member_id, percent: Math.round((Number(s.amount) / Number(e.amount)) * 100) })),
+    }))
+    .filter((x) => x.parts.length > 1 && x.parts.some((p) => p.percent !== x.parts[0].percent));
+}
+
+/** Bilanz eines vergangenen Monats: was davon seither schon überwiesen und bestätigt ist. */
+export function stillOpen(
+  t: Transfer,
+  settlements: { from_member: string; to_member: string; amount: number; month: string | null; settled_on: string }[],
+  until: string,
+): number {
+  const later = settlements
+    .filter((s) => s.from_member === t.from && s.to_member === t.to && (s.month ?? s.settled_on) > until)
+    .reduce((sum, s) => sum + cents(Number(s.amount)), 0);
+  return Math.max(0, chf(cents(t.amount) - later));
+}
+
+/** Was von einer Forderung noch fehlt. */
+export function requestRest(r: { amount: number; received: number }): number {
+  return chf(cents(Number(r.amount)) - cents(Number(r.received)));
+}
+
+/** Offener Ausgleich ohne das, was zwischen den beiden schon gefordert oder als bezahlt gemeldet ist. */
+export function notYetRequested(
+  t: Transfer,
+  requests: { creditor_id: string; debtor_id: string; amount: number; received: number; status: string }[],
+): number {
+  const asked = requests
+    .filter((r) => r.creditor_id === t.to && r.debtor_id === t.from && (r.status === 'open' || r.status === 'sent'))
+    .reduce((s, r) => s + cents(requestRest(r)), 0);
+  return Math.max(0, chf(cents(t.amount) - asked));
+}
+
+/** Monat, dessen Bilanz gerade fertig ist: vom 1. bis 10. der vorherige Monat, sonst nichts. */
+export function freshReport(today: string): string | null {
+  return Number(today.slice(8, 10)) <= 10 ? addMonths(today, -1) : null;
 }

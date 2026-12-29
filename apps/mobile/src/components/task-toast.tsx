@@ -18,6 +18,7 @@ export function TaskToast({
   // Runde 19 W7 / Runde 20 E65: Mithelfer sind alle anderen im Haushalt, auch Kinder (für ihren Stern);
   // bei gemeinsamen Ämtli kommen die Beteiligten zuerst
   const team = toast?.team ?? [];
+  const isKid = (m: { user_id: string | null; is_adult?: boolean | null }) => !m.user_id && !m.is_adult;
   const pool = members
     .filter((m) => m.id !== me?.id)
     .sort((a, b) => Number(team.includes(b.id)) - Number(team.includes(a.id)));
@@ -29,12 +30,12 @@ export function TaskToast({
       ? [
           {
             label: tr("Zusammen gemacht"),
-            onPress: () => together(partners[0].id, partners[0].display_name),
+            onPress: () => together(partners[0].id, partners[0].display_name, isKid(partners[0])),
           },
         ]
       : partners.map((p) => ({
           label: tr("Mit {0}", p.display_name),
-          onPress: () => together(p.id, p.display_name),
+          onPress: () => together(p.id, p.display_name, isKid(p)),
         }));
   // Konfetti nur beim Abhaken (nicht bei Löschen, Auslassen oder Fehlern)
   const done =
