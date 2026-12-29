@@ -27,6 +27,7 @@ const APP = 'http://127.0.0.1:8081';
   const go = async (r) => { await page.goto(APP + r); await page.waitForTimeout(2500); };
 
   await go('/savings');
+  await page.getByRole('button', { name: /^Ausgaben / }).locator('visible=true').first().click(); await page.waitForTimeout(400);
   const t = await body();
   ok(/84\.60/.test(t) && /Dazu CHF 30\.00 nur für einzelne Personen/.test(t), 'E40: gemeinsam 84.60, Pizza separat');
   ok(/nur für Ben/.test(t), 'E41: Zeile zeigt «nur für Ben»');
