@@ -20,6 +20,7 @@ const OUT = process.env.OUT || '/tmp/auto';
 
   // ---------- Fixkosten ----------
   await page.goto(APP + '/savings'); await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: 'Mehr', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(500);
   ok(await page.getByRole('button', { name: /^Fixkosten erfassen/ }).locator('visible=true').first().isVisible(), 'Kasse zeigt die Zeile «Fixkosten» unter dem Kassenstand');
   await page.screenshot({ path: `${OUT}/kasse-fixkosten-leer.png` });
   await page.getByRole('button', { name: /^Fixkosten erfassen/ }).locator('visible=true').first().click(); await page.waitForTimeout(1500);
@@ -46,6 +47,7 @@ const OUT = process.env.OUT || '/tmp/auto';
   await page.screenshot({ path: `${OUT}/fixkosten.png` });
 
   await page.goto(APP + '/savings'); await page.waitForTimeout(2500);
+  await page.getByRole('button', { name: 'Mehr', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(500);
   ok(/CHF 106\.00 pro Monat/.test(await body()) && /Serafe/.test(await body()), 'Kasse zeigt Fixkosten pro Monat und nächste Fälligkeiten');
   await page.screenshot({ path: `${OUT}/kasse-fixkosten.png` });
 

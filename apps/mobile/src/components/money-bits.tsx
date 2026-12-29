@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { tr } from '@/i18n';
 
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
 import { friendlyError } from '@/lib/errors';
 import { personKey } from '@/lib/family-tablet';
-import { freshReport, money2, monthEnd, monthLabel, notYetRequested, owedByMe, requestRest, type Transfer } from '@/lib/kasse';
+import { freshReport, money2, monthEnd, monthLabel, notYetRequested, owedByMe, requestRest, type SettlePlan, type Transfer } from '@/lib/kasse';
 import { parseMoney } from '@/lib/projects';
 import { MONEY_REQUEST_COLUMNS, supabase, type MoneyRequest } from '@/lib/supabase';
 import { isoDate } from '@/lib/tasks';
@@ -145,26 +146,49 @@ function RequestCard({ r, onChanged }: { r: MoneyRequest; onChanged: () => void 
   );
 }
 
-/** Eine Zahlung aus dem Ausgleich: fordern, Eingang bestätigen oder als bezahlt melden. */
-export function TransferCard({ t, month, onChanged }: { t: Transfer; month?: string; onChanged: () => void }) {
+/** Grosse Zahl beim Ausgleich: Figur, «Ben gibt dir noch», Betrag. */
+function BigAmount({ id, label, amount }: { id: string; label: string; amount: number }) {
+  const { members } = useHousehold();
+  const colorOf = usePersonColor(members);
+  const figureOf = usePersonFigure(members);
+  const name = useNames();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three }}>
+      <Avatar name={name(id)} color={colorOf(id)} emoji={figureOf(id)} size={52} />
+      <View style={{ flex: 1 }}>
+        <ThemedText type="smallBold">{label}</ThemedText>
+        <ThemedText style={{ fontSize: 34, lineHeight: 42, fontWeight: 800 }}>{money2(amount)}</ThemedText>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Eine Zahlung aus dem Ausgleich: fordern, Eingang bestätigen oder als bezahlt melden.
+ * `total` (Finanzen): gross anzeigen, was insgesamt offen ist; `t.amount` ist dann der Rest, der noch nicht angefragt oder unterwegs ist.
+ */
+export function TransferCard({ t, month, total, children, onChanged }: { t: Transfer; month?: string; total?: number; children?: ReactNode; onChanged: () => void }) {
   const { household, members, me } = useHousehold();
   const name = useNames();
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useAction(onChanged);
   const login = (id: string) => !!members.find((m) => m.id === id)?.user_id;
   const amount = money2(t.amount);
+  const partly = total !== undefined && t.amount < total;
+  const nothingLeft = t.amount <= 0;
 
   if (t.to === me?.id)
     return (
       <Card>
-        <ThemedText type="smallBold">{tr('{0} gibt dir noch {1}', name(t.from), amount)}</ThemedText>
-        {open ? (
-          <ReceivedForm debtor={t.from} amount={t.amount} month={month} onDone={() => { setOpen(false); onChanged(); }} />
+        {total !== undefined ? <BigAmount id={t.from} label={tr('{0} gibt dir noch', name(t.from))} amount={total} /> : <ThemedText type="smallBold">{tr('{0} gibt dir noch {1}', name(t.from), amount)}</ThemedText>}
+        {children}
+        {nothingLeft ? null : open ? (
+          <ReceivedForm key={t.amount} debtor={t.from} amount={t.amount} month={month} onDone={() => { setOpen(false); onChanged(); }} />
         ) : (
           <Row>
             {login(t.from) ? (
               <Button
-                title={tr('Geld fordern')}
+                title={partly ? tr('{0} fordern', amount) : tr('Geld fordern')}
                 loading={busy}
                 onPress={() => run(() => supabase.rpc('request_money', { p_household_id: household!.id, p_debtor: t.from, p_amount: t.amount, p_month: month ?? null }))}
               />
@@ -181,12 +205,13 @@ export function TransferCard({ t, month, onChanged }: { t: Transfer; month?: str
   const mine = t.from === me?.id;
   return (
     <Card>
-      <ThemedText type="smallBold">{mine ? tr('Du gibst {0} noch {1}', name(t.to), amount) : tr('{0} gibt {1} noch {2}', name(t.from), name(t.to), amount)}</ThemedText>
+      {total !== undefined ? <BigAmount id={t.to} label={tr('Du gibst {0} noch', name(t.to))} amount={total} /> : <ThemedText type="smallBold">{mine ? tr('Du gibst {0} noch {1}', name(t.to), amount) : tr('{0} gibt {1} noch {2}', name(t.from), name(t.to), amount)}</ThemedText>}
+      {children}
       <ErrorText>{error}</ErrorText>
-      {mine || direct ? (
+      {(mine || direct) && !nothingLeft ? (
         <Row>
           <Button
-            title={mine ? tr('Ich habe bezahlt') : tr('Erledigt')}
+            title={!mine ? tr('Erledigt') : partly ? tr('Ich habe {0} bezahlt', amount) : tr('Ich habe bezahlt')}
             variant="secondary"
             loading={busy}
             onPress={() =>
@@ -203,8 +228,11 @@ export function TransferCard({ t, month, onChanged }: { t: Transfer; month?: str
   );
 }
 
-/** Finanzen › Kasse: alles, was zwischen mir und anderen gerade offen ist. */
-export function MoneyCards({ transfers, onChanged }: { transfers: Transfer[]; onChanged: () => void }) {
+/**
+ * Finanzen › Kasse, ganz oben: wer gibt wem noch wie viel, gross und mit einer Zahl pro Person
+ * (Testkunden 30.12., Pascal: «Ich will nur sehen, wer wem was gibt»). Darunter, was auf eine Antwort wartet.
+ */
+export function MoneyCards({ plan, started, onChanged }: { plan: SettlePlan; started: boolean; onChanged: () => void }) {
   const { me } = useHousehold();
   const requests = useMoneyRequests();
   const name = useNames();
@@ -213,28 +241,49 @@ export function MoneyCards({ transfers, onChanged }: { transfers: Transfer[]; on
     requests.reload();
     onChanged();
   };
-  const rest = transfers
-    .filter((t) => t.from === me.id || t.to === me.id)
-    .map((t) => ({ ...t, amount: notYetRequested(t, requests.rows) }))
-    .filter((t) => t.amount > 0);
-  // Runde 23 E67/E68: Gibt es Anfragen und einen Rest, zuerst eine einzige Zahl, was insgesamt offen ist
-  const owed = owedByMe(me.id, transfers, requests.rows);
+  const mine = plan.transfers.filter((t) => t.from === me.id || t.to === me.id);
+  const others = plan.transfers.filter((t) => t.from !== me.id && t.to !== me.id);
+  const topUp = plan.topUps.find((t) => t.member_id === me.id);
+  const owed = owedByMe(me.id, plan.transfers, requests.rows);
+  const nobody = plan.transfers.length === 0 && plan.topUps.length === 0;
   return (
     <>
-      {owed.map((o) => (
-        <Card key={`owed-${o.to}`}>
-          <ThemedText type="smallBold">{tr('Du gibst {0} insgesamt {1}', name(o.to), money2(o.total))}</ThemedText>
-          {o.asked.map((a, i) => (
-            <Hint key={i}>{a.note ? tr('davon {0} für «{1}»', money2(a.amount), a.note) : tr('davon {0} angefragt', money2(a.amount))}</Hint>
-          ))}
-          {o.onTheWay > 0 ? <Hint>{tr('{0} unterwegs, wartet auf {1}', money2(o.onTheWay), name(o.to))}</Hint> : null}
+      {mine.map((t) => {
+        // Runde 23 E67/E68: eine einzige Zahl, Anfragen und Unterwegs darunter
+        const o = t.from === me.id ? owed.find((x) => x.to === t.to) : undefined;
+        return (
+          <TransferCard key={`${t.from}-${t.to}`} t={{ ...t, amount: notYetRequested(t, requests.rows) }} total={t.amount} onChanged={changed}>
+            {o?.asked.map((a, i) => (
+              <Hint key={i}>{a.note ? tr('davon {0} für «{1}»', money2(a.amount), a.note) : tr('davon {0} angefragt', money2(a.amount))}</Hint>
+            ))}
+            {o && o.onTheWay > 0 ? <Hint>{tr('{0} unterwegs, wartet auf {1}', money2(o.onTheWay), name(o.to))}</Hint> : null}
+          </TransferCard>
+        );
+      })}
+      {topUp ? (
+        <Card>
+          <BigAmount id={me.id} label={tr('Du zahlst noch in die Kasse')} amount={topUp.amount} />
         </Card>
-      ))}
+      ) : null}
+      {mine.length === 0 && !topUp ? (
+        <Card>
+          <ThemedText style={{ fontSize: 22, lineHeight: 30, fontWeight: 800 }}>
+            {!started ? tr('Wer gibt wem wie viel?') : nobody ? tr('🎉 Alles ausgeglichen') : tr('Bei dir ist alles ausgeglichen')}
+          </ThemedText>
+          {started ? null : <Hint>{tr('Sobald ihr eine Ausgabe erfasst, steht es hier.')}</Hint>}
+        </Card>
+      ) : null}
+      {others.length ? (
+        <Card>
+          {others.map((t) => (
+            <ThemedText key={`${t.from}-${t.to}`} type="small">
+              {tr('{0} gibt {1} noch {2}', name(t.from), name(t.to), money2(t.amount))}
+            </ThemedText>
+          ))}
+        </Card>
+      ) : null}
       {requests.rows.map((r) => (
         <RequestCard key={r.id} r={r} onChanged={changed} />
-      ))}
-      {rest.map((t) => (
-        <TransferCard key={`${t.from}-${t.to}`} t={t} onChanged={changed} />
       ))}
     </>
   );
