@@ -37,9 +37,9 @@ export function standLabel(now: Date): string {
   return `${two(now.getDate())}.${two(now.getMonth() + 1)}., ${two(now.getHours())}:${two(now.getMinutes())}`;
 }
 
-/** Nur die Hauptliste: dorthin trägt das Plus auch ein. */
-export function shoppingWidget(rows: Pick<ShoppingItem, 'title' | 'list_id' | 'checked_at'>[], now: Date): WidgetContent {
-  const open = rows.filter((r) => !r.checked_at && !r.list_id);
+/** Nur die Hauptliste (ohne «Online»): dorthin trägt das Plus auch ein. */
+export function shoppingWidget(rows: Pick<ShoppingItem, 'title' | 'list_id' | 'online' | 'checked_at'>[], now: Date): WidgetContent {
+  const open = rows.filter((r) => !r.checked_at && !r.list_id && !r.online);
   return { items: titles(open), total: open.length, stand: standLabel(now) };
 }
 

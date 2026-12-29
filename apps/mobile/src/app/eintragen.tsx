@@ -54,7 +54,7 @@ export default function QuickEntry() {
   }, [what]);
 
   async function insertShopping(titles: string[]) {
-    const open = await supabase.from('shopping_items').select('title').eq('household_id', household!.id).is('checked_at', null).is('list_id', null);
+    const open = await supabase.from('shopping_items').select('title').eq('household_id', household!.id).is('checked_at', null).is('list_id', null).eq('online', false);
     if (open.error) throw open.error;
     const { add, dup } = splitNew(titles, open.data as { title: string }[]);
     setNote(dup.length ? tr('Steht schon drauf: {0}', dup.join(', ')) : null);
