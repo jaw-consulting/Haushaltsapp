@@ -38,6 +38,7 @@ import { formatMoney } from '@/lib/projects';
 import { formatDayShort } from '@/lib/format';
 import { EVENT_COLUMNS, eventLine, eventsOn, type HouseEvent } from '@/lib/events';
 import { hasFavor, favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
+import { remindersSeen } from '@/lib/push';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -438,6 +439,10 @@ export default function Start() {
                   })
                 }
               />
+            ) : null}
+            {/* spec 36: Erinnerungen sind das Herz der App, darum einmal deutlich anbieten */}
+            {!emptyHousehold && !anyTask.loading && !family && !remindersSeen() ? (
+              <Notice emoji="🔔" text={tr('Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.')} onPress={() => router.push('/reminders')} />
             ) : null}
           </NoticeGroup>
           {single ? null : <ThanksLine thanks={thanks} onChanged={() => levels.reload()} />}
