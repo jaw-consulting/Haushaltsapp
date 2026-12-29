@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { categoryIcon } from '@/components/avatar';
@@ -17,6 +17,7 @@ import { useLive } from '@/hooks/use-live';
 import { useTheme } from '@/hooks/use-theme';
 import { WeekPlanRow } from '@/components/week-plan-row';
 import { tr } from '@/i18n';
+import { takeSaved } from '@/lib/just-saved';
 import { priorityOf, type Priority } from '@/lib/priority';
 import { TASK_COLUMNS, type Member, type Task } from '@/lib/supabase';
 import { CATEGORIES, isoDate } from '@/lib/tasks';
@@ -87,6 +88,16 @@ export default function TasksTab() {
   // Ohne eigene Wahl: die wichtigste Stufe, in der heute etwas offen ist
   const [chosen, setChosen] = useState<Priority | null>(null);
   const priority = chosen ?? ([1, 2, 3] as const).find((p) => counts[p] > 0) ?? 1;
+  // Runde 19 E61: nach dem Speichern zur Stufe des Ämtli springen, auch wenn der Personen-Filter es ausblenden würde
+  useFocusEffect(
+    useCallback(() => {
+      const saved = takeSaved();
+      if (!saved) return;
+      setChosen(saved.priority);
+      setView('priority');
+      if (!matchesFilter(saved, person, members)) setPerson('all');
+    }, [person, members]),
+  );
   const unassigned = tasks.rows.filter((t) => matchesFilter(t, 'open', members)).length;
   const kidIds = new Set(members.filter((m) => !m.user_id && !m.is_adult).map((m) => m.id));
   // Ämtli eines Kindes zählen für das Kind (die Eltern haken es nur ab)
