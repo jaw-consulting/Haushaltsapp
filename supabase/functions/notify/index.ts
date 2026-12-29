@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
-import { dailyMessage, favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, thanksMessage, timeToMinutes, todoReminderMessage, weeklyMessage, type PushMessage } from './messages.ts';
+import { dailyMessage, favorMessage, isDue, localParts, milestoneMessage, nudgeMessage, remindsAnyOf, thanksMessage, timeToMinutes, todoReminderMessage, weeklyMessage, type PushMessage } from './messages.ts';
 
 const WEEKLY_AT = 19 * 60; // Sonntag 19:00 lokal
 
@@ -226,19 +226,21 @@ async function daily(now: Date): Promise<Outgoing[]> {
   const out: Outgoing[] = [];
   for (const p of due) {
     const today = localParts(now, p.timezone).date;
-    const { data: me } = await supabase.from('members').select('id').eq('user_id', p.user_id);
+    const { data: me } = await supabase.from('members').select('id, household_id, share_weight').eq('user_id', p.user_id);
     const ids = (me ?? []).map((m) => m.id);
     if (ids.length) {
       const { data: tasks } = await supabase
         .from('tasks')
-        .select('id, title, due_on, overdue_reminded_on')
-        .in('assignee_id', ids)
+        .select('id, title, due_on, overdue_reminded_on, household_id, assignment, assignee_id, rotation_ids')
+        .in('household_id', (me ?? []).map((m) => m.household_id))
+        .or(`assignee_id.in.(${ids.join(',')}),assignment.eq.all`)
         .is('archived_at', null)
         .is('done_at', null)
         .lte('due_on', today);
-      const list = tasks ?? [];
+      // spec 35: gemeinsame Ämtli melden sich bei allen, die sie betreffen
+      const list = (tasks ?? []).filter((t) => remindsAnyOf(t, me ?? []));
       const todays = list.filter((t) => t.due_on === today).map((t) => t.title);
-      const overdue = list.filter((t) => t.due_on < today && !t.overdue_reminded_on);
+      const overdue = list.filter((t) => t.due_on < today && (!t.overdue_reminded_on || (t.assignment === 'all' && t.overdue_reminded_on === today)));
       const msg = dailyMessage(todays, overdue.map((t) => t.title));
       if (msg) out.push(...toOutgoing(tokens.get(p.user_id) ?? [], msg));
       if (overdue.length) await supabase.from('tasks').update({ overdue_reminded_on: today }).in('id', overdue.map((t) => t.id));

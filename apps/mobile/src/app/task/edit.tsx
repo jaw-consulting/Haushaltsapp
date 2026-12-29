@@ -59,6 +59,7 @@ export default function EditTask() {
     phaseId,
     title: titleParam,
     template: templateId,
+    multi: multiParam,
   } = useLocalSearchParams<{
     id?: string;
     projectId?: string;
@@ -66,6 +67,8 @@ export default function EditTask() {
     title?: string;
     /** Vorlage aus der Bibliothek (z. B. aus dem Hilfe-Chat): füllt Name, Kategorie, Aufwand und Häufigkeit vor */
     template?: string;
+    /** «1» = gleich mit mehreren Personen öffnen (aus «Person ändern») */
+    multi?: string;
   }>();
   const [template] = useState(() => (templateId ? LIBRARY.find((t) => t.id === templateId) : undefined));
   const presetTitle = template?.title ?? titleParam;
@@ -83,6 +86,8 @@ export default function EditTask() {
   const [ownPriority, setOwnPriority] = useState<Priority | null>(null);
   // V4: keine Person = offen, eine = zuständig, mehrere = gemeinsam
   const [who, setWho] = useState<string[]>([]);
+  // spec 35: «Mehrere» schaltet von einer Person auf mehrere um
+  const [multi, setMulti] = useState(false);
   // Nutzertest H1: mehrere Personen gemeinsam oder der Reihe nach (in einer WG der Reihe nach als Standard)
   const [inTurn, setInTurn] = useState<boolean | null>(null);
   // Bau-Teilaufgaben sind meist einmalig, Ämtli meist wiederkehrend
@@ -133,6 +138,9 @@ export default function EditTask() {
         else if (t.assignment === 'all' || t.assignment === 'rotate')
           setWho(t.rotation_ids.length > 0 ? t.rotation_ids : adultKey.split(',').filter(Boolean));
         else setWho([]);
+        const several = t.assignment === 'all' || t.assignment === 'rotate';
+        setMulti(several || multiParam === '1');
+        if (!several && multiParam === '1') setWho(adultKey.split(',').filter(Boolean));
         setInTurn(t.assignment === 'rotate');
         const f = freqOf(t.repeat_unit, t.repeat_every);
         setFreq(f);
@@ -144,14 +152,14 @@ export default function EditTask() {
         setDue(t.due_on);
         setPhase(t.phase_id ?? null);
       });
-  }, [id, adultKey]);
+  }, [id, adultKey, multiParam]);
 
   const preset = FREQS.find((f) => f.key === freq);
   const repeatUnit: RepeatUnit = preset ? preset.unit : customUnit;
   const repeatEvery = preset ? preset.every : customEvery;
   const priority = ownPriority ?? suggestPriority({ category, repeat_unit: repeatUnit, repeat_every: repeatEvery });
   const showWeekdays = repeatUnit === 'week';
-  const valid = title.trim().length > 0 && (repeatUnit === 'none' || !!due);
+  const valid = title.trim().length > 0 && (!multi || who.length > 1) && (repeatUnit === 'none' || !!due);
 
   function changeTitle(v: string) {
     setTitle(v);
@@ -164,8 +172,10 @@ export default function EditTask() {
     setBusy(true);
     setError(null);
     const assignment = who.length === 0 ? 'open' : who.length === 1 ? 'person' : rotate ? 'rotate' : 'all';
-    // Alle Erwachsenen gewählt = leere Liste, damit später Dazukommende es auch sehen (nur bei "gemeinsam")
-    const everyone = who.length === adults.length && adults.every((a) => who.includes(a));
+    // spec 35: Wer gewählt ist, steht ausdrücklich drin (sonst sähen es auch die Kinder und später Dazukommende).
+    // Nur unveränderte Ämtli «für alle Erwachsenen» aus Vorlagen behalten ihre leere Liste.
+    const stillAll =
+      original?.assignment === 'all' && original.rotation_ids.length === 0 && who.length === adults.length && adults.every((a) => who.includes(a));
     // Reihenfolge wie in der Mitgliederliste; wer gerade dran ist, bleibt dran
     const order = members.map((m) => m.id).filter((m) => who.includes(m));
     const current = original?.assignment === 'rotate' ? (original.stand_in_for ?? original.assignee_id) : null;
@@ -177,7 +187,7 @@ export default function EditTask() {
       priority: ownPriority,
       assignment,
       assignee_id: assignment === 'person' ? who[0] : assignment === 'rotate' ? (current && order.includes(current) ? current : order[0]) : null,
-      rotation_ids: assignment === 'rotate' ? order : assignment === 'all' && !everyone ? who : [],
+      rotation_ids: assignment === 'rotate' ? order : assignment === 'all' && !stillAll ? order : [],
       area_id: null,
       repeat_unit: repeatUnit,
       repeat_every: repeatEvery,
@@ -208,6 +218,14 @@ export default function EditTask() {
     goBack();
   }
 
+  // Eine Person antippen wählt sie allein; mit «Mehrere» tippt man alle an, die es betrifft (Erwachsene sind vorgewählt)
+  function pickWho(k: string) {
+    if (k !== 'multi') return setWho((w) => (multi ? toggle(w, k) : w[0] === k ? [] : [k]));
+    if (multi) setWho((w) => w.slice(0, 1));
+    else setWho(adults.length > 1 ? adults : members.map((m) => m.id));
+    setMulti(!multi);
+  }
+
   const rotate = who.length > 1 && (inTurn ?? household?.household_type === 'shared');
   const names = members
     .filter((m) => who.includes(m.id))
@@ -233,11 +251,14 @@ export default function EditTask() {
         <>
       <SectionTitle>{tr('Wer?')}</SectionTitle>
       <Chips
-        options={[...members]
-          .sort((a, b) => Number(b.id === me?.id) - Number(a.id === me?.id))
-          .map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name }))}
-        value={who}
-        onChange={(k) => setWho((w) => toggle(w, k))}
+        options={[
+          ...[...members]
+            .sort((a, b) => Number(b.id === me?.id) - Number(a.id === me?.id))
+            .map((m) => ({ key: m.id, label: m.id === me?.id ? tr('Ich') : m.display_name })),
+          { key: 'multi', label: `👥 ${members.length === 2 ? tr('Beide') : tr('Mehrere')}` },
+        ]}
+        value={multi ? [...who, 'multi'] : who}
+        onChange={pickWho}
       />
       {who.length > 1 ? (
         <Segment
@@ -250,13 +271,15 @@ export default function EditTask() {
         />
       ) : null}
       <Hint>
-        {who.length === 0
+        {multi && who.length < 2
+          ? tr('Wen betrifft es? Tippe mindestens zwei Personen an.')
+          : who.length === 0
           ? tr('Niemand gewählt: Das Ämtli ist offen, wer Zeit hat, nimmt es.')
           : who.length === 1
             ? tr('Zuständig: {0}', names[0])
             : rotate
               ? tr('Der Reihe nach: {0}. Nach dem Abhaken ist die nächste Person dran.', names.join(' → '))
-              : tr('Gemeinsam: {0}. Wer abhakt, bekommt die XP.', names.join(', '))}
+              : tr('Gemeinsam: {0}. Wer gerade Zeit hat, macht es und hakt für alle ab.', names.join(', '))}
       </Hint>
         </>
       ) : null}

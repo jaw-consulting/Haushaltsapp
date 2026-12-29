@@ -1,4 +1,20 @@
+import { tr } from '../i18n';
 import type { Task } from './supabase';
+
+type Shared = { assignment: string; rotation_ids?: string[] | null };
+type Person = { id: string; display_name: string; share_weight?: number };
+
+/** spec 35: Wen betrifft ein gemeinsames Ämtli? Leere Liste (Vorlagen, Altdaten) = alle Erwachsenen. */
+export function sharedIds(t: Shared, members: Person[]): string[] {
+  return t.rotation_ids?.length ? t.rotation_ids : members.filter((m) => (m.share_weight ?? 0) > 0).map((m) => m.id);
+}
+
+/** «Papi & Mami», bei leerer Liste und mehr als drei Personen «Alle». */
+export function sharedNames(t: Shared, members: Person[]): string {
+  const ids = sharedIds(t, members);
+  if (ids.length === 0 || (!t.rotation_ids?.length && ids.length > 3)) return tr('Alle');
+  return ids.map((id) => members.find((m) => m.id === id)?.display_name ?? '?').join(' & ');
+}
 
 /**
  * spec 17 V1/V4: Gehört ein Ämtli in "Ich"? Eigene, gemeinsame (wenn ich dabei bin oder alle gemeint sind)

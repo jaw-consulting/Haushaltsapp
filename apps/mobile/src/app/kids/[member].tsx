@@ -70,7 +70,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
   const theme = useTheme();
   const wide = useWide();
   const { claims, rewards, stars, solved, reload } = data;
-  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.eq('assignee_id', kid.id).is('done_at', null).is('archived_at', null), [kid.id]);
+  const tasks = useLive<Task>('tasks', TASK_COLUMNS, (q) => q.or(`assignee_id.eq.${kid.id},rotation_ids.cs.{${kid.id}}`).is('done_at', null).is('archived_at', null), [kid.id]);
   const [picked, setPicked] = useState<Pet | null>(null); // gerade gewählt, Datenbank zieht nach
   const [age, setAge] = useState<AgeBand | null>(null); // gerade gewählt
   const [picking, setPicking] = useState(false);

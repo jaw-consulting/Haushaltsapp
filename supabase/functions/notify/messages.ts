@@ -52,6 +52,22 @@ export function dailyMessage(today: string[], overdueOnce: string[]): PushMessag
   return { title: n === 1 ? '1 Ämtli für heute' : `${n} Ämtli für heute`, body: parts.join(' '), data: { url: '/' } };
 }
 
+/** spec 35: Betrifft das Ämtli eine dieser Mitgliedschaften? Gemeinsame ohne Liste gelten für alle Erwachsenen. */
+export function remindsAnyOf(
+  t: { household_id: string; assignment: string; assignee_id: string | null; rotation_ids: string[] | null },
+  me: { id: string; household_id: string; share_weight: number }[],
+): boolean {
+  return me.some((m) =>
+    m.household_id !== t.household_id
+      ? false
+      : t.assignment === 'all'
+        ? t.rotation_ids?.length
+          ? t.rotation_ids.includes(m.id)
+          : m.share_weight > 0
+        : t.assignee_id === m.id,
+  );
+}
+
 /** F6/A3: Anstupsen, neutral von der App formuliert. */
 export function nudgeMessage(taskTitle: string, taskId: string): PushMessage {
   return {

@@ -87,7 +87,8 @@ const BANNED = /Punkte|Ressort|Zielanteil|Module\b|Abwechselnd|Woche verteilen|H
   ok(await V(/^Ab wann\?$/).isVisible() && !(await V(/^Aufwand$/).isVisible()), 'F5: «Ab wann?» sichtbar, «Aufwand» unter «Weitere Angaben» (U8)');
   ok(!(await text()).includes('Abwechselnd'), 'F4: kein «Abwechselnd»');
   await anna.getByRole('textbox', { name: 'Was?' }).fill('Pflanzen giessen');
-  await B('Ich', { exact: true }).click();
+  await B('👥 Mehrere', { exact: true }).click(); // Erwachsene (Anna, Ben) sind vorgewählt
+  await B('Ben', { exact: true }).click();
   await B('Lia', { exact: true }).click();
   ok(await V(/Gemeinsam: du, Lia/).isVisible(), 'F4: mehrere Personen = gemeinsam');
   await B('Di', { exact: true }).click(); await B('Fr', { exact: true }).click();

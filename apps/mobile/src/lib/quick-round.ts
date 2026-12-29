@@ -9,6 +9,8 @@ type T = {
   effort: Effort;
   due_on: string | null;
   assignee_id: string | null;
+  assignment?: string;
+  rotation_ids?: string[] | null;
   repeat_unit: RepeatUnit;
   done_at?: string | null;
 };
@@ -21,6 +23,8 @@ export function pickQuickRound<X extends T>(tasks: X[], today: string, minutes: 
   const soon = addDays(today, 2);
   const pool = tasks
     .filter((t) => !t.done_at && t.due_on && t.due_on <= soon && (t.assignee_id === null || t.assignee_id === meId))
+    // spec 35: gemeinsame Ämtli anderer Personen gehören nicht in meine Runde
+    .filter((t) => t.assignment !== 'all' || !meId || !t.rotation_ids?.length || t.rotation_ids.includes(meId))
     .sort((a, b) => daysBetween(today, a.due_on!) - daysBetween(today, b.due_on!) || EFFORT_MINUTES[a.effort] - EFFORT_MINUTES[b.effort]);
   const out: X[] = [];
   let left = minutes;

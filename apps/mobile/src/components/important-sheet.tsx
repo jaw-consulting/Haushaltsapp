@@ -15,6 +15,7 @@ import { usePendingTaskIds } from '@/hooks/use-outbox';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import type { Member, Task } from '@/lib/supabase';
+import { sharedNames } from '@/lib/today';
 import { categoryLabel, dueLabel, dueShort, dueState } from '@/lib/tasks';
 
 /**
@@ -161,7 +162,7 @@ function QuickRow({
   const checked = pending || justDone;
   const state = dueState(task.due_on, today);
   const overdue = state === 'overdue' && !checked;
-  const who = showWho ? (task.assignment === 'all' ? tr('Alle') : (memberName(members, task.assignee_id) ?? tr('offen'))) : categoryLabel(task.category);
+  const who = showWho ? (task.assignment === 'all' ? sharedNames(task, members) : (memberName(members, task.assignee_id) ?? tr('offen'))) : categoryLabel(task.category);
   const meta = overdue ? `${dueLabel(task.due_on, today)} · ${who}` : state === 'upcoming' ? `${dueShort(task.due_on, today)} · ${who}` : who;
 
   function done() {
