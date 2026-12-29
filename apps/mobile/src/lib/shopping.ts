@@ -99,3 +99,39 @@ export function itemEdit(item: ItemEdit, input: ItemEdit, photoChanged = false):
   const same = next.title === item.title && next.note === (item.note || null) && next.online === item.online && next.link === item.link;
   return !next.title || (same && !photoChanged) ? null : next;
 }
+
+/** Frühere Artikel (Nutzertest R16 W4), je Haushalt auf dem Gerät gemerkt, neuste zuerst. */
+export type PastItem = { title: string; note: string | null; online: boolean };
+export const HISTORY_MAX = 200;
+const pastKey = (i: { title: string; online: boolean }) => `${i.online ? 'o' : 's'}:${shoppingKey(i.title) || i.title.toLowerCase()}`;
+
+/** Ergänzt die gemerkten Artikel um die aktuelle Liste (älteste zuerst). Der neuste Eintrag bestimmt Schreibweise und Notiz. */
+export function rememberItems(past: PastItem[], rows: { title: string; note?: string | null; online?: boolean }[]): PastItem[] {
+  const seen = new Set<string>();
+  const now = [...rows].reverse().map((r) => ({ title: r.title, note: r.note || null, online: !!r.online }));
+  return [...now, ...past].filter((i) => !seen.has(pastKey(i)) && !!seen.add(pastKey(i))).slice(0, HISTORY_MAX);
+}
+
+/** Wer einen Eintrag löscht (statt abhakt), will ihn auch nicht mehr vorgeschlagen bekommen, z. B. einen Tippfehler. */
+export function forgetItem(past: PastItem[], item: { title: string; online: boolean }): PastItem[] {
+  return past.filter((i) => pastKey(i) !== pastKey(item));
+}
+
+/** Vorschläge zum letzten Teil der Eingabe («Milch, br» -> Brot). Was schon offen oder davor getippt ist, fehlt. */
+export function suggestItems(text: string, past: PastItem[], open: { title: string }[], online: boolean, max = 4): PastItem[] {
+  const parts = text.split(/[,\n]/);
+  const typed = parts.pop()!.trim().toLowerCase();
+  if (!typed) return [];
+  const have = new Set([...open.map((o) => o.title), ...parts].map(shoppingKey));
+  const starts = (i: PastItem) => i.title.toLowerCase().startsWith(typed);
+  const hits = past.filter(
+    (i) => i.online === online && !have.has(shoppingKey(i.title)) && (starts(i) || i.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(typed))),
+  );
+  return [...hits.filter(starts), ...hits.filter((i) => !starts(i))].slice(0, max);
+}
+
+/** Eingabe ohne den letzten Teil, nachdem ein Vorschlag angetippt wurde: «Milch, br» -> «Milch, ». */
+export function withoutLast(text: string): string {
+  const cut = Math.max(text.lastIndexOf(','), text.lastIndexOf('\n'));
+  return cut < 0 ? '' : `${text.slice(0, cut)}, `;
+}

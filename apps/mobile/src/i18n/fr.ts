@@ -2480,6 +2480,7 @@ export const fr: Record<string, string> = {
  "Bestellt ({0})": "Commandé ({0})",
  "Bestelltes entfernen": "Retirer ce qui est commandé",
  "bestellt von {0}": "commandé par {0}",
+ "{0} auf die Liste": "Mettre {0} sur la liste",
  "Mehrere": "Plusieurs",
  "Wen betrifft es? Tippe mindestens zwei Personen an.": "Qui est concerné ? Touche au moins deux personnes.",
  "Gemeinsam: {0}. Wer gerade Zeit hat, macht es und hakt für alle ab.": "Ensemble : {0}. Qui a le temps le fait et coche pour tout le monde.",
