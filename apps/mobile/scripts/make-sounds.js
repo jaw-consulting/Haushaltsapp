@@ -144,6 +144,23 @@ const SOUNDS = {
     [1568, 1760, 2093, 2349, 2637, 3136].forEach((f, i) => mix(o, bell(f, 0.6), 0.5 + i * 0.055, 0.25));
     return o;
   },
+  // Ei: Klopfen an der Schale, dann ein leises Piepsen von drinnen
+  egg() {
+    const o = buf(0.85);
+    const knock = (f) => {
+      const b = buf(0.12);
+      for (let i = 0; i < b.length; i++) {
+        const t = i / SR;
+        b[i] = Math.min(1, t / 0.002) * (Math.sin(TAU * f * t) * Math.exp(-48 * t) + 0.4 * Math.sin(TAU * f * 2.4 * t) * Math.exp(-80 * t));
+      }
+      return b;
+    };
+    mix(o, knock(620), 0, 1);
+    mix(o, knock(700), 0.15, 0.85);
+    const peep = (from, to) => voice({ sec: 0.14, pitch: curve([[0, from], [0.07, to], [0.14, from]]), f1: k(1500), f2: k(2600), amp: curve([[0, 0], [0.03, 1], [0.14, 0]]) });
+    mix(o, peep(1250, 1650), 0.4, 0.35);
+    return mix(o, peep(1400, 1850), 0.6, 0.4);
+  },
 };
 
 function wav(samples, peak) {

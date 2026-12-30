@@ -10,7 +10,7 @@ const ctx: Omit<ReminderContext, 'tone'> = { me: [me], members: [me], tasks: [ta
 
 describe('Erinnerungen auf dem Handy planen (spec 36)', () => {
   it('nur was noch kommt, höchstens drei Tage', () => {
-    const p = planReminders(new Date(2026, 11, 29, 12, 0), REMINDER_DEFAULT, ctx);
+    const p = planReminders(new Date(2026, 11, 29, 12, 0), { ...REMINDER_DEFAULT, midday_push: true }, ctx);
     expect(p.map((x) => x.id)).toEqual(['midday:2026-12-29', 'evening:2026-12-29', 'morning:2026-12-30', 'midday:2026-12-30', 'evening:2026-12-30', 'morning:2026-12-31', 'midday:2026-12-31', 'evening:2026-12-31']);
     expect(p[0].at).toEqual(new Date(2026, 11, 29, 12, 15));
     expect(p[0].url).toBe('/task/t');
@@ -25,5 +25,14 @@ describe('Erinnerungen auf dem Handy planen (spec 36)', () => {
     expect(shiftTime('evening', '20:45:00', 30)).toBe('21:00:00');
     expect(shiftTime('morning', '05:10:00', -30)).toBe('05:00:00');
     expect(shiftTime('midday', '12:15:00', 30)).toBe('12:45:00');
+  });
+});
+
+describe('Standard (Runde 23 E69)', () => {
+  it('Lieb und höchstens zwei am Tag', () => {
+    expect(REMINDER_DEFAULT.reminder_tone).toBe('kind');
+    const p = planReminders(new Date(2026, 11, 29, 6, 0), REMINDER_DEFAULT, ctx);
+    const today = p.filter((x) => x.id.endsWith('2026-12-29')).map((x) => x.id);
+    expect(today).toEqual(['morning:2026-12-29', 'evening:2026-12-29']);
   });
 });

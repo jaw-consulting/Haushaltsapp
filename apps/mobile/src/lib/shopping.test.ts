@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forgetItem, groupByStore, groupClaim, HISTORY_MAX, itemEdit, linkHost, linkItem, linkTitle, pastStore, rememberItems, sameStore, shopLink, shoppingKey, splitNew, splitStore, storeOptions, suggestItems, withoutLast } from './shopping';
+import { deliveryDays, deliveryLabel, forgetItem, groupByStore, groupClaim, HISTORY_MAX, itemEdit, linkHost, linkItem, linkTitle, pastStore, rememberItems, sameStore, shopLink, shoppingKey, splitNew, splitStore, storeOptions, suggestItems, withoutLast } from './shopping';
 
 describe('Einkauf doppelt (R2 E27)', () => {
   it('erkennt gleiche Dinge trotz Menge und Schreibweise', () => {
@@ -118,5 +118,24 @@ describe('Laden (R16 W3)', () => {
     const base = { title: 'A', note: null, online: false, link: null, store: 'Coop' };
     expect(itemEdit(base, { ...base, online: true })).toEqual({ ...base, online: true, store: null });
     expect(itemEdit(base, { ...base, store: ' ' })?.store).toBeNull();
+  });
+});
+
+describe('Liefertag (W1)', () => {
+  it('zwei Wochen ab heute, über den Monatswechsel', () => {
+    const d = deliveryDays('2026-12-30');
+    expect(d).toHaveLength(14);
+    expect(d.slice(0, 3)).toEqual(['2026-12-30', '2026-12-31', '2027-01-01']);
+  });
+  it('heute, morgen, sonst Wochentag und Datum', () => {
+    expect(deliveryLabel('2026-12-30', '2026-12-30')).toBe('heute');
+    expect(deliveryLabel('2026-12-31', '2026-12-30')).toBe('morgen');
+    expect(deliveryLabel('2027-01-01', '2026-12-30')).toMatch(/^Fr 01\.01\.$/);
+  });
+  it('Liefertag zählt als Änderung, nur bei online', () => {
+    const it0 = { title: 'Kopfhörer', note: null, online: true, link: null, store: null, delivery_on: null };
+    expect(itemEdit(it0, { ...it0, delivery_on: '2027-01-02' })?.delivery_on).toBe('2027-01-02');
+    expect(itemEdit(it0, { ...it0 })).toBeNull();
+    expect(itemEdit({ ...it0, delivery_on: '2027-01-02' }, { ...it0, online: false, delivery_on: '2027-01-02' })?.delivery_on).toBeNull();
   });
 });

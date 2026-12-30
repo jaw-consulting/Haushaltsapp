@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ADULT_FIGURES, Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
+import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { ThemedText } from '@/components/themed-text';
 import { ErrorText, Hint, Screen } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
 import { friendlyError } from '@/lib/errors';
+import { ADULT_FIGURES } from '@/lib/figures';
 import { PETS } from '@/lib/pets';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';

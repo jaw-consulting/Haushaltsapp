@@ -134,3 +134,8 @@ export function wrapShareText(w: Wrapped, household: string, nameOf: (id: string
   if (mvp) lines.push(tr('⭐ Fleissigste Hände: {0}', mvp));
   return lines.join('\n');
 }
+
+/** Testkunden 30.12.: Jedes Teilen nennt die App und den Link (sonst verschenkte Werbung). */
+export function shareFooter(url: string | undefined): string {
+  return url ? tr('Gemacht mit Diheime 🏡 {0}', url.replace(/^https?:\/\//, '').replace(/\/+$/, '')) : tr('Gemacht mit Diheime 🏡');
+}

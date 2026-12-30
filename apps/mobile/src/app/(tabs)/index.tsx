@@ -41,6 +41,7 @@ import { EVENT_COLUMNS, eventLine, eventsOn, type HouseEvent } from '@/lib/event
 import { hasFavor, favorsDoneForMe, openRequests, TODO_COLUMNS, todoCount, type Todo } from '@/lib/todos';
 import { remindersSeen } from '@/lib/push';
 import { wrapSeason, wrapYear } from '@/lib/wrapped';
+import type { LevelInfo } from '@/lib/xp';
 import { useHousehold } from '@/providers/household';
 
 const MONTHS = [
@@ -147,6 +148,7 @@ export default function Start() {
   const [since] = useState(() => new Date(Date.now() - 2 * 86400000).toISOString());
   const todosDone = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.not('done_by', 'is', null).gte('done_at', since), [since]);
   const [favorSeen, setFavorSeen] = useState<string | null>(() => readFavorSeen());
+  const [goalHintSeen, setGoalHintSeen] = useState(() => readGoalHintSeen());
   const favorsDone = favorsDoneForMe(todosDone.rows, me?.id, favorSeen);
   // spec 28 W3: Termine von heute
   const todayIso = isoDate(new Date());
@@ -311,6 +313,8 @@ export default function Start() {
         right={
           <View style={{ flexDirection: 'row', gap: Spacing.two }}>
             {family ? <RoundButton icon="users" label={tr('Profil wechseln')} onPress={() => setCurrentPerson(null)} /> : null}
+            {/* Testkunden 29.12. (Noah: «Das Level war das einzige Spiel»): ohne Level-Karte bleibt das Level oben sichtbar */}
+            {me && !(showLevel && !hasGoal) ? <LevelBadge info={levels.of(me.id)} /> : null}
             <Highlight target="help" style={{ borderRadius: TouchTarget }}>
               <RoundButton
                 icon="help"
@@ -333,8 +337,8 @@ export default function Start() {
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
-          {/* D23: alle Hinweise in einer Karte, Heutiges zuerst, ab vier eingeklappt */}
-          <NoticeGroup max={height < 700 ? 2 : 3}>
+          {/* D23: alle Hinweise in einer Karte, Heutiges zuerst; Testkunden 30.12. («schon wieder voll»): höchstens 2 sichtbar */}
+          <NoticeGroup max={2}>
             {dueTodos.length > 0 ? (
               <Notice
                 emoji="📝"
@@ -451,6 +455,18 @@ export default function Start() {
                 }
               />
             ) : null}
+            {/* Testkunden 30.12.: das gemeinsame Ziel fand niemand. Hinweis, bis ein Ziel gewählt oder der Hinweis einmal angetippt ist */}
+            {!emptyHousehold && !anyTask.loading && !single && !family && !team.loading && !team.goal?.reward && !goalHintSeen ? (
+              <Notice
+                emoji="🍕"
+                text={tr('Worauf freut ihr euch diese Woche? Wählt ein gemeinsames Ziel.')}
+                onPress={() => {
+                  writeGoalHintSeen();
+                  setGoalHintSeen(true);
+                  router.push('/team');
+                }}
+              />
+            ) : null}
             {/* spec 36: Erinnerungen sind das Herz der App, darum einmal deutlich anbieten */}
             {!emptyHousehold && !anyTask.loading && !family && !remindersSeen() ? (
               <Notice emoji="🔔" text={tr('Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.')} onPress={() => router.push('/reminders')} />
@@ -563,6 +579,22 @@ function EnableOffer({ module, onClose }: { module: 'savings' | 'renovation'; on
   );
 }
 
+function LevelBadge({ info }: { info: LevelInfo }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => router.push('/stats')}
+      accessibilityRole="button"
+      accessibilityLabel={tr('Level {0}, {1}: noch {2} XP bis Level {3}', info.level, info.name, info.need - info.into, info.level + 1)}
+      style={({ pressed }) => [styles.round, { width: undefined, paddingHorizontal: 14, flexDirection: 'row', gap: 4, backgroundColor: theme.joySoft, opacity: pressed ? 0.7 : 1 }]}
+    >
+      {/* Testkunden 30.12.: ⭐ hielten alle für einen Kinder-Stern, darum Medaille */}
+      <ThemedText style={{ fontSize: 16, lineHeight: 20 }}>🏅</ThemedText>
+      <ThemedText style={{ color: theme.text, fontWeight: 800, fontSize: 17, lineHeight: 22 }}>{info.level}</ThemedText>
+    </Pressable>
+  );
+}
+
 function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
@@ -597,6 +629,22 @@ function writeFavorSeen(v: string) {
     (globalThis as { localStorage?: Storage }).localStorage?.setItem(personKey(FAVOR_SEEN), v);
   } catch {
     // nicht speicherbar: Hinweis kommt beim nächsten Start wieder
+  }
+}
+
+const GOAL_HINT = 'team:goal-hint-seen';
+function readGoalHintSeen(): boolean {
+  try {
+    return (globalThis as { localStorage?: Storage }).localStorage?.getItem(GOAL_HINT) === '1';
+  } catch {
+    return false;
+  }
+}
+function writeGoalHintSeen() {
+  try {
+    (globalThis as { localStorage?: Storage }).localStorage?.setItem(GOAL_HINT, '1');
+  } catch {
+    // nicht speicherbar: Hinweis kommt wieder, bis ein Ziel gewählt ist
   }
 }
 

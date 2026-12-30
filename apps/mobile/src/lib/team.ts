@@ -31,6 +31,14 @@ export function suggestTarget(byWeek: Map<string, number>, thisWeek: string): nu
 }
 
 export const REWARD_IDEAS = ['Pizza-Abend', tr('Glace essen'), tr('Filmabend'), tr('Ausflug am Sonntag'), tr('Brunch'), tr('Spielabend')];
+const REWARD_ICONS = ['🍕', '🍦', '🎬', '🌲', '🥐', '🎲'];
+/** Richtung A: Bild zur Belohnung (Start-Karte, Auswahl). Eigene Ideen bekommen das Glas. */
+export function rewardEmoji(reward: string | null | undefined): string {
+  const i = REWARD_IDEAS.indexOf(reward?.trim() ?? '');
+  if (i >= 0) return REWARD_ICONS[i];
+  if (/pizza/i.test(reward ?? '')) return '🍕';
+  return '🫙';
+}
 
 export type WeekCard = {
   done: number;

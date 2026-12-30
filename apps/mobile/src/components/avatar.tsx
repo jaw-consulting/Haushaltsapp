@@ -4,6 +4,7 @@ import { Icon, type IconName } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { areaColor, PersonColors, Radius } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { figuresOf } from '@/lib/figures';
 import type { Member } from '@/lib/supabase';
 
 /**
@@ -20,20 +21,9 @@ export function usePersonColor(members: Member[]) {
   };
 }
 
-/**
- * Testkunden 29.12.: «Ich bin ein Frosch, Mama ist nur ein N.» Jede Person hat eine Figur: die gewählte (members.avatar)
- * oder eine feste nach Beitrittsreihenfolge, damit auch Erwachsene ohne Wahl ein Tier haben.
- */
-export const ADULT_FIGURES = ['🦊', '🐻', '🐼', '🦉', '🐨', '🐢', '🦔', '🐧'] as const;
+/** Figur jeder Person, siehe lib/figures.ts. */
 export function usePersonFigure(members: Member[]) {
-  const order = [...members].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
-  // Feste Tiere nur aus denen, die niemand selbst gewählt hat (sonst zwei Füchse)
-  const taken = new Set(order.map((m) => m.avatar?.trim()).filter(Boolean));
-  const free = ADULT_FIGURES.filter((f) => !taken.has(f));
-  const pool = free.length ? free : [...ADULT_FIGURES];
-  const fig = new Map<string, string>();
-  let n = 0;
-  for (const m of order) fig.set(m.id, m.avatar?.trim() || pool[n++ % pool.length]);
+  const fig = figuresOf(members);
   return (memberId: string | null | undefined): string | undefined => (memberId ? fig.get(memberId) : undefined);
 }
 
