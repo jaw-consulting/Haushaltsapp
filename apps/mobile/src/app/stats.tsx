@@ -49,7 +49,7 @@ export default function Stats() {
               <ListRow
                 icon="star"
                 title={tr('Gemeinsames Ziel')}
-                hint={tr('XP pro Woche und Belohnung')}
+                hint={tr('Belohnung und Wochenziel')}
                 onPress={() => router.push('/team')}
               />
             )}

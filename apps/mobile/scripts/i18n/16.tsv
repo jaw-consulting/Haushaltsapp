@@ -110,3 +110,7 @@ Ein kleines Ämtli gibt 10 XP, ein mittleres 20, ein grosses 30.	Une petite tâc
 etwa {0} Ämtli	environ {0} tâches	about {0} chores
 Worauf freut ihr euch diese Woche? Wählt ein gemeinsames Ziel.	Qu’est-ce qui vous ferait plaisir cette semaine ? Choisissez un objectif commun.	What are you looking forward to this week? Pick a shared goal.
 Eigene Zahl	Autre nombre	Custom number
+Ziel: etwa {0} Ämtli für «{1}»	Objectif : environ {0} tâches pour « {1} »	Goal: about {0} chores for “{1}”
+Gemeinsames Ziel: etwa {0} Ämtli pro Woche	Objectif commun : environ {0} tâches par semaine	Shared goal: about {0} chores a week
+Grosse Ämtli zählen mehr als kleine. Der Strich zeigt den vereinbarten Anteil, Abwesenheiten sind berücksichtigt.	Les grandes tâches comptent plus que les petites. Le trait montre la part convenue, les absences sont prises en compte.	Big chores count more than small ones. The line shows the agreed share; absences are taken into account.
+Belohnung und Wochenziel	Récompense et objectif de la semaine	Reward and weekly goal
