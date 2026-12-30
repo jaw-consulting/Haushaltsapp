@@ -64,7 +64,13 @@ const spy = () => {
   await page.evaluate(() => { window.__sounds.length = 0; });
   ok(await V('noch 3 ⭐, dann schlüpft dein Tier').isVisible(), 'T10: am Anfang ein Ei, drei Sterne bis zum Schlüpfen');
   await B('Ei streicheln').click(); await page.waitForTimeout(300);
-  ok((await sounds()).join() === 'cat', 'T2: Streicheln macht ein Geräusch');
+  ok((await sounds()).join() === 'egg', 'T10: Ei klopft beim Antippen');
+  const angle = () => page.getByRole('button', { name: 'Ei streicheln' }).evaluate((el) => Math.max(...[...el.querySelectorAll('div')].map((d) => Math.abs(Number((d.style.transform.match(/rotate\((-?[\d.]+)deg/) || [])[1] || 0)))));
+  await page.waitForTimeout(900); await B('Ei streicheln').click();
+  let most = 0; for (let i = 0; i < 12; i++) { most = Math.max(most, await angle()); await page.waitForTimeout(30); }
+  ok(most > 5, `T10: Ei wackelt (${most.toFixed(1)}°)`);
+  await page.waitForTimeout(900); await B('Ei streicheln').click(); await page.waitForTimeout(300);
+  ok((await sounds()).join() === 'egg,egg,cat', 'T10: jedes dritte Mal hört man das Tier im Ei');
   await page.waitForTimeout(1000); await shot('2-kinderansicht');
 
   // T9: Familienziel

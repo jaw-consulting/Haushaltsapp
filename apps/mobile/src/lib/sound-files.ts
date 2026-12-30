@@ -1,7 +1,7 @@
 /** Selbst erzeugte Geräusche (scripts/make-sounds.js) und Musik (scripts/make-music.js), keine fremden Rechte. */
 import type { PetKind } from './pets';
 
-export type SoundName = 'star' | 'fanfare' | 'jingle' | 'fly' | 'catch' | 'pop' | 'munch' | 'heart' | NoteName | PetKind;
+export type SoundName = 'star' | 'fanfare' | 'jingle' | 'fly' | 'catch' | 'pop' | 'munch' | 'heart' | 'egg' | NoteName | PetKind;
 /** Tonleiter der Mitmach-Szene */
 export type NoteName = 'note1' | 'note2' | 'note3' | 'note4' | 'note5' | 'note6';
 export const NOTES: NoteName[] = ['note1', 'note2', 'note3', 'note4', 'note5', 'note6'];
@@ -18,6 +18,7 @@ export const SOUND_FILES: Record<SoundName, number> = {
   note4: require('../../assets/sounds/note4.mp3'),
   note5: require('../../assets/sounds/note5.mp3'),
   note6: require('../../assets/sounds/note6.mp3'),
+  egg: require('../../assets/sounds/egg.wav'),
   pop: require('../../assets/sounds/pop.wav'),
   munch: require('../../assets/sounds/munch.wav'),
   heart: require('../../assets/sounds/heart.mp3'),

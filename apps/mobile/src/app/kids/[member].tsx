@@ -119,7 +119,7 @@ function KidRoom({ kid, data }: { kid: Kid; data: ReturnType<typeof useKids> }) 
     return () => clearTimeout(t);
   }, [canParty, earned, kid.id, teen]);
 
-  useEffect(() => preloadSounds(['pop', 'munch', 'star', 'fly', 'catch', 'jingle', 'heart', 'fanfare', ...NOTES]), []);
+  useEffect(() => preloadSounds(['pop', 'egg', 'munch', 'star', 'fly', 'catch', 'jingle', 'heart', 'fanfare', ...NOTES]), []);
   const petKind = pet?.kind;
   useEffect(() => {
     if (petKind) preloadSounds([petKind]);
@@ -302,19 +302,21 @@ function PetCorner({ pet, wear, earned, paused }: { pet: Pet; wear: WearKey | nu
     return () => clearTimeout(t);
   }, [taps, paused]);
 
+  const egg = stageOf(earned) === 'egg';
   function poke() {
     const n = taps + 1;
     setTaps(n);
     setAsleep(false);
-    setAction({ act: 'hop', n });
-    playSound(pet.kind);
+    // T10: Das Ei wackelt und klopft; jedes dritte Mal verrät es, wer drin ist
+    setAction({ act: egg ? 'wobble' : 'hop', n });
+    playSound(egg && n % 3 !== 0 ? 'egg' : pet.kind);
   }
   const love = taps > 0 && taps % 3 === 0;
   return (
     <Pressable
       onPress={poke}
       accessibilityRole="button"
-      accessibilityLabel={stageOf(earned) === 'egg' ? tr('Ei streicheln') : tr('{0} streicheln', pet.name)}
+      accessibilityLabel={egg ? tr('Ei streicheln') : tr('{0} streicheln', pet.name)}
       style={[styles.meadow, { backgroundColor: theme.accentSoft }]}>
       <View style={[styles.ground, { backgroundColor: theme.accentFill }]} />
       <LivePet pet={pet} wear={wear} size={210 * petScale(earned)} action={action} asleep={asleep && !paused} earned={earned} />

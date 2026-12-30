@@ -21,11 +21,11 @@ import { GROWN, stageOf, type Pet, type StageKey, type WearKey } from '@/lib/pet
 const OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const IN_OUT = Easing.bezier(0.77, 0, 0.175, 1);
 
-export type PetAct = 'hop' | 'eat' | 'dance' | 'leap';
+export type PetAct = 'hop' | 'eat' | 'dance' | 'leap' | 'wobble';
 /** n zählt hoch, damit dasselbe Kunststück zweimal nacheinander geht. */
 export type PetAction = { act: PetAct; n: number } | null;
 
-export const ACT_MS: Record<PetAct, number> = { hop: 900, eat: 2300, dance: 2400, leap: 1700 };
+export const ACT_MS: Record<PetAct, number> = { hop: 900, eat: 2300, dance: 2400, leap: 1700, wobble: 900 };
 
 /** Das lebende Tier: atmet, blinzelt, wedelt, hüpft, frisst, tanzt und schläft (spec 22 T2). */
 export function LivePet({
@@ -120,6 +120,10 @@ export function LivePet({
           ),
         );
         tilt.set(withDelay(160, withSequence(withTiming(-10, { duration: 340, easing: OUT }), withTiming(0, { duration: 350, easing: IN_OUT }))));
+      } else if (action.act === 'wobble') {
+        // Das Ei schaukelt hin und her und pendelt aus
+        tilt.set(withSequence(...[14, -13, 10, -7, 4, 0].map((deg, i) => withTiming(deg, { duration: i === 0 ? 90 : 150, easing: IN_OUT }))));
+        y.set(up(size * 0.05));
       } else {
         y.set(withRepeat(up(size * 0.12), 6));
         tilt.set(withSequence(withRepeat(withSequence(withTiming(9, { duration: 380, easing: IN_OUT }), withTiming(-9, { duration: 380, easing: IN_OUT })), 3), withTiming(0, { duration: 120 })));
