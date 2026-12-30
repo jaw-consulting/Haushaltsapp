@@ -143,8 +143,8 @@ export function TeamCard() {
             {c.reached && c.reward
               ? tr('🎉 Zeit für: {0}', c.reward)
               : team.goal?.reward
-                ? tr('Ziel: {0} XP für «{1}»', c.target * XP_PER_POINT, team.goal.reward)
-                : tr('Gemeinsames Ziel: {0} XP pro Woche', c.target * XP_PER_POINT)}
+                ? tr('Ziel: etwa {0} Ämtli für «{1}»', Math.max(1, Math.round((c.target * XP_PER_POINT) / 20)), team.goal.reward)
+                : tr('Gemeinsames Ziel: etwa {0} Ämtli pro Woche', Math.max(1, Math.round((c.target * XP_PER_POINT) / 20)))}
           </Hint>
           {c.streak > 1 ? <Hint>{tr('🔥 {0} Wochen in Folge', c.streak)}</Hint> : null}
         </View>
