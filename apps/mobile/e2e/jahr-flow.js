@@ -10,6 +10,8 @@ const APP = 'http://127.0.0.1:8081';
 (async () => {
   const browser = await chromium.launch();
   const db = seed();
+  db.members.find((m) => m.id === 'm-lia').avatar = null; // Kind hat noch kein Tier gewählt
+  db.completions.push({ ...db.completions[0], id: 'c-lia', member_id: 'm-lia', together_of: null });
   const year = new Date().getFullYear();
   const anna = await loggedInPage(browser, db, db.users[0], { ...devices['iPhone 13'], timezoneId: 'Europe/Zurich', permissions: ['clipboard-read', 'clipboard-write'] });
   const errors = [];
@@ -29,6 +31,7 @@ const APP = 'http://127.0.0.1:8081';
   ok(await V(`Unser Jahr ${year}`).isVisible(), 'Titel «Unser Jahr»');
   ok(await V('Ämtli erledigt').isVisible(), 'Zahl der erledigten Ämtli');
   ok(await V('Alle haben mitgeholfen').isVisible(), 'alle im Haushalt mit Balken');
+  ok(await V('🥚').isVisible(), 'Kind ohne Tier erscheint als Ei');
   await anna.screenshot({ path: '/tmp/jahr-1.png', fullPage: true });
   await anna.getByRole('button', { name: 'Rückblick teilen' }).click(); await anna.waitForTimeout(800);
   const text = await anna.evaluate(() => navigator.clipboard.readText()).catch(() => '');

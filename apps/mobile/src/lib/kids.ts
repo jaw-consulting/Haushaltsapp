@@ -1,4 +1,5 @@
 /** Auftrag 12 H6: Kinder-Modus (ohne eigenes Konto, Sterne, Eltern bestätigen). Reine Logik, testbar. */
+import { UNHATCHED } from './figures';
 import { PETS } from './pets';
 import type { AgeBand } from './riddles';
 import type { Task } from './supabase';
@@ -43,9 +44,8 @@ export const REWARD_IDEAS: { title: string; emoji: string; stars: number }[] = [
   { title: tr('Ausflug aussuchen'), emoji: '🏞️', stars: 40 },
 ];
 
-export function avatarOf(k: Pick<Kid, 'avatar' | 'display_name'>): string {
-  return k.avatar || AVATARS[[...k.display_name].reduce((s, c) => s + c.codePointAt(0)!, 0) % AVATARS.length];
-}
+/** Gewähltes Bild, sonst das Ei: so sieht das Kind überall gleich aus. */
+export const avatarOf = (k: Pick<Kid, 'avatar'>): string => k.avatar || UNHATCHED;
 
 export const starsFor = (effort: Task['effort']): number => ({ s: 1, m: 2, l: 3 })[effort] ?? 1;
 

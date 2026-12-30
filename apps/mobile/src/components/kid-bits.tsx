@@ -53,7 +53,7 @@ export function useKids() {
   };
 }
 
-export function KidAvatar({ kid, size = 64 }: { kid: Pick<Kid, 'avatar' | 'display_name'>; size?: number }) {
+export function KidAvatar({ kid, size = 64 }: { kid: Pick<Kid, 'avatar'>; size?: number }) {
   const theme = useTheme();
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: theme.accentSoft }]}>
