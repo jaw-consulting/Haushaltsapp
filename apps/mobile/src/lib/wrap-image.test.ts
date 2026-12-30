@@ -27,8 +27,15 @@ describe('Rückblick als Bild', () => {
     expect(svg).toContain('Stärkster Monat: März');
     expect(svg).toContain('Gemacht mit Diheime');
   });
-  it('ohne Namen, Haushalt und Beträge', () => {
-    expect(svg).not.toMatch(/anna|lia|CHF|Familie Graf/i);
+  it('ohne Personennamen und Beträge', () => {
+    expect(svg).not.toMatch(/anna|lia|CHF/i);
+  });
+  it('mit Haushaltsnamen, Stern in der Einzahl, Kalender ohne Datum', () => {
+    const x = sceneToSvg(wrapScene({ ...w, together: 0, streak: 0, stars: 1 }, '', 'Familie Graf'));
+    expect(x).toContain('Familie Graf · unser Jahr');
+    expect(x).toContain('>Stern für die Kinder<');
+    expect(x).toContain('🗓️ Fleissigster Tag');
+    expect(x).not.toContain('📅');
   });
   it('höchstens vier Kacheln', () => {
     expect(wrapScene(w, '').filter((s) => s.t === 'rect').length).toBe(1 + 1 + 4);
