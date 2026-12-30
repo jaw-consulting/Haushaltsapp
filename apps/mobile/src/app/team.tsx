@@ -47,6 +47,9 @@ function TeamForm({ goal, suggested }: { goal: TeamGoal | null; suggested: numbe
     { key: 'hard', label: tr('Sportlich'), xp: Math.round((suggested * XP_PER_POINT * 1.25) / 10) * 10 },
   ];
   const level = levels.find((l) => String(l.xp) === points)?.key ?? '';
+  // Testkunden 30.12.: XP-Zahl nur noch auf Wunsch («Eigene Zahl»)
+  const [custom, setCustom] = useState(false);
+  const showField = custom || level === '';
   return (
     <Screen>
       <Stack.Screen options={{ title: tr('Gemeinsames Ziel') }} />
@@ -55,9 +58,16 @@ function TeamForm({ goal, suggested }: { goal: TeamGoal | null; suggested: numbe
       <Chips options={REWARD_IDEAS.map((r) => ({ key: r, label: `${rewardEmoji(r)} ${r}` }))} value={reward} onChange={setReward} />
       <Field label={tr('Oder eigene Idee')} value={reward} onChangeText={setReward} maxLength={80} placeholder={tr('z. B. Pizza-Abend')} />
       <SectionTitle>{tr('Wie viel wollt ihr schaffen?')}</SectionTitle>
-      <Chips options={levels.map((l) => ({ key: l.key, label: `${l.label} · ${tr('etwa {0} Ämtli', Math.max(1, Math.round(l.xp / 20)))}` }))} value={level} onChange={(k) => setPoints(String(levels.find((l) => l.key === k)?.xp ?? points))} />
-      <Field label={tr('XP pro Woche')} value={points} onChangeText={(v) => setPoints(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
-      <Hint>{tr('Ein kleines Ämtli gibt 10 XP, ein mittleres 20, ein grosses 30.')}</Hint>
+      <Chips
+        options={[...levels.map((l) => ({ key: l.key, label: `${l.label} · ${tr('etwa {0} Ämtli', Math.max(1, Math.round(l.xp / 20)))}` })), { key: 'custom', label: tr('Eigene Zahl') }]}
+        value={showField ? 'custom' : level}
+        onChange={(k) => {
+          if (k === 'custom') return setCustom(true);
+          setCustom(false);
+          setPoints(String(levels.find((l) => l.key === k)?.xp ?? points));
+        }}
+      />
+      {showField ? <Field label={tr('XP pro Woche')} value={points} onChangeText={(v) => setPoints(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" /> : null}
       <ErrorText>{error}</ErrorText>
       <Button title={tr('Speichern')} onPress={save} loading={busy} disabled={!valid} />
     </Screen>
