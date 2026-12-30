@@ -13,6 +13,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, EmptyState, ErrorText, Field, Hint, ListGroup, ListRow, TabScreen, useElevation } from '@/components/ui';
 import { Spacing, TouchTarget } from '@/constants/theme';
 import { useLive } from '@/hooks/use-live';
+import { MEAL_COLUMNS, type Meal } from '@/lib/meals';
+import { isoDate } from '@/lib/tasks';
 import { useSignedUrls } from '@/hooks/use-signed-urls';
 import { useTheme } from '@/hooks/use-theme';
 import { readCache, writeCache } from '@/lib/cache';
@@ -43,6 +45,8 @@ export default function Shopping() {
   // spec 34: angetippter Eintrag zum Bearbeiten
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const kasse = !!household?.enabled_modules.includes('savings') && !!me?.user_id;
+  const mealDay = isoDate(new Date());
+  const todayMeal = useLive<Meal>('meals', MEAL_COLUMNS, (q) => q.eq('day', mealDay).limit(1), [mealDay]);
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
   const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, photo_path, online, link, claimed_by, store, checked_at, checked_by, created_at', (q) =>
     q.order('created_at', { ascending: true }),
@@ -388,6 +392,13 @@ export default function Shopping() {
     <View style={{ gap: Spacing.two }}>
       {newList === null ? (
         <ListGroup title={tr('Listen')}>
+          {/* Testkunden Runde 23: Menüplan, Zutaten mit einem Tipp auf die Liste */}
+          <ListRow
+            emoji="🍽️"
+            title={tr('Menüplan der Woche')}
+            hint={todayMeal.rows[0] ? tr('Heute: {0}', todayMeal.rows[0].title) : tr('Gerichte planen, Zutaten mit einem Tipp hierher')}
+            onPress={() => router.push('/menu')}
+          />
           <ListRow icon="list" title={tr('Weitere Liste')} hint={tr('z. B. Baumarkt oder Apotheke')} onPress={plus.withPlus(() => setNewList(''))} />
           {extraList ? (
             <ListRow icon="trash" tone="danger" title={tr('«{0}» löschen', extraList.name)} onPress={() => removeList(extraList)} />
