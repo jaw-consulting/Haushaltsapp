@@ -19,7 +19,9 @@ const APP = 'http://127.0.0.1:8081';
   const shot = async (n) => { if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOTS}/${n}.png`, fullPage: false }); } };
   const profile = () => db.profiles[0] ?? {};
 
-  await page.goto(APP + '/');
+  await page.goto(APP + '/'); await page.waitForTimeout(2500);
+  // Start zeigt höchstens 2 Hinweise, der Rest ist eingeklappt
+  { const more = page.getByText(/^\d+ weitere$/).locator('visible=true').first(); if (await more.isVisible().catch(() => false)) { await more.click(); await page.waitForTimeout(400); } }
   const notice = page.getByText(/^Neu: Ich erinnere dich/).locator('visible=true').first();
   ok(await seen(notice), 'Start bietet die Erinnerungen an');
   await shot('1-start');

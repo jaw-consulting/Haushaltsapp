@@ -19,6 +19,8 @@ const APP = 'http://127.0.0.1:8081';
   const V = (t) => anna.getByText(t).locator('visible=true').first();
 
   await anna.goto(APP + '/'); await anna.waitForTimeout(2500);
+  // Start zeigt höchstens 2 Hinweise, der Rest ist eingeklappt
+  { const more = anna.getByText(/^\d+ weitere$/).locator('visible=true').first(); if (await more.isVisible().catch(() => false)) { await more.click(); await anna.waitForTimeout(400); } }
   const season = new Date().getMonth() === 11 && new Date().getDate() >= 15;
   if (season) {
     ok(await V(`Euer Jahr ${year} im Rückblick`).isVisible(), 'Start: Hinweis auf den Jahresrückblick');
