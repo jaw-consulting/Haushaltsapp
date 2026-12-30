@@ -328,6 +328,12 @@ export default function Shopping() {
     return `🙋 ${i.online ? tr('{0} bestellt es', name) : tr('{0} holt es', name)}`;
   };
 
+  // Nachtest 30.12.: auch offene Online-Einträge zeigen, wann sie kommen
+  const openLine = (i: ShoppingItem) => {
+    const when = i.online && i.delivery_on && i.delivery_on >= isoDate(new Date()) ? `📦 ${tr('kommt {0}', deliveryLabel(i.delivery_on, isoDate(new Date())))}` : null;
+    return [claimedBy(i), when].filter(Boolean).join(' · ') || null;
+  };
+
   // R16 W10: einen ganzen Laden auf einmal übernehmen
   async function claimGroup(claim: { items: ShoppingItem[]; claimed_by: string | null }) {
     setError(null);
@@ -366,7 +372,7 @@ export default function Shopping() {
             {g.store ? storeHead(g.store, g.items) : null}
             <ListGroup title={!g.store && groups.length > 1 ? tr('Egal wo ({0})', g.items.length) : undefined}>
               {g.items.map((i) => (
-                <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={claimedBy(i)} />
+                <Item key={i.id} item={i} onToggle={toggle} onEdit={setEditing} by={openLine(i)} />
               ))}
             </ListGroup>
           </View>
