@@ -62,6 +62,7 @@ const APP = 'http://127.0.0.1:8081';
   await B('Speichern').click(); await closed();
   const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
   ok(item('Kopfhörer').delivery_on === tomorrow, 'W1: Liefertag gespeichert ' + item('Kopfhörer').delivery_on + ' ' + tomorrow);
+  ok(await V('📦 kommt morgen').isVisible(), 'Nachtest: offener Eintrag zeigt, wann er kommt');
 
   // Bestellen
   await page.getByRole('checkbox', { name: 'Kopfhörer' }).locator('visible=true').first().click(); await page.waitForTimeout(900);
