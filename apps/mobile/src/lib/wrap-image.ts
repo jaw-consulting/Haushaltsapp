@@ -30,10 +30,10 @@ export function fit(text: string, max: number): string {
   return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
 }
 
-export function wrapScene(w: Wrapped, footer: string): Shape[] {
+export function wrapScene(w: Wrapped, footer: string, household?: string): Shape[] {
   const s: Shape[] = [{ t: 'rect', x: 0, y: 0, w: IMG_W, h: IMG_H, r: 0, fill: BG }];
   s.push({ t: 'rect', x: 60, y: 60, w: 960, h: 330, r: 56, fill: HERO });
-  s.push({ t: 'text', x: 120, y: 160, size: 44, weight: 700, fill: '#FFE3D8', text: tr('Unser Familienjahr') });
+  s.push({ t: 'text', x: 120, y: 160, size: 44, weight: 700, fill: '#FFE3D8', text: household?.trim() ? fit(tr('{0} · unser Jahr', household.trim()), 34) : tr('Unser Familienjahr') });
   s.push({ t: 'text', x: 120, y: 300, size: 150, weight: 800, fill: '#FFFFFF', text: String(w.year) });
   s.push({ t: 'text', x: 120, y: 356, size: 38, weight: 600, fill: '#FFE3D8', text: tr('Was wir zusammen geschafft haben') });
 
@@ -41,7 +41,7 @@ export function wrapScene(w: Wrapped, footer: string): Shape[] {
   if (w.together) tiles.push({ emoji: '🤝', big: String(w.together), label: tr('zusammen angepackt') });
   if (w.streak > 1) tiles.push({ emoji: '🔥', big: String(w.streak), label: tr('Tage am Stück') });
   if (w.thanks) tiles.push({ emoji: '💚', big: String(w.thanks), label: tr('Mal Danke') });
-  if (w.stars) tiles.push({ emoji: '⭐', big: String(w.stars), label: tr('Sterne für die Kinder') });
+  if (w.stars) tiles.push({ emoji: '⭐', big: String(w.stars), label: w.stars === 1 ? tr('Stern für die Kinder') : tr('Sterne für die Kinder') });
   if (w.people.length > 1) tiles.push({ emoji: '👨‍👩‍👧', big: String(w.people.length), label: tr('haben mitgeholfen') });
   const shown = tiles.slice(0, 4);
   shown.forEach((tile, i) => {
@@ -62,7 +62,7 @@ export function wrapScene(w: Wrapped, footer: string): Shape[] {
   let y = 430 + rows * 290 + 10;
   const bottom: string[] = [];
   if (w.topTask) bottom.push(tr('🏆 Dauerbrenner: {0}', fit(w.topTask.title, 26)));
-  if (w.busiestWeekday !== null) bottom.push(tr('📅 Fleissigster Tag: {0}', weekdayName(w.busiestWeekday)));
+  if (w.busiestWeekday !== null) bottom.push(tr('🗓️ Fleissigster Tag: {0}', weekdayName(w.busiestWeekday)));
   if (w.busiestMonth !== null) bottom.push(tr('🌟 Stärkster Monat: {0}', monthName(w.busiestMonth)));
   for (const line of bottom.slice(0, 3)) {
     if (y + 60 > IMG_H - 110) break;

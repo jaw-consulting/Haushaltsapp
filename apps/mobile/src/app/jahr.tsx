@@ -150,7 +150,7 @@ export default function Jahr() {
         </View>
       ) : null}
       {w.busiestWeekday !== null && w.busiestMonth !== null ? (
-        <SlideCard dark={dark} k="savings" big="📅" label={tr('Euer fleissigster Tag: {0}', weekdayName(w.busiestWeekday))} sub={tr('Und der stärkste Monat: {0}', monthName(w.busiestMonth))} />
+        <SlideCard dark={dark} k="savings" big="🗓️" label={tr('Euer fleissigster Tag: {0}', weekdayName(w.busiestWeekday))} sub={tr('Und der stärkste Monat: {0}', monthName(w.busiestMonth))} />
       ) : null}
       {w.streak > 1 ? <SlideCard dark={dark} k="todo" big={`🔥 ${w.streak}`} label={tr('Tage am Stück dran')} sub={tr('Eure längste Serie im Jahr')} /> : null}
       {w.thanks || w.stars ? (
@@ -159,12 +159,12 @@ export default function Jahr() {
           k="projects"
           big={`💚 ${w.thanks}`}
           label={tr('Mal Danke gesagt')}
-          sub={[w.topThanker && nameOf(w.topThanker.id) ? tr('Am dankbarsten: {0}', nameOf(w.topThanker.id)!) : '', w.stars ? tr('⭐ {0} Sterne für die Kinder', w.stars) : ''].filter(Boolean).join(' · ')}
+          sub={[w.topThanker && nameOf(w.topThanker.id) ? tr('Am dankbarsten: {0}', nameOf(w.topThanker.id)!) : '', w.stars ? (w.stars === 1 ? tr('⭐ 1 Stern für die Kinder') : tr('⭐ {0} Sterne für die Kinder', w.stars)) : ''].filter(Boolean).join(' · ')}
         />
       ) : null}
       <ThemedText type="smallBold">{tr('Euer Jahr als Bild')}</ThemedText>
       <View style={{ alignItems: 'center' }}>
-        <WrapImage ref={imgRef} scene={wrapScene(w, shareFooter(process.env.EXPO_PUBLIC_WEB_URL))} width={Math.min(screenW - 2 * Spacing.four, 420)} />
+        <WrapImage ref={imgRef} scene={wrapScene(w, shareFooter(process.env.EXPO_PUBLIC_WEB_URL), household?.name)} width={Math.min(screenW - 2 * Spacing.four, 420)} />
       </View>
       <Button
         title={imgState === 'downloaded' ? tr('Bild gespeichert, jetzt teilen') : tr('Bild teilen')}
@@ -174,7 +174,7 @@ export default function Jahr() {
       />
       {imgError ? <Hint>{imgError}</Hint> : null}
       <Button title={copied ? tr('Kopiert, jetzt einfügen') : tr('Als Text teilen')} variant="secondary" onPress={share} />
-      <Hint>{tr('Das Bild zeigt nur Zahlen, ohne Namen und ohne Beträge. Der Text nennt keine Kinder.')}</Hint>
+      <Hint>{tr('Das Bild zeigt euren Haushaltsnamen und Zahlen, keine Personen und keine Beträge.')}</Hint>
     </Screen>
   );
 }
