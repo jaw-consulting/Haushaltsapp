@@ -38,6 +38,8 @@ const JPG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP/////////////////////
   const V = (t) => page.getByText(t).locator('visible=true').first();
 
   await page.goto(APP + '/'); await page.waitForTimeout(2500);
+  // Start zeigt höchstens 2 Hinweise, der Rest ist eingeklappt
+  { const more = page.getByText(/^\d+ weitere$/).locator('visible=true').first(); if (await more.isVisible().catch(() => false)) { await more.click(); await page.waitForTimeout(400); } }
   ok(await V('Eure Woche im Rückblick, mit Foto der Woche').isVisible(), 'Sonntag: Hinweis auf dem Start');
   await V('Eure Woche im Rückblick, mit Foto der Woche').click(); await page.waitForTimeout(2000);
   ok(new URL(page.url()).pathname === '/week', 'öffnet «Eure Woche»');
@@ -62,6 +64,8 @@ const JPG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP/////////////////////
   // Montag: Rückblick auf die letzte Woche
   await page.clock.setFixedTime(new Date('2027-01-04T08:00:00+01:00'));
   await page.goto(APP + '/'); await page.waitForTimeout(2500);
+  // Start zeigt höchstens 2 Hinweise, der Rest ist eingeklappt
+  { const more = page.getByText(/^\d+ weitere$/).locator('visible=true').first(); if (await more.isVisible().catch(() => false)) { await more.click(); await page.waitForTimeout(400); } }
   ok(await V('Eure letzte Woche im Rückblick').isVisible(), 'Montag: Hinweis auf die letzte Woche');
 
   ok(errors.length === 0, `keine Seitenfehler ${errors.join(' | ')}`);
