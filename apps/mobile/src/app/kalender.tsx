@@ -24,7 +24,7 @@ export default function Kalender() {
   const { members } = useHousehold();
   const today = isoDate(new Date());
   const [start, setStart] = useState(today);
-  const { tasks, absences, events } = useWeek(start);
+  const { tasks, absences, events, deliveries } = useWeek(start);
   // nach «Termin eintragen» sofort frisch, auch wenn Realtime hängt
   const reloadEvents = events.reload;
   const reloadAbsences = absences.reload;
@@ -52,6 +52,8 @@ export default function Kalender() {
       {days.map((d) => {
         const evs = eventsOn(events.rows, d.date);
         const shown = d.items.slice(0, SHOW_TASKS);
+        // W1: Online bestellt, kommt an diesem Tag
+        const parcels = deliveries.rows.filter((p) => p.delivery_on === d.date);
         return (
           <ListGroup key={d.date} title={dayTitle(d.date)}>
             {evs.map((e) => (
@@ -63,6 +65,14 @@ export default function Kalender() {
                 onPress={() => router.push({ pathname: '/event', params: { id: e.id } })}
               />
             ))}
+            {parcels.length ? (
+              <ListRow
+                emoji="📦"
+                title={parcels.map((p) => p.title).join(', ')}
+                hint={parcels.length === 1 ? tr('Paket kommt') : tr('{0} Pakete kommen', parcels.length)}
+                onPress={() => router.navigate('/shopping')}
+              />
+            ) : null}
             {d.away.length ? <ListRow emoji="✈️" title={tr('Weg: {0}', d.away.join(', '))} onPress={() => router.push('/absence')} /> : null}
             {shown.length ? (
               <ListRow
@@ -72,7 +82,7 @@ export default function Kalender() {
                 onPress={() => router.navigate('/tasks')}
               />
             ) : null}
-            {!evs.length && !d.away.length && !shown.length ? (
+            {!evs.length && !parcels.length && !d.away.length && !shown.length ? (
               <View style={{ padding: Spacing.three }}>
                 <Hint>{tr('Nichts geplant')}</Hint>
               </View>

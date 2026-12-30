@@ -1,3 +1,6 @@
+import { tr } from '../i18n';
+import { formatDayShort } from './format';
+
 /**
  * Nutzertest R2 E27: «Milch 2l», «milch» und «Milch» sind dasselbe. Vergleich ohne Gross/klein, Mengen und Einheiten.
  */
@@ -41,7 +44,15 @@ export const ITEM_TITLE_MAX = 80;
 export const ITEM_NOTE_MAX = 200;
 export const ITEM_LINK_MAX = 1000;
 export const ITEM_STORE_MAX = 40;
-export type ItemEdit = { title: string; note: string | null; online: boolean; link: string | null; store: string | null };
+export type ItemEdit = {
+  title: string;
+  note: string | null;
+  online: boolean;
+  link: string | null;
+  store: string | null;
+  /** W1: erwarteter Liefertag (nur online) */
+  delivery_on?: string | null;
+};
 
 /** Link zum Shop: «digitec.ch/x» wird zu «https://digitec.ch/x». null = leer, undefined = kein gültiger Link. */
 export function shopLink(text: string): string | null | undefined {
@@ -96,8 +107,20 @@ export function linkItem(text: string): { title: string; link: string } | null {
 
 /** spec 34: Was beim Bearbeiten zu speichern ist. null = nichts geändert (auch kein Foto) oder Name leer. */
 export function itemEdit(item: ItemEdit, input: ItemEdit, photoChanged = false): ItemEdit | null {
-  const next = { ...input, title: input.title.trim(), note: input.note?.trim() || null, store: (!input.online && input.store?.trim()) || null };
-  const same = next.title === item.title && next.note === (item.note || null) && next.online === item.online && next.link === item.link && next.store === (item.store || null);
+  const next = {
+    ...input,
+    title: input.title.trim(),
+    note: input.note?.trim() || null,
+    store: (!input.online && input.store?.trim()) || null,
+    ...('delivery_on' in input ? { delivery_on: (input.online && input.delivery_on) || null } : null),
+  };
+  const same =
+    next.title === item.title &&
+    next.note === (item.note || null) &&
+    next.online === item.online &&
+    next.link === item.link &&
+    next.store === (item.store || null) &&
+    (next.delivery_on ?? null) === (item.delivery_on ?? null);
   return !next.title || (same && !photoChanged) ? null : next;
 }
 
@@ -186,4 +209,18 @@ export function groupClaim<T extends { claimed_by: string | null }>(items: T[], 
   if (free.length) return { items: free, claimed_by: me };
   const mine = items.filter((i) => i.claimed_by === me);
   return mine.length ? { items: mine, claimed_by: null } : null;
+}
+
+/** W1: Liefertage zur Auswahl, ab heute zwei Wochen. */
+export function deliveryDays(today: string, n = 14): string[] {
+  const [y, m, d] = today.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10));
+}
+
+/** W1: «heute», «morgen», sonst «Do 31.12.» */
+export function deliveryLabel(day: string, today: string): string {
+  const [d0, d1] = deliveryDays(today, 2);
+  if (day === d0) return tr('heute');
+  if (day === d1) return tr('morgen');
+  return formatDayShort(day).replace(/\d{4}$/, '');
 }

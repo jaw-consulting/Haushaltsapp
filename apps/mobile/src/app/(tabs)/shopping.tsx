@@ -20,7 +20,8 @@ import { friendlyError } from '@/lib/errors';
 import { isNetworkError } from '@/lib/outbox';
 import { setPlusHandler } from '@/lib/plus-button';
 import { supabase, type ShoppingItem, type ShoppingList } from '@/lib/supabase';
-import { forgetItem, groupByStore, groupClaim, linkHost, linkItem, pastStore, rememberItems, splitItems, splitNew, splitStore, storeOptions, suggestItems, withoutLast, type PastItem } from '@/lib/shopping';
+import { isoDate } from '@/lib/tasks';
+import { deliveryLabel, forgetItem, groupByStore, groupClaim, linkHost, linkItem, pastStore, rememberItems, splitItems, splitNew, splitStore, storeOptions, suggestItems, withoutLast, type PastItem } from '@/lib/shopping';
 import { removeReceipt, uploadReceipt } from '@/lib/upload';
 import { useHousehold } from '@/providers/household';
 
@@ -33,6 +34,7 @@ export default function Shopping() {
   const [current, setCurrent] = useState<string>('main');
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const today = isoDate(new Date());
   // Nutzertest R9 E35: Abhaken im Laden ohne Netz. Sofort durchstreichen, merken und nachschicken.
   const [local, setLocal] = useState<Record<string, string | null>>({});
   const [offline, setOffline] = useState(false);
@@ -44,7 +46,7 @@ export default function Shopping() {
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const kasse = !!household?.enabled_modules.includes('savings') && !!me?.user_id;
   const lists = useLive<ShoppingList>('shopping_lists', 'id, household_id, name, created_at', (q) => q.order('created_at'));
-  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, photo_path, online, link, claimed_by, store, checked_at, checked_by, created_at', (q) =>
+  const list = useLive<ShoppingItem>('shopping_items', 'id, household_id, list_id, title, note, photo_path, online, link, claimed_by, store, delivery_on, checked_at, checked_by, created_at', (q) =>
     q.order('created_at', { ascending: true }),
   );
 
@@ -234,15 +236,19 @@ export default function Shopping() {
 
   async function clearDone() {
     if (kasse && open.length === 0) setAskAmount(true);
+    // W1: Bestelltes, das noch unterwegs ist, bleibt bis zum Liefertag (sonst fehlt es in «Woche»)
+    const gone = done.filter((i) => !(i.delivery_on && i.delivery_on >= today));
+    if (gone.length < done.length) setNote(tr('Was noch unterwegs ist, bleibt bis zum Liefertag stehen.'));
+    if (!gone.length) return;
     const { error } = await supabase
       .from('shopping_items')
       .delete()
       .in(
         'id',
-        done.map((i) => i.id),
+        gone.map((i) => i.id),
       );
     if (error) return setError(friendlyError(error));
-    await Promise.all(done.map((i) => (i.photo_path ? removeReceipt(i.photo_path) : null)));
+    await Promise.all(gone.map((i) => (i.photo_path ? removeReceipt(i.photo_path) : null)));
     list.reload();
   }
 
@@ -368,7 +374,10 @@ export default function Shopping() {
 
   const checkedBy = (i: ShoppingItem) => {
     const name = memberName(members, i.checked_by);
-    return name && online ? `📦 ${tr('bestellt von {0}', name)}` : name;
+    if (!name || !online) return name;
+    // W1: mit Liefertag
+    const when = i.delivery_on && i.delivery_on >= today ? ` · ${tr('kommt {0}', deliveryLabel(i.delivery_on, today))}` : '';
+    return `📦 ${tr('bestellt von {0}', name)}${when}`;
   };
 
   const basket =
