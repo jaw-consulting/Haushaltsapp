@@ -7,20 +7,25 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { playSound } from '@/lib/kid-audio';
-import type { Kid } from '@/lib/kids';
+import type { Kid, KidStars } from '@/lib/kids';
 import { petOf } from '@/lib/pets';
 
 const PET = 44;
 
 /** spec 22 T9: Die Tiere aller Kinder laufen gemeinsam zur Wochen-Belohnung der Familie. Kein Vergleich unter Geschwistern. */
-export function FamilyGoal({ kids }: { kids: Kid[] }) {
+export function FamilyGoal({ kids, stars }: { kids: Kid[]; stars: KidStars[] }) {
   const theme = useTheme();
   const team = useTeam();
   const reward = team.goal?.reward;
   if (team.loading || !reward) return null;
   const c = team.card(team.thisWeek);
   const part = Math.min(1, c.points / Math.max(1, c.target));
-  const pets = kids.flatMap((k) => petOf(k.avatar) ?? []).slice(0, 4);
+  const pets = kids
+    .flatMap((k) => {
+      const pet = petOf(k.avatar);
+      return pet ? [{ pet, earned: Number(stars.find((s) => s.member_id === k.id)?.earned ?? 0) }] : [];
+    })
+    .slice(0, 4);
   const text = c.reached ? tr('Geschafft! Zeit für: {0}', reward) : tr('Alle zusammen für: {0}', reward);
   // Tiere überlappen leicht, damit auch vier Kinder auf den Weg passen
   const herd = PET + Math.max(0, pets.length - 1) * PET * 0.6;
@@ -42,7 +47,7 @@ export function FamilyGoal({ kids }: { kids: Kid[] }) {
             <View style={{ width: herd, height: PET * 1.1 }}>
               {pets.map((p, i) => (
                 <View key={i} style={{ position: 'absolute', left: i * PET * 0.6 }}>
-                  <StillPet pet={p} size={PET} />
+                  <StillPet pet={p.pet} size={PET} earned={p.earned} />
                 </View>
               ))}
             </View>

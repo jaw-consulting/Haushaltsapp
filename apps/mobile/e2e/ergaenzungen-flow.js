@@ -27,6 +27,7 @@ const APP = 'http://127.0.0.1:8081';
   // E-B: Team-Ziel
   await page.goto(APP + '/team'); await page.waitForTimeout(2000);
   await V('Pizza-Abend').click();
+  await V('Eigene Zahl').click();
   await page.getByLabel('XP pro Woche').fill('100');
   await page.getByRole('button', { name: 'Speichern' }).locator('visible=true').click(); await page.waitForTimeout(1200);
   ok(db.team_goals.length === 1 && db.team_goals[0].reward === 'Pizza-Abend' && db.team_goals[0].weekly_points === 10, 'Gemeinsames Ziel (100 XP) mit Belohnung gespeichert');

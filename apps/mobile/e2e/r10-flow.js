@@ -20,6 +20,7 @@ const APP = 'http://127.0.0.1:8081';
   const go = async (r) => { await page.goto(APP + r); await page.waitForTimeout(2000); };
 
   await go('/savings');
+  await page.getByRole('button', { name: 'Mehr', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(500);
   ok(/Nur von Hand erfasst, keine Bankanbindung\./.test(await body()) && !/Alle Erwachsenen/.test(await body()), 'E38: Kasse ohne «alle Erwachsenen»');
   await B('Auto dazunehmen', false).click(); await page.waitForTimeout(2000);
   ok(db.households[0].enabled_modules.includes('car'), 'E37: Auto eingeschaltet');

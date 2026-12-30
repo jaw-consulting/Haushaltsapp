@@ -1,10 +1,10 @@
 import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { tr } from '@/i18n';
 
-import { MoneyCards } from '@/components/money-bits';
+import { MoneyCards, useMoneyRequests } from '@/components/money-bits';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Hint, ListGroup, ListRow } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -21,6 +21,7 @@ import {
   monthLabel,
   monthStart,
   nextDue,
+  onTheWayFrom,
   personStatus,
   recentIncoming,
   settleUp,
@@ -49,7 +50,7 @@ import { useHousehold } from '@/providers/household';
 
 /** Alle Zahlen der Kasse, live. Bilanz seit Beginn (null) oder für einen Zeitraum. */
 /** Avatar in der Personenfarbe (spec 20, D2). */
-function MemberAvatar({ id, name }: { id: string; name: string }) {
+export function MemberAvatar({ id, name }: { id: string; name: string }) {
   const { members } = useHousehold();
   const colorOf = usePersonColor(members);
   const figureOf = usePersonFigure(members);
@@ -215,8 +216,8 @@ function RecurringAsk() {
   );
 }
 
-/** Kasse im Bereich Finanzen: Kassenstand, Bilanz live, letzte Ausgaben. */
-export function KasseSection() {
+/** Kasse im Bereich Finanzen: zuerst der Ausgleich, dann die Ausgaben, der Rest unter «Mehr». */
+export function KasseSection({ extra }: { extra?: ReactNode }) {
   const theme = useTheme();
   const { household, members, me } = useHousehold();
   const today = isoDate(new Date());
@@ -229,122 +230,124 @@ export function KasseSection() {
   const incoming = me ? recentIncoming(settlements.rows, me.id, today).filter((s) => s.created_by !== me.id) : []; // selbst bestätigte nicht nochmals melden
   const name = (id: string | null) => (id ? (members.find((m) => m.id === id)?.display_name ?? tr('Ehemalig')) : tr('Kasse'));
   const plan = useMemo(() => settleUp(total), [total]);
+  const moneyRequests = useMoneyRequests();
   const onHand = cashOnHand(total);
   const monthSum = expenses.rows.filter((e) => !solo.has(e.id)).reduce((s, e) => s + Number(e.amount), 0);
   // Gemeinsame Kasse in Gebrauch: Einzahlungsplan oder Geld drin
   const kitty = plans.rows.length > 0 || deposits.rows.length > 0 || Math.abs(onHand) > 0.004;
+  // Runde 23 E68: Als bezahlt Gemeldetes steht beim Ausgleich als «unterwegs», bis es bestätigt ist
+  const withOnTheWay = (status: string, id: string) => {
+    const way = onTheWayFrom(id, moneyRequests.rows);
+    return way > 0 ? `${status}, ${tr('{0} unterwegs', money2(way))}` : status;
+  };
+
+  const shared = adults.length > 1;
+  const started = expenses.rows.length > 0 || kitty || total.some((b) => Math.abs(b.paid) + Math.abs(b.share) + Math.abs(b.settled_in) > 0.004);
+  const [listOpen, setListOpen] = useState(!shared); // allein gibt es keinen Ausgleich, dann gleich die Ausgaben zeigen
+  const [more, setMore] = useState(false);
 
   return (
     <View style={{ gap: Spacing.three }}>
-      <DepositReminder deposits={deposits.rows} plans={plans.rows} />
+      {shared && total.length > 0 ? (
+        <MoneyCards
+          plan={plan}
+          started={started}
+          onChanged={() => {
+            settlements.reload();
+            moneyRequests.reload();
+          }}
+        />
+      ) : null}
       {incoming.map((s) => (
         <Card key={s.id}>
           <ThemedText type="smallBold">{tr('{0} hat dir {1} geschickt.', name(s.from_member), money2(Number(s.amount)))}</ThemedText>
-          <Hint>{tr('Als Ausgleich eingetragen am {0}. Schau kurz nach, ob das Geld angekommen ist.', formatDayShort(s.settled_on))}</Hint>
+          <Hint>{tr('Schau kurz nach, ob das Geld angekommen ist.')}</Hint>
         </Card>
       ))}
-      <MoneyCards transfers={plan.transfers} onChanged={settlements.reload} />
+      <DepositReminder deposits={deposits.rows} plans={plans.rows} />
       <RecurringAsk />
-      {/* Nutzertest R2 (WG): Kassenstand nur, wenn es eine gemeinsame Kasse gibt; sonst gleich der Ausgleich */}
-      <Card>
+
+      <Button title={tr('Ausgabe erfassen')} icon="plus" onPress={() => router.push('/kasse/expense')} />
+
+      <ListGroup>
+        {/* Nutzertest R2 (WG): Kassenstand nur, wenn es eine gemeinsame Kasse gibt */}
         {kitty ? (
-          <>
-            <Hint>{tr('In der Kasse')}</Hint>
-            <ThemedText
-              style={{ fontSize: 34, lineHeight: 42, fontWeight: 800, color: onHand < 0 ? theme.overdue : theme.text }}
-              accessibilityLabel={tr('In der Kasse: {0}', money2(onHand))}>
-              {money2(onHand)}
-            </ThemedText>
-            <Hint>{tr('{0}: {1} ausgegeben', monthLabel(month), money2(monthSum))}</Hint>
-            {soloSum > 0 ? <Hint>{tr('Dazu {0} nur für einzelne Personen.', money2(soloSum))}</Hint> : null}
-          </>
-        ) : (
-          <>
-            <Hint>{tr('Ausgegeben im {0}', monthLabel(month))}</Hint>
-            <ThemedText style={{ fontSize: 34, lineHeight: 42, fontWeight: 800 }}>{money2(monthSum)}</ThemedText>
-            {soloSum > 0 ? <Hint>{tr('Dazu {0} nur für einzelne Personen.', money2(soloSum))}</Hint> : null}
-          </>
-        )}
-        <Button title={tr('Ausgabe erfassen')} icon="plus" onPress={() => router.push('/kasse/expense')} />
-      </Card>
-
-      {adults.length > 1 ? (
-        <ListGroup title={tr('Ausgleich')}>
-          {adults.map((m) => (
-            <ListRow key={m.id} leading={<MemberAvatar id={m.id} name={m.display_name} />} title={m.display_name} hint={personStatus(plan, m.id)} />
-          ))}
-          <ListRow emoji="💸" title={tr('Geld fordern')} hint={tr('Etwas ausgelegt? Hol es dir freundlich zurück.')} onPress={() => router.push('/kasse/request')} />
-          <ListRow icon="check" title={tr('Monatsbilanz')} hint={tr('Wer gibt wem wie viel, wer hat spendiert')} onPress={() => router.push('/kasse/month')} />
-        </ListGroup>
-      ) : (
-        <ListGroup>
-          <ListRow icon="check" title={tr('Monatsbilanz')} hint={tr('Bilanz und Kategorien')} onPress={() => router.push('/kasse/month')} />
-        </ListGroup>
-      )}
-
-      <FixedCostsCard />
-
-      {/* D29: allein lebend gibt es keine Einzahlung in eine gemeinsame Kasse */}
-      {household?.household_type === 'single' ? null : (
-        <ListGroup title={tr('Einstellungen der Kasse')}>
           <ListRow
-            icon="users"
-            title={tr('Monatliche Einzahlung')}
-            hint={plans.rows.length ? tr('{0} pro Monat', money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))) : tr('Noch nicht festgelegt')}
-            onPress={() => router.push('/kasse/plan')}
+            emoji="💰"
+            title={tr('In der Kasse')}
+            label={tr('In der Kasse: {0}', money2(onHand))}
+            right={<ThemedText type="smallBold" style={{ color: onHand < 0 ? theme.overdue : theme.text }}>{money2(onHand)}</ThemedText>}
           />
-        </ListGroup>
-      )}
-
-      <ListGroup title={tr('Ausgaben {0}', monthLabel(month))}>
-        {expenses.rows.length === 0 && !expenses.loading ? (
-          <ListRow title={tr('Noch keine Ausgaben')} hint={tr('Tippe auf «Ausgabe erfassen»')} />
         ) : null}
-        {expenses.rows.slice(0, 30).map((e) => (
+        <ListRow
+          emoji="🧾"
+          title={tr('Ausgaben {0}', monthLabel(month))}
+          label={tr('Ausgaben {0}: {1}', monthLabel(month), money2(monthSum))}
+          hint={soloSum > 0 ? tr('Dazu {0} nur für einzelne Personen.', money2(soloSum)) : undefined}
+          right={<ThemedText type="smallBold">{money2(monthSum)}</ThemedText>}
+          expanded={listOpen}
+          onPress={() => setListOpen((o) => !o)}
+        />
+        {listOpen && expenses.rows.length === 0 && !expenses.loading ? <ListRow title={tr('Noch keine Ausgaben')} /> : null}
+        {(listOpen ? expenses.rows.slice(0, 30) : []).map((e) => (
           <ListRow
             key={e.id}
             emoji={categoryInfo(e.category).emoji}
             title={e.title}
-            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? tr('bezahlt von {0}', name(e.paid_by)) : tr('aus der Kasse')}${solo.has(e.id) ? tr(' · nur für {0}', name(solo.get(e.id)!)) : ''}${treated.has(e.id) && adults.length > 1 ? tr(' · 🎁 spendiert von {0}', name(treated.get(e.id)!)) : ''}${e.receipt_path ? tr(' · Beleg') : ''}`}
+            hint={`${formatDayShort(e.spent_on)} · ${e.paid_by ? tr('bezahlt von {0}', name(e.paid_by)) : tr('aus der Kasse')}${solo.has(e.id) ? tr(' · nur für {0}', name(solo.get(e.id)!)) : ''}${treated.has(e.id) && shared ? tr(' · 🎁 spendiert von {0}', name(treated.get(e.id)!)) : ''}${e.receipt_path ? tr(' · Beleg') : ''}`}
             right={<ThemedText type="smallBold">{money2(Number(e.amount))}</ThemedText>}
             onPress={() => router.push({ pathname: '/kasse/expense', params: { id: e.id } })}
           />
         ))}
       </ListGroup>
-      <Hint>
-        {/* Nutzertest R10 E38: allein ohne «alle Erwachsenen» */}
-        {members.filter(inKasse).length > 1
-          ? tr('Nur von Hand erfasst, keine Bankanbindung. Alle Erwachsenen im Haushalt sehen dasselbe. Ausgaben zählen nicht zum Ämtli-Beitrag.')
-          : tr('Nur von Hand erfasst, keine Bankanbindung.')}
-      </Hint>
+
+      {/* Testkunden 30.12.: alles, was man selten braucht, erst auf Tipp */}
+      <ListGroup>
+        <ListRow icon="more" title={tr('Mehr')} expanded={more} onPress={() => setMore((o) => !o)} />
+      </ListGroup>
+      {more ? (
+        <>
+          {shared ? (
+            <ListGroup title={tr('Ausgleich')}>
+              {adults.map((m) => (
+                <ListRow key={m.id} leading={<MemberAvatar id={m.id} name={m.display_name} />} title={m.display_name} hint={withOnTheWay(personStatus(plan, m.id), m.id)} />
+              ))}
+            </ListGroup>
+          ) : null}
+          <ListGroup>
+            {shared ? <ListRow emoji="💸" title={tr('Geld fordern')} onPress={() => router.push('/kasse/request')} /> : null}
+            <ListRow icon="check" title={tr('Monatsbilanz')} onPress={() => router.push('/kasse/month')} />
+            <FixedCostsRow />
+            {/* D29: allein lebend gibt es keine Einzahlung in eine gemeinsame Kasse */}
+            {household?.household_type === 'single' ? null : (
+              <ListRow
+                icon="users"
+                title={tr('Monatliche Einzahlung')}
+                hint={plans.rows.length ? tr('{0} pro Monat', money2(plans.rows.reduce((s, p) => s + Number(p.amount), 0))) : undefined}
+                onPress={() => router.push('/kasse/plan')}
+              />
+            )}
+            {extra}
+          </ListGroup>
+          <Hint>{tr('Nur von Hand erfasst, keine Bankanbindung.')}</Hint>
+        </>
+      ) : null}
     </View>
   );
 }
 
-/**
- * K11: Fixkosten direkt unter dem Kassenstand (Miete, Strom, Serafe …). Schlicht als eine Zeile (Jamal: weniger ist mehr):
- * Betrag pro Monat und die nächste Buchung, Tipp öffnet die Liste.
- */
-function FixedCostsCard() {
+/** K11: Fixkosten (Miete, Strom, Serafe …) als eine Zeile: Betrag pro Monat und die nächste Buchung, Tipp öffnet die Liste. */
+function FixedCostsRow() {
   const items = useLive<RecurringExpense>('recurring_expenses', RECURRING_COLUMNS, (q) => q.order('next_on'));
-  if (items.loading) return null;
   const next = nextDue(items.rows)[0];
   return (
-    <ListGroup>
-      <ListRow
-        icon="rotate"
-        tint="kitchen"
-        title={items.rows.length ? tr('Fixkosten {0} pro Monat', money2(fixedPerMonth(items.rows))) : tr('Fixkosten erfassen')}
-        hint={
-          next
-            ? tr('Nächste: {0} am {1}', next.title, formatDayShort(next.next_on))
-            : items.rows.length
-              ? undefined
-              : tr('Miete, Strom, Serafe einmal erfassen')
-        }
-        onPress={() => router.push('/kasse/recurring')}
-      />
-    </ListGroup>
+    <ListRow
+      icon="rotate"
+      tint="kitchen"
+      title={items.rows.length ? tr('Fixkosten {0} pro Monat', money2(fixedPerMonth(items.rows))) : tr('Fixkosten erfassen')}
+      hint={next ? tr('Nächste: {0} am {1}', next.title, formatDayShort(next.next_on)) : undefined}
+      onPress={() => router.push('/kasse/recurring')}
+    />
   );
 }
 

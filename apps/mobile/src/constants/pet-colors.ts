@@ -34,6 +34,8 @@ export const PetInk = {
   mint: '#3FB68B',
   dark: '#23252B',
   glare: '#7C8290',
+  shell: '#FFF6E6',
+  shellEdge: '#D8BF9B',
 } as const;
 
 /** Belohnungssterne: jedes Mal ein anderer. */

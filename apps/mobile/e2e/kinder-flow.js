@@ -62,8 +62,15 @@ const spy = () => {
 
   // T2: streicheln
   await page.evaluate(() => { window.__sounds.length = 0; });
-  await B('Katze streicheln').click(); await page.waitForTimeout(300);
-  ok((await sounds()).join() === 'cat', 'T2: Streicheln macht ein Geräusch');
+  ok(await V('noch 3 ⭐, dann schlüpft dein Tier').isVisible(), 'T10: am Anfang ein Ei, drei Sterne bis zum Schlüpfen');
+  await B('Ei streicheln').click(); await page.waitForTimeout(300);
+  ok((await sounds()).join() === 'egg', 'T10: Ei klopft beim Antippen');
+  const angle = () => page.getByRole('button', { name: 'Ei streicheln' }).evaluate((el) => Math.max(...[...el.querySelectorAll('div')].map((d) => Math.abs(Number((d.style.transform.match(/rotate\((-?[\d.]+)deg/) || [])[1] || 0)))));
+  await page.waitForTimeout(900); await B('Ei streicheln').click();
+  let most = 0; for (let i = 0; i < 12; i++) { most = Math.max(most, await angle()); await page.waitForTimeout(30); }
+  ok(most > 5, `T10: Ei wackelt (${most.toFixed(1)}°)`);
+  await page.waitForTimeout(900); await B('Ei streicheln').click(); await page.waitForTimeout(300);
+  ok((await sounds()).join() === 'egg,egg,cat', 'T10: jedes dritte Mal hört man das Tier im Ei');
   await page.waitForTimeout(1000); await shot('2-kinderansicht');
 
   // T9: Familienziel
@@ -86,7 +93,7 @@ const spy = () => {
   await shot('5a-stern-fliegt'); await page.waitForTimeout(1050); await shot('5b-sprung'); await page.waitForTimeout(600);
   await shot('5-belohnung');
   const s1 = await sounds();
-  ok(s1.slice(-4).join() === 'munch,fly,catch,jingle', `T3: mampfen, Stern fliegt, gefangen, Musik (${s1.slice(-4)})`);
+  ok(s1.slice(-3).join() === 'fly,catch,jingle' && !s1.includes('munch'), `T3/T10: Ei frisst nicht, Stern fliegt, gefangen, Musik (${s1.slice(-3)})`);
   await V(/Super, Lia!/).waitFor({ state: 'hidden', timeout: 8000 });
   ok(await V(/Sterne warten auf Bestätigung/).isVisible(), 'T3: Feier schliesst von selbst, Sterne warten');
 
@@ -95,8 +102,10 @@ const spy = () => {
   for (let i = 0; i < 3; i++) db.thanks.push({ id: 'g' + i, household_id: 'hh-1', to_member_id: 'm-lia', member_id: 'm-anna', kind: 'star', created_at: new Date().toISOString() });
   await go('/kids/m-lia'); await page.waitForTimeout(900);
   ok(await V('5 neue Sterne! ⭐').isVisible() && await V('Neu für dein Tier: Halstuch!').isVisible(), 'T3/T4: Sternenregen mit neuem Halstuch');
-  await page.waitForTimeout(3200); await shot('6-sternenregen');
-  ok((await sounds()).slice(-3).join() === 'fly,catch,fanfare' && (await spoken()).includes('Neu für dein Tier: Halstuch!'), 'T4: Stern gefangen, Fest-Musik, Stimme nennt das neue Stück');
+  await V('Dein Tier ist geschlüpft!').waitFor({ timeout: 5000 }); await page.waitForTimeout(300); await shot('6-schluepfen');
+  await page.waitForTimeout(4800); await shot('6-sternenregen');
+  ok((await spoken()).includes('Dein Tier ist geschlüpft!') && (await sounds()).includes('cat'), 'T10: Tier schlüpft, macht sein Geräusch, Stimme sagt es');
+  ok((await sounds()).slice(-1)[0] === 'fanfare' && (await spoken()).includes('Neu für dein Tier: Halstuch!'), 'T4: Stern gefangen, Fest-Musik, Stimme nennt das neue Stück');
   await B('Weiter').click(); await page.waitForTimeout(600);
   ok(await page.getByRole('radio', { name: 'Halstuch', exact: true }).getAttribute('aria-checked') === 'true', 'T4: neues Stück ist angezogen');
   await go('/kids/m-lia'); await page.waitForTimeout(1200);
@@ -120,6 +129,14 @@ const spy = () => {
   ok(s3 === 'pop,note1,note2', `Szene: Tippen spielt eine Melodie (${s3})`);
   await B('Noch nicht fertig').click(); await page.waitForTimeout(400);
   ok((await page.evaluate(() => window.__device)) === 0, 'T5: die Roboterstimme des Geräts spricht nie');
+
+  // T3: geschlüpft frisst das Tier wieder
+  await page.evaluate(() => { window.__sounds.length = 0; });
+  await B('Kinderzimmer aufräumen').click(); await page.waitForTimeout(400); await B('Kinderzimmer aufräumen ist fertig').click();
+  await V(/Super, Lia!/).waitFor({ timeout: 6000 }); await page.waitForTimeout(2000);
+  const s4 = (await sounds()).join();
+  ok(s4.endsWith('munch,fly,catch,jingle'), `T3: mampfen, Stern fliegt, gefangen, Musik (${s4})`);
+  await B('Weiter').click(); await page.waitForTimeout(500);
 
   // Fehler vom Server: Nachfrage bleibt offen, nichts wird gefeiert
   await page.route('**/rpc/kid_claim', (r) => r.fulfill({ status: 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'P0001', message: 'Aufgabe ist schon erledigt.' }) }));

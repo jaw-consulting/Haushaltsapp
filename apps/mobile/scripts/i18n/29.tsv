@@ -23,3 +23,67 @@ kommt {0}	arrive {0}	arrives {0}
 Was noch unterwegs ist, bleibt bis zum Liefertag stehen.	Ce qui est encore en route reste jusqu’au jour de livraison.	Anything still on its way stays until delivery day.
 Paket kommt	Colis attendu	Parcel arriving
 {0} Pakete kommen	{0} colis attendus	{0} parcels arriving
+Du gibst {0} insgesamt {1}	Tu donnes en tout {1} à {0}	You give {0} {1} in total
+davon {0} für «{1}»	dont {0} pour « {1} »	of which {0} for "{1}"
+davon {0} angefragt	dont {0} demandé	of which {0} requested
+{0} unterwegs, wartet auf {1}	{0} en route, {1} doit confirmer	{0} on its way, waiting for {1}
+{0} unterwegs	{0} en route	{0} on its way
+Euer Jahr {0} im Rückblick	Votre année {0} en un coup d'œil	Your {0} in review
+Jahresrückblick	Rétrospective de l'année	Year in review
+Der Rückblick lässt sich gerade nicht laden. Versuch es später nochmals.	La rétrospective ne se charge pas pour l'instant. Réessaie plus tard.	The review won't load right now. Please try again later.
+Euer Jahr {0} fängt gerade erst an	Votre année {0} ne fait que commencer	Your {0} is just getting started
+Hakt ein paar Ämtli ab, dann gibt es hier euren Rückblick.	Cochez quelques tâches, et votre rétrospective apparaîtra ici.	Tick off a few chores and your review will show up here.
+Unser Jahr {0}	Notre année {0}	Our {0}
+Was ihr zusammen geschafft habt	Ce que vous avez accompli ensemble	What you achieved together
+Ämtli erledigt	tâches faites	chores done
+{0}-mal habt ihr zusammen angepackt 🤝	{0} fois, vous vous y êtes mis ensemble 🤝	{0} times you pitched in together 🤝
+Euer Dauerbrenner: {0}-mal erledigt	Votre grand classique : fait {0} fois	Your evergreen: done {0} times
+Alle haben mitgeholfen	Tout le monde a aidé	Everyone pitched in
+{0}: {1}	{0} : {1}	{0}: {1}
+Euer fleissigster Tag: {0}	Votre jour le plus actif : {0}	Your busiest day: {0}
+Und der stärkste Monat: {0}	Et le meilleur mois : {0}	And your best month: {0}
+Tage am Stück dran	jours d'affilée	days in a row
+Eure längste Serie im Jahr	Votre plus longue série de l'année	Your longest streak of the year
+Mal Danke gesagt	fois merci	thank-yous
+Am dankbarsten: {0}	Le plus reconnaissant : {0}	Most grateful: {0}
+⭐ {0} Sterne für die Kinder	⭐ {0} étoiles pour les enfants	⭐ {0} stars for the kids
+Kopiert, jetzt einfügen	Copié, colle-le maintenant	Copied, now paste it
+Rückblick teilen	Partager la rétrospective	Share the review
+Geteilt wird nur ein kurzer Text, ohne Beträge und ohne die Namen der Kinder.	Seul un court texte est partagé, sans montants ni prénoms des enfants.	Only a short text is shared, with no amounts and no children's names.
+Euer Jahr zum Teilen	Votre année à partager	Your year to share
+🎉 {0}: unser Jahr {1}	🎉 {0} : notre année {1}	🎉 {0}: our {1}
+✅ {0} Ämtli erledigt	✅ {0} tâches faites	✅ {0} chores done
+🤝 {0}-mal zusammen angepackt	🤝 {0} fois ensemble	🤝 {0} times together
+🏆 Am häufigsten: {0} ({1}-mal)	🏆 Le plus souvent : {0} ({1} fois)	🏆 Most often: {0} ({1} times)
+💚 {0}-mal Danke gesagt	💚 {0} fois merci	💚 {0} thank-yous
+🔥 {0} Tage am Stück dran	🔥 {0} jours d'affilée	🔥 {0} days in a row
+⭐ Fleissigste Hände: {0}	⭐ Les mains les plus actives : {0}	⭐ Busiest hands: {0}
+Foto der Woche	Photo de la semaine	Photo of the week
+Foto ändern	Changer la photo	Change photo
+📸 Foto der Woche	📸 Photo de la semaine	📸 Photo of the week
+Ein Bild, das eure Woche zeigt. Alle im Haushalt sehen es.	Une image qui montre votre semaine. Tout le foyer la voit.	A picture that shows your week. Everyone in the household sees it.
+Eure Woche im Rückblick, mit Foto der Woche	Votre semaine en bref, avec la photo de la semaine	Your week in review, with a photo of the week
+Eure letzte Woche im Rückblick	Votre semaine passée en bref	Your last week in review
+Gemacht mit Diheime 🏡 {0}	Fait avec Diheime 🏡 {0}	Made with Diheime 🏡 {0}
+Gemacht mit Diheime 🏡	Fait avec Diheime 🏡	Made with Diheime 🏡
+Unser Familienjahr	Notre année en famille	Our family year
+Was wir zusammen geschafft haben	Ce que nous avons accompli ensemble	What we achieved together
+zusammen angepackt	fois ensemble	times together
+Tage am Stück	jours d'affilée	days in a row
+Mal Danke	fois merci	thank-yous
+Sterne für die Kinder	étoiles pour les enfants	stars for the kids
+haben mitgeholfen	ont aidé	pitched in
+🏆 Dauerbrenner: {0}	🏆 Grand classique : {0}	🏆 Evergreen: {0}
+📅 Fleissigster Tag: {0}	📅 Jour le plus actif : {0}	📅 Busiest day: {0}
+🌟 Stärkster Monat: {0}	🌟 Meilleur mois : {0}	🌟 Best month: {0}
+Rückblick als Bild	Rétrospective en image	Review as a picture
+Euer Jahr als Bild	Votre année en image	Your year as a picture
+Bild gespeichert, jetzt teilen	Image enregistrée, à partager	Picture saved, now share it
+Bild teilen	Partager l'image	Share picture
+Als Text teilen	Partager en texte	Share as text
+Das Bild zeigt nur Zahlen, ohne Namen und ohne Beträge. Der Text nennt keine Kinder.	L'image ne montre que des chiffres, sans noms ni montants. Le texte ne nomme aucun enfant.	The picture shows only numbers, no names and no amounts. The text names no children.
+{0} · unser Jahr	{0} · notre année	{0} · our year
+Stern für die Kinder	étoile pour les enfants	star for the kids
+⭐ 1 Stern für die Kinder	⭐ 1 étoile pour les enfants	⭐ 1 star for the kids
+🗓️ Fleissigster Tag: {0}	🗓️ Jour le plus actif : {0}	🗓️ Busiest day: {0}
+Das Bild zeigt euren Haushaltsnamen und Zahlen, keine Personen und keine Beträge.	L'image montre le nom de votre foyer et des chiffres, sans personnes ni montants.	The picture shows your household name and numbers, no people and no amounts.

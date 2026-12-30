@@ -46,7 +46,7 @@ export default function KidsHome() {
                 ]}>
                 <View style={styles.pet}>
                   {/* Noch kein Tier gewählt: Ei, aus dem gleich eines schlüpft */}
-                  {pet ? <StillPet pet={pet} wear={wornItem(earned, wearChoice(k.id))} size={120 * petScale(earned)} /> : <ThemedText style={styles.egg}>🥚</ThemedText>}
+                  {pet ? <StillPet pet={pet} wear={wornItem(earned, wearChoice(k.id))} size={120 * petScale(earned)} earned={earned} /> : <ThemedText style={styles.egg}>🥚</ThemedText>}
                 </View>
                 <ThemedText type="subtitle">{k.display_name}</ThemedText>
                 <StarCount value={balance(stars, k.id).have} />

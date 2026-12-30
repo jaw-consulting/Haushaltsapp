@@ -2,7 +2,7 @@
   "expo": {
     "name": "Diheime",
     "slug": "haushaltsapp",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "haushaltsapp",
@@ -43,6 +43,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Das Mikrofon wird gebraucht, damit du der App sagen kannst, was sie tun soll.",
+          "speechRecognitionPermission": "Damit wird aus dem, was du sagst, Text.",
+          "androidSpeechServicePackages": ["com.google.android.googlequicksearchbox", "com.google.android.tts"]
         }
       ],
       [

@@ -56,8 +56,9 @@ const APP = 'http://127.0.0.1:8081';
   await anna.getByRole('button', { name: 'Anna (du)' }).locator('visible=true').click();
   await anna.getByRole('button', { name: 'Speichern' }).locator('visible=true').click(); await anna.waitForTimeout(1500);
   await go(ben, '/savings');
+  ok(await V(ben, 'Du gibst Anna noch').isVisible() && (await V(ben, 'CHF 40.00').isVisible()), 'Ben: gibt Anna noch CHF 40.00');
+  await ben.getByRole('button', { name: /^Ausgaben / }).locator('visible=true').first().click(); await ben.waitForTimeout(400);
   ok(await V(ben, 'Coop').isVisible(), 'Ben sieht Annas Ausgabe');
-  ok(await V(ben, 'gleicht CHF 40.00 aus').isVisible(), 'Ben: «gleicht CHF 40.00 aus»');
 
   // Kind: Lia meldet, Ben bestätigt
   await go(anna, '/kids/m-lia');

@@ -54,7 +54,7 @@ export function AreaWheel({ areas, size, center }: { areas: WheelArea[]; size: n
   // Knopf so breit wie das Segment erlaubt (lange Namen, grosse Schrift), so hoch, dass er die Mitte nicht berührt
   // Ab sechs Bereichen (mit To-do, spec 26) etwas kleiner, damit sich die Tippflächen der Nachbarn nicht überlappen
   const dense = n >= 6;
-  const bw = Math.min(size * (dense ? 0.3 : 0.34), (2 * Math.PI * mid) / n - 10);
+  const bw = Math.min(size * (dense ? 0.28 : 0.34), (2 * Math.PI * mid) / n - 10);
   const bh = size * (dense ? 0.18 : 0.21);
   // D24: Figur nie grösser als der Platz über der Beschriftung (kleines Rad mit 6 Feldern)
   const emo = Math.max(14, Math.min(Math.round(26 * k), Math.floor(bh - 26)));

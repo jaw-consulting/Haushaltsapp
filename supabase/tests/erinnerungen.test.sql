@@ -17,9 +17,9 @@ insert into auth.users (id, email) values
   ('ee000000-0000-0000-0000-00000000000b', 'erinnern-b@test');
 select pg_temp.als('ee000000-0000-0000-0000-00000000000a');
 insert into profiles (user_id) values ('ee000000-0000-0000-0000-00000000000a');
-select pg_temp.erwarte((select lang = 'de' and reminder_tone = 'cheeky' and midday_push and evening_push and shopping_push and midday_time = '12:15' and evening_time = '17:30' from profiles), 'Standard gesetzt');
-update profiles set reminder_tone = 'kind', lang = 'fr', evening_time = '19:00', midday_push = false;
-select pg_temp.erwarte((select reminder_tone = 'kind' and lang = 'fr' and evening_time = '19:00' and not midday_push from profiles), 'Eigene Wahl gespeichert');
+select pg_temp.erwarte((select lang = 'de' and reminder_tone = 'kind' and not midday_push and evening_push and shopping_push and midday_time = '12:15' and evening_time = '17:30' from profiles), 'Standard: Lieb, Morgen und Abend (Runde 23 E69)');
+update profiles set reminder_tone = 'straight', lang = 'fr', evening_time = '19:00', midday_push = true;
+select pg_temp.erwarte((select reminder_tone = 'straight' and lang = 'fr' and evening_time = '19:00' and midday_push from profiles), 'Eigene Wahl gespeichert');
 do $$ begin
   update profiles set evening_time = '22:30';
   raise exception 'FEHLGESCHLAGEN: nachts erinnern';
@@ -31,8 +31,8 @@ do $$ begin
 exception when check_violation then raise notice 'ok: nur bekannte Töne';
 end $$;
 select pg_temp.als('ee000000-0000-0000-0000-00000000000b');
-update profiles set reminder_tone = 'straight';
+update profiles set reminder_tone = 'cheeky';
 select pg_temp.als('ee000000-0000-0000-0000-00000000000a');
-select pg_temp.erwarte((select reminder_tone = 'kind' from profiles), 'Fremde ändern meine Erinnerungen nicht');
+select pg_temp.erwarte((select reminder_tone = 'straight' from profiles), 'Fremde ändern meine Erinnerungen nicht');
 reset role;
 \echo 'ALLE TESTS BESTANDEN'

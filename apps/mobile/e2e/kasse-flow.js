@@ -17,9 +17,12 @@ const APP = 'http://127.0.0.1:8081';
   const tile = page.getByRole('button', { name: /^Finanzen:/ });
   ok(await tile.isVisible(), 'Start: Kachel heisst «Finanzen»');
   await tile.click(); await page.waitForTimeout(2000);
-  ok(await V(/^Ausgegeben im /).isVisible() && /CHF 0\.00/.test(await body()), 'Finanzen ohne gemeinsame Kasse: Ausgaben des Monats statt Kassenstand');
+  ok(await V(/^Ausgaben /).isVisible() && /CHF 0\.00/.test(await body()), 'Finanzen ohne gemeinsame Kasse: Ausgaben des Monats statt Kassenstand');
+
+  ok(!(await V('Monatliche Einzahlung').isVisible()), 'Seltenes steht erst unter «Mehr»');
 
   // K1: Einzahlung nach Anteil 60/40
+  await page.getByRole('button', { name: 'Mehr', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(500);
   await V('Monatliche Einzahlung').click(); await page.waitForTimeout(1500);
   await V('Nach Anteil, z. B. 60/40').click();
   await page.getByLabel('Gesamt pro Monat (CHF)').fill('2000');
@@ -59,6 +62,8 @@ const APP = 'http://127.0.0.1:8081';
 
   // K4: Bilanz
   await page.goto(APP + '/savings'); await page.waitForTimeout(2500);
+  ok(await V('Ben gibt dir noch').isVisible(), 'Ganz oben: wer gibt wem wie viel');
+  await page.getByRole('button', { name: 'Mehr', exact: true }).locator('visible=true').first().click(); await page.waitForTimeout(500);
   const t = await body();
   ok(/CHF 1’110\.00/.test(t), 'Kassenstand 1200 − 90 = 1110');
   ok(/gleicht CHF 3\.00 aus/.test(t) && /bekommt CHF 3\.00/.test(t) && !/schuld/i.test(t), 'Bilanz neutral: Ben gleicht 3 aus, Anna bekommt 3');
@@ -72,7 +77,7 @@ const APP = 'http://127.0.0.1:8081';
   await page.getByRole('button', { name: 'Geld erhalten' }).locator('visible=true').click();
   await page.getByRole('button', { name: 'Eingang bestätigen' }).locator('visible=true').click(); await page.waitForTimeout(1500);
   ok(db.settlements.length === 1 && db.settlements[0].from_member === 'm-ben' && db.settlements[0].amount === 3, 'Eingang bestätigt');
-  ok(await V('Alles ausgeglichen. Nichts zu tun.').isVisible(), 'Danach ist alles ausgeglichen');
+  ok(await V('🎉 Alles ausgeglichen').isVisible(), 'Danach ist alles ausgeglichen');
 
   // K6: nach dem Einkauf
   await page.goto(APP + '/shopping'); await page.waitForTimeout(2500);

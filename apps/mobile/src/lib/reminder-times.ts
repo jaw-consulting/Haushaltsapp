@@ -12,11 +12,12 @@ export type ReminderSettings = {
   shopping_push: boolean;
   weekly_push: boolean;
 };
+/** Runde 23 E69: Standard «Lieb» und höchstens zwei am Tag (Morgen und Abend), Mittag nur auf Wunsch */
 export const REMINDER_DEFAULT: ReminderSettings = {
-  reminder_tone: 'cheeky',
+  reminder_tone: 'kind',
   daily_push: true,
   reminder_time: '07:30:00',
-  midday_push: true,
+  midday_push: false,
   midday_time: '12:15:00',
   evening_push: true,
   evening_time: '17:30:00',

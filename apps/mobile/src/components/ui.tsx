@@ -250,6 +250,7 @@ export function ListRow({
   leading,
   tint,
   expanded,
+  label,
 }: {
   icon?: IconName;
   emoji?: string;
@@ -257,6 +258,8 @@ export function ListRow({
   leading?: ReactNode;
   /** Bereichsfarbe für die Symbol-Kachel (Schlüssel aus AreaColors), sonst Tanne */
   tint?: string;
+  /** Vorlesetext, wenn rechts eine Zahl steht, die sonst fehlen würde */
+  label?: string;
   /** Zeile klappt darunter etwas auf: Pfeil nach unten statt nach rechts */
   expanded?: boolean;
   title: string;
@@ -274,7 +277,7 @@ export function ListRow({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={hint ? `${title}, ${hint}` : title}
+      accessibilityLabel={label ?? (hint ? `${title}, ${hint}` : title)}
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       aria-expanded={expanded}
       style={({ pressed }) => [styles.listRow, { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' }]}>
@@ -290,12 +293,12 @@ export function ListRow({
         </ThemedText>
         {hint ? <Hint>{hint}</Hint> : null}
       </View>
+      {right ?? (expanded === undefined && onPress && tone !== 'danger' ? <Icon name="chevron" size={18} color={theme.textSecondary} /> : null)}
       {expanded !== undefined ? (
         <View style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}>
           <Icon name="chevronDown" size={20} color={theme.textSecondary} />
         </View>
       ) : null}
-      {right ?? (expanded === undefined && onPress && tone !== 'danger' ? <Icon name="chevron" size={18} color={theme.textSecondary} /> : null)}
     </Pressable>
   );
 }

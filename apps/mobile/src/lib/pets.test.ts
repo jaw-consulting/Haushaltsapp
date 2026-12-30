@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { chorePicture } from './chore-picture';
-import { celebration, nextWear, petOf, PETS, petScale, unlockedWears, WEARS, wornItem } from './pets';
+import { celebration, GROWN, nextSurprise, petOf, PETS, petScale, stageOf, unlockedWears, WEARS, wornItem } from './pets';
 
 describe('Tierfreund (spec 22)', () => {
   it('neun Tiere, jedes Bild passt in members.avatar', () => {
@@ -16,15 +16,18 @@ describe('Tierfreund (spec 22)', () => {
       expect(petScale(s)).toBeGreaterThanOrEqual(last);
       last = petScale(s);
     }
-    expect(petScale(0)).toBeCloseTo(0.74);
+    expect(petScale(0)).toBeCloseTo(0.6);
     expect(petScale(100)).toBeCloseTo(1);
+    expect([-1, 0, 2, 3, 17, 18, 34, 35, 500].map(stageOf)).toEqual(['egg', 'egg', 'egg', 'baby', 'baby', 'child', 'child', 'big', 'big']);
+    expect(stageOf(GROWN)).toBe('big');
   });
   it('Kleider: freigeschaltet, nächstes, getragen', () => {
     expect(unlockedWears(4)).toEqual([]);
     expect(unlockedWears(12).map((w) => w.key)).toEqual(['scarf', 'party']);
-    expect(nextWear(0)).toMatchObject({ missing: 5, progress: 0 });
-    expect(nextWear(8)).toMatchObject({ wear: { key: 'party' }, missing: 4 });
-    expect(nextWear(WEARS[WEARS.length - 1].stars)).toBeNull();
+    expect(nextSurprise(0)).toEqual({ hatch: true, missing: 3, progress: 0 });
+    expect(nextSurprise(4)).toEqual({ hatch: false, missing: 1, progress: 0.5 });
+    expect(nextSurprise(12)).toMatchObject({ missing: 6, progress: 0 });
+    expect(nextSurprise(WEARS[WEARS.length - 1].stars)).toBeNull();
     expect(wornItem(0, 'crown')).toBeNull();
     expect(wornItem(12, null)).toBe('party');
     expect(wornItem(12, 'scarf')).toBe('scarf');
@@ -34,7 +37,8 @@ describe('Tierfreund (spec 22)', () => {
     expect(celebration(null, 10)).toBeNull();
     expect(celebration(10, 10)).toBeNull();
     expect(celebration(10, 8)).toBeNull();
-    expect(celebration(3, 4)).toEqual({ stars: 1, wear: null });
+    expect(celebration(3, 4)).toEqual({ stars: 1, wear: null, grew: null });
+    expect(celebration(2, 3)).toEqual({ stars: 1, wear: null, grew: 'baby' });
     expect(celebration(3, 6)).toMatchObject({ stars: 3, wear: { key: 'scarf' } });
   });
 });

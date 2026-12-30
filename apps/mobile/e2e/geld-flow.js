@@ -42,13 +42,15 @@ const OUT = process.argv[2];
 
   // Fordern
   await go(anna, '/savings');
-  ok(await has(anna, 'Ben gibt dir noch CHF 45.00'), 'Kasse: Ben gibt noch 45, die Pizza zählt nicht');
+  const amount = (p, chf) => has(p, new RegExp(`^CHF ${chf.replace('.', '\\.')}$`));
+  ok((await has(anna, 'Ben gibt dir noch')) && (await amount(anna, '45.00')), 'Kasse: Ben gibt noch 45, die Pizza zählt nicht');
+  await V(anna, /^Ausgaben /).click();
   ok(await has(anna, /spendiert von Anna/), 'Liste zeigt «spendiert von Anna»');
-  await V(anna, 'Ben gibt dir noch CHF 45.00').scrollIntoViewIfNeeded();
+  await V(anna, 'Ben gibt dir noch').scrollIntoViewIfNeeded();
   await shot(anna, '2-kasse');
   await B(anna, 'Geld fordern').click();
   ok(await has(anna, '💸 Angefragt bei Ben: CHF 45.00'), 'Mit einem Tipp gefordert');
-  ok(!(await V(anna, 'Ben gibt dir noch CHF 45.00').isVisible()), 'Nicht doppelt angezeigt');
+  ok((await anna.getByRole('button', { name: 'Geld fordern', exact: true }).locator('visible=true').count()) === 0, 'Nicht doppelt forderbar');
 
   // Neuer Betrag
   await go(anna, '/kasse/request');
@@ -66,8 +68,15 @@ const OUT = process.argv[2];
   ok(await has(ben, '💸 Anna bittet dich um CHF 20.00'), 'Kasse: beide Forderungen');
   await shot(ben, '5-kasse-ben');
   await B(ben, 'Ich habe bezahlt').click();
-  ok(await has(ben, 'Anna bestätigt noch, dass es angekommen ist.'), 'Ben meldet bezahlt');
+  ok(await has(ben, 'CHF 45.00 unterwegs, wartet auf Anna'), 'Ben meldet bezahlt');
+  ok(!(await has(ben, 'Anna bestätigt noch, dass es angekommen ist.')), 'keine doppelte Zeile «bestätigt noch»');
   ok(db.settlements.length === 0, 'Gebucht wird erst nach der Bestätigung');
+  // Runde 23 E67/E68: eine Zahl oben, Bezahltes als «unterwegs»
+  ok(await has(ben, 'Du gibst Anna noch'), 'E67: oben steht, was Ben insgesamt gibt');
+  ok(await has(ben, 'davon CHF 20.00 für «Kinobillett»') && (await has(ben, 'CHF 45.00 unterwegs, wartet auf Anna')), 'E67/E68: Anfrage und Unterwegs darunter');
+  await B(ben, 'Mehr').click();
+  ok(await has(ben, /gleicht CHF [\d.’]+ aus, CHF 45\.00 unterwegs/), 'E68: Ausgleich zeigt «unterwegs»');
+  await shot(ben, '5b-eine-zahl');
   await B(ben, 'Stimmt nicht').click(); await ben.waitForTimeout(800);
   ok(!db.household_expenses.some((e) => e.title === 'Kinobillett'), 'Stimmt nicht: Betrag ist wieder weg');
 

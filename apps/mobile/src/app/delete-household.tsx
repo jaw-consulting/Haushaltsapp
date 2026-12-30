@@ -57,7 +57,7 @@ export default function DeleteHousehold() {
   );
 }
 
-const FOLDERS = ['kasse', 'auto', 'einkauf'];
+const FOLDERS = ['kasse', 'auto', 'einkauf', 'woche'];
 
 async function removeAttachments(householdId: string) {
   // Projekt-Anhänge (Tabelle attachments), Kassenbelege (household_expenses.receipt_path) und die Ordner ohne eigene Tabelle

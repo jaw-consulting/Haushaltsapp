@@ -72,8 +72,8 @@ describe('Kinder-Modus', () => {
     ]);
     expect(r[1].progress).toBeCloseTo(0.35);
   });
-  it('Bild ohne Auswahl ist pro Name stabil', () => {
-    expect(avatarOf({ avatar: null, display_name: 'Lia' })).toBe(avatarOf({ avatar: null, display_name: 'Lia' }));
-    expect(avatarOf({ avatar: '🦄', display_name: 'Lia' })).toBe('🦄');
+  it('ohne Auswahl ein Ei, sonst das gewählte Bild', () => {
+    expect(avatarOf({ avatar: null })).toBe('🥚');
+    expect(avatarOf({ avatar: '🦄' })).toBe('🦄');
   });
 });
