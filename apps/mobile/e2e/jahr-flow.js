@@ -30,7 +30,16 @@ const APP = 'http://127.0.0.1:8081';
   ok(await V('Ämtli erledigt').isVisible(), 'Zahl der erledigten Ämtli');
   ok(await V('Alle haben mitgeholfen').isVisible(), 'alle im Haushalt mit Balken');
   await anna.screenshot({ path: '/tmp/jahr-1.png', fullPage: true });
-  await anna.getByRole('button', { name: 'Rückblick teilen' }).click(); await anna.waitForTimeout(800);
+  // Bild: im Browser ohne Teilen-Menü wird es heruntergeladen
+  ok(await anna.getByRole('img', { name: 'Rückblick als Bild' }).locator('visible=true').first().isVisible(), 'Vorschau des Bildes');
+  const dl = anna.waitForEvent('download', { timeout: 10000 }).catch(() => null);
+  await anna.getByRole('button', { name: 'Bild teilen' }).click();
+  const file = await dl;
+  const png = file ? require('fs').readFileSync(await file.path()) : Buffer.alloc(0);
+  ok(png.slice(1, 4).toString() === 'PNG' && png.readUInt32BE(16) === 1080 && png.readUInt32BE(20) === 1350, `Bild als PNG 1080×1350 (${file && file.suggestedFilename()})`);
+  if (file) require('fs').copyFileSync(await file.path(), '/tmp/jahr-bild.png');
+  ok(await anna.getByText('Bild gespeichert, jetzt teilen').locator('visible=true').first().isVisible(), 'sagt, dass das Bild gespeichert ist');
+  await anna.getByRole('button', { name: 'Als Text teilen' }).click(); await anna.waitForTimeout(800);
   const text = await anna.evaluate(() => navigator.clipboard.readText()).catch(() => '');
   ok(text.includes(`unser Jahr ${year}`) && /Ämtli erledigt/.test(text), 'Teilen: kurzer Text');
   const kids = db.members.filter((m) => !m.user_id && !m.is_adult).map((m) => m.display_name);
