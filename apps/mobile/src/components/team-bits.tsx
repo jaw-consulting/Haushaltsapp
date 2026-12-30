@@ -21,6 +21,7 @@ import { useHousehold } from '@/providers/household';
 import { friendlyError } from '@/lib/errors';
 import { plusState } from '@/lib/plus';
 import { pickImage, signedUrl, takePhoto, type PickedFile } from '@/lib/upload';
+import { shareFooter } from '@/lib/wrapped';
 import { findWeekPhoto, removeWeekPhoto, saveWeekPhoto } from '@/lib/week-photo-store';
 
 export type TeamGoal = { household_id: string; weekly_points: number; reward: string | null };
@@ -241,15 +242,16 @@ export function SundayCard({ always = false }: { always?: boolean }) {
   const text = weekShareText(c, household.name);
 
   async function share() {
+    const message = `${text}\n\n${shareFooter(process.env.EXPO_PUBLIC_WEB_URL)}`;
     if (Platform.OS === 'web' && !(typeof navigator !== 'undefined' && 'share' in navigator)) {
-      await Clipboard.setStringAsync(text);
+      await Clipboard.setStringAsync(message);
       setCopied(true);
       return;
     }
     try {
-      await Share.share({ message: text });
+      await Share.share({ message });
     } catch {
-      await Clipboard.setStringAsync(text);
+      await Clipboard.setStringAsync(message);
       setCopied(true);
     }
   }
