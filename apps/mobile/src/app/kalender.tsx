@@ -6,10 +6,12 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Hint, ListGroup, ListRow, Screen } from '@/components/ui';
 import { WeekPlanRow } from '@/components/week-plan-row';
 import { Spacing } from '@/constants/theme';
+import { useLive } from '@/hooks/use-live';
 import { useWeek } from '@/hooks/use-week';
 import { tr } from '@/i18n';
 import { eventsOn, timeLabel, whoLabel } from '@/lib/events';
 import { formatDayLong } from '@/lib/format';
+import { MEAL_COLUMNS, mealsOn, type Meal } from '@/lib/meals';
 import { addDays, isoDate } from '@/lib/tasks';
 import { weekPlan } from '@/lib/week-plan';
 import { useHousehold } from '@/providers/household';
@@ -25,6 +27,7 @@ export default function Kalender() {
   const today = isoDate(new Date());
   const [start, setStart] = useState(today);
   const { tasks, absences, events, deliveries } = useWeek(start);
+  const meals = useLive<Meal>('meals', MEAL_COLUMNS, (q) => q.gte('day', start).lte('day', addDays(start, 6)), [start]);
   // nach «Termin eintragen» sofort frisch, auch wenn Realtime hängt
   const reloadEvents = events.reload;
   const reloadAbsences = absences.reload;
@@ -52,6 +55,7 @@ export default function Kalender() {
       {days.map((d) => {
         const evs = eventsOn(events.rows, d.date);
         const shown = d.items.slice(0, SHOW_TASKS);
+        const food = mealsOn(meals.rows, d.date);
         // W1: Online bestellt, kommt an diesem Tag
         const parcels = deliveries.rows.filter((p) => p.delivery_on === d.date);
         return (
@@ -65,6 +69,9 @@ export default function Kalender() {
                 onPress={() => router.push({ pathname: '/event', params: { id: e.id } })}
               />
             ))}
+            {food.length ? (
+              <ListRow emoji="🍽️" title={food.map((m) => m.title).join(', ')} hint={tr('Menüplan')} onPress={() => router.push('/menu')} />
+            ) : null}
             {parcels.length ? (
               <ListRow
                 emoji="📦"
@@ -82,7 +89,7 @@ export default function Kalender() {
                 onPress={() => router.navigate('/tasks')}
               />
             ) : null}
-            {!evs.length && !parcels.length && !d.away.length && !shown.length ? (
+            {!evs.length && !food.length && !parcels.length && !d.away.length && !shown.length ? (
               <View style={{ padding: Spacing.three }}>
                 <Hint>{tr('Nichts geplant')}</Hint>
               </View>
