@@ -1,15 +1,19 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Share, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Avatar, usePersonColor, usePersonFigure } from '@/components/avatar';
 import { ThemedText } from '@/components/themed-text';
+import { WrapImage, type WrapImageHandle } from '@/components/wrap-image';
 import { Button, Hint, Screen } from '@/components/ui';
 import { Radius, Spacing, WheelTints } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { tr } from '@/i18n';
+import { friendlyError } from '@/lib/errors';
+import { sharePng } from '@/lib/share-image';
 import { supabase } from '@/lib/supabase';
+import { wrapScene } from '@/lib/wrap-image';
 import { isoDate } from '@/lib/tasks';
 import { monthName, shareFooter, weekdayName, wrapShareText, wrapUp, wrapYear, type WrapDone, type WrapTask, type WrapThanks, type Wrapped } from '@/lib/wrapped';
 import { useHousehold } from '@/providers/household';
@@ -44,6 +48,10 @@ export default function Jahr() {
   const [data, setData] = useState<{ done: WrapDone[]; thanks: WrapThanks[]; tasks: WrapTask[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [imgState, setImgState] = useState<'idle' | 'busy' | 'downloaded'>('idle');
+  const [imgError, setImgError] = useState<string | null>(null);
+  const imgRef = useRef<WrapImageHandle>(null);
+  const { width: screenW } = useWindowDimensions();
   const figureOf = usePersonFigure(members);
   const colorOf = usePersonColor(members);
 
@@ -74,6 +82,20 @@ export default function Jahr() {
     const m = members.find((x) => x.id === id);
     return m && (m.user_id || m.is_adult) ? m.display_name : undefined;
   };
+
+  async function shareImage() {
+    if (!imgRef.current || !w) return;
+    setImgError(null);
+    setImgState('busy');
+    try {
+      const { base64, svg } = await imgRef.current.png();
+      const r = await sharePng(`diheime-${w.year}.png`, base64, svg);
+      setImgState(r === 'downloaded' ? 'downloaded' : 'idle');
+    } catch (e) {
+      setImgState('idle');
+      setImgError(friendlyError(e));
+    }
+  }
 
   async function share() {
     if (!w || !household) return;
@@ -140,8 +162,19 @@ export default function Jahr() {
           sub={[w.topThanker && nameOf(w.topThanker.id) ? tr('Am dankbarsten: {0}', nameOf(w.topThanker.id)!) : '', w.stars ? tr('⭐ {0} Sterne für die Kinder', w.stars) : ''].filter(Boolean).join(' · ')}
         />
       ) : null}
-      <Button title={copied ? tr('Kopiert, jetzt einfügen') : tr('Rückblick teilen')} icon="send" onPress={share} />
-      <Hint>{tr('Geteilt wird nur ein kurzer Text, ohne Beträge und ohne die Namen der Kinder.')}</Hint>
+      <ThemedText type="smallBold">{tr('Euer Jahr als Bild')}</ThemedText>
+      <View style={{ alignItems: 'center' }}>
+        <WrapImage ref={imgRef} scene={wrapScene(w, shareFooter(process.env.EXPO_PUBLIC_WEB_URL))} width={Math.min(screenW - 2 * Spacing.four, 420)} />
+      </View>
+      <Button
+        title={imgState === 'downloaded' ? tr('Bild gespeichert, jetzt teilen') : tr('Bild teilen')}
+        icon="send"
+        onPress={shareImage}
+        loading={imgState === 'busy'}
+      />
+      {imgError ? <Hint>{imgError}</Hint> : null}
+      <Button title={copied ? tr('Kopiert, jetzt einfügen') : tr('Als Text teilen')} variant="secondary" onPress={share} />
+      <Hint>{tr('Das Bild zeigt nur Zahlen, ohne Namen und ohne Beträge. Der Text nennt keine Kinder.')}</Hint>
     </Screen>
   );
 }
