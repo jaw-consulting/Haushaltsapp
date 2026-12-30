@@ -55,7 +55,7 @@ function TeamForm({ goal, suggested }: { goal: TeamGoal | null; suggested: numbe
       <Chips options={REWARD_IDEAS.map((r) => ({ key: r, label: `${rewardEmoji(r)} ${r}` }))} value={reward} onChange={setReward} />
       <Field label={tr('Oder eigene Idee')} value={reward} onChangeText={setReward} maxLength={80} placeholder={tr('z. B. Pizza-Abend')} />
       <SectionTitle>{tr('Wie viel wollt ihr schaffen?')}</SectionTitle>
-      <Chips options={levels.map((l) => ({ key: l.key, label: `${l.label} · ${l.xp} XP` }))} value={level} onChange={(k) => setPoints(String(levels.find((l) => l.key === k)?.xp ?? points))} />
+      <Chips options={levels.map((l) => ({ key: l.key, label: `${l.label} · ${tr('etwa {0} Ämtli', Math.max(1, Math.round(l.xp / 20)))}` }))} value={level} onChange={(k) => setPoints(String(levels.find((l) => l.key === k)?.xp ?? points))} />
       <Field label={tr('XP pro Woche')} value={points} onChangeText={(v) => setPoints(v.replace(/[^\d]/g, ''))} keyboardType="number-pad" />
       <Hint>{tr('Ein kleines Ämtli gibt 10 XP, ein mittleres 20, ein grosses 30.')}</Hint>
       <ErrorText>{error}</ErrorText>

@@ -1277,6 +1277,8 @@ export const en: Record<string, string> = {
  "Wie viel wollt ihr schaffen?": "How much do you want to get done?",
  "Ihr spielt als Team, nicht gegeneinander. Schafft ihr das Wochenziel, gibt es die Belohnung für alle.": "You play as a team, not against each other. Reach the weekly goal and everyone gets the reward.",
  "Ein kleines Ämtli gibt 10 XP, ein mittleres 20, ein grosses 30.": "A small chore gives 10 XP, a medium one 20, a big one 30.",
+ "etwa {0} Ämtli": "about {0} chores",
+ "Worauf freut ihr euch diese Woche? Wählt ein gemeinsames Ziel.": "What are you looking forward to this week? Pick a shared goal.",
  "Ämtli verteilen": "Assign chores",
  "Willkommen! Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Welcome! Tap who takes each chore. Whatever stays open is done by whoever has time.",
  "Tippe bei jedem Ämtli, wer es übernimmt. Was offen bleibt, nimmt, wer gerade Zeit hat.": "Tap who takes each chore. Whatever stays open is done by whoever has time.",

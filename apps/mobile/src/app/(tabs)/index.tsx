@@ -148,6 +148,7 @@ export default function Start() {
   const [since] = useState(() => new Date(Date.now() - 2 * 86400000).toISOString());
   const todosDone = useLive<Todo>('todos', TODO_COLUMNS, (q) => q.not('done_by', 'is', null).gte('done_at', since), [since]);
   const [favorSeen, setFavorSeen] = useState<string | null>(() => readFavorSeen());
+  const [goalHintSeen, setGoalHintSeen] = useState(() => readGoalHintSeen());
   const favorsDone = favorsDoneForMe(todosDone.rows, me?.id, favorSeen);
   // spec 28 W3: Termine von heute
   const todayIso = isoDate(new Date());
@@ -336,8 +337,8 @@ export default function Start() {
               <Button title={tr('Ämtli auswählen')} onPress={() => router.push('/setup')} />
             </Card>
           ) : null}
-          {/* D23: alle Hinweise in einer Karte, Heutiges zuerst, ab vier eingeklappt */}
-          <NoticeGroup max={height < 700 ? 2 : 3}>
+          {/* D23: alle Hinweise in einer Karte, Heutiges zuerst; Testkunden 30.12. («schon wieder voll»): höchstens 2 sichtbar */}
+          <NoticeGroup max={2}>
             {dueTodos.length > 0 ? (
               <Notice
                 emoji="📝"
@@ -458,6 +459,18 @@ export default function Start() {
             {!emptyHousehold && !anyTask.loading && !family && !remindersSeen() ? (
               <Notice emoji="🔔" text={tr('Neu: Ich erinnere dich an Wichtiges, lieb oder frech. Wähle deinen Ton.')} onPress={() => router.push('/reminders')} />
             ) : null}
+            {/* Testkunden 30.12.: das gemeinsame Ziel fand niemand. Hinweis, bis ein Ziel gewählt oder der Hinweis einmal angetippt ist */}
+            {!emptyHousehold && !anyTask.loading && !single && !family && !team.loading && !team.goal?.reward && !goalHintSeen ? (
+              <Notice
+                emoji="🍕"
+                text={tr('Worauf freut ihr euch diese Woche? Wählt ein gemeinsames Ziel.')}
+                onPress={() => {
+                  writeGoalHintSeen();
+                  setGoalHintSeen(true);
+                  router.push('/team');
+                }}
+              />
+            ) : null}
             {/* Testkunden Runde 23: Sonntagsrückblick mit Foto der Woche (sonntags und montags) */}
             {!emptyHousehold && !anyTask.loading && !single && (now.getDay() === 0 || now.getDay() === 1) ? (
               <Notice emoji="📸" text={now.getDay() === 0 ? tr('Eure Woche im Rückblick, mit Foto der Woche') : tr('Eure letzte Woche im Rückblick')} onPress={() => router.push('/week')} />
@@ -575,7 +588,8 @@ function LevelBadge({ info }: { info: LevelInfo }) {
       accessibilityLabel={tr('Level {0}, {1}: noch {2} XP bis Level {3}', info.level, info.name, info.need - info.into, info.level + 1)}
       style={({ pressed }) => [styles.round, { width: undefined, paddingHorizontal: 14, flexDirection: 'row', gap: 4, backgroundColor: theme.joySoft, opacity: pressed ? 0.7 : 1 }]}
     >
-      <ThemedText style={{ fontSize: 16, lineHeight: 20 }}>⭐</ThemedText>
+      {/* Testkunden 30.12.: ⭐ hielten alle für einen Kinder-Stern, darum Medaille */}
+      <ThemedText style={{ fontSize: 16, lineHeight: 20 }}>🏅</ThemedText>
       <ThemedText style={{ color: theme.text, fontWeight: 800, fontSize: 17, lineHeight: 22 }}>{info.level}</ThemedText>
     </Pressable>
   );
@@ -615,6 +629,22 @@ function writeFavorSeen(v: string) {
     (globalThis as { localStorage?: Storage }).localStorage?.setItem(personKey(FAVOR_SEEN), v);
   } catch {
     // nicht speicherbar: Hinweis kommt beim nächsten Start wieder
+  }
+}
+
+const GOAL_HINT = 'team:goal-hint-seen';
+function readGoalHintSeen(): boolean {
+  try {
+    return (globalThis as { localStorage?: Storage }).localStorage?.getItem(GOAL_HINT) === '1';
+  } catch {
+    return false;
+  }
+}
+function writeGoalHintSeen() {
+  try {
+    (globalThis as { localStorage?: Storage }).localStorage?.setItem(GOAL_HINT, '1');
+  } catch {
+    // nicht speicherbar: Hinweis kommt wieder, bis ein Ziel gewählt ist
   }
 }
 
